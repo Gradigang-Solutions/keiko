@@ -1,45 +1,65 @@
 import {
   DAY_MS,
   MATURE_DAYS,
+  daysBetween,
   dueKind,
   fieldsByName,
   type FlagColor,
+  isBuried,
+  isStatusTag,
   isWithinTopic,
+  scheduleAvailability,
   type MaterialKind,
   nextStudyDayStart,
   topicName,
+  topicPathsOf,
   type CardRow,
   type DeckRow,
   type DeckSettings,
   type StudyView,
-  type TopicRow,
+  type Topic,
   builtInNoteTypes,
   type NoteType,
+  newPositions,
+  templateOf,
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { clip, firstRows, readable, withoutZeros } from '../ai/views.ts'
+import { FACE_TEXT, clip, faceText, firstRows, LIST_TEXT } from '../ai/views.ts'
+import {
+  asksPage,
+  asPage,
+  compareIds,
+  compareText,
+  isPage,
+  pageOf,
+  pageParams,
+  type Page,
+} from '../paging.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
 import {
   deckPath,
+  deckSubtree,
   entityId,
   liveDecks,
-  liveTopics,
   noCard,
+  requireTopic,
   noteTypeOf,
+  topicsIndex,
   unusedTopics,
 } from './lookup.ts'
+import { currentItems } from '../proposal/commands.ts'
 import { cardContents } from './render.ts'
-import { newPositions, searchCards, searchQuery, searchSort, sortCards } from './search.ts'
+import { searchCards, searchQuery, searchSort, sortCards } from './search.ts'
 
 type MaterialCounts = Record<MaterialKind, number>
 
 interface Content {
   cards: readonly CardRow[]
   decks: ReadonlyMap<string, DeckRow>
-  topics: TopicRow[]
+  topics: Topic[]
   view: StudyView
   /** Live material per topic id, by kind. */
   materials: ReadonlyMap<string, MaterialCounts>
@@ -52,12 +72,13 @@ interface Content {
 /** Every card and what's shown of them, with their schedules: no reviews. */
 async function load(ctx: QueryContext): Promise<Content> {
   const view = await studyView(ctx, { allCards: true })
+  const { topics, byId } = await topicsIndex(ctx.store)
   return {
     cards: view.cards,
     decks: view.decks,
-    topics: await liveTopics(ctx.store),
+    topics,
     view,
-    materials: await materialCounts(ctx),
+    materials: await materialCounts(ctx, byId),
     contentOf: cardContents(ctx.store, view.decks),
     positionOf: lazyPositions(view.cards),
   }
@@ -69,14 +90,18 @@ function lazyPositions(cards: readonly CardRow[]) {
   return (cardId: string) => (positions ??= newPositions(cards)).get(cardId) ?? null
 }
 
-/** Live material per topic id, by kind. */
-async function materialCounts(ctx: QueryContext): Promise<Map<string, MaterialCounts>> {
+/** Live material per topic id (material in any of a topic's rows is its), by kind. */
+async function materialCounts(
+  ctx: QueryContext,
+  topicsById: ReadonlyMap<string, Topic>,
+): Promise<Map<string, MaterialCounts>> {
   const materials = new Map<string, MaterialCounts>()
   for (const m of await ctx.store.all('materials')) {
     if (m.deleted) continue
-    const counts = materials.get(m.topicId) ?? { document: 0, note: 0, link: 0, image: 0 }
+    const topicId = topicsById.get(m.topicId)?.id ?? m.topicId
+    const counts = materials.get(topicId) ?? { document: 0, note: 0, link: 0, image: 0 }
     counts[m.kind] += 1
-    materials.set(m.topicId, counts)
+    materials.set(topicId, counts)
   }
   return materials
 }
@@ -108,31 +133,25 @@ const masteryFrom = (figures: TopicFigures) =>
 /**
  * Every topic path's figures, from the schedules alone: a card's row has its deck, its state, its
  * last review and each topic path its tags reach, so neither the cards nor their reviews are read.
- * Also each deck's own cards' tags, as `deck.get` counts them.
+ * Also the topic paths each deck's own cards reach (`deckTopics`).
  */
 async function topicFigures(ctx: QueryContext) {
   // The decks' schedulers and the study day; no card.
   const view = await studyView(ctx, {})
   const figures = new Map<string, TopicFigures>()
-  const deckTags = new Map<string, Set<string>>()
+  const deckTopics = new Map<string, Set<string>>()
   for (const row of await ctx.store.all('schedules')) {
     // A deleted card keeps its row (its history still counts) but is in no topic.
     if (row.counted === null) continue
-    const tags = deckTags.get(row.deckId) ?? new Set()
-    for (const tag of row.counted.tags) tags.add(tag)
-    deckTags.set(row.deckId, tags)
+    const paths = deckTopics.get(row.deckId) ?? new Set()
+    for (const path of row.topics) paths.add(path)
+    deckTopics.set(row.deckId, paths)
     const state = row.state
     const studied = state !== null && state.state !== 'new'
     const recall = studied ? view.schedulerOf(row.deckId).retrievability(state, view.now) : 0
-    // As `dueKind`: `due` is null for a suspended card; a card buried till after it's due, its
-    // burial still on, waits (a burial ends at a day start).
-    const dueAt = studied ? row.due : null
-    const buried =
-      dueAt !== null &&
-      row.availableAt !== null &&
-      row.availableAt > dueAt &&
-      row.availableAt > view.now
-    const due = dueAt !== null && dueAt < view.dayEnd && !buried
+    // Due today as the queue counts it (review and learning; suspended and buried cards aren't).
+    const kind = scheduleAvailability(row, view).dueKind
+    const due = kind === 'review' || kind === 'learning'
     for (const path of row.topics) {
       let topic = figures.get(path)
       if (!topic) figures.set(path, (topic = noFigures()))
@@ -144,12 +163,14 @@ async function topicFigures(ctx: QueryContext) {
         topic.lastStudied = Math.max(topic.lastStudied ?? -Infinity, -row.recency)
     }
   }
-  return { figures, deckTags }
+  return { figures, deckTopics }
 }
 
-/** The cards of `content` that `query` finds, newest first. */
+/** The cards of `content` that `query` finds, newest first (`proposal:` by a dry run now). */
 function search(ctx: QueryContext, content: Content, query: string): Promise<CardRow[]> {
-  return searchCards(ctx.store, content.view, content.contentOf, query)
+  return searchCards(ctx.store, content.view, content.contentOf, query, {
+    proposalItems: (proposal) => currentItems(ctx, proposal),
+  })
 }
 
 export interface CardSummary {
@@ -159,13 +180,19 @@ export interface CardSummary {
   noteTypeName: string
   /** Which card of its note: a template id, or `c1`, `c2`… for a cloze deletion. */
   slot: string
+  /** The same, as `card:` takes it: its template's name, or `c1`, `c2`… for a cloze deletion. */
+  slotName: string
   deckId: string
   deckName: string
   /** Its deck's full path (`Japanese::Core 2k/6k`), as `deck:` takes it. */
   deckPath: string
-  /** Question and answer, as HTML (Markdown fields not rendered yet). */
+  /**
+   * Its question, its whole back and its answer (below the back's answer line, or the whole
+   * back), as HTML to read as text: fields' Markdown rendered, its math as written.
+   */
   front: string
   back: string
+  answer: string
   /** Its note's tags. */
   tags: string[]
   flag: FlagColor | null
@@ -175,6 +202,11 @@ export interface CardSummary {
   state: 'new' | 'learning' | 'review' | 'relearning'
   /** Null for a new card. */
   due: number | null
+  /**
+   * Study days from today to the day it's due (0: today, 1: tomorrow, -3: three days overdue),
+   * as the queue counts days; null for a new card.
+   */
+  dueInDays: number | null
   /** Days. */
   interval: number
   reps: number
@@ -186,29 +218,41 @@ export interface CardSummary {
   position: number | null
 }
 
+/** Which card of its note `slot` is, by name: its template's, or a cloze deletion's (`c1`). */
+function slotName(noteType: NoteType | null | undefined, slot: string): string {
+  if (!noteType || noteType.kind === 'cloze') return slot
+  return templateOf(noteType, slot)?.template.name ?? slot
+}
+/** Study days from today to the one `due` falls in (negative: overdue). */
+export const dueInDays = (view: StudyView, due: number) => daysBetween(view.today, view.dayOf(due))
+
 async function summarize(card: CardRow, content: Content): Promise<CardSummary> {
   const now = content.view.now
   const state = content.view.states.get(card.id) ?? null
-  const { noteType, front, back } = await content.contentOf(card)
+  const { noteType, front, back, answer } = await content.contentOf(card)
+  const due = state && state.state !== 'new' ? content.view.dueOf(card.id) : null
   return {
     id: card.id,
     noteId: card.noteId,
     noteTypeId: noteType?.id ?? '',
     noteTypeName: noteType?.name ?? '',
     slot: card.slot,
+    slotName: slotName(noteType, card.slot),
     deckId: card.deckId,
     deckName: content.decks.get(card.deckId)?.name ?? '',
     deckPath: deckPath(content.decks, card.deckId),
     front,
     back,
+    answer,
     tags: card.tags,
     flag: card.flag,
     suspended: card.suspended,
-    buried: card.buriedUntil !== null && card.buriedUntil > now,
+    buried: isBuried(card, now),
     createdAt: card.createdAt,
     state: state?.state ?? 'new',
     // With a cram session's hold, as the queue sees it.
-    due: state && state.state !== 'new' ? content.view.dueOf(card.id) : null,
+    due,
+    dueInDays: due === null ? null : dueInDays(content.view, due),
     interval: state?.interval ?? 0,
     reps: state?.reps ?? 0,
     lapses: state?.lapses ?? 0,
@@ -216,19 +260,6 @@ async function summarize(card: CardRow, content: Content): Promise<CardSummary> 
     difficulty: state?.difficulty ?? null,
     position: content.positionOf(card.id),
   }
-}
-
-/** How much of a card's question or answer a list gives the AI. */
-const FACE_TEXT = 150
-
-/** A face as plain text for a list, its sound tags left out, cut short. */
-const faceText = (html: string) =>
-  readable(html.replace(/\[sound:[^\]]*\]/gi, ''), FACE_TEXT).trim()
-
-/** A back's answer: what comes after its question (`<hr id=answer>`), or all of it. */
-function answerOf(back: string): string {
-  const at = back.search(/<hr id=["']?answer["']?\s*\/?>/i)
-  return at < 0 ? back : back.slice(at).replace(/^<hr[^>]*>/i, '')
 }
 
 /** A card as the AI reads it: what it acts on and decides by, the screens' presentation aside. */
@@ -239,9 +270,9 @@ function cardForAi(card: CardSummary) {
     deck: card.deckPath,
     noteType: card.noteTypeName,
     noteTypeId: card.noteTypeId,
+    // Which card of its note: its template's name, or `c1`… for a cloze deletion.
+    card: card.slotName,
     tags: card.tags,
-    // Said, as an empty list would be left out of the reply.
-    ...(card.tags.length === 0 ? { untagged: true } : {}),
     state: card.state,
     due: card.due,
     interval: card.interval,
@@ -297,14 +328,20 @@ export const cardGet = defineQuery({
       fields: note && noteType ? fieldsByName(noteType, note.fields) : {},
     }
   },
-  /** The card's ids, deck and state, and its note's fields as plain text. */
-  forAi: (card) => ({
-    ...cardForAi(card),
-    deck: card.deckPath,
-    fields: Object.fromEntries(
-      Object.entries(card.fields).map(([name, value]) => [name, readable(value)]),
-    ),
-  }),
+  /**
+   * The card's ids, deck and state, its faces as plain text, and its note's fields as written
+   * (Markdown, or an imported field's HTML: noteType_get says which), for an edit to start from.
+   * No position: this read doesn't count one (card_search does).
+   */
+  forAi: (card) => {
+    const { position: _position, ...shown } = cardForAi(card)
+    return {
+      ...shown,
+      front: faceText(card.front, FACE_TEXT),
+      answer: faceText(card.answer, FACE_TEXT),
+      fields: card.fields,
+    }
+  },
 })
 
 /** The most cards a page of `card.search` holds: summaries, or ids (and fields) alone. */
@@ -342,7 +379,7 @@ export const cardSearch = defineQuery({
         .max(10)
         .optional()
         .describe(
-          `Each card's id, note id, note type id, state and position and these note fields alone (tags too, as "tags": its tags, or none), by name as its note type has them (noteType_get lists them), as plain text cut at ${FIELD_TEXT} characters: up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
+          `Each card's id, note id, note type id, state and position and these note fields alone (tags too, as "tags": its tags, space-separated, empty when none), by name as its note type has them (noteType_get lists them), as written but for their first ${FIELD_TEXT} characters alone ("cut" gives the whole length of each field cut): up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
         ),
     })
     .refine((p) => p.idsOnly === undefined || p.fields === undefined, {
@@ -381,11 +418,17 @@ export const cardSearch = defineQuery({
             page.map(async (card) => {
               const own = await content.contentOf.fieldsOf(card)
               const picked: Record<string, string> = {}
+              // Each field cut short, by its whole length: the mark kept out of the value, which
+              // could be written back.
+              const cut: Record<string, number> = {}
               for (const name of fields) {
-                const value = own.get(name.toLowerCase())
-                if (value !== undefined) picked[name] = clip(value.trim(), FIELD_TEXT)
+                const value = own.get(name.toLowerCase())?.trim()
+                if (value !== undefined) {
+                  picked[name] = value.slice(0, FIELD_TEXT)
+                  if (value.length > FIELD_TEXT) cut[name] = value.length
+                }
                 // Tags as Anki's browser shows them, unless a note type has a field of that name.
-                else if (name.toLowerCase() === 'tags') picked[name] = card.tags.join(' ') || 'none'
+                else if (name.toLowerCase() === 'tags') picked[name] = card.tags.join(' ')
               }
               const state = content.view.states.get(card.id)?.state ?? 'new'
               return {
@@ -396,6 +439,7 @@ export const cardSearch = defineQuery({
                 // Its place in the new-card order, studied cards included.
                 position: content.positionOf(card.id),
                 fields: picked,
+                cut,
               }
             }),
           )
@@ -414,15 +458,20 @@ export const cardSearch = defineQuery({
       : shape === 'fields'
         ? // Each card's id as `id`, as the other shapes give it.
           {
-            cards: values.map(({ cardId, ...rest }) => ({ id: cardId, ...rest })),
+            cards: values.map(({ cardId, cut, ...rest }) => ({
+              id: cardId,
+              ...rest,
+              // Only when a field was cut short.
+              ...(Object.keys(cut).length > 0 ? { cut } : {}),
+            })),
             total,
             nextCursor,
           }
         : {
             cards: cards.map((card) => ({
               ...cardForAi(card),
-              front: faceText(card.front),
-              answer: faceText(answerOf(card.back)),
+              front: faceText(card.front, LIST_TEXT),
+              answer: faceText(card.answer, LIST_TEXT),
             })),
             total,
             nextCursor,
@@ -492,11 +541,6 @@ export const cardGroupsCount = defineQuery({
           : null,
     }
   },
-  /** A group without a value (no tag, an empty field) says so: the AI's reads leave nulls out. */
-  forAi: ({ groups, ...counts }) => ({
-    ...counts,
-    groups: groups.map((g) => (g.value === null ? { none: true, cards: g.cards } : g)),
-  }),
 })
 
 export interface DeckNode {
@@ -506,15 +550,17 @@ export interface DeckNode {
   path: string
   /** The preset it uses (a live one), or null. */
   presetId: string | null
-  /** Counts include subdecks. */
+  /** Every figure includes its subdecks, as in Anki. Its cards, suspended ones included. */
   total: number
+  /** New cards that can be studied (not suspended), whatever today's limit. */
   new: number
+  /** Learning cards due today, whatever today's limit. */
   learning: number
-  /** Reviews due today. */
+  /** Review cards due today (learning ones aside), whatever today's limit. */
   due: number
-  /** Share of cards with a mature interval (≥ 21 days), 0–100. */
-  maturity: number
-  /** Topics (tags) its cards have, subdecks included. */
+  /** Share of its cards that are mature (`isMature`), 0–1. */
+  matureShare: number
+  /** Topic paths its cards reach (a parent topic counts; status tags don't). */
   topics: number
   lastStudied: number | null
   children: DeckNode[]
@@ -527,10 +573,21 @@ async function livePresetIds(ctx: QueryContext): Promise<Set<string>> {
   )
 }
 
+/** Decks by name, then id. */
+const byDeckName = (a: DeckRow, b: DeckRow) => compareText(a.name, b.name) || compareIds(a.id, b.id)
+
 export const deckList = defineQuery({
   id: 'deck.list',
   title: 'Decks',
-  async run(_params, ctx) {
+  schema: z
+    .object({
+      rootId: entityId
+        .optional()
+        .describe('One deck alone, with its subdecks: a deck_list result cut short reads on here.'),
+      ...pageParams('top-level decks (each with its subdecks)'),
+    })
+    .optional(),
+  async run(params = {}, ctx): Promise<DeckNode[] | Page<'decks', DeckNode>> {
     // From the per-deck counts and the schedules' indexes: never every card or review.
     const decks = await liveDecks(ctx.store)
     const byId = new Map(decks.map((deck) => [deck.id, deck]))
@@ -547,9 +604,7 @@ export const deckList = defineQuery({
         'cards',
         due.map((row) => row.id),
       )
-      return cards.filter(
-        (card) => card && (card.buriedUntil === null || card.buriedUntil <= ctx.now),
-      ).length
+      return cards.filter((card) => card && !isBuried(card, ctx.now)).length
     }
     /** Each deck's mature cards and tags, subdecks included: what a parent sums up. */
     const below = new Map<string, { mature: number; tags: Set<string> }>()
@@ -584,32 +639,47 @@ export const deckList = defineQuery({
         new: (own?.new ?? 0) + sum((c) => c.new),
         learning: (await dueIn(deck.id, 'deckLearning')) + sum((c) => c.learning),
         due: (await dueIn(deck.id, 'deckReview')) + sum((c) => c.due),
-        maturity: total ? Math.round((100 * mature) / total) : 0,
-        topics: tags.size,
+        matureShare: total ? mature / total : 0,
+        topics: topicPathsOf(tags).length,
         lastStudied: Number.isFinite(lastStudied) ? lastStudied : null,
         children,
       }
     }
-    return Promise.all(
-      decks
-        .filter((deck) => deck.parentId === null)
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map(node),
-    )
+    // The tree's top: the decks without a parent, or the one deck asked for. A page is of these,
+    // each whole with its subdecks.
+    const { rootId } = params
+    const root = rootId === undefined ? undefined : byId.get(rootId)
+    if (rootId !== undefined && !root) throw new CommandError('notFound', `No deck ${rootId}`)
+    const top = root ? [root] : decks.filter((deck) => deck.parentId === null)
+    const sorted = top.toSorted(byDeckName)
+    if (!asksPage(params)) return Promise.all(sorted.map(node))
+    const { rows, paging } = pageOf(sorted, params)
+    return asPage('decks', await Promise.all(rows.map(node)), paging)
   },
   /**
-   * Every deck, subdecks included (each after its parent), with its id and path and its counts
-   * that aren't zero (a parent's take in its subdecks').
+   * Every deck, subdecks included (each after its parent), with its id and path and its counts,
+   * each including its subdecks: `new` the new cards not suspended, `learning` and `due` (review
+   * cards) due today, all whatever today's limits (`review.queue.get` has what they allow),
+   * `matureShare` 0–1, `topics` the topic paths its cards reach. A page lists its top-level decks
+   * so, `total` counting the top-level decks.
    */
-  forAi: (decks) => {
+  forAi: (result) => {
     const flat = (nodes: readonly DeckNode[]): DeckNode[] =>
       nodes.flatMap((deck) => [deck, ...flat(deck.children)])
-    return flat(decks).map(({ id, path, total, new: fresh, learning, due, maturity, topics }) => ({
-      id,
-      path,
-      cards: total,
-      ...withoutZeros({ new: fresh, learning, due, maturity, topics }),
-    }))
+    const rows = (nodes: readonly DeckNode[]) =>
+      flat(nodes).map(({ id, path, total, new: fresh, learning, due, matureShare, topics }) => ({
+        id,
+        path,
+        cards: total,
+        new: fresh,
+        learning,
+        due,
+        matureShare: Math.round(matureShare * 100) / 100,
+        topics,
+      }))
+    return isPage(result)
+      ? { decks: rows(result.decks), total: result.total, nextCursor: result.nextCursor }
+      : rows(result)
   },
 })
 
@@ -621,10 +691,17 @@ export const deckGet = defineQuery({
     const content = await load(ctx)
     const deck = content.decks.get(deckId)
     if (!deck) throw new CommandError('notFound', `No deck ${deckId}`)
-    const cards = content.cards.filter((card) => card.deckId === deckId)
+    // Its figures include its subdecks, as `deck.list`'s do.
+    const inTree = new Set(deckSubtree([...content.decks.values()], deckId).map((d) => d.id))
+    const cards = content.cards.filter((card) => inTree.has(card.deckId))
+    // Every topic path its cards reach, and the topics they're tagged with (status tags aside).
+    const reached = new Set<string>()
     const byTopic = new Map<string, number>()
-    for (const card of cards)
-      for (const tag of card.tags) byTopic.set(tag, (byTopic.get(tag) ?? 0) + 1)
+    for (const card of cards) {
+      for (const path of topicPathsOf(card.tags)) reached.add(path)
+      for (const tag of card.tags)
+        if (!isStatusTag(tag)) byTopic.set(tag, (byTopic.get(tag) ?? 0) + 1)
+    }
     // The note types its cards' notes use, with how many of its notes each has.
     const noteIds = [...new Set(cards.map((card) => card.noteId))]
     const byNoteType = new Map<string, number>()
@@ -654,10 +731,12 @@ export const deckGet = defineQuery({
        */
       effective: content.view.settingsOf(deck.id),
       createdAt: deck.createdAt,
+      /** Its cards, subdecks included (as its notes, topics and note types). */
       total: cards.length,
       notes: noteTypes.reduce((n, type) => n + (type?.notes ?? 0), 0),
-      /** Topics (tags) its cards have. */
-      topics: byTopic.size,
+      /** Topic paths its cards reach (a parent topic counts; status tags don't): `topic.list`'s. */
+      topics: reached.size,
+      /** The topics its cards are tagged with, the most cards first. */
       topTopics: [...byTopic]
         .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
         .slice(0, 5)
@@ -686,13 +765,21 @@ export interface TopicNode {
 export const topicTreeGet = defineQuery({
   id: 'topic.tree.get',
   title: 'Topic tree',
-  schema: z.object({ rootId: entityId.optional() }),
-  async run({ rootId }, ctx) {
-    const topics = await liveTopics(ctx.store)
-    const materials = await materialCounts(ctx)
+  schema: z.object({
+    rootId: entityId
+      .optional()
+      .describe(
+        'One topic alone, with its subtopics: a topic_tree_get result cut short reads on here.',
+      ),
+    ...pageParams('top-level topics (each with its subtopics)'),
+  }),
+  async run(params, ctx): Promise<TopicNode[] | Page<'topics', TopicNode>> {
+    const { rootId } = params
+    const { topics, byId } = await topicsIndex(ctx.store)
+    const materials = await materialCounts(ctx, byId)
     const { figures } = await topicFigures(ctx)
     const byPath = [...topics].toSorted((a, b) => a.path.localeCompare(b.path))
-    const node = (topic: TopicRow): TopicNode => ({
+    const node = (topic: Topic): TopicNode => ({
       id: topic.id,
       path: topic.path,
       name: topicName(topic.path),
@@ -709,12 +796,53 @@ export const topicTreeGet = defineQuery({
         )
         .map(node),
     })
+    // The tree's top: the topics without a parent, or the one asked for. A page is of these, each
+    // whole with its subtopics.
+    let top = byPath.filter((topic) => !topic.path.includes('::'))
     if (rootId) {
-      const root = topics.find((t) => t.id === rootId)
+      const root = byId.get(rootId)
       if (!root) throw new CommandError('notFound', `No topic ${rootId}`)
-      return [node(root)]
+      top = [root]
     }
-    return byPath.filter((topic) => !topic.path.includes('::')).map(node)
+    if (!asksPage(params)) return top.map(node)
+    const { rows, paging } = pageOf(top, params)
+    return asPage('topics', rows.map(node), paging)
+  },
+})
+
+/** The live topics (a deck's only, with `deckId`), their material by kind and their figures. */
+async function topicsIn(ctx: QueryContext, deckId: string | undefined) {
+  const { topics, byId } = await topicsIndex(ctx.store)
+  const materials = await materialCounts(ctx, byId)
+  const { figures, deckTopics } = await topicFigures(ctx)
+  // The topics the deck's cards reach, its subdecks' included (as `deck.get` counts them).
+  let inDeck: Set<string> | null = null
+  if (deckId) {
+    inDeck = new Set()
+    for (const deck of deckSubtree(await liveDecks(ctx.store), deckId))
+      for (const path of deckTopics.get(deck.id) ?? []) inDeck.add(path)
+  }
+  return {
+    topics: inDeck ? topics.filter((topic) => inDeck.has(topic.path)) : topics,
+    materials,
+    figures,
+  }
+}
+
+/** Whether a topic with this material shows under a material filter: its own material, not its subtopics'. */
+const shownBy = (filter: 'all' | 'with' | 'without', kinds: MaterialCounts | undefined) =>
+  filter === 'all' || (filter === 'with') === materialTotal(kinds) > 0
+
+/** How many topics each material filter of `topic.list` shows (a deck's only, with `deckId`, subdecks included). */
+export const topicCount = defineQuery({
+  id: 'topic.count',
+  title: 'Count topics',
+  schema: z.object({ deckId: entityId.optional() }),
+  ai: 'never',
+  async run({ deckId }, ctx) {
+    const { topics, materials } = await topicsIn(ctx, deckId)
+    const withMaterial = topics.filter((topic) => shownBy('with', materials.get(topic.id))).length
+    return { all: topics.length, with: withMaterial, without: topics.length - withMaterial }
   },
 })
 
@@ -725,22 +853,19 @@ export const topicList = defineQuery({
     filter: z.enum(['all', 'with', 'without']).optional(),
     /** `recent`: newest topics first; `studied`: most recently studied first. */
     sort: z.enum(topicOrders).optional(),
+    /** The order reversed. */
+    descending: z.boolean().optional(),
     query: z.string().optional(),
-    /** Only the topics the deck's cards have (its own cards' tags, as `deck.get` counts them). */
+    /** Only the topics the deck's cards reach, subdecks included (as `deck.get` counts them). */
     deckId: entityId.optional(),
+    ...pageParams('topics'),
   }),
-  async run({ filter = 'all', sort = 'name', query, deckId }, ctx) {
-    const topics = await liveTopics(ctx.store)
-    const materials = await materialCounts(ctx)
-    const { figures, deckTags } = await topicFigures(ctx)
+  async run(params, ctx) {
+    const { filter = 'all', sort = 'name', descending = false, query, deckId } = params
+    const { topics, materials, figures } = await topicsIn(ctx, deckId)
     const needle = query?.trim().toLowerCase()
-    const inDeck = deckId ? (deckTags.get(deckId) ?? new Set<string>()) : null
     const rows = topics
-      .filter((topic) => !inDeck || inDeck.has(topic.path))
-      .filter((topic) => {
-        const has = materialTotal(materials.get(topic.id)) > 0
-        return filter === 'all' || (filter === 'with') === has
-      })
+      .filter((topic) => shownBy(filter, materials.get(topic.id)))
       .filter(
         (topic) => !needle || `${topic.path} ${topic.title ?? ''}`.toLowerCase().includes(needle),
       )
@@ -777,23 +902,54 @@ export const topicList = defineQuery({
       studied: (a, b) =>
         (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity) || a.path.localeCompare(b.path),
     }
-    return rows.toSorted(order[sort]).map(({ createdAt: _createdAt, ...row }) => row)
+    // Reversed whole when descending.
+    const sorted = rows
+      .toSorted((a, b) => (descending ? -1 : 1) * (order[sort](a, b) || compareIds(a.id, b.id)))
+      .map(({ createdAt: _createdAt, ...row }) => row)
+    if (!asksPage(params)) return sorted
+    const { rows: page, paging } = pageOf(sorted, params)
+    return asPage('topics', page, paging)
   },
-  /** Each topic's id, path, title and figures; the first rows, and how many more. */
-  forAi(rows) {
-    const { rows: shown, more } = firstRows(rows)
+  /**
+   * Each topic's id, path, title and figures. A whole list gives its first rows and how many
+   * more; a page, its rows.
+   */
+  forAi(result) {
+    const view = topicForAi
+    if (isPage(result))
+      return { topics: result.topics.map(view), total: result.total, nextCursor: result.nextCursor }
+    const { rows: first, more } = firstRows(result)
     return {
-      topics: shown.map(({ id, path, title, cards, due, mastery, materials }) => ({
-        id,
-        path,
-        title,
-        cards,
-        ...withoutZeros({ due, mastery, materials }),
-      })),
-      ...(more ? { more, narrow: 'Pass a query (or a deckId) for the others.' } : {}),
+      topics: first.map(view),
+      ...(more
+        ? {
+            more,
+            narrow:
+              'Pass a query (or a deckId) for the others, or read them a page at a time: limit, then cursor.',
+          }
+        : {}),
     }
   },
 })
+
+/** A row of `topic.list` as the AI reads it. */
+const topicForAi = ({
+  id,
+  path,
+  title,
+  cards,
+  due,
+  mastery,
+  materials,
+}: {
+  id: string
+  path: string
+  title: string | null
+  cards: number
+  due: number
+  mastery: number
+  materials: number
+}) => ({ id, path, title, cards, due, mastery, materials })
 
 export const topicGet = defineQuery({
   id: 'topic.get',
@@ -801,8 +957,8 @@ export const topicGet = defineQuery({
   schema: z.object({ topicId: entityId }),
   async run({ topicId }, ctx) {
     const content = await load(ctx)
-    const topic = content.topics.find((t) => t.id === topicId)
-    if (!topic) throw new CommandError('notFound', `No topic ${topicId}`)
+    // Any of its rows' ids names it; so does a topic made with nothing in it yet.
+    const topic = await requireTopic(ctx.store, topicId)
     const cards = cardsTaggedWithin(content.cards, topic.path)
     const perDeck = new Map<string, number>()
     for (const card of cards) perDeck.set(card.deckId, (perDeck.get(card.deckId) ?? 0) + 1)
@@ -832,6 +988,7 @@ export const topicGet = defineQuery({
       masteryWeekAgo: await masteryAt(ctx, content.view, cards, content.view.now - 7 * DAY_MS),
       /** When it last changed (ms): it or a subtopic. */
       updatedAt: Math.max(
+        topic.updatedAt,
         ...content.topics
           .filter((t) => t.path === topic.path || t.path.startsWith(`${topic.path}::`))
           .map((t) => t.updatedAt),
@@ -920,6 +1077,7 @@ export const searchResultsGet = defineQuery({
         topic: card.tags.find((tag) => tag.toLowerCase().includes(needle)) ?? card.tags[0] ?? null,
         state: summary.state,
         due: summary.due,
+        dueInDays: summary.dueInDays,
         lapses: summary.lapses,
       })
     }
@@ -937,22 +1095,26 @@ export const searchResultsGet = defineQuery({
         title: topic.title,
         cards: within.length,
         documents: kinds.document,
-        notes: kinds.note,
+        /** Its material notes (not cards' notes). */
+        materialNotes: kinds.note,
         mastery: masteryOf(content.view, within),
       }
     })
 
     // Material: notes' text and every material's title (PDF text comes with an index, later).
-    const paths = new Map(content.topics.map((topic) => [topic.id, topic.path]))
+    // By any of a topic's rows' ids: material in any of them is its.
+    const topicOf = new Map(
+      content.topics.flatMap((topic) => topic.rowIds.map((id) => [id, topic] as const)),
+    )
     const materialMatched = (await ctx.store.all('materials')).filter(
-      (m) => !m.deleted && paths.has(m.topicId) && hit(m.title, m.markdown),
+      (m) => !m.deleted && topicOf.has(m.topicId) && hit(m.title, m.markdown),
     )
     const material = (show('topics') ? materialMatched.slice(0, limit) : []).map((m) => ({
       id: m.id,
       kind: m.kind,
       title: m.title,
-      topicId: m.topicId,
-      topicPath: paths.get(m.topicId)!,
+      topicId: topicOf.get(m.topicId)!.id,
+      topicPath: topicOf.get(m.topicId)!.path,
       excerpt: m.markdown && hit(m.markdown) ? excerptAround(m.markdown, needle) : null,
     }))
 
@@ -989,6 +1151,11 @@ export const searchResultsGet = defineQuery({
       material,
     }
   },
+  /** As the screen has it, each card's question as plain text. */
+  forAi: ({ cards, ...found }) => ({
+    ...found,
+    cards: cards.map((card) => ({ ...card, front: faceText(card.front, LIST_TEXT) })),
+  }),
 })
 
 const faceNoteTypes = new Map(builtInNoteTypes.map((type) => [type.id, type]))
@@ -1010,12 +1177,8 @@ export const cardFaceGet = defineQuery({
     const row = builtIn ? undefined : await ctx.store.get('noteTypes', note.noteTypeId)
     const noteType: NoteType | undefined = builtIn ?? (row ? { ...row, builtIn: false } : undefined)
     if (!noteType) return null
-    const names: string[] = []
-    for (let deck = await ctx.store.get('decks', card.deckId); deck;) {
-      names.unshift(deck.name)
-      deck = deck.parentId ? await ctx.store.get('decks', deck.parentId) : undefined
-    }
-    return { card, note, noteType, deckPath: names.join('::') }
+    const decks = new Map((await ctx.store.all('decks')).map((deck) => [deck.id, deck]))
+    return { card, note, noteType, deckPath: deckPath(decks, card.deckId) }
   },
 })
 
@@ -1039,13 +1202,23 @@ export const cardList = defineQuery({
       }
     }
     const rows = noteIds.length > 0 ? ofNotes : await ctx.store.getMany('cards', cardIds)
+    const notes = new Map(
+      (
+        await ctx.store.getMany('notes', [
+          ...new Set(rows.flatMap((card) => (card ? [card.noteId] : []))),
+        ])
+      ).flatMap((note) => (note ? [[note.id, note.noteTypeId] as const] : [])),
+    )
     return rows.map((card) =>
       card
         ? {
             id: card.id,
             noteId: card.noteId,
+            /** Its note's type (null when the note is gone). */
+            noteTypeId: notes.get(card.noteId) ?? null,
             deckId: card.deckId,
             suspended: card.suspended,
+            buried: isBuried(card, ctx.now),
             flag: card.flag,
             deleted: card.deleted,
           }
@@ -1058,7 +1231,7 @@ export const cardList = defineQuery({
 function firstLine(fields: Record<string, string>) {
   const text = (Object.values(fields)[0] ?? '')
     .replaceAll(/<[^>]*>/g, ' ')
-    .replaceAll(/\{\{c\d+::(.*?)(::.*?)?\}\}/g, '$1')
+    .replaceAll(/\{\{c\d+(?:,\d+)*::(.*?)(::.*?)?\}\}/g, '$1')
     .replaceAll(/[*_`#>~]/g, '')
     .replaceAll(/\s+/g, ' ')
     .trim()
@@ -1102,20 +1275,27 @@ export const topicPathsList = defineQuery({
   title: 'Topic paths',
   ai: 'never',
   async run(_params, ctx) {
-    return (await liveTopics(ctx.store))
+    return (await topicsIndex(ctx.store)).topics
       .map(({ id, path, title, pinned }) => ({ id, path, title, pinned }))
       .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
   },
 })
 
-/** The topics nothing holds any more (`unusedTopics`), by path: what "Remove unused topics" offers. */
+/**
+ * The topic rows that make no topic (`unusedTopics`): made with nothing in them, or left so when
+ * their notes were untagged. No topic list shows them; `topic.unused.delete` tidies them away.
+ */
 export const topicUnusedList = defineQuery({
   id: 'topic.unused.list',
   title: 'Unused topics',
   ai: 'run',
-  async run(_params, ctx) {
-    return (await unusedTopics(ctx.store, await liveTopics(ctx.store)))
+  schema: z.object(pageParams('topics')).optional(),
+  async run(params = {}, ctx) {
+    const rows = (await unusedTopics(ctx.store, await ctx.store.all('topics')))
       .map(({ id, path }) => ({ id, path }))
-      .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+      .toSorted((a, b) => compareIds(a.path, b.path) || compareIds(a.id, b.id))
+    if (!asksPage(params)) return rows
+    const { rows: page, paging } = pageOf(rows, params)
+    return asPage('topics', page, paging)
   },
 })

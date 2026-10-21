@@ -25,11 +25,6 @@ export function topicLineage(path: string): string[] {
   return segments.map((_, i) => segments.slice(0, i + 1).join(TOPIC_SEPARATOR))
 }
 
-export function parentTopicPath(path: string): string | null {
-  const i = path.lastIndexOf(TOPIC_SEPARATOR)
-  return i === -1 ? null : path.slice(0, i)
-}
-
 export function topicName(path: string): string {
   const i = path.lastIndexOf(TOPIC_SEPARATOR)
   return i === -1 ? path : path.slice(i + TOPIC_SEPARATOR.length)
@@ -51,6 +46,14 @@ export const statusTags = ['leech', 'marked'] as const
 export const isStatusTag = (path: string) => statusTags.some((tag) => isWithinTopic(path, tag))
 
 /** Moves `path` from under `from` to under `to` (`from` must contain it). */
+/**
+ * The topic paths tags reach, each once, sorted: `a::b` reaches `a::b` and `a`. Anki's status
+ * tags reach none. What a card's topics, a deck's topics and a topic's cards count.
+ */
+export function topicPathsOf(tags: Iterable<string>): string[] {
+  return [...new Set([...tags].filter((tag) => !isStatusTag(tag)).flatMap(topicLineage))].toSorted()
+}
+
 export function rebaseTopicPath(path: string, from: string, to: string): string {
   return to + path.slice(from.length)
 }

@@ -13,8 +13,9 @@ export interface CardFaces {
   /** The question, safe HTML. */
   front: string
   /**
-   * The answer: what the back shows after its answer line (`<hr id=answer>`), or, when the back
-   * has none, the whole back with `whole` set (Anki shows it as it is).
+   * The answer: what the back shows below its answer line (`<hr id=answer>`, at any depth, in
+   * the elements around it), or, when the back has none, the whole back with `whole` set (Anki
+   * shows it as it is). The renderer's parts (`renderCard`).
    */
   back: string
   whole: boolean
@@ -128,20 +129,6 @@ function scopedCss(
   return [...fonts, scoped].filter(Boolean).join('\n')
 }
 
-/** Splits a back face at its answer line, if it has one at the top level. */
-function answerOf(back: string): { html: string; whole: boolean } {
-  const template = document.createElement('template')
-  template.innerHTML = back
-  const nodes = [...template.content.childNodes]
-  const line = nodes.findIndex(
-    (node) => node instanceof HTMLHRElement && node.id === 'user-content-answer',
-  )
-  if (line === -1) return { html: back, whole: true }
-  const after = document.createElement('div')
-  after.append(...nodes.slice(line + 1))
-  return { html: after.innerHTML, whole: false }
-}
-
 /** What a card's faces are rendered from (`card.face.get`). */
 export interface FaceSource {
   card: Pick<CardRow, 'slot' | 'flag'>
@@ -171,11 +158,10 @@ export function renderFaces(
   })
   const colors = colorsOf(noteType)
   const options = { media, playLabel, colors }
-  const answer = answerOf(renderHtml(faces.back, options))
   return {
-    front: renderHtml(faces.front, options),
-    back: answer.html,
-    whole: answer.whole,
+    front: renderHtml(faces.question, options),
+    back: renderHtml(faces.answer, options),
+    whole: faces.aboveLine === null,
     css: noteType.builtIn ? '' : scopedCss(noteType.css, scope, colors, media),
     autoplay: noteType.autoplay !== false,
   }

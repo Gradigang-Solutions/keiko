@@ -99,6 +99,15 @@ export function useShortcuts(scope = 'global'): ReadonlyMap<string, string> {
 }
 
 /**
+ * A command's shortcut in effect (its default, or the user's own over it), for a hint to show;
+ * undefined when it has none, or before it's read.
+ */
+export function useCommandKeys(id: CommandId): string | undefined {
+  const commands = useQuery('command.list', {}, [], true)
+  return commands?.find((command) => command.id === id)?.keys
+}
+
+/**
  * The key pressed, as bindings name it, unless a field the user types in takes it (plain keys,
  * and editing keys with modifiers); null otherwise.
  */

@@ -7,6 +7,15 @@ test('account.delete deletes the account on the server', async () => {
   expect(app.account.state).toMatchObject({ deleted: true, devices: new Set() })
 })
 
+test('account.delete from an old session asks for a fresh sign-in by its error code', async () => {
+  const app = createTestApp()
+  app.account.state.freshSignIn = false
+  await expect(
+    app.bus.execute('account.delete', undefined, { confirmed: true }),
+  ).rejects.toMatchObject({ code: 'freshSignInRequired' })
+  expect(app.account.state.deleted).toBe(false)
+})
+
 test('device.remove signs a device out; removing it again changes nothing', async () => {
   const app = createTestApp()
   await app.bus.execute('device.remove', { deviceId: 'phone' }, { confirmed: true })

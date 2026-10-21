@@ -8,6 +8,7 @@ import type {
   Signal,
   StreamEvent,
   Tool,
+  ToolResultInfo,
   Usage,
 } from './types.ts'
 
@@ -26,6 +27,8 @@ export interface ToolOutcome {
   content: string
   error?: boolean
   end?: boolean
+  /** What the result is, for the interface (kept with it, never sent to the provider). */
+  info?: ToolResultInfo
 }
 
 /** The tools an answer may use, and how to run a call. */
@@ -45,7 +48,14 @@ export type AgentEvent =
   | Exclude<StreamEvent, { type: 'end' } | { type: 'usage' } | { type: 'message' }>
   /** A message to keep; the model's own carries the usage of the request that wrote it. */
   | { type: 'message'; message: Message; usage?: Usage }
-  | { type: 'toolResult'; id: string; name: string; content: string; error: boolean }
+  | {
+      type: 'toolResult'
+      id: string
+      name: string
+      content: string
+      error: boolean
+      info?: ToolResultInfo
+    }
   | { type: 'end'; reason: AgentEndReason }
 
 export interface AgentRequest {
@@ -162,6 +172,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
         id: call.id,
         content: outcome.content,
         ...(outcome.error ? { error: true } : {}),
+        ...(outcome.info ? { info: outcome.info } : {}),
       })
       if (!skipped)
         yield {
@@ -170,6 +181,7 @@ export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<Ag
           name: call.name,
           content: outcome.content,
           error: outcome.error ?? false,
+          ...(outcome.info ? { info: outcome.info } : {}),
         }
     }
     // Every call gets its result, run or not: providers refuse a call left unanswered.

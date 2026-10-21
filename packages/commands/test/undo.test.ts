@@ -2,8 +2,14 @@ import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
 import { addDays, tableNames } from '@keiko/core'
 import { CommandError } from '../src/index.ts'
-import { reopenTestStore, restart, type TestApp } from '../src/testing/index.ts'
-import { seededApp } from './fixture.ts'
+import {
+  createTestApp,
+  createTestServer,
+  reopenTestStore,
+  restart,
+  type TestApp,
+} from '../src/testing/index.ts'
+import { seed, seededApp } from './fixture.ts'
 
 type Ids = Awaited<ReturnType<typeof seededApp>>['ids'] & { material: string; highlight: string }
 interface Call {
@@ -338,6 +344,23 @@ describe('undo', () => {
     await bus.execute('app.undo')
     expect((await bus.query('deck.get', { deckId: ids.decks.chemistry })).name).toBe('Chemistry')
     expect(await bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+  })
+
+  test("a card's step still undoes after a sync retagged its note: the card's copy of the tags isn't its own data", async () => {
+    const server = createTestServer()
+    const mac = createTestApp({ server, deviceId: 'mac' })
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    const ids = await seed(mac)
+    await mac.bus.execute('sync.run')
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
+    await phone.bus.execute('note.tags.update', { noteIds: [ids.notes.krebs], add: ['chemistry'] })
+    await phone.bus.execute('sync.run')
+    await mac.bus.execute('sync.run')
+
+    expect(await mac.bus.execute('app.undo')).toMatchObject({ status: 'undone' })
+    expect(await mac.bus.query('card.count', { query: 'is:flagged' })).toBe(0)
+    expect((await mac.store.get('cards', ids.cards.krebs))?.tags).toContain('chemistry')
   })
 })
 

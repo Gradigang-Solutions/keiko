@@ -1,4 +1,4 @@
-import { type DeckColor, deckColors, sameJson } from '@keiko/core'
+import { type DeckColor, deckColors, queryTerm, sameJson } from '@keiko/core'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,7 +50,6 @@ import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { useStartReview } from '@/features/review'
 import { type Own, type StudyKey, StudySettings } from './StudySettings'
 import { DeckSelect, NONE } from '@/components/DeckSelect'
-import { deckTerm } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
 import { PhoneBar } from '@/components/PhoneBar'
 import { Swatch } from '@/components/Swatch'
@@ -208,7 +207,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
           variant="outline"
           className="flex-1"
           onClick={() =>
-            void bus.execute('nav.browse.open', { query: deckTerm(deck.path) }).catch(fail)
+            void bus.execute('nav.browse.open', { query: queryTerm('deck', deck.path) }).catch(fail)
           }
         >
           {t(phone ? 'decks.cards' : 'decks.browse')}
@@ -740,8 +739,8 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
               <AlertDialogAction
                 className="bg-red text-on-red hover:bg-red/90"
                 onClick={() =>
-                  void bus
-                    .execute('preset.delete', { presetId: preset.id }, { confirmed: true })
+                  void long
+                    .run('preset.delete', { presetId: preset.id }, { confirmed: true })
                     .catch(fail)
                 }
               >

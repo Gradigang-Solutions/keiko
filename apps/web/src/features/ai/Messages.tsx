@@ -1,3 +1,4 @@
+import type { ToolResultInfo } from '@keiko/ai'
 import { QUICK_REPLIES, type AnswerEnd, type ChatEntry } from '@keiko/commands'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
@@ -22,34 +23,17 @@ export interface StoredMessage {
   entry: ChatEntry
 }
 
-/** An explanation's closing "Memory hook:" line (the explain task's), apart from the text above it. */
-const HOOK = /\n\s*\**Memory hook\**\s*[:—–-]\s*\**\s*(.+?)\s*$/i
-
-/** The model's text, in Markdown, in the reading face; an explanation's memory hook as a callout. */
+/** The model's text, in Markdown, in the reading face. */
 function AnswerText({ text }: { text: string }) {
-  const t = useT()
-  const hook = HOOK.exec(`\n${text}`)
-  const body = hook ? `\n${text}`.slice(0, hook.index) : text
-  const html = useMemo(() => renderMarkdown(body), [body])
-  // Written in Markdown as the rest of the answer is (its math included), on one line.
-  const hookSource = hook?.[1] ?? ''
-  const hookHtml = useMemo(() => renderMarkdown(hookSource), [hookSource])
+  const html = useMemo(() => renderMarkdown(text), [text])
   return (
-    <>
-      <div
-        dir="auto"
-        className="card-face font-serif text-[16.5px] leading-[1.6]"
-        // Card faces are centred (card.css, outside Tailwind's layers): an answer reads from the start.
-        style={{ textAlign: 'start' }}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
-      {hook && (
-        <div dir="auto" className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-[13px] text-ink-2">
-          <b className="font-semibold text-ink-1">{t('ask.memoryHook')}</b> —{' '}
-          <span className="[&_p]:inline" dangerouslySetInnerHTML={{ __html: hookHtml }} />
-        </div>
-      )}
-    </>
+    <div
+      dir="auto"
+      className="card-face font-serif text-[16.5px] leading-[1.6]"
+      // Card faces are centred (card.css, outside Tailwind's layers): an answer reads from the start.
+      style={{ textAlign: 'start' }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   )
 }
 
@@ -91,19 +75,19 @@ function argsOf(input: unknown): string {
   return text.length > 60 ? `${text.slice(0, 59)}…` : text
 }
 
+/** What a tool's result is (`info`; a result without it reads as applied). */
+const infoOf = (result: NonNullable<ToolView['result']>): ToolResultInfo =>
+  result.info ?? { kind: 'applied' }
+
 /** What a tool answered, in a few words. */
 function useResultSummary() {
   const t = useT()
   return (result: ToolView['result']): string => {
     if (!result) return t('ask.toolRunning')
     if (result.error) return t('ask.toolSentBack')
-    if (result.content.startsWith('Proposed to the user')) return t('ask.toolProposed')
-    try {
-      const value = JSON.parse(result.content) as unknown
-      if (Array.isArray(value)) return t('ask.toolResults', { count: value.length })
-    } catch {
-      // Not JSON (cut): "done" is enough.
-    }
+    const info = infoOf(result)
+    if (info.kind === 'proposed') return t('ask.toolProposed')
+    if (info.count !== undefined) return t('ask.toolResults', { count: info.count })
     return t('ask.toolDone')
   }
 }
@@ -215,10 +199,11 @@ function tallyOf(pieces: readonly Piece[]) {
   for (const piece of pieces) {
     if (piece.kind === 'search') tally.searches++
     if (piece.kind !== 'tool' || !piece.tool.result) continue
-    const { name, result } = piece.tool
-    if (result.error) tally.refused++
-    else if (result.content.startsWith('Proposed to the user')) tally.proposed++
-    else if (/_(list|get|search|count)$/.test(name)) tally.reads++
+    const { result } = piece.tool
+    const kind = result.error ? null : infoOf(result).kind
+    if (kind === null) tally.refused++
+    else if (kind === 'proposed') tally.proposed++
+    else if (kind === 'read') tally.reads++
     else tally.applied++
   }
   return tally
@@ -525,7 +510,11 @@ function toolsOf(messages: readonly StoredMessage[]): Map<string, ToolView> {
       for (const part of entry.parts) {
         const call = part.type === 'toolResult' ? tools.get(part.id) : undefined
         if (call && part.type === 'toolResult')
-          call.result = { content: part.content, error: part.error === true }
+          call.result = {
+            content: part.content,
+            error: part.error === true,
+            ...(part.info ? { info: part.info } : {}),
+          }
       }
     }
   }

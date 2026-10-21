@@ -51,9 +51,14 @@ export interface SyncView {
   synced: null | { at: number; incoming: number }
   /**
    * How a run ended, for a toast: synced (any run, nothing came in: the changes toast says the
-   * rest), failed (once until a sync works again), or offline (asked for).
+   * rest), failed (once until a sync works again), offline (asked for), or held back by the
+   * review in progress (asked for: it syncs when the session ends).
    */
-  notice: null | { at: number; kind: 'synced' | 'failed' | 'offline'; reason?: string }
+  notice: null | {
+    at: number
+    kind: 'synced' | 'failed' | 'offline' | 'reviewing'
+    reason?: string
+  }
 }
 
 const TEN_MINUTES = 10 * 60 * 1000
@@ -63,22 +68,13 @@ const AFTER_WRITE_MS = 1500
 const FIRST_RETRY_MS = 1000
 const LONGEST_RETRY_MS = 30_000
 
-/** What the user does with a proposal that its maker must learn of: applied, or rejected whole. */
-const AFTER_PROPOSAL: ReadonlySet<string> = new Set(['proposal.apply', 'proposal.discard'])
-
-/** The settings live sync depends on: changing one opens or closes the channel. */
-const LIVE_SETTINGS: ReadonlySet<string> = new Set([
-  'settings.sync.auto.set',
-  'settings.sync.live.set',
-])
-
 /** The device's meta: the user chose to merge its library into the account's (server.md §3.4). */
 const MERGE_CHOSEN = 'attachMerge'
 
 /** A run that changed the library's synced rows, other than a sync's own. */
 const wroteSynced = (record: RunRecord) =>
   record.status === 'ok' &&
-  !record.commandId.startsWith('sync.') &&
+  !record.effects.includes('sync') &&
   record.tables.some((table) => isSynced(table))
 
 /** Waits `ms`, or until `signal` aborts. */
@@ -99,6 +95,9 @@ const pause = (ms: number, signal: AbortSignal) =>
 const refusedAccount = (error: unknown) =>
   error instanceof SyncHttpError && error.reason === 'anotherAccount'
 
+/** `sync.run` refused while a review is in progress (its `isEnabled`). */
+const heldBack = (error: unknown) => error instanceof CommandError && error.code === 'unavailable'
+
 /** What a failed run means for the user. */
 function failure(error: unknown): Partial<SyncView> {
   if (refusedAccount(error)) {
@@ -109,8 +108,8 @@ function failure(error: unknown): Partial<SyncView> {
   }
   // `fetch` rejects with a TypeError when there's no connection.
   if (error instanceof TypeError || !navigator.onLine) return { state: 'offline', reason: null }
-  if (error instanceof CommandError && error.code === 'unavailable') {
-    // A review is in progress: it syncs after the session.
+  if (heldBack(error)) {
+    // A review is in progress: it syncs after the session (the run says so when asked for).
     return { state: 'idle', reason: null }
   }
   return { state: 'failed', reason: error instanceof Error ? error.message : String(error) }
@@ -160,6 +159,8 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   let finished: { incoming: number } | null = null
   /** The run under way was started by live sync: no "Synced" toast unless changes came in. */
   let quiet = false
+  /** The run under way was held back by the review in progress. */
+  let held = false
 
   /** The engine's own status: pending changes, last sync, blocked. */
   async function refresh() {
@@ -264,6 +265,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
         set({ state: 'idle' })
         return error as SyncHttpError
       }
+      if (heldBack(error)) held = true
       set(failure(error))
     } finally {
       await refresh().catch(() => {})
@@ -294,10 +296,14 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   function notify() {
     const byUser = asked
     const done = finished
+    const reviewing = held
     asked = false
     finished = null
+    held = false
     const at = Date.now()
-    if (done) {
+    if (reviewing) {
+      if (byUser) set({ notice: { at, kind: 'reviewing' } })
+    } else if (done) {
       failing = false
       if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
     } else if (view.state === 'failed') {
@@ -399,7 +405,8 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
 
   /**
    * After a write, while live sync is on: a sync once no other write came for 1.5 s. Not while a
-   * review session is open on this device: its end syncs (a sync never runs during one).
+   * review is in progress on this device: its end syncs (a sync never runs during one). A
+   * session left open from an earlier study day isn't one (`inProgress`, as `sync.run` decides).
    */
   function afterWrite() {
     if (!channel) return
@@ -408,7 +415,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       void bus
         .query('review.session.state.get', {})
         .then((session) => {
-          if (!session) autoAfter(true)
+          if (!session?.inProgress) autoAfter(true)
         })
         .catch(() => {})
     }, AFTER_WRITE_MS)
@@ -446,15 +453,16 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
       if (!channel) void auto()
     }, TEN_MINUTES)
     const stopRuns = bus.onRun((record) => {
-      // After a review session: the sync it held back.
-      if (record.commandId === 'review.end') void auto()
-      // A proposal applied or rejected reaches the AI or MCP client that made it at once, so it
+      if (record.status !== 'ok') return
+      // A run that calls for a sync (`syncAfter`): a review session's end, the one it held back;
+      // a proposal applied or rejected, reaching the AI or MCP client that made it at once, so it
       // never builds on (or withdraws) one the user has already dealt with. After the run under
       // way, if any: it may have pushed before the change was made.
-      if (record.status === 'ok' && AFTER_PROPOSAL.has(record.commandId)) autoAfter()
-      // While live sync is on, a write leaves soon after (a session's end syncs already).
-      else if (record.commandId !== 'review.end' && wroteSynced(record)) afterWrite()
-      if (record.status === 'ok' && LIVE_SETTINGS.has(record.commandId)) void updateChannel()
+      if (record.effects.includes('syncAfter')) autoAfter()
+      // While live sync is on, a write leaves soon after.
+      else if (wroteSynced(record)) afterWrite()
+      // A setting live sync depends on: the channel opens or closes.
+      if (record.effects.includes('liveSync')) void updateChannel()
     })
     void auto()
     started = true

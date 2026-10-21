@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { entityId, newId, requireTopic, unlessDeleted } from './lookup.ts'
+import { materialTopicId } from './topics.ts'
 
 export async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
   const material = await ctx.store.get('materials', id)
@@ -54,17 +55,18 @@ export const materialAdd = defineCommand({
     }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'material', creates: 'materials' },
   long: true,
   blobs: ({ blobId }) => (blobId ? [blobId] : []),
   async execute({ topicId, kind, title, blobId, url, markdown, materialId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('materials', requested) : undefined
     if (existing && !existing.deleted) return { materialId: existing.id }
-    await requireTopic(ctx.store, topicId)
+    const topic = await requireTopic(ctx.store, topicId)
     const materialId = requested ?? ctx.ids.next()
     await ctx.store.put('materials', {
       id: materialId,
       deleted: false,
-      topicId,
+      topicId: await materialTopicId(ctx, topic),
       kind,
       title: title ?? (kind === 'link' && url ? url : defaultTitles[kind]),
       blobId: blobId ?? null,
@@ -83,6 +85,7 @@ export const materialUpdate = defineCommand({
   schema: z.object({ materialId: entityId, markdown: z.string() }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rewriteNote' },
   async execute({ materialId, markdown }, ctx) {
     const material = await requireMaterial(ctx, materialId)
     if (material.kind !== 'note') throw new CommandError('failed', 'Only notes can be edited')
@@ -103,6 +106,7 @@ export const materialRename = defineCommand({
   schema: z.object({ materialId: entityId, title: z.string().trim().min(1) }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rename' },
   async execute({ materialId, title }, ctx) {
     const material = await requireMaterial(ctx, materialId)
     if (material.title === title) return
@@ -118,9 +122,9 @@ export const materialMove = defineCommand({
   ai: 'propose',
   async execute({ materialId, topicId }, ctx) {
     const material = await requireMaterial(ctx, materialId)
-    await requireTopic(ctx.store, topicId)
-    if (material.topicId === topicId) return
-    await ctx.store.put('materials', { ...material, topicId })
+    const topic = await requireTopic(ctx.store, topicId)
+    if (topic.rowIds.includes(material.topicId)) return
+    await ctx.store.put('materials', { ...material, topicId: await materialTopicId(ctx, topic) })
   },
 })
 
@@ -158,6 +162,7 @@ export const highlightCreate = defineCommand({
     .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'create', creates: 'highlights' },
   keys: 'H',
   // Only while reading a document: elsewhere H stays free (and typing an H selects nothing).
   keysScope: 'documentViewer',

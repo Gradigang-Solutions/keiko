@@ -1,6 +1,7 @@
-import { type FlagColor, flagColors, PREVIEW_DELAYS, type ReviewRating } from '@keiko/core'
+import { CommandKeys } from '@/components/CommandKeys'
+import { type FlagColor, flagColors, type ReviewRating } from '@keiko/core'
 import { createUuidV7Ids } from '@keiko/core'
-import { CommandError, explanationOf, fixReasons } from '@keiko/commands'
+import { CommandError, explanationOf, fixReasons, type CommandId } from '@keiko/commands'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@keiko/ui-web/components/dialog'
 import {
   DropdownMenu,
@@ -13,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
 import { ArrowLeft, BookOpen, Flag, MoreHorizontal, Sparkle, X } from 'lucide-react'
@@ -87,14 +87,15 @@ function PanelToggle({
   pressed,
   icon,
   label,
-  keys,
+  command,
   phone,
   onClick,
 }: {
   pressed: boolean
   icon: ReactNode
   label: string
-  keys: string
+  /** The command its key runs: the hint shows the key it's bound to. */
+  command: CommandId
   phone: boolean
   onClick: () => void
 }) {
@@ -113,7 +114,7 @@ function PanelToggle({
       {!phone && (
         <>
           {label}
-          <Kbd>{keys}</Kbd>
+          <CommandKeys id={command} />
         </>
       )}
     </button>
@@ -287,7 +288,7 @@ function Studying({ current }: { current: Current }) {
               >
                 <ArrowLeft className="size-4 rtl:-scale-x-100" />
                 {t('review.end')}
-                <Kbd>Esc</Kbd>
+                <CommandKeys id="review.end" />
               </button>
             )
           }
@@ -299,7 +300,7 @@ function Studying({ current }: { current: Current }) {
                 pressed={panel?.kind === 'material'}
                 icon={<BookOpen />}
                 label={t('review.material')}
-                keys="R"
+                command="ui.review.panel.set"
                 phone={phone}
                 onClick={() => togglePanel('material')}
               />
@@ -308,7 +309,7 @@ function Studying({ current }: { current: Current }) {
                   pressed={panel?.kind === 'explain'}
                   icon={<Sparkle />}
                   label={t('review.explain')}
-                  keys="E"
+                  command="ai.card.explain"
                   phone={phone}
                   onClick={toggleExplain}
                 />
@@ -426,7 +427,7 @@ function Studying({ current }: { current: Current }) {
         >
           <div className="mx-auto max-w-[640px]">
             {revealed ? (
-              <Grades cardId={cardId} reschedule={reschedule} onGrade={grade} phone={phone} />
+              <Grades cardId={cardId} sessionId={sessionId} onGrade={grade} phone={phone} />
             ) : phone ? null : (
               <button
                 type="button"
@@ -532,11 +533,15 @@ function Meta({
   const format = useFormat()
   const live = useQueries(
     async (ask) => {
-      const card = await ask('card.get', { cardId }).catch(() => null)
+      // A card gone meanwhile (deleted elsewhere) has no state to show; other failures are failures.
+      const card = await ask('card.get', { cardId }).catch((error: unknown) => {
+        if (error instanceof CommandError && error.code === 'notFound') return null
+        throw error
+      })
       const reviews = await ask('card.history.get', { cardId })
       let last: number | null = null
       for (const review of reviews) if (last === null || review.at > last) last = review.at
-      return { state: card?.state ?? 'new', last }
+      return { state: card?.state ?? null, last }
     },
     [cardId, showing],
   )
@@ -546,10 +551,9 @@ function Meta({
   if (!meta || !revealed) return <div className="h-4" />
   return (
     <div className="font-mono text-[11.5px] text-ink-4 uppercase">
-      {t(`review.state.${meta.state}`)}
-      {meta.last !== null && (
-        <> · {t('review.lastSeen', { ago: format.ago(meta.last, Date.now()) })}</>
-      )}
+      {meta.state && t(`review.state.${meta.state}`)}
+      {meta.state && meta.last !== null && ' · '}
+      {meta.last !== null && t('review.lastSeen', { ago: format.ago(meta.last, Date.now()) })}
     </div>
   )
 }
@@ -557,12 +561,12 @@ function Meta({
 /** The four grades, with when each brings the card back (setting: Show next interval). */
 function Grades({
   cardId,
-  reschedule,
+  sessionId,
   onGrade,
   phone,
 }: {
   cardId: string
-  reschedule: boolean
+  sessionId: string
   onGrade: (rating: ReviewRating) => void
   /** Across the bottom of a phone, taller, without key hints. */
   phone: boolean
@@ -570,21 +574,16 @@ function Grades({
   const t = useT()
   const format = useFormat()
   const show = useSettingValue('review.showIntervals')
-  const intervals = useQuery('review.intervals.get', { cardId })
-  // A preview brings Again and Hard back after a short delay; Good and Easy end the card.
-  const next: Record<ReviewRating, string | null> | undefined = !reschedule
-    ? {
-        again: format.interval(PREVIEW_DELAYS.again / 86_400_000),
-        hard: format.interval(PREVIEW_DELAYS.hard / 86_400_000),
-        good: t('review.ends'),
-        easy: t('review.ends'),
-      }
-    : intervals && {
-        again: format.interval(intervals.again),
-        hard: format.interval(intervals.hard),
-        good: format.interval(intervals.good),
-        easy: format.interval(intervals.easy),
-      }
+  const intervals = useQuery('review.intervals.get', { cardId, sessionId })
+  // In a preview, Good and Easy end the card (`ends`).
+  const shown = (rating: ReviewRating, days: number) =>
+    intervals?.ends?.includes(rating) ? t('review.ends') : format.interval(days)
+  const next: Record<ReviewRating, string | null> | undefined = intervals && {
+    again: shown('again', intervals.again),
+    hard: shown('hard', intervals.hard),
+    good: shown('good', intervals.good),
+    easy: shown('easy', intervals.easy),
+  }
   const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
   return (
     <div className={cn('grid grid-cols-4', phone ? 'gap-1.5' : 'gap-2')}>
@@ -781,7 +780,7 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
             onSelect={() => void bus.execute('ui.cardEditor.open', { cardId }).catch(fail)}
           >
             {t('review.edit')}
-            <Shortcut keys="Mod+E" className="ms-auto" />
+            <CommandKeys id="ui.cardEditor.open" className="ms-auto" />
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => undo?.()}>{t('review.undo')}</DropdownMenuItem>

@@ -1,5 +1,4 @@
 import { createTestApp } from '@keiko/commands/testing'
-import { AccountError } from '@keiko/data'
 import { existsSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { pool } from './syncBackend.ts'
@@ -70,9 +69,10 @@ test('deleting the account needs a fresh sign-in, then removes its stream, devic
   await mac.bus.execute('deck.create', { name: 'Mine', color: 'blue' })
   await mac.bus.execute('sync.run')
 
-  await expect(old.account.deleteAccount()).rejects.toThrow(
-    new AccountError(400, 'Sign in again to delete your account'),
-  )
+  await expect(old.account.deleteAccount()).rejects.toMatchObject({
+    status: 400,
+    reason: 'freshSignIn',
+  })
   await fresh.account.deleteAccount()
 
   // The user's library file goes, and their devices.

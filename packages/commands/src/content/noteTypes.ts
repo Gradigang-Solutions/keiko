@@ -2,7 +2,6 @@ import {
   sameJson,
   builtInNoteTypeIds,
   colorsOf,
-  stripHtml,
   fieldFormats,
   fieldNameProblem,
   noteTypeProblem,
@@ -13,6 +12,7 @@ import {
   type NoteTypeSnapshot,
   type NoteTypeTemplate,
 } from '@keiko/core'
+import { fieldText } from '@keiko/markdown'
 import { z } from 'zod'
 import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -123,6 +123,7 @@ export const noteTypeCreate = defineCommand({
     }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'create', creates: 'noteTypes' },
   async execute({ name, from, kind, fields, templates, css, noteTypeId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('noteTypes', requested) : undefined
     if (existing && !existing.deleted) return { noteTypeId: existing.id }
@@ -162,6 +163,7 @@ export const noteTypeRename = defineCommand({
   schema: z.object({ noteTypeId: entityId, name: typeName }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rename' },
   async execute({ noteTypeId, name }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     if (type.name === name) return
@@ -477,12 +479,35 @@ export const noteTypeGet = defineQuery({
     }
     return { ...type, notes, cards }
   },
+  /**
+   * Its fields (with their format: Markdown, or an imported field's HTML), templates and CSS as
+   * written, for an edit (`noteType.update`) to start from; templates and cards by template name.
+   */
+  forAi: (type) => ({
+    id: type.id,
+    name: type.name,
+    kind: type.kind,
+    builtIn: type.builtIn,
+    fields: type.fields.map(({ name, format }) => ({ name, format })),
+    templates: type.templates.map(({ name, front, back }) => ({ name, front, back })),
+    css: type.css,
+    colors: colorsOf(type),
+    autoplay: type.autoplay !== false,
+    notes: type.notes,
+    // A cloze type's under `cloze`.
+    cards: Object.fromEntries(
+      Object.entries(type.cards).map(([slot, n]) => [
+        type.templates.find((t) => t.id === slot)?.name ?? slot,
+        n,
+      ]),
+    ),
+  }),
 })
 
 /** A note's fields as one line of plain text: what names it in a list. */
-const noteLine = (fields: Record<string, string>, order: readonly string[]) =>
-  order
-    .map((id) => stripHtml(fields[id] ?? '').trim())
+const noteLine = (fields: Record<string, string>, type: NoteType) =>
+  type.fields
+    .map((field) => fieldText(fields[field.id] ?? '', field.format).replaceAll('\n', ' '))
     .filter(Boolean)
     .join(' · ')
 
@@ -505,7 +530,6 @@ export const noteTypeCardList = defineQuery({
   async run({ noteTypeId, query = '', slot, offset = 0, limit = 20 }, ctx) {
     const type = await noteTypeOf(ctx.store, noteTypeId)
     if (!type) throw new CommandError('notFound', `No note type ${noteTypeId}`)
-    const order = type.fields.map((f) => f.id)
     const wanted = query.trim().toLowerCase()
     const notes = (await ctx.store.where('notes', 'noteTypeId', noteTypeId))
       .filter((note) => !note.deleted)
@@ -526,7 +550,7 @@ export const noteTypeCardList = defineQuery({
         break
       }
       const note = notes[index]!
-      const label = noteLine(note.fields, order)
+      const label = noteLine(note.fields, type)
       if (wanted && !label.toLowerCase().includes(wanted)) continue
       const cards = (await ctx.store.where('cards', 'noteId', note.id))
         .filter((card) => !card.deleted && (!slot || type.kind === 'cloze' || card.slot === slot))

@@ -1,3 +1,4 @@
+import type { ToolResultInfo } from '@keiko/ai'
 import type { AnswerEnd, AnswerEvent, LiveAnswer } from '@keiko/commands'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -7,7 +8,7 @@ export interface ToolView {
   id: string
   name: string
   input: unknown
-  result?: { content: string; error: boolean }
+  result?: { content: string; error: boolean; info?: ToolResultInfo }
 }
 
 /**
@@ -68,7 +69,12 @@ function apply(view: LiveView, event: AnswerEvent) {
       // Results come after the round's message is kept: they belong to the calls before it.
       for (const part of view.segments) {
         const call = part.tools.find((tool) => tool.id === event.id)
-        if (call) call.result = { content: event.content, error: event.error }
+        if (call)
+          call.result = {
+            content: event.content,
+            error: event.error,
+            ...(event.info ? { info: event.info } : {}),
+          }
       }
       break
     }

@@ -1,4 +1,4 @@
-import { type DeckColor, deckColors } from '@keiko/core'
+import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor, deckColors } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
@@ -121,7 +121,7 @@ function NewDeckForm({
   const parent = useQueryOrNull('deck.get', parentId ? { deckId: parentId } : null)
   const [chosen, setChosen] = useState<DeckColor | null>(null)
   // A subdeck takes its parent's colour unless one is chosen.
-  const color = chosen ?? (parentId && parent ? parent.color : 'blue')
+  const color = chosen ?? (parentId && parent ? parent.color : DEFAULT_DECK_COLOR)
   const presets = useQuery('preset.list', undefined)
   const retention = useSettingValue('review.retention')
   const [busy, setBusy] = useState(false)
@@ -139,7 +139,7 @@ function NewDeckForm({
           retention: parent.effective.desiredRetention,
         }
       : retention !== undefined
-        ? { preset: null, newPerDay: 20, retention }
+        ? { preset: null, newPerDay: DEFAULT_NEW_PER_DAY, retention }
         : null
 
   const ready = Boolean(name.trim()) && !busy

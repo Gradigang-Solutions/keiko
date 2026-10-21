@@ -1,3 +1,4 @@
+import { CommandKeys } from '@/components/CommandKeys'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
@@ -8,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -235,7 +235,10 @@ function NewCardForm({
         </Button>
         <Button type="submit" disabled={!deckId || !filled || busy}>
           {t('newCard.add')}
-          <Shortcut keys="Mod+Enter" className="border-on-brand/30 bg-on-brand/15 text-on-brand" />
+          <CommandKeys
+            id="note.create"
+            className="border-on-brand/30 bg-on-brand/15 text-on-brand"
+          />
         </Button>
       </DialogFooter>
     </form>

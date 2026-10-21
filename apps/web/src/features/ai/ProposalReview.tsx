@@ -13,6 +13,7 @@ import {
 import { cn } from 'cn'
 import { ArrowUpRight, Check, CornerDownRight, Pencil, Terminal, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useLongChanges } from '@/components/LongChange'
 import { questionOf } from '@/lib/cards'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -26,19 +27,19 @@ type ItemImpact = Impact['items'][number]
 type CardLine = ItemImpact['cards']['lines'][number]
 type Facts = NonNullable<CardLine['now']>
 
-/** What an item's tag says: its kind, a note's new or rewritten. */
+/** What an item's tag says: its kind, a note's new or rewritten, what it creates. */
 const tagOf = (item: ItemImpact): MessageKey => {
   switch (item.kind) {
     case 'note':
-      return item.commandId === 'note.create' ? 'ask.kind.new' : 'ask.kind.rewrite'
+      return item.creates ? 'ask.kind.new' : 'ask.kind.rewrite'
     case 'material':
       return `ask.kind.material.${item.material?.kind ?? 'note'}` as MessageKey
     case 'rewriteNote':
       return 'ask.kind.rewrite'
     case 'create':
-      return item.commandId.startsWith('deck.')
+      return item.creates === 'decks'
         ? 'ask.kind.deck'
-        : item.commandId.startsWith('topic.')
+        : item.creates === 'topics'
           ? 'ask.kind.topic'
           : 'ask.kind.new'
     default:
@@ -75,6 +76,8 @@ function useHeadline() {
         return t('ask.impact.unsuspend', { count })
       case 'bury':
         return t('ask.impact.bury', { count })
+      case 'unbury':
+        return t('ask.impact.unbury', { count })
       case 'flag':
         return t('ask.impact.flag', { count })
       case 'reposition':
@@ -118,8 +121,7 @@ function useDetail() {
     if (item.kind === 'material' && item.material?.topic)
       parts.push(t('ask.impact.inTopic', { topic: item.material.topic }))
     if (item.kind === 'move') parts.push(t('ask.impact.moveKeeps'))
-    if (item.kind === 'setting' && item.rescheduled !== null)
-      parts.push(t('ask.impact.rescheduled', { count: item.rescheduled }))
+    if (item.rescheduled) parts.push(t('ask.impact.rescheduled', { count: item.rescheduled }))
     if (item.reposition) {
       parts.push(t('ask.impact.repositionMatched', { count: item.reposition.matched }))
       if (item.reposition.skipped > 0)
@@ -144,9 +146,9 @@ function useFacts() {
         const state = facts.state === 'relearning' ? 'learning' : facts.state
         words.push(t(`browse.status.${state}`))
       }
-      // Counted in calendar days, as Browse's Due column has it ("in 12 days", "tomorrow").
-      if (key === 'due' && facts.due != null)
-        words.push(t('ask.impact.due', { when: format.daysAgo(facts.due, Date.now()) }))
+      // Counted in study days, as Browse's Due column has it ("in 12 days", "tomorrow").
+      if (key === 'due' && facts.dueInDays != null)
+        words.push(t('ask.impact.due', { when: format.inDays(facts.dueInDays) }))
       if (key === 'deck' && facts.deck) words.push(facts.deck)
       if (key === 'suspended' && facts.suspended !== undefined)
         words.push(t(facts.suspended ? 'browse.status.suspended' : 'ask.impact.active'))
@@ -165,7 +167,7 @@ function useFacts() {
 const FIRST = 5
 
 /** The cards an item changes: each with its deck and what changes, as it is now → after. */
-function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (ids: string[]) => void }) {
+function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (query: string) => void }) {
   const t = useT()
   const describe = useFacts()
   const [all, setAll] = useState(false)
@@ -229,14 +231,16 @@ function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (ids: strin
             {t('ask.impact.showAll', { count: total })}
           </button>
         )}
-        <button
-          type="button"
-          className="flex items-center gap-1 text-brand-text hover:underline"
-          onClick={() => onBrowse(lines.map((line) => line.cardId))}
-        >
-          {t('ask.impact.browse')}
-          <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
-        </button>
+        {item.browse && (
+          <button
+            type="button"
+            className="flex items-center gap-1 text-brand-text hover:underline"
+            onClick={() => item.browse && onBrowse(item.browse)}
+          >
+            {t('ask.impact.browse')}
+            <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
+          </button>
+        )}
         {lines.length < total && (
           <span className="text-ink-4">
             {t('ask.impact.listed', { count: lines.length, total })}
@@ -307,8 +311,7 @@ export function splitOf(impact: Impact): {
 /** The kind tag: NEW, RESET, MOVE… (SPLIT for a fix's card split in several). */
 export function KindTag({ item, role }: { item: ItemImpact; role?: SplitRole | undefined }) {
   const t = useT()
-  const fresh =
-    item.kind === 'create' || item.kind === 'material' || item.commandId === 'note.create'
+  const fresh = item.creates !== null
   return (
     <span
       className={cn(
@@ -327,31 +330,11 @@ export function KindTag({ item, role }: { item: ItemImpact; role?: SplitRole | u
 
 type Params = Record<string, unknown>
 
-/** A note row's field values, in their order. */
-const fieldValues = (row: unknown) =>
-  Object.values((row as { fields?: Record<string, string> } | null)?.fields ?? {})
-
-/** A note's fields as an item has them: the dry run's note before and after, else its params. */
-export function noteFields(
-  item: ProposalItem,
-): { before: string[] | null; after: string[] } | null {
-  if (!item.commandId.startsWith('note.')) return null
-  const change = item.preview.find((row) => row.table === 'notes')
-  if (change?.after)
-    return {
-      before: change.before ? fieldValues(change.before) : null,
-      after: fieldValues(change.after),
-    }
-  const fields = (item.params as Params)['fields'] as Record<string, string> | undefined
-  return fields ? { before: null, after: Object.values(fields) } : null
-}
-
 /** An item's one-line headline, for the chat's card. */
 export function useItemTitle() {
   const headline = useHeadline()
-  return (item: ProposalItem, impact: ItemImpact | undefined): string => {
-    const fields = noteFields(item)
-    const title = (fields?.after[0] ?? '').replace(/<[^>]*>/g, '')
+  return (impact: ItemImpact | undefined): string => {
+    const title = (impact?.note?.after[0] ?? '').replace(/<[^>]*>/g, '')
     return impact ? headline(impact, title) : title
   }
 }
@@ -541,7 +524,7 @@ export function ItemView({
   item: ProposalItem
   impact: ItemImpact
   index: number
-  onBrowse: (ids: string[]) => void
+  onBrowse: (query: string) => void
   role?: SplitRole | undefined
 }) {
   const t = useT()
@@ -550,9 +533,9 @@ export function ItemView({
   const detail = useDetail()
   const [editing, setEditing] = useState(false)
   const pending = pendingOf(proposal)
-  const fields = noteFields(item)
+  const fields = impact.note
   const rejected = item.status === 'rejected'
-  const editable = pending && (item.commandId === 'note.create' || item.commandId === 'note.update')
+  const editable = pending && impact.kind === 'note'
   const note = detail(impact)
   return (
     <li
@@ -620,6 +603,9 @@ export function ItemView({
                     {headline(impact, '')}
                   </span>
                   {note && <span className="text-[12.5px] text-ink-3">{note}</span>}
+                  {impact.error && (
+                    <span className="text-[12.5px] text-red">{t('ask.impact.fails')}</span>
+                  )}
                   {impact.text && <TextChange text={impact.text} />}
                   {impact.kind === 'change' && <CommandCall item={item} titled={false} />}
                 </>
@@ -627,7 +613,7 @@ export function ItemView({
             </div>
           </div>
           {!fields && impact.cards.total > 0 && <CardTable item={impact} onBrowse={onBrowse} />}
-          {impact.kind === 'retag' && impact.notes.lines.length > 0 && <NoteTags item={impact} />}
+          {impact.notes.lines.length > 0 && <NoteTags item={impact} />}
         </div>
       )}
     </li>
@@ -642,7 +628,7 @@ export function Items({
 }: {
   proposal: ProposalRow
   impact: Impact
-  onBrowse: (ids: string[]) => void
+  onBrowse: (query: string) => void
 }) {
   const split = splitOf(impact)
   return split.order(proposal.items).map((item, i) => {
@@ -695,16 +681,20 @@ export function useProposalCount() {
   const deck = useDeckSummary()
   return (proposal: ProposalRow, impact: Impact | null | undefined): string =>
     impact?.deck
-      ? deck(proposal, impact.deck)
+      ? deck(impact.deck)
       : impact && impact.cards > 0
         ? t('ask.contextCards', { count: impact.cards })
         : t('ask.changes', { count: proposal.items.length })
 }
 
-/** Reject all and Apply (`proposal.discard`, `proposal.apply`: one undo step). */
+/**
+ * Reject all and Apply (`proposal.discard`, `proposal.apply`: one undo step). Apply asks first,
+ * then shows its progress, when it recalculates many cards (`LongChange`).
+ */
 export function ProposalActions({ proposal, wide }: { proposal: ProposalRow; wide?: boolean }) {
   const t = useT()
   const { bus } = useDevice()
+  const long = useLongChanges()
   const accepted = proposal.items.filter((item) => item.status === 'accepted').length
   if (!pendingOf(proposal)) return null
   const fail = (error: unknown) => reportFailure(t, error)
@@ -720,7 +710,7 @@ export function ProposalActions({ proposal, wide }: { proposal: ProposalRow; wid
       </Button>
       <Button
         disabled={accepted === 0}
-        onClick={() => void bus.execute('proposal.apply', { proposalId: proposal.id }).catch(fail)}
+        onClick={() => void long.run('proposal.apply', { proposalId: proposal.id }).catch(fail)}
       >
         <Check />
         {t('ask.applyNow')}
@@ -736,9 +726,8 @@ export function useProposal(
   return useQueries(
     async (ask) => {
       if (proposalId === null) return null
-      const proposal = await ask('proposal.get', { proposalId }).catch(() => null)
-      if (!proposal) return null
-      return { proposal, impact: await ask('proposal.impact.get', { proposalId }) }
+      const impact = await ask('proposal.impact.get', { proposalId }).catch(() => null)
+      return impact ? { proposal: impact.proposal, impact } : null
     },
     [proposalId],
   )
@@ -765,9 +754,9 @@ export function ProposalReview({
   const count = useProposalCount()
   const data = useProposal(open ? proposalId : null)
   const [log, setLog] = useState(false)
-  const browse = (ids: string[]) => {
+  const browse = (query: string) => {
     onOpenChange(false)
-    void bus.execute('nav.browse.open', { query: `cid:${ids.join(',')}` }).catch(console.error)
+    void bus.execute('nav.browse.open', { query }).catch(console.error)
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -807,7 +796,7 @@ export function ProposalReview({
             <CommandLogToggle on={log} onChange={setLog} />
             <span className="flex-1" />
             {data.impact.deck ? (
-              <DeckActions proposal={data.proposal} />
+              <DeckActions proposal={data.proposal} deck={data.impact.deck} />
             ) : (
               <ProposalActions proposal={data.proposal} />
             )}

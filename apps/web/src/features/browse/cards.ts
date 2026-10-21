@@ -44,21 +44,22 @@ export function useCardPages(
   )
 }
 
-/** Every card a query finds (Select all), a page of 500 at a time. */
-export async function allCards(
+/** The ids of every card a query finds (Select all), a page of 5000 at a time. */
+export async function allCardIds(
   bus: ReturnType<typeof useDevice>['bus'],
   query: string,
-): Promise<CardSummary[]> {
-  const cards: CardSummary[] = []
+): Promise<string[]> {
+  const ids: string[] = []
   let cursor: string | null = null
   do {
     const page: QueryMap['card.search']['result'] = await bus.query('card.search', {
       query,
-      limit: 500,
+      idsOnly: true,
+      limit: 5000,
       ...(cursor ? { cursor } : {}),
     })
-    cards.push(...page.cards)
+    ids.push(...page.cardIds)
     cursor = page.nextCursor
   } while (cursor)
-  return cards
+  return ids
 }

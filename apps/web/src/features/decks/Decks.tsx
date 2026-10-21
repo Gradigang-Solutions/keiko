@@ -59,7 +59,7 @@ export function Decks({ deckId }: { deckId: string | null }) {
   const phone = usePhone()
   const { bus } = useDevice()
   const minute = useMinute()
-  const decks = useQuery('deck.list', undefined, [minute]) as DeckNode[] | undefined
+  const decks = useQuery('deck.list', undefined, [minute])
   const last = useView('decks.selected')
   const [filter, setFilter] = useState('')
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
@@ -317,10 +317,13 @@ function DeckRow({
         <>
           <div className="flex items-center gap-2">
             <div className="h-1 flex-1 overflow-hidden rounded-sm bg-line-soft">
-              <div className="h-full rounded-sm bg-green" style={{ width: `${deck.maturity}%` }} />
+              <div
+                className="h-full rounded-sm bg-green"
+                style={{ width: `${deck.matureShare * 100}%` }}
+              />
             </div>
             <span className="w-8 text-end font-mono text-[11.5px] text-ink-3">
-              {format.percent(deck.maturity / 100)}
+              {format.percent(deck.matureShare)}
             </span>
           </div>
           <button

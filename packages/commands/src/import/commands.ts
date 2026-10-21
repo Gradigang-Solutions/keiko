@@ -3,6 +3,8 @@ import {
   addDays,
   deckColors,
   nextStudyDayStart,
+  renameMedia,
+  sameJson,
   studyDay,
   studyDayStart,
   utcOffsetAt,
@@ -26,6 +28,7 @@ import {
   liveDecks,
   newId,
   topicAt,
+  unusedTopics,
 } from '../content/lookup.ts'
 import { settingsChanges } from '../content/decks.ts'
 import { keepMedia } from '../content/media.ts'
@@ -44,6 +47,9 @@ import {
   slotOf,
   topicOf,
 } from './mapping.ts'
+
+/** The name an imported deck gets from its Anki name (each `::` segment): trimmed, cut, never empty. */
+export const importedDeckName = (name: string) => name.trim().slice(0, 100) || 'Untitled'
 
 /** Notes an abort removes per call: the driver calls again until none are left. */
 export const ABORT_BATCH = 200
@@ -158,6 +164,8 @@ const importStep = z.discriminatedUnion('kind', [
 
 export const importRun = defineCommand({
   id: 'import.run',
+  // Its last step lets go of the package: everything came out of it.
+  effects: ({ step }) => (step.kind === 'finish' ? ['endsImport'] : []),
   title: 'Import',
   schema: z.object({
     /** Chosen by the caller: every step of one import names it. */
@@ -261,7 +269,7 @@ async function setUp(
     const parentId = byPath.get(deck.path.slice(0, -1).join('\u001f'))
     const id = ids.deck(deck.id)
     const before = await ctx.store.get('decks', id)
-    const deckName = deck.path.at(-1)!.trim().slice(0, 100) || 'Untitled'
+    const deckName = importedDeckName(deck.path.at(-1)!)
     const color = deckColors[Number.parseInt(id.slice(0, 8), 16) % deckColors.length]!
     const { deckId } = (await ctx.execute('deck.create', {
       name: deckName,
@@ -393,6 +401,7 @@ async function importMedia(
       if (kept.name !== name) renamed[name] = kept.name
     }
   }
+  await renameInNoteTypes(ctx, row, new Map(Object.entries(renamed)))
   const end = from + files.length
   await stepDone(ctx, row.id, {
     kind: 'media',
@@ -404,18 +413,34 @@ async function importMedia(
   })
 }
 
-/** References to renamed media in a field (`src="…"`, `[sound:…]`), rewritten to the new names. */
+/** References to renamed media (`src="…"`, `[sound:…]`, `url(…)`), rewritten to the new names. */
 function rewriteMedia(value: string, renamed: ReadonlyMap<string, string>): string {
-  if (renamed.size === 0) return value
-  return value
-    .replace(
-      /(src\s*=\s*["'])([^"']+)(["'])/gi,
-      (all, open: string, name: string, close: string) =>
-        renamed.has(name) ? `${open}${renamed.get(name)}${close}` : all,
-    )
-    .replace(/\[sound:([^\]]+)\]/g, (all, name: string) =>
-      renamed.has(name) ? `[sound:${renamed.get(name)}]` : all,
-    )
+  return renamed.size === 0 ? value : renameMedia(value, (name) => renamed.get(name))
+}
+
+/**
+ * The note types this import made, their templates and styling following media renamed (a font
+ * the styling loads, a script a template does): made before the media, they name the files as
+ * the package does.
+ */
+async function renameInNoteTypes(
+  ctx: CommandContext,
+  row: ImportRow,
+  renamed: ReadonlyMap<string, string>,
+) {
+  if (renamed.size === 0) return
+  for (const id of row.created.noteTypes) {
+    const type = await ctx.store.get('noteTypes', id)
+    if (!type || type.deleted) continue
+    const templates = type.templates.map((template) => ({
+      ...template,
+      front: rewriteMedia(template.front, renamed),
+      back: rewriteMedia(template.back, renamed),
+    }))
+    const css = rewriteMedia(type.css, renamed)
+    if (css !== type.css || !sameJson(templates, type.templates))
+      await ctx.store.put('noteTypes', { ...type, templates, css })
+  }
 }
 
 function groupBy<T>(items: readonly T[], key: (item: T) => number): Map<number, T[]> {
@@ -640,7 +665,8 @@ type Time = { zone: string; dayStart: string; now: number }
 /**
  * The card an Anki card becomes. A card deleted since an earlier import comes back with its
  * creation, history and order; a new one keeps its place among new cards, wherever it sat (a
- * filtered deck's: its own).
+ * filtered deck's: its own), and a studied one the place it had while new (Anki's original
+ * position), when Anki kept it.
  */
 async function cardOf(
   ctx: CommandContext,
@@ -662,11 +688,14 @@ async function cardOf(
   }
   const before = await ctx.store.get('cards', cardId)
   if (before) return { ...before, ...snapshot, deleted: false, tags }
-  const newPosition = card.originalDeckId ? card.originalDue : card.due
+  // Its place among new cards: a new card's due, a studied one's original position (where Anki
+  // keeps it), so studied cards keep the place they had while new.
+  const newPosition =
+    card.type === 0 ? (card.originalDeckId ? card.originalDue : card.due) : card.originalPosition
   return {
     id: cardId,
     deleted: false,
-    ...(card.type === 0
+    ...(newPosition !== null
       ? { order: { hlc: row.startedHlc, position: Math.max(0, newPosition) } }
       : {}),
     createdHlc: ctx.clock.hlc,
@@ -710,7 +739,7 @@ async function importHistory(
             at: entry.id,
             due:
               (index === lastManual && index > lastAnswer
-                ? ankiDueOf(card, time.settings)
+                ? ankiDueOf(card, time.settings, time)
                 : null) ??
               studyDayStart(
                 addDays(studyDay(entry.id, time.zone, time.dayStart), entry.interval),
@@ -774,6 +803,7 @@ async function importHistory(
 
 export const importAbort = defineCommand({
   id: 'import.abort',
+  effects: ['endsImport'],
   title: 'Abort import',
   schema: z.object({ importId: entityId }),
   // Removes what an unfinished import brought, a portion per call (the driver repeats it until
@@ -860,21 +890,9 @@ async function removeUnused(ctx: CommandContext, row: ImportRow) {
     if (!type || type.deleted || notes.some((note) => note.noteTypeId === id)) continue
     await markDeleted(ctx.store, 'noteTypes', type)
   }
-  // Topics deepest first: one no note is tagged with (at or under it), with no subtopic or material.
-  const topics = (
-    await Promise.all(row.created.topics.map((id) => ctx.store.get('topics', id)))
-  ).flatMap((topic) => (topic && !topic.deleted ? [topic] : []))
-  const materials = (await ctx.store.all('materials')).filter((m) => !m.deleted)
-  for (const topic of topics.toSorted((a, b) => b.path.length - a.path.length)) {
-    const within = (tag: string) => tag === topic.path || tag.startsWith(`${topic.path}::`)
-    const live = await topicAt(ctx.store, topic.path)
-    const children = (await ctx.store.all('topics')).some(
-      (other) => !other.deleted && other.path.startsWith(`${topic.path}::`),
-    )
-    if (!live || children || materials.some((m) => m.topicId === topic.id)) continue
-    if (notes.some((note) => note.tags.some(within))) continue
-    await deleteTopic(ctx, live)
-  }
+  // The topic rows it made that make no topic now (no note carries them, nothing is in them).
+  const topics = (await ctx.store.getMany('topics', row.created.topics)).flatMap((t) => t ?? [])
+  for (const topic of await unusedTopics(ctx.store, topics)) await deleteTopic(ctx, topic)
   for (const media of await ctx.store.where('media', 'importId', row.id)) {
     if (!media.deleted) await markDeleted(ctx.store, 'media', media)
   }

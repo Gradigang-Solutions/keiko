@@ -1,6 +1,7 @@
 import {
   DAY_MS,
   DEFAULT_ORDER,
+  availability,
   buildCustomQueue,
   buildDailyQueue,
   customStudy,
@@ -8,7 +9,9 @@ import {
   nextStudyDayStart,
   ratings,
   reviewScope,
+  scheduleAvailability,
   sessionProgress,
+  studyDayStart,
   utcOffsetAt,
   type CardRow,
   type ReviewScope,
@@ -54,7 +57,7 @@ async function nextDueAfter(
   let next = nextDueAt(study, cardsInScope(study, scope))
   if (next !== null && next < study.dayEnd) return next
   for (const deckId of scopeDecks([...study.decks.values()], scope)) {
-    const due = await firstDueAfter(ctx, deckId, study.now)
+    const due = await firstDueAfter(ctx, study, deckId)
     if (due !== null && (next === null || due < next)) next = due
     // A card already due but not offered now (buried, over a limit, its note studied today) is
     // offered again by the next study day at the latest.
@@ -71,11 +74,13 @@ async function nextDueAfter(
 }
 
 /**
- * When a deck's next card can be studied after `now`, from its due index: a buried card counts
- * from when its burial ends (`availableAt`). Rows come in due order, a page at a time, until none
- * can come sooner.
+ * When a deck's next card enters the queue after now, from its due index (`scheduleAvailability`:
+ * a review or interday learning card at its due day's start, a buried one when its burial ends);
+ * one due today but not offered now waits for the next study day. Rows come in due order, a page
+ * at a time, until none can come sooner.
  */
-async function firstDueAfter(ctx: CommandContext, deckId: string, now: number) {
+async function firstDueAfter(ctx: CommandContext, study: StudyView, deckId: string) {
+  const { now } = study
   const page = 32
   let next: number | null = null
   let after: { value: number; id: string } | undefined
@@ -87,10 +92,19 @@ async function firstDueAfter(ctx: CommandContext, deckId: string, now: number) {
       ...(after ? { after } : {}),
     })
     for (const row of rows) {
-      // In due order: a card due no sooner than the best found, and every one after it, can't be.
-      if (row.due === null || (next !== null && row.due >= next)) return next
-      const available = row.availableAt ?? row.due
-      if (available > now && (next === null || available < next)) next = available
+      if (row.due === null) return next
+      // In due order: a card enters the queue no sooner than its due day's start, so once that
+      // isn't sooner than the best found, no later row's is either.
+      const dayStart = studyDayStart(
+        study.dayOf(row.due),
+        study.defaults.timeZone,
+        study.defaults.dayStart,
+      )
+      if (next !== null && dayStart >= next) return next
+      const { availableAt } = scheduleAvailability(row, study)
+      if (availableAt === null) continue
+      const at = availableAt > now ? availableAt : study.dayEnd
+      if (next === null || at < next) next = at
     }
     if (rows.length < page) return next
     const last = rows.at(-1)!
@@ -112,12 +126,10 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
   let next: number | null = null
   for (const card of cards) {
     if (card.suspended) continue
-    const state = study.states.get(card.id)
-    // A buried card counts from when its burial ends.
-    const due = Math.max(
-      !state || state.state === 'new' ? study.dayEnd : study.dueOf(card.id),
-      card.buriedUntil ?? 0,
-    )
+    // When it enters the queue (`availability`); a new card the next study day, or when its
+    // burial ends.
+    const { availableAt } = availability(study, card)
+    const due = availableAt ?? Math.max(study.dayEnd, card.buriedUntil ?? 0)
     if (due > study.now && (next === null || due < next)) next = due
   }
   return next
@@ -125,6 +137,8 @@ function nextDueAt(study: StudyView, cards: ReturnType<typeof cardsInScope>): nu
 
 export const reviewStart = defineCommand({
   id: 'review.start',
+  // The palette studies one deck, picked first.
+  palette: { picks: 'deck' },
   title: 'Start review',
   schema: z
     .object({
@@ -345,6 +359,8 @@ export const reviewGrade = defineCommand({
 
 export const reviewEnd = defineCommand({
   id: 'review.end',
+  // A sync never runs during a session: the one it held back.
+  effects: ['syncAfter'],
   title: 'End session',
   schema: z.object({ sessionId }),
   writes: true,

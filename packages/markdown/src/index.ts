@@ -9,6 +9,7 @@
  * with KaTeX, media, sounds, hints). `renderMarkdown` is both. A card renders its Markdown fields
  * with `markdownToHtml`, fills its templates, then makes the whole face safe with `renderHtml`.
  */
+import { plainText } from '@keiko/core'
 import type { Element, ElementContent, Root, Text } from 'hast'
 import { themedPaint, themedStyle } from './colors.ts'
 import { defaultSchema, type Schema } from 'hast-util-sanitize'
@@ -78,6 +79,38 @@ export function markdownToAnki(source: string): string {
 /** A card field's value as HTML, by its format: what `renderCard`'s `renderField` takes. */
 export function fieldToHtml(value: string, format: 'markdown' | 'html'): string {
   return format === 'markdown' ? markdownToHtml(value) : value
+}
+
+/** Markdown that reads the same as text: no syntax, entity or HTML, on one line. */
+const PLAIN_MARKDOWN = /^[^\\`*_~<>&[\]#$|!\n]*$/
+/** …unless it starts a list, a quote or a heading. */
+const BLOCK_START = /^\s*([-+]|\d+[.)])(\s|$)/
+
+/**
+ * A card field's value as HTML to read as text, not to show: Markdown rendered with its math left
+ * as written (`$x^2$`, `$$…$$`), HTML as it is. What `renderCard`'s `renderField` takes for the
+ * faces lists, search and the AI read (`plainText` of them), never for Review's.
+ */
+export function fieldToTextHtml(value: string, format: 'markdown' | 'html'): string {
+  if (format === 'html') return value
+  if (PLAIN_MARKDOWN.test(value) && !BLOCK_START.test(value)) return value
+  return markdownToHtml(value)
+    .replace(
+      /<pre><code class="language-math math-display">([\s\S]*?)<\/code><\/pre>/g,
+      (_, math: string) => `<p>$$${math}$$</p>`,
+    )
+    .replace(
+      /<code class="language-math math-inline">([\s\S]*?)<\/code>/g,
+      (_, math: string) => `$${math}$`,
+    )
+}
+
+/**
+ * A card field's value as the text a reader sees: its Markdown or HTML rendered and read as text
+ * (`plainText`), math as written. The one plain text of a field: search, sorting, lists, the AI.
+ */
+export function fieldText(value: string, format: 'markdown' | 'html'): string {
+  return plainText(fieldToTextHtml(value, format))
 }
 
 /** HTML from anywhere (an import, a card face) as safe HTML, its math, media and hints drawn. */

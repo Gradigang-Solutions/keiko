@@ -15,13 +15,20 @@ export const attachmentTypes = [
   'image/gif',
 ] as const
 
+/** The most cards a chat's context points at (Edit with AI's selection). */
+export const CONTEXT_CARDS_MAX = 500
+
 /**
  * What a chat points the AI at (a context chip, 09 §7), with the label it shows: it points, it
  * doesn't limit what the AI reads (architecture/ai.md §5). A file is an attachment: it goes with
  * the next message.
  */
 export const contextItem = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('cards'), ids: z.array(id).min(1).max(500), label }),
+  z.strictObject({
+    kind: z.literal('cards'),
+    ids: z.array(id).min(1).max(CONTEXT_CARDS_MAX),
+    label,
+  }),
   z.strictObject({ kind: z.literal('deck'), id, label }),
   z.strictObject({ kind: z.literal('topic'), id, label }),
   z.strictObject({ kind: z.literal('material'), id, label }),

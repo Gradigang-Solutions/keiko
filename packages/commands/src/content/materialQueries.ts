@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { defineQuery } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { entityId } from './lookup.ts'
+import { entityId, highlightCards, topicsIndex } from './lookup.ts'
 
 const EXCERPT = 280
 
@@ -11,7 +11,10 @@ export const materialList = defineQuery({
   schema: z.object({ topicId: entityId }),
   async run({ topicId }, ctx) {
     const highlights = (await ctx.store.all('highlights')).filter((h) => !h.deleted)
-    return (await ctx.store.where('materials', 'topicId', topicId))
+    // Material in any of the topic's rows is its (`Topic.rowIds`).
+    const rowIds = (await topicsIndex(ctx.store)).byId.get(topicId)?.rowIds ?? [topicId]
+    return (await ctx.store.whereMany('materials', 'topicId', rowIds))
+      .flat()
       .filter((m) => !m.deleted)
       .toSorted((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
       .map((m) => ({
@@ -67,6 +70,8 @@ export const materialGet = defineQuery({
       pages: text.slice(from - 1, to).map((pageText, i) => ({ page: from + i, text: pageText })),
     }
   },
+  // An answer that read it names it among its sources.
+  cites: (material) => ({ materialId: material.id, title: material.title }),
 })
 
 export const highlightList = defineQuery({
@@ -74,9 +79,14 @@ export const highlightList = defineQuery({
   title: 'Highlights',
   schema: z.object({ materialId: entityId }),
   async run({ materialId }, ctx) {
-    return (await ctx.store.where('highlights', 'materialId', materialId))
+    const highlights = (await ctx.store.where('highlights', 'materialId', materialId))
       .filter((h) => !h.deleted)
       .toSorted((a, b) => a.page - b.page || a.range.start - b.range.start)
-      .map(({ deleted: _deleted, materialId: _materialId, ...highlight }) => highlight)
+    // The cards made from each, as the notes have it now (never stored on the highlight).
+    const made = await highlightCards(ctx.store, highlights)
+    return highlights.map(({ deleted: _deleted, materialId: _materialId, ...highlight }) => ({
+      ...highlight,
+      cardIds: made.get(highlight.id) ?? [],
+    }))
   },
 })

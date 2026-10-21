@@ -87,6 +87,23 @@ describe('note', () => {
     expect(await slots(app, noteId)).toEqual(['t1', 't3'])
   })
 
+  test('a deletion with several numbers, as Anki writes {{c1,2::…}}, is hidden on each of their cards', async () => {
+    const app = createTestApp()
+    const { noteId } = await app.bus.execute('note.create', {
+      deckId: await deckOf(app),
+      noteTypeId: 'cloze',
+      fields: { Text: '{{c1,2::Paris}} is the capital of {{c2::France}}.' },
+      tags: [],
+    })
+
+    expect(await slots(app, noteId)).toEqual(['c1', 'c2'])
+    for (const slot of ['c1', 'c2']) {
+      const card = await app.bus.query('card.get', { cardId: `${noteId}.${slot}` })
+      expect(card.front).toContain('<span class="cloze">[...]</span> is the capital')
+      expect(card.back).toContain('<span class="cloze">Paris</span>')
+    }
+  })
+
   test('note.update edits every card of the note, and cloze numbers add and remove cards', async () => {
     const app = await seededApp()
     // The c2 card has a review: removing c2 and adding it back makes a new card, and undoing

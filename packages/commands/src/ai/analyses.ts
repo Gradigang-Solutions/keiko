@@ -1,4 +1,5 @@
 import type { ChatTask } from '@keiko/data'
+import { WEAK_SPOT_DAYS } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, liveDecks, requireDeck, requireTopic } from '../content/lookup.ts'
 import { defineCommand, statsRanges, type CommandContext } from '../define.ts'
@@ -106,15 +107,18 @@ export const aiTopicAnalyze = defineCommand({
   long: true,
   isEnabled: aiOn,
   /**
-   * Asks why the cards answered Again most in the last 30 days fail (04 weak spots, E4): in a
-   * topic, or the whole library. Refused when none was.
+   * Asks why the cards answered Again most in the last `WEAK_SPOT_DAYS` days fail (04 weak spots,
+   * E4): in a topic, or the whole library. Refused when none was.
    */
   async execute({ chatId: chat, topicId, title: named }, ctx) {
     return analysis(ctx, chat, 'weakSpots', async () => {
       const topic = topicId ? await requireTopic(ctx.store, topicId) : null
       const digest = await weakSpotsDigest(readsOf(ctx), topic?.id ?? null)
       if (digest.failed === 0)
-        throw new CommandError('failed', 'No card was answered Again in the last 30 days')
+        throw new CommandError(
+          'failed',
+          `No card was answered Again in the last ${WEAK_SPOT_DAYS} days`,
+        )
       return {
         context: topic ? [{ kind: 'topic', id: topic.id, label: topic.path }] : [],
         text: topic

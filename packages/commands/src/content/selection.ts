@@ -1,18 +1,11 @@
-import type { CardRow, StudyView } from '@keiko/core'
+import { newPositions, type CardRow, type StudyView } from '@keiko/core'
 import { z } from 'zod'
 import type { CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { loadStudyView } from '../review/load.ts'
 import { entityId, requireCards, requireKnownCards } from './lookup.ts'
 import { cardContents } from './render.ts'
-import {
-  newPositions,
-  searchCards,
-  searchQuery,
-  searchSort,
-  sortCards,
-  type SortKey,
-} from './search.ts'
+import { searchCards, searchQuery, searchSort, sortCards, type SortKey } from './search.ts'
 
 /**
  * What a bulk command acts on: cards named by id, or those a search finds. One or the other.

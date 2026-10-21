@@ -36,6 +36,36 @@ describe('card', () => {
     })
   })
 
+  test('card.update saves fields, tags and deck in one run, repeats as a no-op, and one undo reverts all', async () => {
+    const { bus, ids } = await seededApp()
+    const cardId = ids.cards.krebs
+    const before = await bus.query('card.get', { cardId })
+    const edit = {
+      cardId,
+      fields: { Back: '3 NADH' },
+      tags: ['biology::krebs-cycle', 'Exam'],
+      deckId: ids.decks.chemistry,
+    }
+
+    await bus.execute('card.update', edit)
+    const saved = await bus.query('card.get', { cardId })
+    expect(saved).toMatchObject({
+      fields: { ...before.fields, Back: '3 NADH' },
+      tags: ['biology::krebs-cycle', 'exam'],
+      deckId: ids.decks.chemistry,
+    })
+
+    // Saved again, nothing changes: one undo still takes the whole save back.
+    await bus.execute('card.update', edit)
+    expect(await bus.query('card.get', { cardId })).toEqual(saved)
+    await bus.execute('app.undo')
+    expect(await bus.query('card.get', { cardId })).toMatchObject({
+      fields: before.fields,
+      tags: before.tags,
+      deckId: ids.decks.molecular,
+    })
+  })
+
   test('card.delete needs confirmation, then deletes', async () => {
     const { bus, ids } = await seededApp()
 
@@ -88,6 +118,21 @@ describe('card', () => {
     expect(await bus.query('card.count', { query: 'is:buried' })).toBe(1)
     clock.advance(1)
     expect(await bus.query('card.count', { query: 'is:buried' })).toBe(0)
+  })
+
+  test('card.unbury brings buried cards back to today’s queue', async () => {
+    const { bus, ids } = await seededApp()
+    const count = (query: string) => bus.query('card.count', { query })
+    await bus.execute('card.dueDate.set', { cardIds: ids.cards.acid, day: '2026-01-05' })
+    await bus.execute('card.bury', { cardIds: ids.cards.acid })
+    expect(await count('deck:Chemistry is:due')).toBe(0)
+
+    // A deck's buried cards, by query, as Anki's Unbury on the deck; again, nothing changes.
+    await bus.execute('card.unbury', { query: 'deck:Chemistry is:buried' })
+    await bus.execute('card.unbury', { cardIds: ids.cards.acid })
+
+    expect(await count('is:buried')).toBe(0)
+    expect(await count('deck:Chemistry is:due')).toBe(2)
   })
 
   test('card.flag flags cards in one of seven colours, and clears them', async () => {
@@ -161,5 +206,28 @@ describe('card', () => {
       current = await bus.query('review.current.get')
     }
     expect(studied).toEqual(['N1', 'N5', 'N4', 'N3', 'N2'])
+  })
+
+  test('a random card.reposition shuffles notes: a note’s cards stay together', async () => {
+    const { bus } = createTestApp()
+    const { deckId } = await bus.execute('deck.create', { name: 'Words', color: 'blue' })
+    for (let i = 1; i <= 8; i++) {
+      await bus.execute('note.create', {
+        deckId,
+        noteTypeId: 'basicReverse',
+        fields: { Front: `Word ${i}`, Back: `Meaning ${i}` },
+        tags: [],
+      })
+    }
+
+    await bus.execute('card.reposition', { query: 'deck:Words', sort: [{ by: 'random' }] })
+
+    const { cards } = await bus.query('card.search', { query: 'deck:Words' })
+    const positionsOf = new Map<string, Set<number | null>>()
+    for (const card of cards) {
+      positionsOf.set(card.noteId, (positionsOf.get(card.noteId) ?? new Set()).add(card.position))
+    }
+    expect([...positionsOf.values()].map((positions) => positions.size)).toEqual(Array(8).fill(1))
+    expect(new Set(cards.map((card) => card.position))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8]))
   })
 })

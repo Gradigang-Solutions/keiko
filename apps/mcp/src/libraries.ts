@@ -5,7 +5,7 @@ import { createSettingsReader, type SignedInAccount } from '@keiko/commands'
 import { createDevice, prepareStore, type Device } from '@keiko/commands/device'
 import { createUuidV7Ids, knownTimeZone } from '@keiko/core'
 import type { SyncServerHost } from '@keiko/data'
-import { openSqliteStore, type SqliteDriver } from '@keiko/store-sqlite'
+import { LayoutError, openSqliteStore, type SqliteDriver } from '@keiko/store-sqlite'
 import { openNodeSqlite } from '@keiko/store-sqlite/node'
 
 export interface McpLibrariesOptions {
@@ -63,14 +63,18 @@ export function createMcpLibraries(options: McpLibrariesOptions) {
     for (const suffix of ['', '-wal', '-shm']) rmSync(`${pathOf(userId)}${suffix}`, { force: true })
   }
 
-  /** A file of another layout (an older app's) is refused: the copy is made again from the server. */
+  /**
+   * A file of another layout (an older app's) is refused: the copy is made again from the server.
+   * Any other failure to open it (a full disk, a lock) is thrown, the file kept: what it hasn't
+   * pushed yet (proposals) is only there.
+   */
   function openStore(userId: string) {
     const driver = openNodeSqlite(pathOf(userId))
     try {
       return { driver, store: openSqliteStore(driver) }
     } catch (error) {
       driver.close()
-      if (!options.dir) throw error
+      if (!options.dir || !(error instanceof LayoutError)) throw error
       removeFiles(userId)
       const fresh = openNodeSqlite(pathOf(userId))
       return { driver: fresh, store: openSqliteStore(fresh) }

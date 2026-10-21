@@ -1,6 +1,9 @@
 import {
+  isBuried,
   isStatusTag,
+  newPositions,
   normalizeTopicPath,
+  queryTerm,
   type CardRow,
   type DeckRow,
   type JsonValue,
@@ -10,46 +13,37 @@ import {
   type ProposalItem,
   type ProposalRow,
   type ScheduleChangeRow,
+  type TableName,
   type TopicRow,
 } from '@keiko/core'
 import { z } from 'zod'
-import { deckPath, entityId, liveDecks } from '../content/lookup.ts'
+import { deckPath, entityId, liveDecks, liveTopics } from '../content/lookup.ts'
+import { dueInDays } from '../content/queries.ts'
 import { cardContents } from '../content/render.ts'
-import { queueKey } from '../content/search.ts'
-import { defineQuery, type QueryContext } from '../define.ts'
+import {
+  defineQuery,
+  type ImpactDescription,
+  type ImpactKind,
+  type QueryContext,
+} from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { cardEdits } from './changed.ts'
+import { currentItems } from './commands.ts'
 import { studyView } from '../review/queries.ts'
-import { reschedulingSettings, settingKeys, type SettingKey } from '../settings/catalog.ts'
 
 /** How many cards or notes an item lists; past it, a count (and Browse) says the rest. */
 const LISTED = 200
 
-/** What kind of change an item is, by what its dry run writes. */
-export type ImpactKind =
-  | 'note'
-  | 'reset'
-  | 'dueDate'
-  | 'move'
-  | 'suspend'
-  | 'unsuspend'
-  | 'bury'
-  | 'flag'
-  | 'reposition'
-  | 'retag'
-  | 'create'
-  | 'material'
-  | 'rename'
-  | 'merge'
-  | 'summary'
-  | 'rewriteNote'
-  | 'setting'
-  | 'change'
+/** What kind of change an item is: its command's `impact`. */
+export type { ImpactKind } from '../define.ts'
 
 /** A card as it is now, as far as an item changes it. */
 export interface CardFacts {
   state: 'new' | 'learning' | 'review' | 'relearning'
   /** When it's due (ms); null for a new card. */
   due: number | null
+  /** Study days from today to the day it's due (negative: overdue); null for a new card. */
+  dueInDays: number | null
   /** Its deck's path. */
   deck: string
   suspended: boolean
@@ -81,8 +75,14 @@ export interface ItemImpact {
   commandId: string
   status: ProposalItem['status']
   kind: ImpactKind
+  /** The table of the row it creates (a deck, a topic, a note), if it creates one. */
+  creates: TableName | null
+  /** The topic it's about: one it creates, writes the summary of or adds material to. */
+  topic: string | null
   /** The cards it changes, those that lose the most first (at most 200 listed). */
   cards: { total: number; lines: CardLine[] }
+  /** A Browse query for the cards it changes (`proposal:<id>/<itemId>`); null when it changes none. */
+  browse: string | null
   /** Cards the call names that it leaves as they are (a reset of cards already new). */
   unchanged: number
   /**
@@ -94,7 +94,10 @@ export interface ItemImpact {
   notes: { total: number; lines: NoteLine[] }
   /** A value it changes (a name, a setting): before (null: made by it) and after. */
   value: { before: JsonValue | null; after: JsonValue | null } | null
-  /** For a setting: how many cards it reschedules. */
+  /**
+   * How many cards it recalculates the schedules of (its command's `reschedules`, as the items
+   * before it leave the library); null for a change that never does, or a closed proposal.
+   */
   rescheduled: number | null
   /** Material it adds: its kind, its title and the topic it goes to. */
   material: { kind: MaterialRow['kind']; title: string; topic: string } | null
@@ -103,65 +106,34 @@ export interface ItemImpact {
    * the topic it's in and the note's title.
    */
   text: { topic: string | null; title: string | null; before: string | null; after: string } | null
+  /**
+   * A note it creates or rewrites: its fields' values in order, before (null: a new note) and
+   * after, as its dry run writes it (else as proposed).
+   */
+  note: { before: string[] | null; after: string[] } | null
   /** What its dry run writes, counted by table: what a change without its own wording says. */
   rows: Record<string, number>
+  /** Why it doesn't apply as things stand (what it builds on left out, its card gone); else null. */
+  error: string | null
 }
 
 const facts = (card: CardRow, view: Awaited<ReturnType<typeof studyView>>): CardFacts => {
   const state = view.states.get(card.id) ?? null
+  const due = state && state.state !== 'new' ? view.dueOf(card.id) : null
   return {
     state: state?.state ?? 'new',
-    due: state && state.state !== 'new' ? view.dueOf(card.id) : null,
+    due,
+    dueInDays: due === null ? null : dueInDays(view, due),
     deck: deckPath(view.decks, card.deckId),
     suspended: card.suspended,
-    buried: card.buriedUntil !== null && card.buriedUntil > view.now,
+    buried: isBuried(card, view.now),
     flag: card.flag,
   }
 }
 
-const kindByCommand: Record<string, ImpactKind> = {
-  'note.create': 'note',
-  'note.update': 'note',
-  'card.forget': 'reset',
-  'card.dueDate.set': 'dueDate',
-  'card.move': 'move',
-  'card.deck.set': 'move',
-  'card.suspend': 'suspend',
-  'card.unsuspend': 'unsuspend',
-  'card.bury': 'bury',
-  'card.flag': 'flag',
-  'card.reposition': 'reposition',
-  'topic.merge': 'merge',
-  'topic.summary.update': 'summary',
-  'topic.material.update': 'rewriteNote',
-}
-
-/** An item's kind: by its command, else by what it writes (a tag change, a rename, a setting). */
-function kindOf(item: ProposalItem): ImpactKind {
-  const known = kindByCommand[item.commandId]
-  if (known) return known
-  if (item.preview.some((change) => change.table === 'materials' && change.before === null))
-    return 'material'
-  const tables = new Set(item.preview.map((change) => change.table))
-  if (item.commandId.startsWith('settings.') || item.commandId.startsWith('preset.'))
-    return 'setting'
-  if (item.commandId === 'deck.settings.update' || item.commandId === 'deck.preset.set')
-    return 'setting'
-  const notes = item.preview.filter((change) => change.table === 'notes')
-  if (
-    notes.length > 0 &&
-    notes.every((change) => {
-      const before = change.before as NoteRow | null
-      const after = change.after as NoteRow | null
-      return before && after && JSON.stringify(before.fields) === JSON.stringify(after.fields)
-    })
-  )
-    return 'retag'
-  const main = item.preview[0]
-  if (main && main.before === null && !tables.has('cards')) return 'create'
-  if (item.commandId.endsWith('.rename')) return 'rename'
-  return 'change'
-}
+/** How an item's command describes it (`impact`): a change with its rows counted by default. */
+const describe = (ctx: QueryContext, item: ProposalItem): ImpactDescription =>
+  ctx.commands.find((command) => command.id === item.commandId)?.impact ?? { kind: 'change' }
 
 /** The value a rename or a setting changes, from the row it writes. */
 function valueOf(kind: ImpactKind, change: PreviewChange | undefined): ItemImpact['value'] {
@@ -188,17 +160,10 @@ function loss(kind: ImpactKind, line: CardLine): number {
   return 0
 }
 
-/** Cards' places in queue order (1: the next one), by id. */
-const queueRanks = (cards: readonly CardRow[]) =>
-  new Map(
-    cards
-      .toSorted((a, b) => (queueKey(a) < queueKey(b) ? -1 : 1))
-      .map((card, i) => [card.id, i + 1]),
-  )
-
 /**
  * A reposition's cards' places among their decks' new cards (1: the next one), now and as its dry
- * run leaves them: each deck's new cards in queue order, as written before and after.
+ * run leaves them: the positions (`newPositions`) of each deck's new cards the queue can take
+ * (suspended ones aside), as written before and after.
  */
 async function queuePlaces(
   ctx: QueryContext,
@@ -211,14 +176,16 @@ async function queuePlaces(
   const places = new Map<string, { now: number | null; after: number }>()
   const deckIds = new Set([...written.values()].map((card) => card.deckId))
   for (const deckId of deckIds) {
-    const cards = (await ctx.store.where('cards', 'deckId', deckId)).filter((c) => !c.deleted)
+    const cards = (await ctx.store.where('cards', 'deckId', deckId)).filter(
+      (c) => !c.deleted && !c.suspended,
+    )
     const schedules = await ctx.store.getMany(
       'schedules',
       cards.map((card) => card.id),
     )
     const fresh = cards.filter((_, i) => (schedules[i]?.state?.state ?? 'new') === 'new')
-    const now = queueRanks(fresh)
-    const after = queueRanks(fresh.map((card) => written.get(card.id) ?? card))
+    const now = newPositions(fresh)
+    const after = newPositions(fresh.map((card) => written.get(card.id) ?? card))
     for (const [id, place] of after) {
       if (written.has(id)) places.set(id, { now: now.get(id) ?? null, after: place })
     }
@@ -226,16 +193,18 @@ async function queuePlaces(
   return places
 }
 
-/** A setting never changed yet has no row before: its value then is its default, as it shows. */
+/**
+ * A setting never changed yet has no row before: its value then is its default, as its command
+ * reads it now (`value`).
+ */
 async function settledValue(
   ctx: QueryContext,
   item: ProposalItem,
   value: ItemImpact['value'],
 ): Promise<ItemImpact['value']> {
-  const key = /^settings\.(.+)\.set$/.exec(item.commandId)?.[1]
-  if (!value || value.before !== null || !key || !(settingKeys as readonly string[]).includes(key))
-    return value
-  return { ...value, before: (await ctx.settings.get(key as SettingKey)) as JsonValue }
+  const current = ctx.commands.find((command) => command.id === item.commandId)?.value
+  if (!value || value.before !== null || !current) return value
+  return { ...value, before: await current(ctx) }
 }
 
 /**
@@ -255,9 +224,9 @@ const str = (value: unknown) => (typeof value === 'string' ? value : null)
  * The Markdown an item writes: a summary (`topic.summary.update`, a new topic's), a note added or
  * rewritten. From its dry run, else (an edit clears it) from its params and the library.
  */
-async function textOf(ctx: QueryContext, item: ProposalItem, kind: ImpactKind) {
+async function textOf(ctx: QueryContext, item: ProposalItem, { kind, creates }: ImpactDescription) {
   const p = item.params as Record<string, unknown>
-  if (kind === 'summary' || item.commandId === 'topic.create') {
+  if (kind === 'summary' || creates === 'topics') {
     const change = item.preview.filter((c) => c.table === 'topics').at(-1)
     const before = change?.before as TopicRow | null | undefined
     const after = change?.after as TopicRow | null | undefined
@@ -293,34 +262,22 @@ async function textOf(ctx: QueryContext, item: ProposalItem, kind: ImpactKind) {
   return null
 }
 
-/** Whether a setting change reschedules cards (most settings don't). */
-const reschedules = (commandId: string) =>
-  reschedulingSettings.has(commandId) ||
-  commandId === 'deck.settings.update' ||
-  commandId === 'deck.settings.reset'
+/** A note row's field values, in their order. */
+const fieldValues = (row: unknown) =>
+  Object.values((row as { fields?: Record<string, string> } | null)?.fields ?? {})
 
-/** The cards in a deck and the decks under it, or using a preset, or everywhere: a setting's reach. */
-async function cardsRescheduled(ctx: QueryContext, item: ProposalItem, decks: DeckRow[]) {
-  const params = (item.params ?? {}) as Record<string, unknown>
-  let scope: string[]
-  if (typeof params['deckId'] === 'string') {
-    const path = deckPath(new Map(decks.map((deck) => [deck.id, deck])), params['deckId'])
-    const byId = new Map(decks.map((deck) => [deck.id, deck]))
-    scope = decks
-      .filter((deck) => {
-        const own = deckPath(byId, deck.id)
-        return own === path || own.startsWith(`${path}::`)
-      })
-      .map((deck) => deck.id)
-  } else if (typeof params['presetId'] === 'string')
-    scope = decks.filter((deck) => deck.presetId === params['presetId']).map((deck) => deck.id)
-  else return (await ctx.store.all('cards')).filter((card) => !card.deleted).length
-  let count = 0
-  for (const deckId of scope)
-    count += (await ctx.store.where('cards', 'deckId', deckId)).filter(
-      (card) => !card.deleted,
-    ).length
-  return count
+/** The note an item writes: its dry run's note before and after, else its params' fields. */
+function noteOf(item: ProposalItem): ItemImpact['note'] {
+  const change = item.preview.find((row) => row.table === 'notes')
+  if (change?.after)
+    return {
+      before: change.before ? fieldValues(change.before) : null,
+      after: fieldValues(change.after),
+    }
+  const fields = (item.params as { fields?: unknown } | null)?.fields
+  return fields && typeof fields === 'object'
+    ? { before: null, after: fieldValues({ fields }) }
+    : null
 }
 
 /** The material an item adds, and the topic it goes to. */
@@ -345,30 +302,39 @@ export interface DeckTopic {
   summary: boolean
   /** How many of the proposal's notes (included or not) it's a topic of. */
   notes: number
+  /** How many cards those notes make. */
+  cards: number
 }
+
+/** The cards a note an item creates makes, as its dry run wrote them. */
+const cardsOf = (item: ProposalItem) =>
+  item.preview.filter((change) => change.table === 'cards' && change.before === null).length
 
 /**
  * A proposal that creates a deck, as the deck proposal panel shows it (09b): the deck's name, its
- * parent and colour (from the item's params, which an edit changes), and the topics it fills,
- * new ones first. Null for a proposal that creates no deck.
+ * parent and colour (from the item's params, which an edit changes), the topics it fills, new
+ * ones first, and what it adds, counted: its included notes' cards, its documents. Read from the
+ * items as their review describes them. Null for a proposal that creates no deck.
  */
-async function deckOf(ctx: QueryContext, proposal: ProposalRow, decks: readonly DeckRow[]) {
-  const item = proposal.items.find((i) => i.commandId === 'deck.create')
-  if (!item) return null
-  const params = item.params as { name?: string; parentId?: string; color?: string }
-  const byId = new Map(decks.map((deck) => [deck.id, deck]))
-  // Topics by id: the library's, and those the proposal makes (in its dry runs).
-  const live = (await ctx.store.all('topics')).filter((topic) => !topic.deleted)
-  const known = new Set(live.map((topic) => topic.path))
-  const pathOf = new Map(live.map((topic) => [topic.id, topic.path]))
+async function deckOf(
+  ctx: QueryContext,
+  proposal: ProposalRow,
+  items: readonly ItemImpact[],
+  decks: readonly DeckRow[],
+) {
+  const deck = items.find((item) => item.creates === 'decks')
+  const row = proposal.items.find((item) => item.itemId === deck?.itemId)
+  if (!deck || !row) return null
+  const params = row.params as { name?: string; parentId?: string; color?: string; deckId?: string }
+  const byId = new Map(decks.map((d) => [d.id, d]))
   // New: one the proposal's dry runs make (still so once it's applied), or not in the library.
-  const made = new Set<string>()
-  for (const change of proposal.items.flatMap((i) => i.preview)) {
-    if (change.table !== 'topics' || !change.after) continue
-    const { path } = change.after as TopicRow
-    pathOf.set(change.id, path)
-    if (change.before === null) made.add(path)
-  }
+  const known = new Set((await liveTopics(ctx.store)).map((topic) => topic.path))
+  const made = new Set(
+    proposal.items
+      .flatMap((item) => item.preview)
+      .filter((change) => change.table === 'topics' && change.before === null && change.after)
+      .map((change) => (change.after as TopicRow).path),
+  )
   const topics = new Map<string, DeckTopic>()
   const topic = (path: string) => {
     const found = topics.get(path)
@@ -379,55 +345,52 @@ async function deckOf(ctx: QueryContext, proposal: ProposalRow, decks: readonly 
       material: [],
       summary: false,
       notes: 0,
+      cards: 0,
     }
     topics.set(path, entry)
     return entry
   }
-  for (const i of proposal.items) {
-    const p = i.params as Record<string, unknown>
-    switch (i.commandId) {
-      case 'topic.create': {
-        const path = typeof p['path'] === 'string' ? normalizeTopicPath(p['path']) : null
-        if (!path) break
-        const entry = topic(path)
-        if (typeof p['summary'] === 'string' && p['summary'].trim()) entry.summary = true
-        break
-      }
-      case 'topic.summary.update': {
-        const path = pathOf.get(String(p['topicId']))
-        if (path) topic(path).summary = true
-        break
-      }
-      case 'topic.material.add': {
-        const path = pathOf.get(String(p['topicId']))
-        const row = i.preview.find((change) => change.table === 'materials')?.after as
-          MaterialRow | undefined
-        const kind = (p['kind'] as MaterialRow['kind'] | undefined) ?? row?.kind
-        if (path && kind)
-          topic(path).material.push({
-            kind,
-            title: (typeof p['title'] === 'string' ? p['title'] : null) ?? row?.title ?? '',
-          })
-        break
-      }
-      case 'note.create': {
-        // The note as its dry run wrote it (tags normalised), else as proposed (an edit clears it).
-        const row = i.preview.find((change) => change.table === 'notes')?.after as
-          NoteRow | undefined
-        const tags = row?.tags ?? (Array.isArray(p['tags']) ? (p['tags'] as string[]) : [])
-        for (const tag of tags) {
-          const path = normalizeTopicPath(tag)
-          if (path && !isStatusTag(path)) topic(path).notes++
-        }
-        break
+  let cards = 0
+  let documents = 0
+  for (const impact of items) {
+    const item = proposal.items.find((i) => i.itemId === impact.itemId)!
+    const included = item.status === 'accepted'
+    if (impact.topic && impact.creates === 'topics') topic(impact.topic)
+    if (impact.topic && impact.text && impact.kind !== 'rewriteNote' && impact.kind !== 'material')
+      topic(impact.topic).summary = true
+    if (impact.material?.topic) {
+      topic(impact.material.topic).material.push({
+        kind: impact.material.kind,
+        title: impact.material.title,
+      })
+      if (included && impact.material.kind === 'document') documents++
+    }
+    if (impact.kind === 'note' && impact.creates === 'notes') {
+      if (included) cards += cardsOf(item)
+      // The note as its dry run wrote it (tags normalised), else as proposed.
+      const note = item.preview.find((change) => change.table === 'notes')?.after as
+        NoteRow | undefined
+      const p = item.params as { tags?: unknown }
+      const tags = note?.tags ?? (Array.isArray(p.tags) ? (p.tags as string[]) : [])
+      for (const tag of tags) {
+        const path = normalizeTopicPath(tag)
+        if (!path || isStatusTag(path)) continue
+        topic(path).notes++
+        topic(path).cards += cardsOf(item)
       }
     }
   }
   return {
-    itemId: item.itemId,
+    itemId: deck.itemId,
+    /** The deck's id, as applying makes it. */
+    deckId: params.deckId ?? null,
     name: params.name ?? '',
     parent: params.parentId ? deckPath(byId, params.parentId) || null : null,
     color: params.color ?? null,
+    /** The cards its included notes make. */
+    cards,
+    /** The documents its included changes add. */
+    documents,
     topics: [...topics.values()].toSorted(
       (a, b) => Number(b.new) - Number(a.new) || a.path.localeCompare(b.path),
     ),
@@ -436,18 +399,19 @@ async function deckOf(ctx: QueryContext, proposal: ProposalRow, decks: readonly 
 
 /**
  * A fix that splits a card (`ai.card.fix`): its note rewritten and new notes beside it, the one
- * card they replace. Recognised by the chat the proposal came from; null for any other proposal.
+ * card they replace. Recognised by the task the proposal came from (`source.task`, kept on the
+ * row); null for any other proposal.
  */
-async function splitOf(
-  ctx: QueryContext,
+function splitOf(
   proposal: ProposalRow,
-): Promise<{ noteId: string; rewrite: string; added: string[] } | null> {
-  const chatId = proposal.source.chatId
-  const chat = chatId ? await ctx.services.chats?.chat(chatId) : null
-  if (chat?.task !== 'fix') return null
-  const rewrite = proposal.items.find((item) => item.commandId === 'note.update')
-  const added = proposal.items.filter((item) => item.commandId === 'note.create')
-  const noteId = (rewrite?.params as { noteId?: unknown } | undefined)?.noteId
+  items: readonly ItemImpact[],
+): { noteId: string; rewrite: string; added: string[] } | null {
+  if (proposal.source.task !== 'fix') return null
+  const notes = items.filter((item) => item.kind === 'note')
+  const rewrite = notes.find((item) => item.creates === null)
+  const added = notes.filter((item) => item.creates === 'notes')
+  const params = proposal.items.find((item) => item.itemId === rewrite?.itemId)?.params
+  const noteId = (params as { noteId?: unknown } | undefined)?.noteId
   if (!rewrite || added.length === 0 || typeof noteId !== 'string') return null
   return { noteId, rewrite: rewrite.itemId, added: added.map((item) => item.itemId) }
 }
@@ -463,8 +427,10 @@ export const proposalImpactGet = defineQuery({
    * from each item's dry run (the rows it would write) against the library as it is.
    */
   async run({ proposalId }, ctx) {
-    const proposal = await ctx.store.get('proposals', proposalId)
-    if (!proposal) throw new CommandError('notFound', `No proposal ${proposalId}`)
+    const stored = await ctx.store.get('proposals', proposalId)
+    if (!stored) throw new CommandError('notFound', `No proposal ${proposalId}`)
+    // Each item's rows as its dry run writes them now (a pending proposal's).
+    const proposal = { ...stored, items: await currentItems(ctx, stored) }
     // Every card an item names or writes, read once.
     const touched = new Set<string>()
     for (const item of proposal.items) {
@@ -488,29 +454,29 @@ export const proposalImpactGet = defineQuery({
 
     const items: ItemImpact[] = []
     for (const item of proposal.items) {
-      const kind = kindOf(item)
+      const description = describe(ctx, item)
+      const { kind } = description
       const rows: Record<string, number> = {}
       for (const change of item.preview) rows[change.table] = (rows[change.table] ?? 0) + 1
       // What each card would be after, from the rows the item writes.
       const after = new Map<string, Partial<CardFacts>>()
       const set = (cardId: string, change: Partial<CardFacts>) =>
         after.set(cardId, { ...after.get(cardId), ...change })
-      for (const change of item.preview) {
-        if (change.table === 'scheduleChanges') {
-          const row = change.after as ScheduleChangeRow | null
-          if (!row) continue
-          if (row.kind === 'forget') set(row.cardId, { state: 'new', due: null })
-          else set(row.cardId, { state: 'review', due: row.due })
+      for (const edit of cardEdits(item.preview)) {
+        if (edit.kind === 'schedule') {
+          const row = edit.row
+          if (row.kind === 'forget') set(row.cardId, { state: 'new', due: null, dueInDays: null })
+          else
+            set(row.cardId, { state: 'review', due: row.due, dueInDays: dueInDays(view, row.due) })
+          continue
         }
-        if (change.table === 'cards' && change.before && change.after) {
-          const was = change.before as CardRow
-          const is = change.after as CardRow
-          if (was.deckId !== is.deckId) set(is.id, { deck: deckPath(view.decks, is.deckId) })
-          if (was.suspended !== is.suspended) set(is.id, { suspended: is.suspended })
-          if (was.buriedUntil !== is.buriedUntil)
-            set(is.id, { buried: is.buriedUntil !== null && is.buriedUntil > view.now })
-          if (was.flag !== is.flag) set(is.id, { flag: is.flag })
-          if (JSON.stringify(was.order) !== JSON.stringify(is.order)) set(is.id, {})
+        const { is } = edit
+        set(is.id, {})
+        for (const field of edit.changed) {
+          if (field === 'deckId') set(is.id, { deck: deckPath(view.decks, is.deckId) })
+          if (field === 'suspended') set(is.id, { suspended: is.suspended })
+          if (field === 'buriedUntil') set(is.id, { buried: isBuried(is, view.now) })
+          if (field === 'flag') set(is.id, { flag: is.flag })
         }
       }
       const named = (item.params as { cardIds?: unknown } | null)?.cardIds
@@ -542,8 +508,8 @@ export const proposalImpactGet = defineQuery({
         const card = cardsById.get(line.cardId)
         if (card) line.front = (await contentOf(card)).front
       }
-      // A merge retags the source's notes: listed as a retag's are.
-      const retags = kind === 'retag' || kind === 'merge'
+      // A merge retags the source's notes, a topic's rename its notes: listed as a retag's are.
+      const retags = kind === 'retag' || kind === 'merge' || kind === 'rename'
       const notes: NoteLine[] = []
       if (retags) {
         for (const change of item.preview) {
@@ -570,12 +536,22 @@ export const proposalImpactGet = defineQuery({
               kind === 'create'
               ? item.preview.at(-1)
               : undefined
+      const text = await textOf(ctx, item, description)
+      const material = kind === 'material' ? await materialOf(ctx, item) : null
+      const value =
+        kind === 'merge'
+          ? await mergedPaths(ctx, item)
+          : await settledValue(ctx, item, valueOf(kind, valueRow))
+      const created = description.creates === 'topics' ? str(value?.after ?? null) : null
       items.push({
         itemId: item.itemId,
         commandId: item.commandId,
         status: item.status,
         kind,
+        creates: description.creates ?? null,
+        topic: text?.topic ?? material?.topic ?? created,
         cards: { total: lines.length, lines: lines.slice(0, LISTED) },
+        browse: lines.length > 0 ? queryTerm('proposal', `${proposal.id}/${item.itemId}`) : null,
         unchanged: Array.isArray(named) ? Math.max(0, named.length - lines.length) : 0,
         reposition:
           kind === 'reposition' && Array.isArray(named)
@@ -587,22 +563,23 @@ export const proposalImpactGet = defineQuery({
               }
             : null,
         notes: { total: retagged, lines: notes },
-        value:
-          kind === 'merge'
-            ? await mergedPaths(ctx, item)
-            : await settledValue(ctx, item, valueOf(kind, valueRow)),
-        rescheduled: reschedules(item.commandId) ? await cardsRescheduled(ctx, item, decks) : null,
-        material: kind === 'material' ? await materialOf(ctx, item) : null,
-        text: await textOf(ctx, item, kind),
+        value,
+        rescheduled: item.rescheduled?.cards ?? null,
+        material,
+        text,
+        note: kind === 'note' ? noteOf(item) : null,
         rows,
+        error: item.error,
       })
     }
     const cards = new Set(items.flatMap((item) => item.cards.lines.map((line) => line.cardId)))
     return {
+      /** The proposal as stored: its source, its items' params and whether each is included. */
+      proposal: stored,
       status: proposal.status,
-      split: await splitOf(ctx, proposal),
+      split: splitOf(proposal, items),
       /** A proposal that creates a deck, shown as one (09b); null otherwise. */
-      deck: await deckOf(ctx, proposal, decks),
+      deck: await deckOf(ctx, proposal, items, decks),
       /** The cards the proposal changes, each once (its notes' new cards aside). */
       cards: Math.max(cards.size, ...items.map((item) => item.cards.total)),
       items,

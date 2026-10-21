@@ -1,11 +1,18 @@
-import { deckColors, isWithinTopic, stripHtml } from '@keiko/core'
+import { deckColors, isWithinTopic, plainLine } from '@keiko/core'
 import { z } from 'zod'
-import { deckPath, liveCards, liveDecks, requireDeck, requireTopic } from '../content/lookup.ts'
+import {
+  deckPath,
+  highlightCards,
+  liveCards,
+  liveDecks,
+  requireDeck,
+  requireTopic,
+} from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { aiOn, chatsOf, modelOf, needs, post, profileOf } from './chat.ts'
-import { titleOf } from './conversation.ts'
+import { CONTEXT_CARDS_MAX, titleOf } from './conversation.ts'
 
 const id = z.string().min(1).max(100)
 
@@ -117,9 +124,13 @@ export const aiCardDraftFromHighlights = defineCommand({
     if (!material || material.deleted)
       throw new CommandError('notFound', `No material ${materialId}`)
     const topic = await requireTopic(ctx.store, material.topicId)
-    const highlights = (await ctx.store.where('highlights', 'materialId', materialId))
-      .filter(
-        (h) => !h.deleted && (highlightIds ? highlightIds.includes(h.id) : h.cardIds.length === 0),
+    const live = (await ctx.store.where('highlights', 'materialId', materialId)).filter(
+      (h) => !h.deleted,
+    )
+    const made = await highlightCards(ctx.store, live)
+    const highlights = live
+      .filter((h) =>
+        highlightIds ? highlightIds.includes(h.id) : (made.get(h.id) ?? []).length === 0,
       )
       .toSorted((a, b) => a.page - b.page || a.range.start - b.range.start)
     if (highlights.length === 0)
@@ -164,13 +175,13 @@ async function cardQuestion(ctx: CommandContext, cardId: string): Promise<string
   if (!card || card.deleted) return null
   const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
   const { front } = await cardContents(ctx.store, decks)(card)
-  return stripHtml(front).replace(/\s+/g, ' ').trim() || null
+  return plainLine(front) || null
 }
 
 export const aiCardEdit = defineCommand({
   id: 'ai.card.edit',
   title: 'Edit with AI',
-  schema: z.object({ chatId: id, cardIds: z.array(id).min(1).max(500) }),
+  schema: z.object({ chatId: id, cardIds: z.array(id).min(1).max(CONTEXT_CARDS_MAX) }),
   writes: false,
   ai: 'never',
   isEnabled: aiOn,

@@ -1,3 +1,4 @@
+import { realEmail } from '@keiko/commands'
 import { createMcpEndpoint, type McpCaller, type McpLibraries } from '@keiko/mcp'
 import { oauthProviderAuthServerMetadata } from '@better-auth/oauth-provider'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
@@ -102,7 +103,7 @@ export function mcpRoutes(options: McpRoutesOptions) {
     if (!row) return challenge(401, 'This client was disconnected', 'invalid_token')
     if (!limit.take(userId)) return challenge(429, 'Too many requests: try again soon')
     // A passkey-only account's email is a placeholder (server.md §3.1): it has none.
-    const email = row.email.endsWith('@passkey.invalid') ? null : row.email
+    const email = realEmail(row.email)
     return { account: { userId, name: row.name, email, image: row.image }, client: row.client }
   }
 

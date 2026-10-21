@@ -134,6 +134,7 @@ export const en = {
   'sync.failed': 'Sync failed',
   'sync.done': 'Synced',
   'sync.offlineNow': 'You’re offline: Keiko syncs once you’re back online.',
+  'sync.afterReview': 'A review is in progress: Keiko syncs once it ends.',
   'sync.now': 'Sync now',
 
   // A library replaced while this device has changes of its own.
@@ -174,7 +175,6 @@ export const en = {
   'confirm.cancel': 'Cancel',
 
   // Errors from commands, by code.
-  'error.syncLocked': 'Wait for the sync to finish, then try again.',
   'error.failed': 'That didn’t work. Try again.',
 
   // 01 · Home.
@@ -494,6 +494,8 @@ export const en = {
   'browse.moveBody': 'To another deck: their schedules and history stay.',
   'browse.suspend': 'Suspend',
   'browse.unsuspend': 'Unsuspend',
+  'browse.bury': 'Bury until tomorrow',
+  'browse.unbury': 'Unbury',
   'browse.delete': 'Delete',
   'browse.deleteTitle': 'Delete {count, plural, one {# card} other {# cards}}?',
   'browse.deleteBody': 'Their review history stays in your stats. Undo brings them back.',
@@ -521,6 +523,7 @@ export const en = {
     'For every {noteType} card: a white background and black text set by the note type give way to the theme’s.',
   'editor.topics': 'Tags · topics',
   'editor.unsaved': 'Unsaved changes',
+  'editor.cardGone': 'This card is no longer in your library.',
   'editor.discard': 'Discard',
   'editor.save': 'Save',
   'editor.info': 'Card info',
@@ -572,13 +575,7 @@ export const en = {
   'topics.filter': 'Filter topics…',
   'topics.none': 'No topics yet',
   'topics.noMatch': 'No topics match',
-  'topics.unused':
-    '{count, plural, one {# topic has} other {# topics have}} no cards and no material',
   'unused.open': 'Remove…',
-  'topics.unusedTitle': 'Remove unused topics?',
-  'topics.unusedBody':
-    'These have no cards, no material, and no title, description, summary or pin of yours. Untick any you want to keep. Undo brings them back.',
-  'topics.unusedRemove': '{count, plural, one {Remove # topic} other {Remove # topics}}',
   'topics.expand': 'Show subtopics',
   'topics.collapse': 'Hide subtopics',
   'topics.hasMaterial': 'has material',
@@ -621,8 +618,8 @@ export const en = {
   'topic.delete': 'Delete',
   'topic.deleteTitle': 'Delete {topic}?',
   'topic.deleteBody': 'Its subtopics and their material are deleted too. Undo brings them back.',
-  'topic.deleteUntag':
-    'Also remove the tag from {count, plural, one {its card} other {its # cards}}',
+  'topic.deleteCards':
+    '{count, plural, one {Its card loses the tag.} other {Its # cards lose the tag.}}',
   'topic.subtopicCount': '{count, plural, one {# subtopic} other {# subtopics}}',
   'topic.updated': 'updated {when}',
   'topic.masteryWeek': '{change} this week',
@@ -863,11 +860,13 @@ export const en = {
   'command.card.suspend': 'Suspend cards',
   'command.card.unsuspend': 'Unsuspend cards',
   'command.card.bury': 'Bury until tomorrow',
+  'command.card.unbury': 'Unbury cards',
   'command.card.flag': 'Flag cards',
   'command.card.forget': 'Reset cards to new',
   'command.card.reposition': 'Reposition new cards',
   'command.card.dueDate.set': 'Set due date',
   'command.card.deck.set': 'Change card deck',
+  'command.card.update': 'Save card',
   'command.deck.create': 'New deck',
   'command.deck.rename': 'Rename deck',
   'command.deck.color.set': 'Change deck colour',
@@ -1397,7 +1396,7 @@ export const en = {
   'import.notKeptFiltered': 'Filtered decks: their cards go back to their own decks.',
   'import.notKeptRollover': 'Anki’s day rollover: Keiko keeps your day start.',
   'import.dueWarning':
-    'Your progress comes with you. Keiko recomputes each card’s schedule from its history, so due dates can move a little; you’ll see how much at the end.',
+    'Your progress comes with you. Keiko recomputes each card’s schedule from its history, so due dates can move a little.',
   'import.chooseDecks': 'Choose decks',
   'import.merges': 'merges into your {deck} deck',
   'import.back': 'Back',
@@ -1475,7 +1474,7 @@ export const en = {
   'stats.col.time': 'Time',
   'stats.col.mature': 'Mature',
   'stats.col.topic': 'Topic',
-  'stats.col.lapses': 'Lapses',
+  'stats.col.again': 'Again',
   'stats.col.mastery': 'Mastery',
   'home.importTitle': 'Resume import',
   'more.import': 'Import from Anki',
@@ -1633,6 +1632,8 @@ export const en = {
   'settings.logPage': '{from}–{to} of {total}',
   'settings.logNewer': 'Newer',
   'settings.logOlder': 'Older',
+  'list.showing': 'Showing {shown} of {total}',
+  'list.showMore': 'Show more',
   'settings.logCacheHit': 'Cache hit',
   'settings.logCacheHitRate': 'Cache hit rate',
   'settings.logCacheDetail': '{read} read · {written} written',
@@ -1771,9 +1772,12 @@ export const en = {
   'ask.kind.topic': 'New topic',
   'ask.kind.change': 'Change',
   'ask.fromChat': 'From the chat “{title}”',
-  // Browse's cid: terms (a proposal's Open in Browse).
+  // Browse's cid: terms, and proposal: terms (a proposal's Browse these cards).
   'browse.field.cid': 'Cards',
   'browse.cidCount': '{count, plural, one {# chosen} other {# chosen}}',
+  'browse.field.proposal': 'Proposal',
+  'browse.proposalWhole': 'all its changes',
+  'browse.proposalItem': 'one change',
   // What a proposal changes (09d).
   'ask.kind.reset': 'Reset',
   'ask.kind.dueDate': 'Due date',
@@ -1781,6 +1785,7 @@ export const en = {
   'ask.kind.suspend': 'Suspend',
   'ask.kind.unsuspend': 'Unsuspend',
   'ask.kind.bury': 'Bury',
+  'ask.kind.unbury': 'Unbury',
   'ask.kind.reposition': 'Order',
   'ask.kind.flag': 'Flag',
   'ask.kind.rename': 'Rename',
@@ -1792,6 +1797,7 @@ export const en = {
   'ask.impact.suspend': 'Suspend {count, plural, one {# card} other {# cards}}',
   'ask.impact.unsuspend': 'Unsuspend {count, plural, one {# card} other {# cards}}',
   'ask.impact.bury': 'Bury {count, plural, one {# card} other {# cards}} until tomorrow',
+  'ask.impact.unbury': 'Unbury {count, plural, one {# card} other {# cards}}',
   'ask.impact.reposition': 'Study {count, plural, one {# new card} other {# new cards}} first',
   'ask.impact.repositionMatched': '{count, plural, one {# card matched.} other {# cards matched.}}',
   'ask.impact.repositionSkipped':
@@ -1822,6 +1828,7 @@ export const en = {
   'ask.impact.deck': 'Deck',
   'ask.impact.nowAfter': 'Now → after',
   'ask.impact.gone': 'No longer in your library',
+  'ask.impact.fails': 'Can’t be applied as things are now: leave it out to apply the rest',
   'ask.impact.showAll': 'Show all {count}',
   'ask.impact.browse': 'Open in Browse',
   'ask.impact.listed': 'The first {count} of {total} are listed.',
@@ -1891,7 +1898,6 @@ export const en = {
   'ask.explain': 'Explanation',
   'ask.closeExplain': 'Close explanation',
   'ask.explainProvenance': 'Explanation · grounded in your topic material',
-  'ask.memoryHook': 'Memory hook',
   'ask.simpler': 'Simpler',
   'ask.simplerPrompt': 'Explain it more simply.',
   'ask.analogy': 'Give an analogy',

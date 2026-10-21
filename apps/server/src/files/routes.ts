@@ -1,4 +1,11 @@
-import { BATCH_BYTES, isFileHash, packFiles, unpackFiles, type PackedFile } from '@keiko/core'
+import {
+  BATCH_BYTES,
+  isFileHash,
+  packFiles,
+  pictureFileOf,
+  unpackFiles,
+  type PackedFile,
+} from '@keiko/core'
 import { bodyLimit } from 'hono/body-limit'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
@@ -77,7 +84,7 @@ export function fileRoutes(auth: Auth, files: Files, pool: Pool) {
       'SELECT image FROM "user" WHERE id = $1',
       [userId],
     )
-    if (!row.rows[0]?.image?.endsWith(`/pictures/${userId}/${file}`)) {
+    if (pictureFileOf(row.rows[0]?.image, userId) !== file) {
       return c.json({ error: 'No such picture' }, 404)
     }
     const url = (await files.downloads(userId, [file]))[file]

@@ -89,10 +89,11 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 | Search / filter cards | `ui.browse.query.set`, `ui.browse.filter.add`, `ui.browse.filter.remove` |
 | Sort / choose columns | `ui.browse.sort.set`, `ui.browse.columns.set` |
 | Select cards | `ui.browse.selection.set` |
-| Edit card fields | `note.update` |
+| Save the card editor (fields, topics, deck) | `card.update` |
 | Retag cards | `note.tags.update` |
 | Move cards | `card.move` |
-| Suspend / unsuspend | `card.suspend` |
+| Suspend / unsuspend | `card.suspend`, `card.unsuspend` |
+| Bury / unbury (More) | `card.bury`, `card.unbury` |
 | Delete cards | `card.delete` |
 | Reset to new | `card.forget` |
 | Set due date | `card.dueDate.set` |
@@ -137,3 +138,13 @@ Query and pills stay; the table card shows "No cards match", context ("No cards 
 - Changed (2026-10-21, owner's request): a studied card keeps its position, the place it had while new: it shows, sorts and matches `prop:pos` there, unlike Anki's, where only new cards have one.
 - Added (2026-10-21, owner's request): a Position column, shown from Columns and sorted by its header, as `card.search`'s `position`.
 - Fixed (2026-10-21, owner's report): a card whose sibling was answered today counted as due (`is:due`) while the queue held it back for tomorrow (bury related, on by default). Answering now buries the siblings, as Anki does: Status says Buried, `is:buried` finds them, `is:due` doesn't; `prop:due` still reads the scheduled day.
+- Changed (2026-10-21, logic-quirks audit F15): a position has one definition, which Browse, the queue, Study next…, a proposal's places and export all read: a card shares the position of the one before it when both sit at the same place or are a note's cards placed by one run (made, imported or repositioned together). An Anki export writes Browse's positions (a new card's as its due, a studied card's as its original position, suspended cards keeping theirs) and an import reads them back, so a round trip keeps them; a shuffled Study next… shuffles notes, keeping a note's cards together.
+- Added (2026-10-21, logic audit F02): **Bury until tomorrow** / **Unbury** under More, as Anki's Toggle Bury: Unbury when every selected card is buried, and the cards come back to today's queue. A deck's buried cards are unburied by selecting them (`did:` or `deck:` with `is:buried`); there's no deck-panel button.
+- Changed (2026-10-21, logic audit F07, owner's choice): `prop:due` is Anki's: suspended and buried cards have none (so `prop:due<=0` finds what's in the reviews, as `is:due`), and a card held back after a cram counts from its hold.
+- Fixed (2026-10-21, logic audit F16): Front shows and sorts by the card's question as it reads: its own side for a reversed card (it sorted by all the note's fields), Markdown read and code kept (`<div>` in backticks no longer vanishes), no template script or styling. Search reads each field the same way (a ruby annotation as `漢字(かんじ)`, entities read).
+- Fixed (2026-10-21, logic-quirks audit F12): the filter pills are the query's top-level terms as the search reads them, not a second reading of the text: a query whose top level is an `or`, or terms inside parentheses, show no pills (removing one used to leave `(deck:a or` or `or tag:b`); a negated term shows "not"; `is:learn` shows as Learning. Removing a pill takes out exactly that term; adding one to a query with a top-level `or` puts the query in parentheses first (`(deck:a or deck:b) tag:x`). Terms the app writes (Add filter, Open in Browse from a deck, a topic or a proposal) are quoted and escaped, so a name with `_`, `*`, `(`, `"` or `:` finds only itself: `tag:"jlpt\_n5"` no longer also finds `jlpt-n5`.
+- Fixed (2026-10-21, audit F18): the Due column, the phone list and Set due date count study days, as the queue does (`dueInDays` from `card.search`; today's study day from `review.today.get`): at 01:30 with the day starting at 04:00, a card due when the next study day starts said "today", and Set due date wouldn't offer the current study day, its "tomorrow" two study days away. Search's and a proposal's "due in …" count the same way.
+- Changed (2026-10-21, logic-quirks audit F21): the editor's Save (and saving on leaving a card) is one command, `card.update`: fields, topics and deck in one run, so one undo takes the whole save back and a refusal leaves nothing half saved. ⌘S is now `card.update`'s key.
+- Changed (2026-10-21, logic-quirks audit F24f): a selection is the cards' ids. Select all reads only the ids of every card the query finds (not each card's row), a selection set by command keeps cards not yet scrolled to, and the bulk bar reads the selected cards from the store as it acts (their notes, note type, suspension): a second note-type change sees the first.
+- Fixed (2026-10-21, logic-quirks audit F24r): a card deleted while the editor shows it (here, or by a sync) says it's no longer in the library, instead of an empty panel that looked like it was loading.
+- Added (2026-10-21, after the logic-quirks audit F24b): `proposal:<id>` finds the cards a proposal changes, `proposal:<id>/<itemId>` those one of its changes does; a proposal's Open in Browse opens on it instead of a `cid:` list, so its URL no longer limits it to ~540 cards. Its pill reads "Proposal one change" (or "all its changes").

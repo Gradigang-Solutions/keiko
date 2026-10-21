@@ -1,23 +1,36 @@
 import {
   DAY_MS,
+  PREVIEW_DELAYS,
   addDays,
+  answerIs,
   buildDailyQueue,
   byReplayOrder,
   decksRescheduled,
   ratings,
   readSchedulingInputs,
+  scheduleAvailability,
+  retentionOf,
+  studyDay,
   studyDayStart,
-  reviewKind,
   utcOffsetAt,
   weekday,
+  type AnswerTerm,
+  type ReadTables,
   type ReviewRating,
   type ReviewRow,
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { deckSubtree, entityId, noCard } from '../content/lookup.ts'
-import { defineQuery, type QueryContext } from '../define.ts'
+import { deckSubtree, entityId, noCard, requireTopic, topicsIndex } from '../content/lookup.ts'
+import {
+  defineQuery,
+  type CommandInfo,
+  type QueryContext,
+  type RescheduleReach,
+} from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
+import { weekStartDay } from '../settings/catalog.ts'
 import { validateParams } from '../validate.ts'
 import {
   activeSession,
@@ -25,6 +38,7 @@ import {
   loadSessionView,
   loadStudyView,
   progressOf,
+  sessionInProgress,
   type StudyWindow,
 } from './load.ts'
 
@@ -78,9 +92,7 @@ export const reviewForecastGet = defineQuery({
     }
     let topicPath: string | null = null
     if (scope?.topicId) {
-      const topic = await ctx.store.get('topics', scope.topicId)
-      if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
-      topicPath = topic.path
+      topicPath = (await requireTopic(ctx.store, scope.topicId)).path
     }
     const end = studyDayStart(
       addDays(view.today, days),
@@ -89,13 +101,15 @@ export const reviewForecastGet = defineQuery({
     )
     const counts = new Map<string, number>()
     for (const row of await ctx.store.range('schedules', 'due', { to: end })) {
-      // `due` (with a cram session's hold: a held card comes back when the hold ends) is null for
-      // a suspended or deleted card; a forgotten one is new again.
-      if (row.due === null || !row.state || row.state.state === 'new') continue
       if (deckIds && !deckIds.has(row.deckId)) continue
       // A card's row lists each topic path its tags reach: a topic's cards and its subtopics'.
       if (topicPath !== null && !row.topics.includes(topicPath)) continue
-      const day = row.due <= view.now ? view.today : view.dayOf(row.due)
+      // When it enters the queue (`scheduleAvailability`): a cram session's hold and a burial
+      // count, so a buried card counts on the day its burial ends; none for a suspended, deleted
+      // or new (forgotten) card.
+      const { availableAt } = scheduleAvailability(row, view)
+      if (availableAt === null || availableAt >= end) continue
+      const day = availableAt <= view.now ? view.today : view.dayOf(availableAt)
       counts.set(day, (counts.get(day) ?? 0) + 1)
     }
     return Array.from({ length: days }, (_, i) => {
@@ -109,8 +123,27 @@ export const reviewIntervalsGet = defineQuery({
   id: 'review.intervals.get',
   title: 'Next intervals for a card',
   ai: 'never',
-  schema: z.object({ cardId: entityId }),
-  async run({ cardId }, ctx) {
+  schema: z.object({
+    cardId: entityId,
+    /**
+     * The session it's answered in: in one that doesn't reschedule (a preview), Again and Hard
+     * bring it back after a short delay, and Good and Easy end it (`ends`).
+     */
+    sessionId: entityId.optional(),
+  }),
+  async run(
+    { cardId, sessionId },
+    ctx,
+  ): Promise<{
+    again: number
+    hard: number
+    good: number
+    easy: number
+    /** The answers that end the card in this session, rescheduling nothing (a preview's). */
+    ends?: ReviewRating[]
+  }> {
+    const session = sessionId ? await ctx.store.get('sessions', sessionId) : undefined
+    const preview = session?.custom?.reschedule === false
     // Shown for every card: the card and its schedule are all it needs.
     const view = await studyView(ctx, { cardIds: [cardId] })
     const card = view.cards.find((c) => c.id === cardId)
@@ -120,6 +153,15 @@ export const reviewIntervalsGet = defineQuery({
     const offset = utcOffsetAt(view.now, view.defaults.timeZone)
     const days = (rating: ReviewRating) =>
       (scheduler.next(state, rating, view.now, offset).due - view.now) / DAY_MS
+    if (preview) {
+      return {
+        again: PREVIEW_DELAYS.again / DAY_MS,
+        hard: PREVIEW_DELAYS.hard / DAY_MS,
+        good: days('good'),
+        easy: days('easy'),
+        ends: ['good', 'easy'],
+      }
+    }
     return { again: days('again'), hard: days('hard'), good: days('good'), easy: days('easy') }
   },
 })
@@ -161,15 +203,14 @@ function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): 
     answers: reviews.length,
     cards: new Set(reviews.map((r) => r.cardId)).size,
     durationMs: reviews.reduce((sum, r) => sum + r.durationMs, 0),
-    lapses: reviews.filter((r) => r.rating === 'again' && reviewKind(r) === 'review').length,
+    /** Its lapses: Again on cards in review (`answerIs('lapse')`). */
+    lapses: reviews.filter((r) => countsAs(view, 'lapse', r)).length,
   }
 }
 
-/** Share of reviews of mature-state cards that weren't forgotten; null without such reviews. */
-export function retentionOf(reviews: readonly ReviewRow[]): number | null {
-  const graded = reviews.filter((r) => reviewKind(r) === 'review')
-  return graded.length ? graded.filter((r) => r.rating !== 'again').length / graded.length : null
-}
+/** Whether a review counts as `term` (`answerIs`), by its kind as the view's replay found it. */
+const countsAs = (view: StudyView, term: AnswerTerm, review: ReviewRow) =>
+  answerIs(term, view.kindOf(review), review.rating)
 
 export function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating, number> {
   const counts = Object.fromEntries(ratings.map((r) => [r, 0])) as Record<ReviewRating, number>
@@ -195,7 +236,10 @@ export const reviewSessionGet = defineQuery({
         : sessionId
     const reviews = id ? all.get(id) : undefined
     if (!id || !reviews) throw new CommandError('notFound', `No review session ${sessionId}`)
-    const firstSeen = new Set(reviews.filter((r) => reviewKind(r) === 'new').map((r) => r.cardId))
+    const firstSeen = new Set(
+      reviews.filter((r) => countsAs(view, 'learned', r)).map((r) => r.cardId),
+    )
+    const graded = reviews.filter((r) => countsAs(view, 'graded', r)).length
     const learning = (cardId: string) => {
       const state = view.states.get(cardId)?.state
       return state === 'learning' || state === 'relearning'
@@ -203,16 +247,19 @@ export const reviewSessionGet = defineQuery({
     return {
       ...summarize(view, id, reviews),
       grades: gradeCounts(reviews),
-      retention: retentionOf(reviews),
-      learned: reviews.filter((r) => reviewKind(r) === 'new' && r.rating !== 'again').length,
+      retention: retentionOf(graded, reviews.filter((r) => countsAs(view, 'lapse', r)).length),
+      /** The answers retention rests on (`answerIs('graded')`). */
+      graded,
+      /** New cards first answered in it (`answerIs('learned')`), as Stats counts them. */
+      learned: reviews.filter((r) => countsAs(view, 'learned', r)).length,
       /** Cards first studied in the session that are still learning. */
       stillLearning: [...firstSeen].filter(learning).length,
       slipped: await slippedTopics(ctx, view, reviews),
-      againPer20: againPer20(reviews),
+      againPer20: againPer20(view, reviews),
       events: reviews.map((r) => ({
         cardId: r.cardId,
         /** The card's state before it (new, learning, review, relearning), or cram. */
-        kind: reviewKind(r),
+        kind: view.kindOf(r),
         rating: r.rating,
         revealMs: r.revealMs,
         durationMs: r.durationMs,
@@ -275,7 +322,7 @@ export function againBlocks(
   const blocks: { answers: number; again: number }[] = []
   for (let start = 0; start < answers.length; start += AGAIN_BLOCK) {
     const block = answers.slice(start, start + AGAIN_BLOCK)
-    const again = block.filter((a) => a.rating === 'again' && a.kind !== 'cram').length
+    const again = block.filter((a) => answerIs('again', a.kind, a.rating)).length
     blocks.push({ answers: block.length, again })
   }
   return blocks
@@ -286,47 +333,51 @@ export function againBlocks(
  * fewer, counts at its rate (rounded to a tenth), or not at all under half a block, so a short end
  * doesn't look like a recovery.
  */
-function againPer20(reviews: readonly ReviewRow[]): number[] {
-  return againBlocks(reviews.map((r) => ({ rating: r.rating, kind: reviewKind(r) })))
+function againPer20(view: StudyView, reviews: readonly ReviewRow[]): number[] {
+  return againBlocks(reviews.map((r) => ({ rating: r.rating, kind: view.kindOf(r) })))
     .filter((block, i) => i === 0 || block.answers >= AGAIN_BLOCK / 2)
     .map((block) => Math.round(((block.again * AGAIN_BLOCK) / block.answers) * 10) / 10)
 }
 
 /**
- * The topics a session's cards were forgotten in most, most first, at most five: a lapse (Again
- * on a review card, as the session's own count has it; not a new or learning card's) counts in
- * each topic its card is tagged with.
+ * The topics a session's cards were forgotten in most, most first, at most five: a lapse
+ * (`answerIs('lapse')`, as the session's own count has it) counts in each topic its card is tagged
+ * with.
  */
 async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readonly ReviewRow[]) {
   const cards = new Map(view.cards.map((card) => [card.id, card]))
   const lapses = new Map<string, number>()
   for (const review of reviews) {
-    if (review.rating !== 'again' || reviewKind(review) !== 'review') continue
+    if (!countsAs(view, 'lapse', review)) continue
     const card = cards.get(review.cardId)
     for (const tag of card?.tags ?? []) lapses.set(tag, (lapses.get(tag) ?? 0) + 1)
   }
   const slipped: { topicId: string; path: string; lapses: number }[] = []
+  const { byPath } = await topicsIndex(ctx.store)
   for (const [path, count] of lapses) {
-    const [topic] = (await ctx.store.where('topics', 'path', path)).filter((t) => !t.deleted)
+    const topic = byPath.get(path)
     if (topic) slipped.push({ topicId: topic.id, path, lapses: count })
   }
   return slipped.toSorted((a, b) => b.lapses - a.lapses || a.path.localeCompare(b.path)).slice(0, 5)
 }
 
+/** The sessions `review.session.list` gives without paging params. */
+const RECENT_SESSIONS = 20
+
 export const reviewSessionList = defineQuery({
   id: 'review.session.list',
   title: 'Recent sessions',
-  schema: z.object({ limit: z.number().int().min(1).max(200).optional() }),
-  async run({ limit = 20 }, ctx) {
+  schema: z.object(pageParams('sessions, the newest first')),
+  async run(params, ctx) {
     const view = await studyView(ctx)
-    return [...sessions(view)]
-      .map(([id, reviews]) => summarize(view, id, reviews))
-      .toSorted((a, b) => b.startedAt - a.startedAt)
-      .slice(0, limit)
+    const rows = [...sessions(view)].map(([id, reviews]) => summarize(view, id, reviews))
+    const sorted = rows.toSorted((a, b) => b.startedAt - a.startedAt || compareIds(a.id, b.id))
+    // Without paging params, the most recent sessions alone, as before paging.
+    if (!asksPage(params)) return sorted.slice(0, RECENT_SESSIONS)
+    const { rows: page, paging } = pageOf(sorted, params)
+    return asPage('sessions', page, paging)
   },
 })
-
-const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
 /**
  * Study days with at least one review, from the review buckets. A bucket counts on the day it
@@ -413,6 +464,12 @@ export const reviewCurrentGet = defineQuery({
 })
 
 /**
+ * From how many cards (`review.reschedule.count`) a change that recalculates schedules asks first
+ * and shows its progress (storage.md §5, decision 8). Below it, a change runs at once.
+ */
+export const RECALCULATE_ASK = 500
+
+/**
  * How many cards a change would recalculate the schedules of, and in how many decks: the cards
  * of the decks whose scheduler it makes different (`reschedules` on the command). Read before
  * the change runs, so an interface can say what a long one costs; none for a command that never
@@ -426,23 +483,46 @@ export const reviewRescheduleCount = defineQuery({
   async run({ commandId, params }, ctx) {
     const def = ctx.commands.find((command) => command.id === commandId)
     if (!def) throw new CommandError('unknownCommand', `No command ${commandId}`)
-    if (!def.reschedules) return { cards: 0, decks: 0 }
-    const change = await def.reschedules(validateParams(def, params), ctx.store)
-    const deckIds = decksRescheduled(await readSchedulingInputs(ctx.store), change)
-    let cards = 0
-    let decks = 0
-    for (const count of await ctx.store.getMany('deckCounts', deckIds)) {
-      if (!count?.cards) continue
-      cards += count.cards
-      decks += 1
-    }
-    return { cards, decks }
+    const commands = new Map(ctx.commands.map((command) => [command.id, command]))
+    return (
+      (await rescheduleReach(def, validateParams(def, params), ctx.store, commands)) ?? NO_REACH
+    )
   },
 })
+
+const NO_REACH: RescheduleReach = { cards: 0, decks: 0 }
+
+/**
+ * What a call (its params validated) recalculates, read from `read` (the library, or a dry run
+ * as earlier changes leave it): the cards of the decks whose scheduler its command's
+ * `reschedules` makes different. Null for a command that never recalculates.
+ */
+export async function rescheduleReach(
+  def: CommandInfo,
+  params: unknown,
+  read: ReadTables,
+  commands: ReadonlyMap<string, CommandInfo>,
+): Promise<RescheduleReach | null> {
+  if (!def.reschedules) return null
+  const change = await def.reschedules(params, read, commands)
+  const deckIds = decksRescheduled(await readSchedulingInputs(read), change)
+  // Every card the recalculation reads (`rebuildSchedules`): a deleted card's schedule too, as
+  // its history still counts, so the count says what the change costs.
+  let cards = 0
+  let decks = 0
+  for (const deckCards of await read.whereMany('cards', 'deckId', deckIds)) {
+    if (deckCards.length === 0) continue
+    cards += deckCards.length
+    decks += 1
+  }
+  return { cards, decks }
+}
 
 /**
  * A review session's own record on this device (its scope, when it started and ended, its custom
  * study): the one asked for, or the active one (not ended, the latest started); null when none.
+ * `inProgress`: it's the review going on (not ended, started this study day), what holds sync
+ * back and what Home offers to resume; one left open from an earlier day isn't.
  */
 export const reviewSessionStateGet = defineQuery({
   id: 'review.session.state.get',
@@ -450,8 +530,40 @@ export const reviewSessionStateGet = defineQuery({
   schema: z.object({ sessionId: entityId.optional() }),
   ai: 'never',
   async run({ sessionId }, ctx) {
-    if (sessionId) return (await ctx.store.get('sessions', sessionId)) ?? null
-    return (await activeSession(ctx.store)) ?? null
+    const session = sessionId
+      ? await ctx.store.get('sessions', sessionId)
+      : await activeSession(ctx.store)
+    if (!session) return null
+    return {
+      ...session,
+      inProgress: await sessionInProgress(session, ctx.settings, ctx.now, ctx.timeZone),
+    }
+  },
+})
+
+/**
+ * Today's study day, as every count of days reads it (`general.dayStart` in the device's time
+ * zone): its date, when it starts and ends, its weekday (0: Sunday), the week's first day
+ * (`general.weekStart`, the same way) and its place in the week. Interfaces count and label days from it, never from the
+ * calendar.
+ */
+export const reviewTodayGet = defineQuery({
+  id: 'review.today.get',
+  title: 'Today’s study day',
+  ai: 'never',
+  async run(_params, ctx) {
+    const dayStart = await ctx.settings.get('general.dayStart')
+    const day = studyDay(ctx.now, ctx.timeZone, dayStart)
+    const weekStart = weekStartDay[await ctx.settings.get('general.weekStart')]
+    return {
+      day,
+      start: studyDayStart(day, ctx.timeZone, dayStart),
+      end: studyDayStart(addDays(day, 1), ctx.timeZone, dayStart),
+      weekday: weekday(day),
+      weekStart,
+      /** Today's place in the week (0: its first day), as `review.streak.get`'s `week` has it. */
+      inWeek: (weekday(day) - weekStart + 7) % 7,
+    }
   },
 })
 

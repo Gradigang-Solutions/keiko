@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as fc from 'fast-check'
-import { interfaceLanguages, type JsonValue } from '@keiko/core'
+import { formatHlc, interfaceLanguages, type JsonValue } from '@keiko/core'
 import { darkThemeIds, lightThemeIds, themeIds } from '@keiko/tokens'
 import { settingKeys, type SettingKey } from '../src/index.ts'
 import { createTestApp } from '../src/testing/index.ts'
@@ -15,7 +15,10 @@ const reminder = fc.record({ enabled: fc.boolean(), time })
 const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'general.language': fc.constantFrom('system', ...interfaceLanguages),
   'general.weekStart': fc.constantFrom('monday', 'sunday', 'saturday'),
-  'general.dayStart': time,
+  // A day start is a quarter hour.
+  'general.dayStart': fc
+    .tuple(fc.integer({ min: 0, max: 23 }), fc.constantFrom(0, 15, 30, 45))
+    .map(([h, m]) => `${pad(h)}:${pad(m)}`),
   'general.startScreen': fc.constantFrom('home', 'decks', 'topics', 'lastScreen'),
   'general.resumeSession': fc.boolean(),
   'general.onboarded': fc.boolean(),
@@ -113,6 +116,19 @@ describe('settings', () => {
     }
   })
 
+  test('onboarding.state.get: an empty library is set up once the step is done, or as soon as it holds a deck', async () => {
+    const setUp = async (app: ReturnType<typeof createTestApp>) =>
+      (await app.bus.query('onboarding.state.get')).setUp
+    const skipped = createTestApp()
+    expect(await setUp(skipped)).toBe(false)
+    await skipped.bus.execute('onboarding.skip')
+    expect(await setUp(skipped)).toBe(true)
+
+    const filled = createTestApp()
+    await filled.bus.execute('deck.create', { name: 'Physics', color: 'blue' })
+    expect(await setUp(filled)).toBe(true)
+  })
+
   test('constrained settings reject values outside their rules and change nothing', async () => {
     const { bus } = createTestApp()
     const before = await bus.query('settings.get', {})
@@ -131,5 +147,16 @@ describe('settings', () => {
       })
     }
     expect(await bus.query('settings.get', {})).toEqual(before)
+  })
+
+  test('a stored value that is invalid reads as the default, and setting the default replaces it', async () => {
+    const { bus, store } = createTestApp()
+    const hlc = formatHlc({ ms: 1, counter: 0, node: 'other' })
+    await store.merge([
+      { table: 'settings', id: 'review.retention', hlc, row: { id: 'review.retention', value: 2 } },
+    ])
+    expect((await bus.query('settings.get', {}))['review.retention']).toBe(0.9)
+    await bus.execute('settings.review.retention.set', { value: 0.9 })
+    expect(await store.get('settings', 'review.retention')).toMatchObject({ value: 0.9 })
   })
 })

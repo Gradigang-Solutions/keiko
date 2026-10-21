@@ -10,7 +10,7 @@ Every setting is one command, `settings.<section>.<key>.set`, which takes the ne
 |---|---|---|---|
 | `settings.general.language.set` | Interface language | device | writes, ai: propose |
 | `settings.general.weekStart.set` | Week starts on | synced | writes, ai: propose |
-| `settings.general.dayStart.set` | Next day starts at | synced | writes, ai: propose |
+| `settings.general.dayStart.set` | Next day starts at (a quarter hour; a time stored before counts as the quarter hour at or before it) | synced | writes, ai: propose |
 | `settings.general.startScreen.set` | Open on | device | writes, ai: propose |
 | `settings.general.resumeSession.set` | Resume unfinished session | device | writes, ai: propose |
 | `settings.general.onboarded.set` | Setup done | device | writes, ai: never |

@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
+import { studyDay, studyDayStart } from '@keiko/core'
 import { seededApp } from './fixture.ts'
 import { createTestApp } from '../src/testing/index.ts'
-import { endSession, grade, nextReviewId } from './study.ts'
+import { HOUR, endSession, grade, nextReviewId } from './study.ts'
 
 /** Today's queue in one deck of these notes, burying related cards (the default). */
 const queueOf = async (notes: { type: 'basic' | 'basicReverse' | 'cloze'; front: string }[]) => {
@@ -65,6 +66,80 @@ describe('review', () => {
       // Tomorrow's study day starts at 04:00 in Paris.
       nextDueAt: Date.UTC(2026, 0, 6, 3),
     })
+  })
+
+  test('a learning step ending on a later study day is due, and shown, from that day’s start', async () => {
+    const app = createTestApp()
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+    await app.bus.execute('deck.settings.update', {
+      deckId,
+      scheduler: 'sm2',
+      learningSteps: ['10m', '1d'],
+    })
+    const { cardIds } = await app.bus.execute('note.create', {
+      deckId,
+      noteTypeId: 'basic',
+      fields: { Front: 'Q', Back: 'A' },
+      tags: [],
+    })
+    const scope = { kind: 'deck', deckId } as const
+    await app.bus.execute('review.start', { scope })
+    await grade(app, 'good')
+    await endSession(app)
+
+    // The day-long step ends tomorrow at 10:00 in Paris; at 05:00 the card is in the queue, as
+    // Anki's interday learning.
+    app.clock.advance(19 * HOUR)
+    expect(await app.bus.query('review.queue.get', { scope: { deckId } })).toMatchObject({
+      learning: 1,
+    })
+    expect(await app.bus.execute('review.start', { scope })).toMatchObject({ total: 1 })
+    expect(await app.bus.query('review.current.get')).toMatchObject({ cardId: cardIds[0] })
+  })
+
+  test('nothing left today, the next card comes when it enters the queue: its due day’s start', async () => {
+    const app = await seededApp()
+    const scope = { kind: 'deck', deckId: app.ids.decks.molecular } as const
+    await app.bus.execute('card.suspend', { cardIds: app.ids.cards.cloze })
+    await app.bus.execute('review.start', { scope })
+    await grade(app, 'easy')
+    await endSession(app)
+    const { due } = await app.bus.query('card.get', { cardId: app.ids.cards.krebs })
+
+    // Due at 10:00 in Paris, as it was answered; in the queue from 04:00 that day.
+    expect(await app.bus.execute('review.start', { scope })).toEqual({
+      empty: true,
+      nextDueAt: studyDayStart(studyDay(due!, 'Europe/Paris', '04:00'), 'Europe/Paris', '04:00'),
+    })
+    expect(due).toBeGreaterThan(studyDayStart('2026-01-06', 'Europe/Paris', '04:00'))
+  })
+
+  test('a card studied today and deleted since still counts against the daily limit', async () => {
+    const app = createTestApp()
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })
+    await app.bus.execute('deck.settings.update', { deckId, newPerDay: 2 })
+    for (const front of ['Q1', 'Q2', 'Q3', 'Q4']) {
+      await app.bus.execute('note.create', {
+        deckId,
+        noteTypeId: 'basic',
+        fields: { Front: front, Back: 'A' },
+        tags: [],
+      })
+    }
+    await app.bus.execute('review.start', { scope: { kind: 'deck', deckId } })
+    const studied = (await app.bus.query('review.current.get'))!.cardId!
+    await grade(app, 'easy')
+    await endSession(app)
+
+    await app.bus.execute('card.delete', { cardIds: [studied] }, { confirmed: true })
+
+    // As Anki's counters: one of the two new cards is used, deleted or not.
+    expect(await app.bus.query('review.queue.get', { scope: { deckId } })).toMatchObject({
+      new: 1,
+    })
+    expect(
+      await app.bus.execute('review.start', { scope: { kind: 'deck', deckId } }),
+    ).toMatchObject({ total: 1 })
   })
 
   test('a day start that falls in a daylight-saving gap begins the day when the gap ends', async () => {
@@ -231,7 +306,7 @@ describe('review', () => {
   test('Review’s undo takes back the session’s steps only, then hides the answer', async () => {
     const app = await seededApp()
     // A change made before the session, elsewhere.
-    await app.bus.execute('topic.create', { path: 'physics' })
+    await app.bus.execute('topic.create', { path: 'physics', title: 'Physics' })
     const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
       sessionId: string
     }

@@ -1,3 +1,4 @@
+import { queryTerm } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 import { mcpTools } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
@@ -108,6 +109,20 @@ describe('proposal', () => {
     expect(retry).toEqual(first)
     const { proposalId } = first as { proposalId: string }
     expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(1)
+  })
+
+  test('a request id reused once its proposal is closed proposes a new change', async () => {
+    const { bus, ids } = await seededApp()
+    const params = { cardIds: [ids.cards.krebs], flag: 'red' }
+    const first = (await bus.call('ai', 'card.flag', params, { requestId: 'req-1' })) as {
+      proposalId: string
+    }
+    await bus.execute('proposal.apply', { proposalId: first.proposalId })
+
+    const again = (await bus.call('ai', 'card.flag', params, { requestId: 'req-1' })) as {
+      proposalId: string
+    }
+    expect(again.proposalId).not.toBe(first.proposalId)
   })
 
   test('proposal.item.reject excludes a change', async () => {
@@ -513,6 +528,112 @@ describe('proposal', () => {
     })
   })
 
+  test("a deck's proposal counts its cards, and shows each topic's summary under its topic", async () => {
+    const { bus } = await seededApp()
+    const deckId = '0199e000-0000-7000-8000-000000000002'
+    const topicId = '0199e000-0000-7000-8000-000000000003'
+    const deck = await bus.call('ai', 'deck.create', { name: 'Physics', color: 'blue', deckId })
+    if (deck.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = deck
+    await bus.call('ai', 'topic.create', { path: 'physics::optics', topicId }, { proposalId })
+    await bus.call(
+      'ai',
+      'topic.summary.update',
+      { topicId, markdown: 'Light bends where its speed changes.' },
+      { proposalId },
+    )
+    await bus.call(
+      'ai',
+      'note.create',
+      {
+        deckId,
+        noteTypeId: 'basicReverse',
+        fields: { Front: 'Refraction', Back: 'Light bending between media' },
+        tags: ['physics::optics'],
+      },
+      { proposalId },
+    )
+
+    const impact = await bus.query('proposal.impact.get', { proposalId })
+    // A reversed note makes two cards.
+    expect(impact.deck).toMatchObject({
+      deckId,
+      cards: 2,
+      topics: [{ path: 'physics::optics', notes: 1, cards: 2, summary: true }],
+    })
+    expect(impact.items.map((item) => [item.kind, item.creates, item.topic])).toEqual([
+      ['create', 'decks', null],
+      ['create', 'topics', 'physics::optics'],
+      ['summary', null, 'physics::optics'],
+      ['note', 'notes', null],
+    ])
+    expect(impact.items[2]!.text).toMatchObject({ after: 'Light bends where its speed changes.' })
+  })
+
+  test('a proposal counts the cards its changes recalculate, by what each changes', async () => {
+    const { bus, ids } = await seededApp()
+    const presetId = '0199e000-0000-7000-8000-000000000001'
+    await bus.execute('preset.create', { name: 'Exam', presetId })
+    await bus.execute('deck.preset.set', { deckId: ids.decks.chemistry, presetId })
+    const limits = await bus.call('ai', 'deck.settings.update', {
+      deckId: ids.decks.molecular,
+      newPerDay: 3,
+    })
+    if (limits.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = limits
+    await bus.call('ai', 'preset.update', { presetId, desiredRetention: 0.95 }, { proposalId })
+
+    // A daily limit recalculates nothing; the preset's retention, its decks' cards.
+    const impact = await bus.query('proposal.impact.get', { proposalId })
+    expect(impact.items.map((item) => item.rescheduled)).toEqual([0, 2])
+    expect(
+      await bus.query('review.reschedule.count', {
+        commandId: 'proposal.apply',
+        params: { proposalId },
+      }),
+    ).toEqual({ cards: 2, decks: 1 })
+  })
+
+  test('an edited deck reads as edited, and the cards in it keep it in the proposal', async () => {
+    const { bus } = await seededApp()
+    const deck = await bus.call('ai', 'deck.create', { name: 'Physics', color: 'amber' })
+    if (deck.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = deck
+    const { deckId } = deck.result as { deckId: string }
+    const card = await bus.call(
+      'ai',
+      'note.create',
+      { deckId, noteTypeId: 'basic', fields: { Front: 'c?', Back: '3e8 m/s' }, tags: [] },
+      { proposalId },
+    )
+    if (card.status !== 'proposed') throw new Error('expected a proposal')
+    const statuses = async () =>
+      (await bus.query('proposal.get', { proposalId })).items.map((item) => item.status)
+
+    await bus.execute('proposal.item.update', {
+      proposalId,
+      itemId: deck.itemId,
+      patch: { name: 'Mechanics' },
+    })
+
+    // What it writes is read again: the deck as edited, the card still in it.
+    const impact = await bus.query('proposal.impact.get', { proposalId })
+    expect(impact.items.map((item) => [item.value?.after ?? null, item.error])).toEqual([
+      ['Mechanics', null],
+      [null, null],
+    ])
+    await expect(
+      bus.call('ai', 'proposal.item.withdraw', { proposalId, itemId: deck.itemId }),
+    ).rejects.toMatchObject({ code: 'failed' })
+    // Left out, the card goes with it; the card included again brings it back.
+    await bus.execute('proposal.item.reject', { proposalId, itemId: deck.itemId })
+    expect(await statuses()).toEqual(['rejected', 'rejected'])
+    await bus.execute('proposal.item.accept', { proposalId, itemId: card.itemId })
+    expect(await statuses()).toEqual(['accepted', 'accepted'])
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await bus.query('card.count', { query: 'deck:Mechanics' })).toBe(1)
+  })
+
   test('the AI withdraws one change of its proposal, but not one a later change builds on', async () => {
     const { bus } = await seededApp()
     const topic = await bus.call('ai', 'topic.create', { path: 'core::2k', title: 'Core 2k' })
@@ -633,5 +754,32 @@ describe('proposal', () => {
       items.find((item) => item.itemId === itemId)!.preview.filter((c) => c.table === 'notes')
     expect(notes(first.itemId)).toHaveLength(3)
     expect(notes(second.itemId)).toHaveLength(2)
+  })
+
+  test('proposal: finds the cards a proposal changes, or one of its items, pending or applied', async () => {
+    const app = await seededApp()
+    const cloze = [...app.ids.cards.cloze].toSorted()
+    const suspended = await app.bus.call('ai', 'card.suspend', { cardIds: cloze })
+    if (suspended.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = suspended
+    await app.bus.call(
+      'ai',
+      'card.flag',
+      { cardIds: [app.ids.cards.krebs], flag: 'red' },
+      {
+        proposalId,
+      },
+    )
+    const found = async (query: string) =>
+      (await app.bus.query('card.search', { query, idsOnly: true })).cardIds.toSorted()
+
+    const { items } = await app.bus.query('proposal.impact.get', { proposalId })
+    expect(items[0]!.browse).toBe(queryTerm('proposal', `${proposalId}/${suspended.itemId}`))
+    expect(await found(items[0]!.browse!)).toEqual(cloze)
+    expect(await found(queryTerm('proposal', proposalId))).toEqual(
+      [...cloze, app.ids.cards.krebs].toSorted(),
+    )
+    await app.bus.execute('proposal.apply', { proposalId })
+    expect(await found(`${queryTerm('proposal', proposalId)} is:suspended`)).toEqual(cloze)
   })
 })

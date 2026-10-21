@@ -1,5 +1,5 @@
 import { topicName } from '@keiko/core'
-import type { TopicFilter, TopicOrder } from '@keiko/commands'
+import type { QueryMap, TopicFilter, TopicOrder } from '@keiko/commands'
 import {
   Select,
   SelectContent,
@@ -33,27 +33,36 @@ import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useLastAnswer, useMinute, useQuery } from '@/lib/read'
+import { useMinute, usePages, useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { TopicTree, type TreeNode } from './TopicTree'
-import { UnusedTopics } from './UnusedTopics'
+import { ShowMore } from '@/components/ShowMore'
 import { MasteryBar, TopicDot } from '@/components/Topic'
 
-type TopicRow = NonNullable<ReturnType<typeof useTopicRows>>[number]
+type TopicRow = QueryMap['topic.list']['page']['topics'][number]
 
 /**
- * Every topic (a deck's only, with `deckId`), in the order chosen: the query's order, or its
- * reverse (`descending`).
+ * The topics the material filter shows (a deck's only, with `deckId`), in the order chosen, a page
+ * at a time. The list shown stays until the new order is read (`usePages`): another order is
+ * another query, and the page would otherwise go blank meanwhile.
  */
 function useTopicRows(deckId?: string) {
   const sort = useView('topics.sort')
-  // The list shown stays until the new order is read: another order is another query, and the
-  // page would otherwise go blank meanwhile.
-  const rows = useLastAnswer(
-    useQuery('topic.list', { sort: sort.by, ...(deckId ? { deckId } : {}) }, [useMinute()]),
+  const filter = useView('topics.filter')
+  return usePages(
+    'topic.list',
+    {
+      sort: sort.by,
+      descending: Boolean(sort.descending),
+      filter,
+      ...(deckId ? { deckId } : {}),
+    },
+    (page) => page.topics,
+    { refresh: [useMinute()] },
   )
-  return rows && (sort.descending ? rows.toReversed() : rows)
 }
+
+type TopicCounts = NonNullable<ReturnType<typeof useQuery<'topic.count'>>>
 
 /** Orders the sort menu offers (in the grid, which has no column headers), as `topic.list` gives them. */
 const menuOrders: TopicOrder[] = ['mastery', 'name', 'cards', 'due', 'recent', 'studied']
@@ -79,9 +88,6 @@ const firstSort = (by: TopicOrder) => ({ by, descending: by === 'mastery' })
 const valuesDescend = (sort: { by: TopicOrder; descending?: boolean }) =>
   largestFirst[sort.by] !== Boolean(sort.descending)
 
-const shows = (filter: TopicFilter, topic: { materials: number }) =>
-  filter === 'all' || (filter === 'with') === topic.materials > 0
-
 /**
  * Topics (03): every tag, with its material and how well it's known, as a grid or a table, the
  * library's tree beside them; on a phone (M04), the recent topics and the tree as drill-down.
@@ -89,6 +95,7 @@ const shows = (filter: TopicFilter, topic: { materials: number }) =>
 export function Topics({ deckId }: { deckId?: string }) {
   const phone = usePhone()
   const topics = useTopicRows(deckId)
+  const counts = useQuery('topic.count', deckId ? { deckId } : {})
   const filter = useView('topics.filter')
   const view = useView('topics.view')
   const sort = useView('topics.sort')
@@ -100,16 +107,14 @@ export function Topics({ deckId }: { deckId?: string }) {
     saveView('topics.view', next ?? (view === 'grid' ? 'list' : 'grid')),
   )
 
-  if (!topics) return null
-  if (topics.length === 0) return <NoTopics phone={phone} />
-  if (phone) return <PhoneTopics topics={topics} filter={filter} />
-  const shown = topics.filter((topic) => shows(filter, topic))
+  if (!topics || !counts) return null
+  if (counts.all === 0) return <NoTopics phone={phone} />
+  if (phone) return <PhoneTopics counts={counts} filter={filter} />
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-7 pt-8 pb-7">
-      <Header topics={topics} />
-      <UnusedTopics />
+      <Header counts={counts} />
       <div className="flex flex-wrap items-center gap-3">
-        <FilterTabs topics={topics} filter={filter} />
+        <FilterTabs counts={counts} filter={filter} />
         {deckId && <DeckChip deckId={deckId} />}
         <div className="ms-auto flex items-center gap-2">
           {view === 'grid' && <SortMenu sort={sort} />}
@@ -119,17 +124,21 @@ export function Topics({ deckId }: { deckId?: string }) {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <TopicTree className="w-full lg:sticky lg:top-6 lg:-m-1 lg:max-h-[calc(100dvh-3rem)] lg:w-[268px] lg:shrink-0 lg:overflow-y-auto lg:p-1" />
         <div className="min-w-0 flex-1">
-          {view === 'grid' ? <TopicGrid topics={shown} /> : <TopicTable topics={shown} />}
+          {view === 'grid' ? (
+            <TopicGrid topics={topics.rows} />
+          ) : (
+            <TopicTable topics={topics.rows} />
+          )}
+          <ShowMore pages={topics} />
         </div>
       </div>
     </div>
   )
 }
 
-function Header({ topics }: { topics: readonly TopicRow[] }) {
+function Header({ counts }: { counts: TopicCounts }) {
   const t = useT()
   const format = useFormat()
-  const withMaterial = topics.filter((topic) => topic.materials > 0).length
   return (
     <div className="flex flex-wrap items-end gap-6">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -140,8 +149,8 @@ function Header({ topics }: { topics: readonly TopicRow[] }) {
       </div>
       <div className="flex gap-6">
         {[
-          [topics.length, t('topics.topicsLabel', { count: topics.length })],
-          [withMaterial, t('topics.countWithMaterial')],
+          [counts.all, t('topics.topicsLabel', { count: counts.all })],
+          [counts.with, t('topics.countWithMaterial')],
         ].map(([value, label]) => (
           <div key={String(label)} className="flex flex-col items-end">
             <span className="text-[22px] font-semibold">{format.number(value as number)}</span>
@@ -153,11 +162,10 @@ function Header({ topics }: { topics: readonly TopicRow[] }) {
   )
 }
 
-function FilterTabs({ topics, filter }: { topics: readonly TopicRow[]; filter: TopicFilter }) {
+function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilter }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const count = (f: TopicFilter) => topics.filter((topic) => shows(f, topic)).length
   const labels: Record<TopicFilter, string> = {
     all: t('topics.all'),
     with: t('topics.withMaterial'),
@@ -181,7 +189,7 @@ function FilterTabs({ topics, filter }: { topics: readonly TopicRow[]; filter: T
         >
           {labels[f]}
           <span className="font-mono text-[11px] text-ink-4 max-sm:hidden">
-            {format.number(count(f))}
+            {format.number(counts[f])}
           </span>
         </button>
       ))}
@@ -525,32 +533,26 @@ function NoTopics({ phone }: { phone: boolean }) {
 }
 
 /** M04: the recent topics, then the library's roots, each opening onto its subtopics. */
-function PhoneTopics({ topics, filter }: { topics: readonly TopicRow[]; filter: TopicFilter }) {
+function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFilter }) {
   const t = useT()
   const { bus } = useDevice()
-  const tree = useQuery('topic.tree.get', {}) as TreeNode[] | undefined
+  const tree = useQuery('topic.tree.get', {})
   const [text, setText] = useState('')
   const [trail, setTrail] = useState<TreeNode[]>([])
-  const needle = text.trim().toLowerCase()
+  const needle = text.trim()
   const open = (topicId: string) =>
     void bus.execute('nav.topic.open', { topicId }).catch(console.error)
-  const recent = topics
+  const recent = (useQuery('topic.list', { sort: 'studied' }) ?? [])
     .filter((topic) => topic.lastStudied !== null)
-    .toSorted((a, b) => b.lastStudied! - a.lastStudied!)
     .slice(0, 2)
   // The level shown: the roots, or the children of the topic drilled into (fresh from the tree).
+  // A level keeps a topic whose subtopics have material under "With material": it leads to them.
   const parent = trail.length > 0 && tree ? findInTree(tree, trail.at(-1)!.id) : undefined
   const level = parent ? parent.children : (tree ?? [])
   const levelShown = level.filter(
     (node) => filter === 'all' || (filter === 'with') === withMaterial(node),
   )
-  const matches = needle
-    ? topics.filter(
-        (topic) =>
-          shows(filter, topic) &&
-          `${topic.path} ${topic.title ?? ''}`.toLowerCase().includes(needle),
-      )
-    : []
+  const matches = useQuery('topic.list', needle ? { filter, query: needle } : null) ?? []
 
   return (
     <div className="flex flex-col gap-4 px-4 pt-3 pb-4">
@@ -575,8 +577,7 @@ function PhoneTopics({ topics, filter }: { topics: readonly TopicRow[]; filter: 
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <FilterTabs topics={topics} filter={filter} />
-      <UnusedTopics />
+      <FilterTabs counts={counts} filter={filter} />
       {needle ? (
         <PhoneList
           rows={matches.map((topic) => ({

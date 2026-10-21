@@ -23,7 +23,7 @@ Controls used: dropdown value, segmented control, switch (with a locked variant 
 
 | Group | Rows |
 |---|---|
-| Language & region | Interface language (System by default: the device's preferred language; or one of English, Français, Español, Deutsch, Italiano, 日本語, 中文（简体）, 한국어, Русский, العربية, each named in its own language) · Week starts on · Next day starts at (04:00) |
+| Language & region | Interface language (System by default: the device's preferred language; or one of English, Français, Español, Deutsch, Italiano, 日本語, 中文（简体）, 한국어, Русский, العربية, each named in its own language) · Week starts on · Next day starts at (04:00; whole hours offered, any quarter hour accepted) |
 | Startup | Open on (Home) · Resume unfinished session |
 | Reminders | Daily review reminder (time + switch; only when cards are due) · Streak reminder (time + switch) |
 
@@ -247,3 +247,4 @@ Every row is a setting, so every row is a command of the form `settings.<section
 - Changed (2026-10-20, owner's request): the section list starts level with the section's content, under its title and subtitle, and sticks at the top as the page scrolls.
 - Removed (2026-10-20, owner's request): the pages' subtitles: with them the section list started at a different height on each page.
 - Removed (2026-10-20, owner's request): History, until it's reworked. An undo that would reach a step older than 10 minutes says it can't, without a way to History.
+- Changed (2026-10-21, audit F18): the day start is a quarter hour (`settings.general.dayStart.set` refuses 04:10): reviews are tallied in 15-minute buckets, so 04:10 put 04:10–04:15's reviews on the previous day in stats and streak but on today in the queue. A time stored before (or by an older app) counts as the quarter hour at or before it, and stays stored as it was.

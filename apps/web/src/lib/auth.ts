@@ -1,5 +1,6 @@
 import { passkeyClient } from '@better-auth/passkey/client'
-import type { AuthService, SignedInAccount } from '@keiko/commands'
+import { CommandError, realEmail, type AuthService, type SignedInAccount } from '@keiko/commands'
+import { FRESH_SIGN_IN, refusalReason } from '@keiko/data'
 import { createAuthClient } from 'better-auth/client'
 import { multiSessionClient } from 'better-auth/client/plugins'
 
@@ -45,10 +46,24 @@ const client = createAuthClient({
 
 export type Provider = 'google' | 'github' | 'discord'
 
-/** A sign-in the server refused, or that failed on the way: `message` says what happened. */
+/**
+ * A sign-in the server refused, or that failed on the way: `message` says what happened, and
+ * `reason` what kind when the server names one (`freshSignIn`: the action needs a sign-in from
+ * the last few minutes).
+ */
 export class SignInError extends Error {
   override name = 'SignInError'
+  readonly reason: string | null
+  constructor(message: string, reason: string | null = null) {
+    super(message)
+    this.reason = reason
+  }
 }
+
+/** Whether a failure is the server asking for a sign-in from the last few minutes first. */
+export const needsFreshSignIn = (error: unknown) =>
+  (error instanceof SignInError && error.reason === FRESH_SIGN_IN) ||
+  (error instanceof CommandError && error.code === 'freshSignInRequired')
 
 /** A passkey-only account has no email: the server's placeholder isn't one (server.md §3.1). */
 const accountOf = (user: {
@@ -59,7 +74,7 @@ const accountOf = (user: {
 }): SignedInAccount => ({
   userId: user.id,
   name: user.name,
-  email: user.email.endsWith('@passkey.invalid') ? null : user.email,
+  email: realEmail(user.email),
   image: user.image ?? null,
 })
 
@@ -74,11 +89,21 @@ async function post<R>(path: string, body: unknown = {}): Promise<R> {
     signal: AbortSignal.timeout(LIMIT_MS),
   })
   const answer = (await response.json().catch(() => null)) as
-    (R & { error?: string; error_description?: string; message?: string }) | null
+    | (R & {
+        error?: string
+        error_description?: string
+        message?: string
+        reason?: string
+        code?: string
+      })
+    | null
   if (!response.ok) {
     // Ours (`error`), Better Auth's (`message`) or an OAuth refusal (`error_description`).
-    const reason = answer?.error_description ?? answer?.message ?? answer?.error
-    throw new SignInError(reason ?? `The server answered ${response.status}`)
+    const message = answer?.error_description ?? answer?.message ?? answer?.error
+    throw new SignInError(
+      message ?? `The server answered ${response.status}`,
+      refusalReason(answer),
+    )
   }
   return answer as R
 }
@@ -303,7 +328,7 @@ export async function recover(recoveryKey: string) {
 
 /**
  * A new recovery key for the signed-in account, replacing the earlier one (Settings): refused
- * without a fresh sign-in (`SignInError`, "Sign in again…").
+ * without a fresh sign-in (`SignInError` with reason `freshSignIn`).
  */
 export function replaceRecoveryKey(): Promise<string> {
   return post<{ recoveryKey: string }>('/account/recovery-key').then((answer) => answer.recoveryKey)

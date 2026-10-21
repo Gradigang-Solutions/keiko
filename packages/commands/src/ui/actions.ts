@@ -13,6 +13,7 @@ import {
   searchFilters,
   type AvailabilityContext,
   type KeysScope,
+  type PaletteInfo,
   type ParamsOut,
   type Schema,
   type UiAction,
@@ -30,6 +31,7 @@ function uiAction<const Id extends `ui.${string}`, S extends Schema = undefined>
     schema?: S
     keys?: string
     keysScope?: KeysScope
+    palette?: PaletteInfo
     isEnabled?: (ctx: AvailabilityContext) => boolean | Promise<boolean>
   },
   action: (params: ParamsOut<S>) => UiAction,
@@ -64,6 +66,7 @@ const given = <T extends object>(value: T): T =>
 export const uiNewCardOpen = uiAction(
   {
     id: 'ui.newCard.open',
+    palette: { group: 'create', listed: true },
     title: 'New card…',
     schema: z
       .object({ deckId: entityId.optional(), topicIds: z.array(entityId).optional() })
@@ -76,6 +79,7 @@ export const uiNewCardOpen = uiAction(
 export const uiNewDeckOpen = uiAction(
   {
     id: 'ui.newDeck.open',
+    palette: { group: 'create', listed: true },
     title: 'New deck…',
     schema: z.object({ parentId: entityId.optional() }).optional(),
   },
@@ -85,6 +89,7 @@ export const uiNewDeckOpen = uiAction(
 export const uiNewTopicOpen = uiAction(
   {
     id: 'ui.newTopic.open',
+    palette: { group: 'create', listed: true },
     title: 'New topic…',
     schema: z.object({ parentId: entityId.optional() }).optional(),
   },
@@ -298,19 +303,28 @@ export const uiTopicTreeNodeSet = uiAction(
 )
 
 export const uiProfileEditorOpen = uiAction(
-  { id: 'ui.profileEditor.open', title: 'Edit profile' },
+  {
+    id: 'ui.profileEditor.open',
+    title: 'Edit profile',
+    palette: { group: 'sync', listed: true, account: true },
+  },
   () => ({ type: 'profileEditor.open' }),
 )
 
 export const uiRecoveryKeyReplace = uiAction(
   // A fresh sign-in first (it's you), then the new key, shown once.
-  { id: 'ui.recoveryKey.replace', title: 'New recovery key' },
+  {
+    id: 'ui.recoveryKey.replace',
+    title: 'New recovery key',
+    palette: { group: 'sync', listed: true, account: true },
+  },
   () => ({ type: 'recoveryKey.replace' }),
 )
 
 export const uiPresetEditorOpen = uiAction(
   {
     id: 'ui.presetEditor.open',
+    palette: { group: 'settings', picks: 'preset' },
     title: 'Edit preset',
     schema: z.object({ presetId: entityId }),
   },
@@ -352,6 +366,7 @@ export const uiSidePanelSet = uiAction(
 export const uiSidebarSet = uiAction(
   {
     id: 'ui.sidebar.set',
+    palette: { listed: true },
     title: 'Expand or collapse sidebar',
     /** Expanded, or icons only; without a value, it toggles. */
     schema: z.object({ expanded: z.boolean().optional() }).optional(),
@@ -435,6 +450,7 @@ export const uiStatsScopeSet = uiAction(
 export const uiImportOpen = uiAction(
   {
     id: 'ui.import.open',
+    palette: { group: 'create', listed: true },
     title: 'Import…',
     /** An unfinished import to resume; without one, choosing a file. */
     schema: z.object({ importId: entityId.optional() }).optional(),
@@ -443,13 +459,17 @@ export const uiImportOpen = uiAction(
 )
 
 /** The Export dialog: the export of Settings → Import & export (a library file, Anki, CSV). */
-export const uiExportOpen = uiAction({ id: 'ui.export.open', title: 'Export…' }, () => ({
-  type: 'export.open',
-}))
+export const uiExportOpen = uiAction(
+  { id: 'ui.export.open', title: 'Export…', palette: { listed: true } },
+  () => ({
+    type: 'export.open',
+  }),
+)
 
 export const uiSearchOpen = uiAction(
   {
     id: 'ui.search.open',
+    palette: { group: 'navigate', listed: true },
     title: 'Search',
     /** With a query: search for it at once. */
     schema: z.object({ query: z.string().max(500).optional() }).optional(),

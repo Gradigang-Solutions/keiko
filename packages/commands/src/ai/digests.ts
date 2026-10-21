@@ -1,18 +1,27 @@
+import { CommandError } from '../errors.ts'
 import {
   addDays,
+  answerIs,
   DAY_MS,
-  fieldsByName,
   isStatusTag,
   isWithinTopic,
-  plainText,
   reviewKind,
   topicLineage,
+  WEAK_SPOT_DAYS,
+  weakSpotsOf,
   type CardRow,
   type ReviewRating,
   type StudyView,
 } from '@keiko/core'
-import { deckPath, liveCards, liveTopics, noteTypeOf, requireTopic } from '../content/lookup.ts'
-import { topicUnusedList } from '../content/queries.ts'
+import { fieldText } from '@keiko/markdown'
+import {
+  deckPath,
+  deckSubtree,
+  liveCards,
+  liveTopics,
+  noteTypeOf,
+  requireTopic,
+} from '../content/lookup.ts'
 import type { CommandContext, QueryContext, StatsRange } from '../define.ts'
 import {
   AGAIN_BLOCK,
@@ -29,6 +38,7 @@ import {
   statsSummaryGet,
 } from '../stats/queries.ts'
 import { clip } from './views.ts'
+import { whole } from '../paging.ts'
 
 /**
  * The digests the analyses start from (architecture/ai.md §10): what Keiko computes from the
@@ -47,11 +57,13 @@ export function readsOf(ctx: CommandContext): QueryContext {
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
     history: ctx.history,
+    dryRun: () =>
+      Promise.reject(new CommandError('failed', "A proposal can't be dry-run inside a run")),
   }
 }
 
 /** How much of a field a digest quotes. */
-const FIELD_CHARS = 160
+const DIGEST_FIELD_CHARS = 160
 
 const percent = (share: number | null) =>
   share === null ? 'none' : `${Math.round(share * 1000) / 10}%`
@@ -72,10 +84,13 @@ function noteTexts(q: QueryContext) {
           const note = await q.store.get('notes', card.noteId)
           const type = note ? await noteTypeOf(q.store, note.noteTypeId) : undefined
           if (!note || note.deleted || !type) return '(note missing)'
-          return Object.entries(fieldsByName(type, note.fields))
-            .map(([name, value]) => [
-              name,
-              clip(plainText(value).replace(/\s+/g, ' '), FIELD_CHARS),
+          return type.fields
+            .map((field) => [
+              field.name,
+              clip(
+                fieldText(note.fields[field.id] ?? '', field.format).replace(/\s+/g, ' '),
+                DIGEST_FIELD_CHARS,
+              ),
             ])
             .filter(([, value]) => value !== '')
             .slice(0, 2)
@@ -156,7 +171,7 @@ export async function sessionDigest(q: QueryContext, sessionId: string): Promise
   for (const event of session.events) {
     const row = tally.get(event.cardId) ?? { again: 0, ms: 0, slowestGood: 0 }
     row.ms += event.durationMs
-    if (event.rating === 'again' && event.kind !== 'cram') row.again++
+    if (answerIs('again', event.kind, event.rating)) row.again++
     if (event.rating === 'good') row.slowestGood = Math.max(row.slowestGood, event.durationMs)
     tally.set(event.cardId, row)
   }
@@ -196,9 +211,7 @@ export async function sessionDigest(q: QueryContext, sessionId: string): Promise
   return lines.join('\n')
 }
 
-/** The days Ask AI why looks back over, as the topic page's weak spots do. */
-const WEAK_DAYS = 30
-/** How many weak cards a digest lists, and how many like each. */
+/** How many weak cards a digest lists (`weakSpotsOf`'s first), and how many like each. */
 const WEAK_CARDS = 15
 const LIKE_CARDS = 2
 /** How many cards a digest compares the weak ones with at most. */
@@ -224,10 +237,11 @@ function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
 const ALIKE = 0.6
 
 /**
- * The cards failed most as Ask AI why starts from: those answered Again most in the last 30 days
- * (learning steps included, cramming not), in a topic or the whole library, each with its note,
- * its answers and their time, its state, and the cards whose question is like its own (they may
- * interfere); then their topics' summaries and material.
+ * The cards failed most as Ask AI why starts from: those answered Again most in the last
+ * `WEAK_SPOT_DAYS` days (`weakSpotsOf`: learning steps included, cramming not; in the topic
+ * page's order), in a topic or the whole library, each with its note, its answers and their time,
+ * its state, and the cards whose question is like its own (they may interfere); then their
+ * topics' summaries and material.
  */
 export async function weakSpotsDigest(
   q: QueryContext,
@@ -235,32 +249,31 @@ export async function weakSpotsDigest(
 ): Promise<{ text: string; failed: number }> {
   const view = await studyView(q, { allCards: true })
   const topic = topicId ? await requireTopic(q.store, topicId) : null
-  const first = addDays(view.today, -(WEAK_DAYS - 1))
+  const first = addDays(view.today, -(WEAK_SPOT_DAYS - 1))
   const inScope = (card: CardRow) =>
     !topic || card.tags.some((tag) => isWithinTopic(tag, topic.path))
   const cards = new Map(view.cards.filter(inScope).map((card) => [card.id, card]))
-  const tally = new Map<string, { again: number; answers: number; ms: number }>()
-  for (const review of await q.store.range('reviews', 'at', { from: Date.parse(first) - DAY_MS })) {
-    if (!cards.has(review.cardId) || reviewKind(review) === 'cram') continue
-    if (view.dayOf(review.at) < first) continue
-    const row = tally.get(review.cardId) ?? { again: 0, answers: 0, ms: 0 }
-    row.answers++
-    row.ms += review.durationMs
-    if (review.rating === 'again') row.again++
-    tally.set(review.cardId, row)
-  }
-  const failed = [...tally]
-    .filter(([, row]) => row.again > 0)
-    .toSorted((a, b) => b[1].again - a[1].again || b[1].answers - a[1].answers)
+  const recent = await q.store.range('reviews', 'at', { from: Date.parse(first) - DAY_MS })
+  // The answers in scope, cramming aside, as `weakSpotsOf` counts them.
+  const counted = recent.filter(
+    (review) =>
+      cards.has(review.cardId) && reviewKind(review) !== 'cram' && view.dayOf(review.at) >= first,
+  )
+  const failed = weakSpotsOf(recent, {
+    first,
+    dayOf: (at) => view.dayOf(at),
+    has: (cardId) => cards.has(cardId),
+  })
+  const tally = new Map(failed.map((row) => [row.cardId, row]))
   const where = topic ? `the topic ${topic.path} (id ${topic.id})` : 'the whole library'
   const lines = [
-    `Digest of the cards failed most in ${where} over the last ${WEAK_DAYS} days, computed by Keiko (Again answers, learning steps included, cramming not):`,
-    `- Answered Again: ${failed.length} cards, ${failed.reduce((sum, [, row]) => sum + row.again, 0)} times in all; ${[...tally.values()].reduce((sum, row) => sum + row.answers, 0)} answers on ${tally.size} cards.`,
+    `Digest of the cards failed most in ${where} over the last ${WEAK_SPOT_DAYS} days, computed by Keiko (Again answers, learning steps included, cramming not):`,
+    `- Answered Again: ${failed.length} cards, ${failed.reduce((sum, row) => sum + row.again, 0)} times in all; ${counted.length} answers on ${new Set(counted.map((review) => review.cardId)).size} cards.`,
   ]
   if (failed.length === 0) return { text: lines.join('\n'), failed: 0 }
 
-  const weak = failed.slice(0, WEAK_CARDS).flatMap(([id, row]) => {
-    const card = cards.get(id)
+  const weak = failed.slice(0, WEAK_CARDS).flatMap((row) => {
+    const card = cards.get(row.cardId)
     return card ? [{ card, ...row }] : []
   })
   // The cards they're compared with: those sharing a topic with one of them.
@@ -277,14 +290,14 @@ export async function weakSpotsDigest(
     if (!types.has(note.noteTypeId))
       types.set(note.noteTypeId, await noteTypeOf(q.store, note.noteTypeId))
     const type = types.get(note.noteTypeId)
-    const [cue] = type ? Object.values(fieldsByName(type, note.fields)) : []
-    cueOf.set(note.id, pairsOf(plainText(cue ?? '')))
+    const cue = type?.fields[0]
+    cueOf.set(note.id, pairsOf(cue ? fieldText(note.fields[cue.id] ?? '', cue.format) : ''))
   }
   const textOf = noteTexts(q)
   lines.push('', 'The cards (most Again first):')
-  for (const { card, again, answers, ms } of weak) {
+  for (const { card, again, answers, durationMs } of weak) {
     lines.push(
-      `- ${cardWhere(view, card)}: ${await textOf(card)} · Again ${again}× in ${answers} answers · ${seconds(ms / answers)} an answer · now ${stateOf(view, card.id)}`,
+      `- ${cardWhere(view, card)}: ${await textOf(card)} · Again ${again}× in ${answers} answers · ${seconds(durationMs / answers)} an answer · now ${stateOf(view, card.id)}`,
     )
     const cue = cueOf.get(card.noteId)
     if (!cue) continue
@@ -311,7 +324,7 @@ export async function weakSpotsDigest(
   const materials = (await q.store.all('materials')).filter((row) => !row.deleted)
   lines.push('', 'Their topics:')
   for (const row of topics.slice(0, 20)) {
-    const own = materials.filter((material) => material.topicId === row.id)
+    const own = materials.filter((material) => row.rowIds.includes(material.topicId))
     lines.push(
       `- ${row.path} (id ${row.id}): ${row.summary ? 'has a summary' : 'no summary'}; ${own.length === 0 ? 'no material' : `material: ${own.map((m) => `“${m.title}” (${m.kind}, id ${m.id})`).join(', ')}`}`,
     )
@@ -327,8 +340,8 @@ const COMPARED_REVIEWS = 20
 /**
  * What the Stats page showed, as Explain a trend starts from: the range's figures against the
  * period before it, retention, reviews and time by week (by month for all time), the reviews due
- * in the next 14 days, the decks with the lowest retention and the topics with the most lapses
- * (with the settings that apply to them). `chart`: the retention the user sees with their message.
+ * in the next 14 days, the decks with the lowest retention and the topics with the most Again
+ * answers (with the settings that apply to them). `chart`: the retention the user sees with their message.
  */
 export async function trendDigest(
   q: QueryContext,
@@ -374,13 +387,15 @@ export async function trendDigest(
   ]
   const settingsOf = (deckId: string) => {
     const settings = view.settingsOf(deckId)
-    const preset = view.decks.get(deckId)?.presetId
-    return `${settings.newPerDay} new a day, ${settings.maxReviewsPerDay} reviews a day at most, desired retention ${percent(settings.desiredRetention)}${preset ? `, preset ${preset}` : ''}`
+    const preset = view.presetOf(deckId)
+    return `${settings.newPerDay} new a day, ${settings.maxReviewsPerDay} reviews a day at most, desired retention ${percent(settings.desiredRetention)}${preset ? `, preset "${preset.name}"` : ''}`
   }
   if (deck) lines.push(`- The deck's settings: ${settingsOf(deck.id)}.`)
   if (!topic) {
-    const inScope = deck ? new Set(deckSubtreeIds(view, deck.id)) : null
-    const decks = (await statsByDeckGet.run({ range }, q))
+    const inScope = deck
+      ? new Set(deckSubtree([...view.decks.values()], deck.id).map((d) => d.id))
+      : null
+    const decks = whole(await statsByDeckGet.run({ range }, q))
       .filter((row) => (!inScope || inScope.has(row.deckId)) && row.reviews >= COMPARED_REVIEWS)
       .toSorted((a, b) => (a.retention ?? 1) - (b.retention ?? 1))
       .slice(0, OUTLIERS)
@@ -390,24 +405,24 @@ export async function trendDigest(
         'Decks with the lowest retention in the period:',
         ...decks.map(
           (row) =>
-            `- ${row.path} (id ${row.deckId}): retention ${percent(row.retention)}, ${row.reviews} reviews, ${row.minutes} min, ${row.cards} cards, ${Math.round(row.mature * 100)}% mature; ${settingsOf(row.deckId)}`,
+            `- ${row.path} (id ${row.deckId}, subdecks included): retention ${percent(row.retention)}, ${row.reviews} reviews, ${row.minutes} min, ${row.cards} cards, ${Math.round(row.matureShare * 100)}% mature; ${settingsOf(row.deckId)}`,
         ),
       )
   }
   if (!deck) {
-    const topics = (await statsByTopicGet.run({ range, sort: 'weakest' }, q))
+    const topics = whole(await statsByTopicGet.run({ range, sort: 'weakest' }, q))
       .filter(
         (row) => (!topic || isWithinTopic(row.path, topic.path)) && row.reviews >= COMPARED_REVIEWS,
       )
-      .toSorted((a, b) => b.lapses - a.lapses)
+      .toSorted((a, b) => b.again - a.again)
       .slice(0, OUTLIERS)
     if (topics.length > 0)
       lines.push(
         '',
-        'Topics with the most lapses in the period:',
+        'Topics with the most Again answers in the period (learning steps included, cramming not):',
         ...topics.map(
           (row) =>
-            `- ${row.path} (id ${row.topicId}): ${row.lapses} lapses, retention ${percent(row.retention)}, ${row.reviews} reviews, ${row.cards} cards, mastery ${row.mastery}`,
+            `- ${row.path} (id ${row.topicId}): Again ${row.again}×, retention ${percent(row.retention)}, ${row.reviews} reviews, ${row.cards} cards, mastery ${row.mastery}`,
         ),
       )
   }
@@ -416,14 +431,6 @@ export async function trendDigest(
     bucket,
     chart: trend.map((row) => ({ start: row.start, retention: row.retention })),
   }
-}
-
-/** A deck and the decks under it, by id. */
-function deckSubtreeIds(view: StudyView, deckId: string): string[] {
-  const ids = [deckId]
-  for (let i = 0; i < ids.length; i++)
-    for (const deck of view.decks.values()) if (deck.parentId === ids[i]) ids.push(deck.id)
-  return ids
 }
 
 /**
@@ -474,7 +481,8 @@ const LISTED_TOPICS = 1000
 /**
  * The topics as Clean up my tags starts from: each with its cards (its own, and with its
  * subtopics'), its material and summary; the likely duplicates, found by name (one name but for
- * accents, separators or plural; or a letter or two apart under one parent); the unused.
+ * accents, separators or plural; or a letter or two apart under one parent); those no card is
+ * tagged with (kept by what's in them).
  */
 export async function tagsDigest(q: QueryContext): Promise<string> {
   const topics = (await liveTopics(q.store)).toSorted((a, b) => a.path.localeCompare(b.path))
@@ -488,9 +496,15 @@ export async function tagsDigest(q: QueryContext): Promise<string> {
     }
     for (const path of reached) within.set(path, (within.get(path) ?? 0) + 1)
   }
+  // Material in any of a topic's rows is its.
+  const topicOf = new Map(
+    topics.flatMap((topic) => topic.rowIds.map((id) => [id, topic.id] as const)),
+  )
   const material = new Map<string, number>()
-  for (const row of await q.store.all('materials'))
-    if (!row.deleted) material.set(row.topicId, (material.get(row.topicId) ?? 0) + 1)
+  for (const row of await q.store.all('materials')) {
+    const topicId = topicOf.get(row.topicId)
+    if (!row.deleted && topicId) material.set(topicId, (material.get(topicId) ?? 0) + 1)
+  }
 
   const lines = [
     `Digest of the user's ${topics.length} topics, computed by Keiko (path, id, its own cards / with its subtopics', material, summary):`,
@@ -533,12 +547,14 @@ export async function tagsDigest(q: QueryContext): Promise<string> {
     )
   for (const [a, b] of near) lines.push(`- nearly the same name: ${a} · ${b}`)
 
-  const unused = await topicUnusedList.run(undefined, q)
+  // A topic no card is tagged with stays only for what's in it (material, a summary, a title, a
+  // pin); one with nothing goes by itself.
+  const cardless = topics.filter((topic) => !topic.tagged)
   lines.push(
     '',
-    unused.length === 0
-      ? 'Unused topics (no cards, material, subtopics or summary): none.'
-      : `Unused topics (no cards, material, subtopics or summary): ${unused.map((topic) => topic.path).join(', ')}`,
+    cardless.length === 0
+      ? 'Topics no card is tagged with (kept for their material, summary, title or pin): none.'
+      : `Topics no card is tagged with (kept for their material, summary, title or pin): ${cardless.map((topic) => topic.path).join(', ')}`,
   )
   return lines.join('\n')
 }

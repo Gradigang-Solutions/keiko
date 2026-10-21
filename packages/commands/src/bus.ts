@@ -1,5 +1,6 @@
 import {
   isSynced,
+  ownFields,
   redirectIds,
   returnedIdRedirects,
   reportError,
@@ -9,6 +10,7 @@ import {
   type IdGenerator,
   type JsonValue,
   type PreviewChange,
+  type ProposalRow,
   type ReadTables,
   type Row,
   type RowChange,
@@ -25,11 +27,13 @@ import type {
   CommandContext,
   CommandInfo,
   CommandStore,
+  DraftItem,
   HistoryStep,
   LongRun,
   PrepareContext,
   Progress,
   QueryContext,
+  RunEffect,
   Services,
   Signal,
   UndoHistory,
@@ -41,10 +45,12 @@ import {
   queries as registeredQueries,
   type CommandId,
   type CommandMap,
+  type PagedQueryId,
   type QueryId,
   type QueryMap,
 } from './registry.ts'
 import { writeProposal } from './proposal/commands.ts'
+import { rescheduleReach } from './review/queries.ts'
 import { createSettingsReader } from './settings/read.ts'
 import { validateParams } from './validate.ts'
 
@@ -102,6 +108,8 @@ export interface RunRecord {
   timeZone?: string
   /** The tables its writes changed (an undo's and a redo's included), the derived ones aside. */
   tables: TableName[]
+  /** What it leaves the device to do: its command's effects and those of the ones it ran. */
+  effects: RunEffect[]
   durationMs: number
   /** For an AI/MCP call that became a proposal: the call's options. */
   proposal?: CallOptions
@@ -144,6 +152,8 @@ type ExecuteArgs<P> = undefined extends P
 type QueryArgs<P> = undefined extends P
   ? [params?: P, options?: QueryOptions]
   : [params: P, options?: QueryOptions]
+/** Params that ask a paged query for a page (paging.ts): a `limit`, or a `cursor`. */
+export type AsksPage = { limit: number } | { cursor: string }
 
 /** What AI and MCP adapters get back from `bus.call`. */
 export type CallOutcome =
@@ -173,7 +183,14 @@ export type CallOutcome =
 export interface CallOptions {
   /** Add to this pending proposal instead of starting a new one (one proposal per AI turn). */
   proposalId?: string
+  /**
+   * When `proposalId` has closed (withdrawn, applied, rejected), start a new proposal instead of
+   * refusing: an answer's own proposal, which the model doesn't name.
+   */
+  startIfClosed?: boolean
   chatId?: string
+  /** The task of the chat whose answer calls: a proposal it starts keeps it (`source.task`). */
+  task?: string
   /** The MCP client calling, by the name it registered with: its proposals say where they came from. */
   client?: string
   /** The caller's id for this call: a retry with the same one doesn't propose the change twice. */
@@ -192,6 +209,12 @@ export interface Bus {
     id: K,
     ...args: ExecuteArgs<CommandMap[K]['params']>
   ): Promise<{ result: CommandMap[K]['result']; changes: RowChange[] }>
+  /** A page of a paged query's list: the params name a `limit` or a `cursor` (paging.ts). */
+  query<K extends PagedQueryId>(
+    id: K,
+    params: NonNullable<QueryMap[K]['params']> & AsksPage,
+    options?: QueryOptions,
+  ): Promise<QueryMap[K]['page']>
   query<K extends QueryId>(
     id: K,
     ...args: QueryArgs<QueryMap[K]['params']>
@@ -262,7 +285,10 @@ export async function loadUndoHistory(store: Store): Promise<KeptHistory> {
 
 /**
  * Whether the synced rows of a step's changes hold what `side` says (the device's own tables
- * aside: only this device writes them, some in runs that leave no step, a reveal in Review).
+ * aside: only this device writes them, some in runs that leave no step, a reveal in Review). A
+ * row's derived fields aren't its data (a card's copy of its note's tags follows the note, which a
+ * sync or another step may retag): they're left out, and `derive` puts them right after the write
+ * back.
  */
 async function holds(tx: Transaction, changes: readonly RowChange[], side: 'before' | 'after') {
   const byTable = new Map<TableName, RowChange[]>()
@@ -277,7 +303,9 @@ async function holds(tx: Transaction, changes: readonly RowChange[], side: 'befo
       table,
       list.map((change) => change.id),
     )
-    if (list.some((change, i) => !sameJson(rows[i] ?? null, change[side]))) return false
+    const differs = (change: RowChange, row: object | null) =>
+      !sameJson(ownFields(table, row), ownFields(table, change[side]))
+    if (list.some((change, i) => differs(change, rows[i] ?? null))) return false
   }
   return true
 }
@@ -301,6 +329,14 @@ interface Run {
   clearsHistory?: boolean
   /** What the command's `prepare` returned (see `CommandDefinition.prepare`). */
   prepared?: JsonValue
+  /** The effects of the commands it ran inside it (`ctx.execute`). */
+  effects: Set<RunEffect>
+}
+
+/** A command's declared effects for these params. */
+export function effectsOf(def: AnyCommand, params: unknown): readonly RunEffect[] {
+  const { effects } = def
+  return typeof effects === 'function' ? effects(params) : (effects ?? [])
 }
 
 const NEVER_ABORTED: Signal = { aborted: false }
@@ -378,6 +414,34 @@ const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
   ) as PreviewChange[]
 
 /**
+ * `params` with the ids a create returned that it made (`created`) and wasn't given, under the
+ * keys it returned them as, when its params take them.
+ */
+function pinnedIds(
+  def: AnyCommand,
+  params: JsonValue,
+  result: unknown,
+  created: ReadonlySet<string>,
+): JsonValue {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return params
+  if (!result || typeof result !== 'object') return params
+  let pinned = params
+  for (const [key, value] of Object.entries(result)) {
+    if (!key.endsWith('Id') || typeof value !== 'string' || !created.has(value)) continue
+    if (key in pinned) continue
+    const next = { ...pinned, [key]: value }
+    try {
+      validateParams(def, next)
+      pinned = next
+    } catch (error) {
+      // Not a param it takes: left as it was.
+      if (!(error instanceof CommandError)) throw error
+    }
+  }
+  return pinned
+}
+
+/**
  * The rows changed since `earlier` (a snapshot of `tx.changes()`): each as it was then (or
  * before the transaction) and as it is now.
  */
@@ -386,7 +450,7 @@ function changedSince(earlier: readonly RowChange[], latest: readonly RowChange[
   return latest.flatMap((change) => {
     const key = `${change.table}\0${change.id}`
     const before = then.has(key) ? then.get(key)! : change.before
-    return JSON.stringify(before) === JSON.stringify(change.after) ? [] : [{ ...change, before }]
+    return sameJson(before, change.after) ? [] : [{ ...change, before }]
   })
 }
 
@@ -533,6 +597,8 @@ export function createBus(options: BusOptions): Bus {
       actor: 'user',
       params: null,
       status: 'ok',
+      // The step's rows written back: the command's own run (`app.undo`) carries its effect.
+      effects: [],
       hlc: run.hlc,
       timeZone: run.timeZone,
       tables: tablesOf(changes),
@@ -634,6 +700,7 @@ export function createBus(options: BusOptions): Bus {
       at: now(),
       timeZone: timeZone(),
       tx: null,
+      effects: new Set(),
       signal: execute.signal ?? NEVER_ABORTED,
       onProgress: execute.onProgress ?? (() => {}),
     }
@@ -716,7 +783,9 @@ export function createBus(options: BusOptions): Bus {
     if (isExternal(run.actor) && def.ai === 'never') {
       throw new CommandError('forbidden', `${id} is not available to ${run.actor}`)
     }
-    return invoke(run, def, parsed, proposalId)
+    const result = await invoke(run, def, parsed, proposalId)
+    for (const effect of effectsOf(def, parsed)) run.effects.add(effect)
+    return result
   }
 
   /**
@@ -739,12 +808,17 @@ export function createBus(options: BusOptions): Bus {
     let stored = params as JsonValue
     let summary: string | undefined
     let made: unknown
+    // The ids it makes, for later items to name: rows it creates, an id it was given that a
+    // create resolved to another.
+    let makes: string[] = []
     // The new item is previewed on top of the proposal's earlier included items, in order, so
     // it can build on them (a card in a deck the same proposal creates).
     const { result: preview } = await transact(
       current,
       async (tx) => {
-        const earlier = call.proposalId ? await tx.get('proposals', call.proposalId) : undefined
+        const given = call.proposalId ? await tx.get('proposals', call.proposalId) : undefined
+        // A closed proposal takes no more changes: the call is refused, or starts a new one.
+        const earlier = given?.status === 'pending' ? given : undefined
         // Items refer to what earlier ones created; a create that found the thing already there
         // (a deck by name) returns another id, and later items follow it.
         const redirects = new Map<string, string>()
@@ -780,9 +854,23 @@ export function createBus(options: BusOptions): Bus {
         const result = await invoke(current, def, redirected)
         made = result
         const after = check ? await check(redirected, result, tx) : []
-        const brought = after.find((problem) => !prior.some((p) => p.code === problem.code))
+        const brought = after.find(
+          (problem) => !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
+        )
         if (brought) throw new CommandError('failed', brought.message)
-        return changedSince(before, tx.changes())
+        const changes = changedSince(before, tx.changes())
+        // An id it made that the call didn't choose is stored with it (`deckId`), as a caller
+        // choosing it would: applying makes that one, which later changes name, even once an
+        // edit changes what it's made from (a deck's name).
+        const created = new Set(changes.filter((c) => c.before === null).map((c) => c.id))
+        stored = pinnedIds(def, stored, result, created)
+        makes = [
+          ...new Set([
+            ...changes.filter((change) => change.before === null).map((change) => change.id),
+            ...returnedIdRedirects(redirected, result).keys(),
+          ]),
+        ]
+        return changes
       },
       { dryRun: true },
     )
@@ -804,19 +892,23 @@ export function createBus(options: BusOptions): Bus {
     const { result, changes } = await transact(current, async (tx) =>
       writeProposal(tx, options.ids, current.at, {
         proposalId: call.proposalId,
+        ...(call.startIfClosed ? { startIfClosed: true } : {}),
         requestId: call.requestId,
         source: {
           actor,
           chatId: call.chatId ?? null,
           ...(call.client ? { client: call.client } : {}),
+          ...(call.task ? { task: call.task } : {}),
         },
         commandId: def.id,
         params: stored,
         preview: previewOf(preview),
+        makes,
       }),
     )
     emitRecord({
-      ...recordOf(current, def.id, stored, startedAt, changes),
+      // Proposed, nothing of the change happened: only the proposal was stored.
+      ...recordOf(current, def.id, stored, startedAt, changes, []),
       proposal: call,
     })
     return {
@@ -830,12 +922,61 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
+  /**
+   * A proposal's items run in order on the library as it is now, rolled back: its included items,
+   * each on top of the ones before it as applying runs them, then those left out after them (what
+   * each would do if included). An item that can't run says why; the later ones still run.
+   */
+  async function dryRunProposal(proposal: ProposalRow): Promise<DraftItem[]> {
+    const run = newRun(proposal.source.actor, {})
+    const drafts = new Map<string, DraftItem>()
+    const ordered = [
+      ...proposal.items.filter((item) => item.status === 'accepted'),
+      ...proposal.items.filter((item) => item.status !== 'accepted'),
+    ]
+    await transact(
+      run,
+      async (tx) => {
+        const redirects = new Map<string, string>()
+        for (const item of ordered) {
+          const before = tx.changes()
+          let error: string | null = null
+          let rescheduled: DraftItem['rescheduled'] = null
+          try {
+            const def = commandsById.get(item.commandId)
+            // Items come from synced data: one applying would refuse fails here too.
+            if (def?.ai !== 'propose') {
+              throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
+            }
+            const params = redirectIds(item.params, redirects)
+            const parsed = validateParams(def, params)
+            rescheduled = await rescheduleReach(def, parsed, tx, commandInfo)
+            const result = await invoke(run, def, parsed)
+            for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
+          } catch (failure) {
+            if (!(failure instanceof CommandError)) throw failure
+            error = failure.message
+          }
+          drafts.set(item.itemId, {
+            itemId: item.itemId,
+            changes: previewOf(changedSince(before, tx.changes())),
+            error,
+            rescheduled,
+          })
+        }
+      },
+      { dryRun: true },
+    )
+    return proposal.items.map((item) => drafts.get(item.itemId)!)
+  }
+
   function recordOf(
     run: Run,
     commandId: string,
     params: unknown,
     startedAt: number,
     changes: readonly RowChange[],
+    effects: Iterable<RunEffect>,
   ): RunRecord {
     return {
       runId: run.runId,
@@ -846,6 +987,7 @@ export function createBus(options: BusOptions): Bus {
       hlc: run.hlc,
       timeZone: run.timeZone,
       tables: tablesOf(changes),
+      effects: [...new Set(effects)],
       durationMs: now() - startedAt,
     }
   }
@@ -985,7 +1127,10 @@ export function createBus(options: BusOptions): Bus {
       }
       done = {
         value: { ...outcome, runId: current.runId },
-        record: recordOf(current, id, parsed, startedAt, outcome.changes),
+        record: recordOf(current, id, parsed, startedAt, outcome.changes, [
+          ...effectsOf(def, parsed),
+          ...current.effects,
+        ]),
       }
     } catch (error) {
       if (!mode.preview) {
@@ -1000,6 +1145,7 @@ export function createBus(options: BusOptions): Bus {
           error: { code: failure.code, message: failure.message },
           ...(run ? { hlc: run.hlc, timeZone: run.timeZone } : {}),
           tables: [],
+          effects: [],
           durationMs: now() - startedAt,
         })
       }
@@ -1019,7 +1165,7 @@ export function createBus(options: BusOptions): Bus {
       const { result, changes } = await runTop(id, params, execute ?? {}, { preview: true })
       return { result: result as never, changes }
     },
-    async query(id, ...[params, queryOptions]) {
+    async query(id: QueryId, ...[params, queryOptions]: [unknown?, QueryOptions?]) {
       const def = queriesById.get(id)
       if (!def) throw new CommandError('unknownCommand', `No query ${id}`)
       const actor = queryOptions?.actor ?? 'user'
@@ -1036,6 +1182,7 @@ export function createBus(options: BusOptions): Bus {
         now: now(),
         timeZone: timeZone(),
         history: { steps: history.steps },
+        dryRun: dryRunProposal,
       }
       return def.run(validateParams(def, params), ctx) as never
     },

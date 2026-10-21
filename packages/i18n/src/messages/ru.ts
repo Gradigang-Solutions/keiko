@@ -119,6 +119,7 @@ export const ru: Catalog = {
   'sync.failed': 'Ошибка синхронизации',
   'sync.done': 'Синхронизировано',
   'sync.offlineNow': 'Нет подключения: Keiko синхронизируется, когда вы снова будете в сети.',
+  'sync.afterReview': 'Идёт повторение: Keiko синхронизируется, когда оно закончится.',
   'sync.now': 'Синхронизировать',
   'syncing.title': 'Синхронизация…',
   'syncing.download': 'Загрузка изменений',
@@ -133,7 +134,6 @@ export const ru: Catalog = {
   'confirm.cancel': 'Отмена',
 
   // Home (01), the custom session and Review (02).
-  'error.syncLocked': 'Дождитесь окончания синхронизации и попробуйте снова.',
   'error.failed': 'Не получилось. Попробуйте снова.',
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
@@ -514,6 +514,8 @@ export const ru: Catalog = {
   'browse.moveBody': 'В другую колоду: расписание и история сохранятся.',
   'browse.suspend': 'Приостановить',
   'browse.unsuspend': 'Возобновить',
+  'browse.bury': 'Отложить до завтра',
+  'browse.unbury': 'Вернуть',
   'browse.delete': 'Удалить',
   'browse.deleteTitle':
     'Удалить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}?',
@@ -539,6 +541,7 @@ export const ru: Catalog = {
     'Для всех карточек {noteType}: белый фон и чёрный текст, заданные типом записи, заменяются цветами темы.',
   'editor.topics': 'Теги · темы',
   'editor.unsaved': 'Несохранённые изменения',
+  'editor.cardGone': 'Этой карточки больше нет в вашей библиотеке.',
   'editor.discard': 'Отменить изменения',
   'editor.save': 'Сохранить',
   'editor.info': 'Сведения о карточке',
@@ -590,14 +593,7 @@ export const ru: Catalog = {
   'topics.filter': 'Фильтр тем…',
   'topics.none': 'Пока нет тем',
   'topics.noMatch': 'Нет подходящих тем',
-  'topics.unused':
-    '{count, plural, one {# тема без карточек} few {# темы без карточек} many {# тем без карточек} other {# темы без карточек}} и материалов',
   'unused.open': 'Удалить…',
-  'topics.unusedTitle': 'Удалить неиспользуемые темы?',
-  'topics.unusedBody':
-    'У них нет карточек, материалов, а также вашего названия, описания, конспекта или закрепления. Снимите отметку с тех, что хотите оставить. Отмена вернёт их.',
-  'topics.unusedRemove':
-    '{count, plural, one {Удалить # тему} few {Удалить # темы} many {Удалить # тем} other {Удалить # темы}}',
   'topics.expand': 'Показать подтемы',
   'topics.collapse': 'Скрыть подтемы',
   'topics.hasMaterial': 'есть материалы',
@@ -642,8 +638,8 @@ export const ru: Catalog = {
   'topic.delete': 'Удалить',
   'topic.deleteTitle': 'Удалить {topic}?',
   'topic.deleteBody': 'Её подтемы и их материалы тоже удаляются. Отмена вернёт их.',
-  'topic.deleteUntag':
-    'Также снять тег с {count, plural, one {её # карточки} few {её # карточек} many {её # карточек} other {её # карточки}}',
+  'topic.deleteCards':
+    '{count, plural, one {С её # карточки снимается тег.} few {С её # карточек снимается тег.} many {С её # карточек снимается тег.} other {С её # карточки снимается тег.}}',
   'topic.subtopicCount':
     '{count, plural, one {# подтема} few {# подтемы} many {# подтем} other {# подтемы}}',
   'topic.updated': 'обновлено {when}',
@@ -1124,7 +1120,7 @@ export const ru: Catalog = {
   'import.notKeptFiltered': 'Фильтрованные колоды: их карточки вернутся в свои колоды.',
   'import.notKeptRollover': 'Смена дня в Anki: Keiko сохраняет ваше начало дня.',
   'import.dueWarning':
-    'Ваш прогресс переносится. Keiko пересчитывает расписание каждой карточки по её истории, так что сроки могут немного сдвинуться; насколько — увидите в конце.',
+    'Ваш прогресс переносится. Keiko пересчитывает расписание каждой карточки по её истории, так что сроки могут немного сдвинуться.',
   'import.chooseDecks': 'Выбрать колоды',
   'import.merges': 'сольётся с вашей колодой {deck}',
   'import.back': 'Назад',
@@ -1210,7 +1206,7 @@ export const ru: Catalog = {
   'stats.col.time': 'Время',
   'stats.col.mature': 'Зрелые',
   'stats.col.topic': 'Тема',
-  'stats.col.lapses': 'Ошибки',
+  'stats.col.again': 'Снова',
   'stats.col.mastery': 'Освоение',
   'home.importTitle': 'Продолжить импорт',
   'more.import': 'Импорт из Anki',
@@ -1375,6 +1371,8 @@ export const ru: Catalog = {
   'settings.logPage': '{from}–{to} из {total}',
   'settings.logNewer': 'Новее',
   'settings.logOlder': 'Старше',
+  'list.showing': 'Показано {shown} из {total}',
+  'list.showMore': 'Показать ещё',
   'settings.logCacheHit': 'Из кэша',
   'settings.logCacheHitRate': 'Доля из кэша',
   'settings.logCacheDetail': 'прочитано {read} · записано {written}',
@@ -1516,12 +1514,16 @@ export const ru: Catalog = {
   'ask.fromChat': 'Из чата «{title}»',
   'browse.field.cid': 'Карточки',
   'browse.cidCount': 'выбрано: {count}',
+  'browse.field.proposal': 'Предложение',
+  'browse.proposalWhole': 'все изменения',
+  'browse.proposalItem': 'одно изменение',
   'ask.kind.reset': 'Сброс',
   'ask.kind.dueDate': 'Срок',
   'ask.kind.move': 'Перенос',
   'ask.kind.suspend': 'Пауза',
   'ask.kind.unsuspend': 'Возобновить',
   'ask.kind.bury': 'Отложить',
+  'ask.kind.unbury': 'Вернуть',
   'ask.kind.reposition': 'Порядок',
   'ask.kind.flag': 'Флаг',
   'ask.kind.rename': 'Переименовать',
@@ -1538,6 +1540,8 @@ export const ru: Catalog = {
     'Возобновить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
   'ask.impact.bury':
     'Отложить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}} до завтра',
+  'ask.impact.unbury':
+    'Вернуть {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
   'ask.impact.reposition':
     'Сначала изучить {count, plural, one {# новую карточку} few {# новые карточки} many {# новых карточек} other {# новой карточки}}',
   'ask.impact.repositionMatched':
@@ -1571,6 +1575,7 @@ export const ru: Catalog = {
   'ask.impact.deck': 'Колода',
   'ask.impact.nowAfter': 'Сейчас → после',
   'ask.impact.gone': 'Больше нет в библиотеке',
+  'ask.impact.fails': 'Сейчас не применить: исключите это изменение, чтобы применить остальные',
   'ask.impact.showAll': 'Показать все ({count})',
   'ask.impact.browse': 'Открыть в обзоре',
   'ask.impact.listed': 'Показаны первые {count} из {total}.',
@@ -1637,7 +1642,6 @@ export const ru: Catalog = {
   'ask.explain': 'Объяснение',
   'ask.closeExplain': 'Закрыть объяснение',
   'ask.explainProvenance': 'Объяснение · на основе материалов темы',
-  'ask.memoryHook': 'Подсказка для памяти',
   'ask.simpler': 'Проще',
   'ask.simplerPrompt': 'Объясни проще.',
   'ask.analogy': 'Аналогия',
@@ -1746,11 +1750,13 @@ export const ru: Catalog = {
   'command.card.suspend': 'Приостановить карточки',
   'command.card.unsuspend': 'Возобновить карточки',
   'command.card.bury': 'Отложить до завтра',
+  'command.card.unbury': 'Вернуть отложенные карточки',
   'command.card.flag': 'Пометить карточки флагом',
   'command.card.forget': 'Сбросить карточки в новые',
   'command.card.reposition': 'Переставить новые карточки',
   'command.card.dueDate.set': 'Назначить дату',
   'command.card.deck.set': 'Изменить колоду карточки',
+  'command.card.update': 'Сохранить карточку',
   'command.deck.create': 'Новая колода',
   'command.deck.rename': 'Переименовать колоду',
   'command.deck.color.set': 'Изменить цвет колоды',

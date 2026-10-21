@@ -1,3 +1,4 @@
+import { CONTEXT_CARDS_MAX } from '@keiko/commands'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,25 +38,22 @@ import { usePhone } from '@/lib/phone'
 import { useQueries, useQuery, useSettingValue } from '@/lib/read'
 import { useView } from '@/lib/views'
 import { DeckSelect } from '@/components/DeckSelect'
-import type { CardSummary } from '@/lib/cards'
 
 type Open = 'retag' | 'move' | 'dueDate' | 'reposition' | 'noteType' | 'delete' | null
 
-/** The most cards Edit with AI takes (a chat's context holds 500). */
-const EDIT_LIMIT = 500
-
 /**
  * What can be done to the selected cards (06 §5): retag their notes, move them, suspend or
- * unsuspend, edit them with AI (while it's on), delete; under More, reset to new, set a due date,
- * study them next, change their notes' type (all of one type). Floating at the bottom of the table; on a
+ * unsuspend, edit them with AI (while it's on), delete; under More, bury or unbury, reset to new,
+ * set a due date, study them next, change their notes' type (all of one type). Floating at the bottom of the table; on a
  * phone, the bar across the bottom (M08).
  */
 export function BulkBar({
-  selected,
+  cardIds: chosen,
   onClear,
   onDone,
 }: {
-  selected: ReadonlyMap<string, CardSummary>
+  /** The selected cards' ids. */
+  cardIds: string[]
   onClear: () => void
   /** After a change that removes the cards from view (delete). */
   onDone: () => void
@@ -65,23 +63,27 @@ export function BulkBar({
   const phone = usePhone()
   const { bus } = useDevice()
   const [open, setOpen] = useState<Open>(null)
-  const cards = [...selected.values()]
-  const cardIds = cards.map((card) => card.id)
-  const noteIds = [...new Set(cards.map((card) => card.noteId))]
-  // From the store, not the copies taken at selection: they'd keep the label from before a suspend.
-  const suspended =
+  // The selected cards as stored now, not as they were when selected: a suspend, a note type
+  // change or a delete since shows at once.
+  const cards =
     useQueries(
       async (ask) =>
-        cardIds.length > 0 &&
-        (await ask('card.list', { cardIds })).every((card) => card?.suspended === true),
-      [cardIds.join(' ')],
-    ) ?? false
+        (await ask('card.list', { cardIds: chosen })).flatMap((card) =>
+          card && !card.deleted ? [card] : [],
+        ),
+      [chosen.join(' ')],
+    ) ?? []
+  const cardIds = cards.map((card) => card.id)
+  const noteIds = [...new Set(cards.map((card) => card.noteId))]
+  const suspended = cards.length > 0 && cards.every((card) => card.suspended)
+  const buried = cards.length > 0 && cards.every((card) => card.buried)
   const fail = (error: unknown) => reportFailure(t, error)
   const ai = useSettingValue('ai.enabled') === true
   // Edit with AI (06): an Ask AI chat about these cards, which says what to change.
   const editWithAi = () => {
-    if (cardIds.length > EDIT_LIMIT) {
-      toast(t('browse.editWithAiLimit', { count: EDIT_LIMIT }))
+    // The most a chat's context points at.
+    if (cardIds.length > CONTEXT_CARDS_MAX) {
+      toast(t('browse.editWithAiLimit', { count: CONTEXT_CARDS_MAX }))
       return
     }
     const chatId = crypto.randomUUID()
@@ -91,7 +93,7 @@ export function BulkBar({
       .catch(fail)
   }
   // Their notes' type, when they share one: the change maps its fields and cards.
-  const typeIds = [...new Set(cards.map((card) => card.noteTypeId))]
+  const typeIds = [...new Set(cards.flatMap((card) => (card.noteTypeId ? [card.noteTypeId] : [])))]
   const oneType = typeIds.length === 1 ? typeIds[0]! : null
   const noteType = useQuery(
     'noteType.get',
@@ -117,6 +119,12 @@ export function BulkBar({
       run: () =>
         void bus.execute(suspended ? 'card.unsuspend' : 'card.suspend', { cardIds }).catch(fail),
       phone: true,
+    },
+    {
+      key: 'bury',
+      label: t(buried ? 'browse.unbury' : 'browse.bury'),
+      run: () => void bus.execute(buried ? 'card.unbury' : 'card.bury', { cardIds }).catch(fail),
+      more: true,
     },
     {
       key: 'forget',
@@ -206,7 +214,7 @@ export function BulkBar({
           <div className="flex max-w-full items-center gap-1 rounded-xl border border-line bg-surface p-1.5 ps-3 shadow-[0_8px_24px_rgba(20,20,30,0.12)]">
             <span className="me-2 flex shrink-0 items-center gap-1.5 text-[13px] text-ink-3">
               <span className="rounded-md bg-brand px-1.5 font-mono text-[12px] text-on-brand">
-                {format.number(selected.size)}
+                {format.number(cardIds.length)}
               </span>
               {t('browse.selectedShort')}
             </span>

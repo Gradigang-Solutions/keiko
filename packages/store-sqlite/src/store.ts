@@ -55,8 +55,21 @@ export interface SqliteStoreOptions {
   strictReads?: boolean
 }
 
-/** The layout of the database file; a file of another layout is refused (no migrations yet). */
+/**
+ * The layout of the database file; a file of layout 2 is converted as it opens, one of another
+ * layout refused (`LayoutError`).
+ */
 export const LAYOUT = 3
+
+/** The database file is of a layout this app doesn't read (a newer app's, or a far older one). */
+export class LayoutError extends Error {
+  override name = 'LayoutError'
+  readonly layout: unknown
+  constructor(layout: unknown) {
+    super(`This library's database has layout ${String(layout)}; this app reads ${LAYOUT}`)
+    this.layout = layout
+  }
+}
 
 /** How often a long merge says how far it is, in rows (`merge`'s `progress`). */
 const PROGRESS_ROWS = 1000
@@ -124,12 +137,12 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     sql('INSERT OR REPLACE INTO system (key, body) VALUES (?, ?)').run(key, JSON.stringify(value))
 
   const layout = system<number>('layout')
-  // Temporary, till release (`upgradeFromLayout2`).
+  // Kept past release (`upgradeFromLayout2`): a device not opened since layout 3 still has one.
   if (layout === 2) {
     upgradeFromLayout2(db)
     setSystem('layout', LAYOUT)
   } else if (layout !== undefined && layout !== LAYOUT) {
-    throw new Error(`This library's database has layout ${layout}; this app reads ${LAYOUT}`)
+    throw new LayoutError(layout)
   }
   createRowTables(db)
   if (layout === undefined) {
@@ -245,6 +258,8 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
   ) {
     const changes = new Map<string, RowChange>()
     const touched = new Set<TableName>()
+    // One for the whole transaction: `derive` keeps what it read for it (the scheduling inputs).
+    const derived = derivedWrites(touched)
     /** Rows were removed in bulk (`removeAll`): the derived tables are computed again at the end. */
     let removedInBulk = false
     /** The change of a row, made on its first write with what it held before. */
@@ -285,7 +300,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         for (const row of changed) unbury(table, row.id)
       } else rows.putMany(table, changed)
       touched.add(table)
-      await derive(written, derivedWrites(touched), run)
+      await derive(written, derived, run)
     }
     const tx: Transaction = {
       ...rows.view,
@@ -306,11 +321,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         rows.remove(table, id)
         if (isSynced(table)) bury(table, id, hlc!, true)
         touched.add(table)
-        await derive(
-          [{ table, id, before: row, after: null, hlc: hlc ?? null }],
-          derivedWrites(touched),
-          run,
-        )
+        await derive([{ table, id, before: row, after: null, hlc: hlc ?? null }], derived, run)
       },
       async removeAll(table, field, values) {
         writable(table)

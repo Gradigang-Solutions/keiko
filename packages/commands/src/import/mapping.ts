@@ -12,6 +12,8 @@ import {
   flagColors,
   normalizeTopicPath,
   ratings,
+  studyDay,
+  studyDayStart,
   type FlagColor,
   type NoteTypeSnapshot,
   type PresetSettings,
@@ -147,12 +149,20 @@ export function decksToCreate(decks: readonly AnkiDeck[], chosen: ReadonlySet<nu
 
 /**
  * When Anki has a review card due (ms): a due date set by hand keeps it; null for cards not in review.
- * Review cards' due is a day number counted from the collection's creation day.
+ * Review cards' due is a day number counted from the collection's creation day, which starts at
+ * Anki's day start (`createdAt`). It becomes the start of the study day (`dayStart` in `zone`)
+ * holding the middle of Anki's day: a clock change, or a day start other than Anki's by less
+ * than half a day, doesn't move it to the day before or after.
  */
-export function ankiDueOf(card: AnkiCard, settings: AnkiSettings): number | null {
+export function ankiDueOf(
+  card: AnkiCard,
+  settings: AnkiSettings,
+  time: { zone: string; dayStart: string },
+): number | null {
   if (card.type !== 2) return null
   const day = card.originalDeckId ? card.originalDue : card.due
-  return settings.createdAt * 1000 + day * DAY_MS
+  const middle = settings.createdAt * 1000 + day * DAY_MS + DAY_MS / 2
+  return studyDayStart(studyDay(middle, time.zone, time.dayStart), time.zone, time.dayStart)
 }
 
 /** An answer's rating; null for log entries that aren't answers. */

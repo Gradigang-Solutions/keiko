@@ -62,7 +62,7 @@ One card, five cells: **Mastery** 48% (−6 this week) with a stacked bar Mature
 |---|---|
 | Weak spots | AI/stats insight in serif ("6 of your 9 lapses this week are yield questions…"), an info mark beside the title explaining it (a tooltip; a popover a tap opens on a phone), top 3 lapsing items with counts read as "2× Again" (Again answers in the last 30 days, learning steps included; answers in a preview don't count), "✦ Ask AI why ⌘J". Hidden when AI is off (falls back to the lapse list). |
 | In decks | Decks containing cards with this tag, with card counts. Opens Decks. |
-| Reviews | 30-day bar chart of reviews on this topic (the same chart library as Stats); last week in accent; hovering a day gives its reviews. |
+| Reviews | 30-day bar chart of reviews on this topic, the last 30 study days with today (the same chart library as Stats); last week in accent; hovering a day gives its reviews. |
 
 ## 8. Document viewer (04b)
 
@@ -134,3 +134,8 @@ Replaces the content area; tree pane stays.
 - Changed (2026-10-20, owner's request): the summary reads from the start of the line (left in left-to-right languages), not centred as a card's face is, in a column of reading width centred in its box (the same margin on both sides). Drafted with AI (or Note) sits beside the Summary heading, not in the box.
 - Added (2026-10-20, owner's request): the tree beside a topic and its document is resized by dragging its end edge (200–480 px, at most 40% of the window), remembered on this device, as Browse's editor is.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
+- Changed (2026-10-21, logic-quirks audit F20): Weak spots and Ask AI why rank the same cards the same way (most Again, then the latest, then the most answered) over the same 30 days; the page shows the first three, Ask AI why reads the first fifteen.
+- Changed (2026-10-21, owner's decision, audit F24t): Delete always takes the tag off the topic's cards (and its subtopics'): a topic is its cards' tag, so one whose cards kept it never went. The dialog says how many cards lose the tag (the "Also remove the tag" checkbox is gone); the material, summary and details go too, and Undo brings everything back. A topic made with only a name (New topic) opens its page, where cards and material are added, but is listed only once a card is tagged with it or something is kept in it.
+- Changed (2026-10-21, logic-quirks audit F24d): a highlight's "card made" marker and Draft cards from highlights read the cards from the notes made from it, as they are now: a card added to such a note later counts, a deleted card or note no longer does. Before, the highlight kept a list of card ids written once.
+- Fixed (2026-10-21, logic-quirks audit F12): the topic's card list and Open in Browse search its exact path (a quoted, escaped `tag:` term): a path with `_` read it as "any one character", so the list held cards of other topics (`jlpt-n5` beside `jlpt_n5`) and disagreed with the count.
+- Fixed (2026-10-21, audit F18): Reviews' 30 days and the cards' Due are study days, from the queries (`stats.heatmap.get` filled, `dueInDays`): the bars were local calendar days, so between midnight and the day start a zero bar stood for a day that hadn't begun.

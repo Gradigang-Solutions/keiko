@@ -1,3 +1,4 @@
+import { pictureFileOf } from '@keiko/core'
 import type { Pool } from 'pg'
 import type { Files } from './files.ts'
 
@@ -39,7 +40,7 @@ export async function collectFiles({
     try {
       const keep = (await referencedFiles(id)) ?? new Set<string>()
       // The picture is a file of the user's, named only by the account (`/pictures/<id>/<hash>`).
-      const picture = image?.match(/\/pictures\/[^/]+\/([0-9a-f]{64})$/)?.[1]
+      const picture = pictureFileOf(image)
       if (picture) keep.add(picture)
       deleted += await files.deleteUnreferenced(id, keep, before)
     } catch (error) {

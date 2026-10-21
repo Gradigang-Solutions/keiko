@@ -5,7 +5,10 @@ import {
   studyDay,
   studyDayStart,
   studiedToday,
+  isBuried,
+  reviewKind,
   type DeckRow,
+  type StudiedCounts,
   type RangeValue,
   type ReviewRow,
   type ScheduleRow,
@@ -15,9 +18,10 @@ import {
   type SessionRow,
   type StudyView,
   isWithinTopic,
+  readReviewKinds,
   sessionProgress,
 } from '@keiko/core'
-import { deckSubtree, liveCards, liveDecks } from '../content/lookup.ts'
+import { deckSubtree, liveCards, liveDecks, requireTopic } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import { searchCards } from '../content/search.ts'
 import { CommandError } from '../errors.ts'
@@ -83,11 +87,14 @@ export async function loadStudyView(
       presets,
       cards: await liveCards(synced),
       reviews: await synced.all('reviews'),
+      kinds: new Map((await synced.all('reviewKinds')).map((row) => [row.id, row.kind])),
       schedules: await synced.all('schedules'),
     })
   }
 
   const reviews = new Map<string, ReviewRow>()
+  /** Today's studied counts, when the window reads today's queue: the queue's limits use these. */
+  let studied: StudiedCounts | undefined
   const schedules = new Map<string, ScheduleRow>()
   /** Cards read so far, each once. */
   const read = new Map<string, CardRow | undefined>()
@@ -123,9 +130,9 @@ export async function loadStudyView(
     const deckMap = new Map(decks.map((deck) => [deck.id, deck]))
     const presetMap = new Map(presets.map((preset) => [preset.id, preset]))
     const inScope = scopeDecks(decks, window.scope ?? { kind: 'all' })
-    // New and review cards studied today count against each deck's daily limits. When burying
-    // related cards, the queue takes one card per note, never one of a note studied today: a card
-    // counts towards a limit only if its note is still free.
+    // New and review cards studied today count against each deck's daily limits, a card deleted
+    // since included (as Anki's counters): counted here once, and the queue takes them from the
+    // view (`buildDailyQueue`).
     const reviewedToday = [...reviews.values()].filter(
       (review) => studyDay(review.at, timeZone, defaults.dayStart) === today,
     )
@@ -135,11 +142,12 @@ export async function loadStudyView(
       const card = read.get(review.cardId)
       if (card) reviewed.push({ review, card })
     }
-    const { studied } = studiedToday(reviewed)
+    const kinds = await readReviewKinds(synced, reviewedToday)
+    const counted = (studied = studiedToday(reviewed, (review) => reviewKind(review, kinds)))
     // One card per note; the siblings of today's answers are buried rows already (`review.grade`).
     const notes = new Set<string>()
     const usable = (card: CardRow) => {
-      if (card.buriedUntil !== null && card.buriedUntil > now) return false
+      if (isBuried(card, now)) return false
       if (!defaults.buryRelated) return true
       if (notes.has(card.noteId)) return false
       notes.add(card.noteId)
@@ -159,7 +167,7 @@ export async function loadStudyView(
       for (const deckId of inScope) {
         const limits = effectiveDeckSettings(deckMap, deckId, defaults, presetMap)
         const limit = kind === 'review' ? limits.maxReviewsPerDay : limits.newPerDay
-        const left = limit - (studied[kind].get(deckId) ?? 0)
+        const left = limit - (counted[kind].get(deckId) ?? 0)
         const reading = { cards: read, readCards, usable, into: schedules }
         if (kind === 'review') await readUpTo(synced, reading, 'deckReview', deckId, left, dayEnd)
         else await readUpTo(synced, reading, 'deckNew', deckId, left, undefined)
@@ -174,6 +182,7 @@ export async function loadStudyView(
       presets,
       cards: await liveCards(synced),
       reviews: [...reviews.values()],
+      kinds: await readReviewKinds(synced, [...reviews.values()]),
       schedules: await synced.all('schedules'),
     })
   }
@@ -195,7 +204,9 @@ export async function loadStudyView(
     presets,
     cards,
     reviews: [...reviews.values()],
+    kinds: await readReviewKinds(synced, [...reviews.values()]),
     schedules: [...schedules.values()],
+    ...(studied ? { studied } : {}),
   })
 }
 
@@ -317,8 +328,7 @@ export async function customCards(
   scope: ReviewScope,
 ): Promise<CardRow[]> {
   if (scope.kind === 'topic') {
-    const topic = await synced.get('topics', scope.topicId)
-    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
+    const topic = await requireTopic(synced, scope.topicId)
     return view.cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
   }
   if (scope.kind === 'search') {
@@ -338,7 +348,21 @@ export async function reviewInProgress(
   timeZone: string,
 ): Promise<boolean> {
   const session = await activeSession(local)
-  if (!session) return false
+  return session ? sessionInProgress(session, settings, now, timeZone) : false
+}
+
+/**
+ * Whether `session` is the review going on (see `reviewInProgress`): not ended, and started in
+ * the current study day. One left open from an earlier day is ignored, not ended: the next
+ * session started ends it, as it ends any left open.
+ */
+export async function sessionInProgress(
+  session: SessionRow,
+  settings: SettingsReader,
+  now: number,
+  timeZone: string,
+): Promise<boolean> {
+  if (session.endedAt !== null) return false
   const dayStart = await settings.get('general.dayStart')
   return studyDay(session.startedAt, timeZone, dayStart) === studyDay(now, timeZone, dayStart)
 }

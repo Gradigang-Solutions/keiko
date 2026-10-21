@@ -85,8 +85,18 @@ export type ReviewData = z.infer<typeof reviewData>
  * against limits, as learned, or in retention.
  */
 export type ReviewKind = ReviewData['previousState'] | 'cram'
-export const reviewKind = (review: Pick<ReviewData, 'previousState' | 'scheduled'>): ReviewKind =>
-  review.scheduled ? review.previousState : 'cram'
+
+/**
+ * A review's kind: the replay's (`derived`, the `reviewKinds` rows read for these reviews) where
+ * it has one, else what the row says (the grading device's view, or an import's).
+ */
+export const reviewKind = (
+  review: Pick<ReviewData, 'previousState' | 'scheduled'> & { id?: string },
+  derived?: ReadonlyMap<string, ReviewKind>,
+): ReviewKind => {
+  if (!review.scheduled) return 'cram'
+  return (review.id === undefined ? undefined : derived?.get(review.id)) ?? review.previousState
+}
 
 const forgetChange = z.object({
   changeId: z.string().min(1),

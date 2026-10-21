@@ -1,5 +1,21 @@
-import { type BrowseColumn, browseColumns, type BrowseOrder } from '@keiko/commands'
-import { cardStatuses } from '@keiko/core'
+import { CommandKeys } from '@/components/CommandKeys'
+import {
+  type BrowseColumn,
+  browseColumns,
+  type BrowseOrder,
+  sortsDescending,
+} from '@keiko/commands'
+import {
+  cardStatuses,
+  queryTerm,
+  searchStatus,
+  STRUGGLING_LAPSES,
+  topLevelTerms,
+  withoutQueryTerm,
+  withQueryTerm,
+  type CardStatus,
+  type TopLevelTerm,
+} from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Dialog, DialogContent, DialogTitle } from '@keiko/ui-web/components/dialog'
@@ -13,7 +29,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { Kbd } from '@keiko/ui-web/components/kbd'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from 'cn'
 import {
@@ -41,17 +56,9 @@ import { useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { BulkBar } from './BulkBar'
-import { allCards, useCardPages } from './cards'
+import { allCardIds, useCardPages } from './cards'
 import { useDeckOptions } from '@/components/DeckSelect'
-import {
-  type CardSummary,
-  deckTerm,
-  noteTypeTerm,
-  queryTerms,
-  questionOf,
-  withoutTerm,
-  withTerm,
-} from '@/lib/cards'
+import { type CardSummary, questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
 
 const ROW = 44
@@ -128,7 +135,8 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   const [want, setWant] = useState(200)
   const results = useCardPages(query, sort, want)
   const cards = results?.cards ?? []
-  const [selected, setSelected] = useState<ReadonlyMap<string, CardSummary>>(new Map())
+  // The selected cards' ids: what's acted on is read from the store when it's needed.
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [active, setActive] = useState<string | null>(null)
   const [selecting, setSelecting] = useState(false)
   // On a phone, the card being edited full screen (a tap opens it).
@@ -157,15 +165,14 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   }
   const toggle = (card: CardSummary) =>
     setSelected((current) => {
-      const next = new Map(current)
+      const next = new Set(current)
       if (next.has(card.id)) next.delete(card.id)
-      else next.set(card.id, card)
+      else next.add(card.id)
       return next
     })
   const selectAll = async () => {
     try {
-      const every = await allCards(bus, query)
-      setSelected(new Map(every.map((card) => [card.id, card])))
+      setSelected(new Set(await allCardIds(bus, query)))
     } catch (error) {
       reportFailure(t, error)
     }
@@ -173,8 +180,8 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
 
   useUiAction('pageFilter.focus', () => input.current?.focus())
   useUiAction('browse.query.set', ({ query: next }) => setTerms(next))
-  useUiAction('browse.filter.add', ({ term }) => setTerms(withTerm(query, term)))
-  useUiAction('browse.filter.remove', ({ term }) => setTerms(withoutTerm(query, term)))
+  useUiAction('browse.filter.add', ({ term }) => setTerms(withQueryTerm(query, term)))
+  useUiAction('browse.filter.remove', ({ term }) => setTerms(withoutQueryTerm(query, term)))
   useUiAction('browse.filter.clear', () => setTerms(''))
   useUiAction('browse.sort.set', ({ by, descending }) =>
     saveView('browse.sort', { by, ...(descending === undefined ? {} : { descending }) }),
@@ -182,8 +189,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   useUiAction('browse.columns.set', ({ columns: next }) => saveView('browse.columns', next))
   useUiAction('browse.selection.set', ({ cardIds }) => {
     if (cardIds) {
-      const byId = new Map(cards.map((c) => [c.id, c]))
-      setSelected(new Map(cardIds.flatMap((id) => (byId.has(id) ? [[id, byId.get(id)!]] : []))))
+      setSelected(new Set(cardIds))
     } else {
       const card = cards.find((c) => c.id === shown)
       if (card) toggle(card)
@@ -191,7 +197,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   })
   useUiAction('browse.selection.all', () => void selectAll())
   useUiAction('browse.selection.clear', () => {
-    setSelected(new Map())
+    setSelected(new Set())
     setSelecting(false)
   })
   useUiAction('browse.active.set', ({ cardId, step: by }) => {
@@ -236,7 +242,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   const visible = browseColumns.filter(
     (c) => columns.includes(c) && !(editorOpen && (c === 'deck' || c === 'interval')),
   )
-  const terms = queryTerms(query).filter((term) => term.field !== null)
+  const terms = filtersOf(query)
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -283,14 +289,14 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
                 if (event.key === 'Escape') input.current?.blur()
               }}
             />
-            {!phone && <Kbd>/</Kbd>}
+            {!phone && <CommandKeys id="ui.pageFilter.focus" />}
           </label>
           <div className="flex flex-wrap items-center gap-2">
             {terms.map((term) => (
               <Pill
-                key={term.raw}
+                key={term.start}
                 term={term}
-                onRemove={() => run('ui.browse.filter.remove', { term: term.raw })}
+                onRemove={() => run('ui.browse.filter.remove', { term: term.text })}
               />
             ))}
             <AddFilter onAdd={(term) => run('ui.browse.filter.add', { term })} />
@@ -344,7 +350,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               onSort={(by) =>
                 run('ui.browse.sort.set', {
                   by,
-                  descending: sort.by === by ? !(sort.descending ?? by === 'created') : false,
+                  descending: sort.by === by ? !sortsDescending(sort) : false,
                 })
               }
               onToggle={toggle}
@@ -362,9 +368,9 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
           )}
           {selected.size > 0 && (
             <BulkBar
-              selected={selected}
+              cardIds={[...selected]}
               onClear={() => run('ui.browse.selection.clear')}
-              onDone={() => setSelected(new Map())}
+              onDone={() => setSelected(new Set())}
             />
           )}
         </div>
@@ -397,32 +403,48 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   )
 }
 
+/** A top-level term of the query that shows as a pill: what it filters, and its value. */
+type Filter = TopLevelTerm &
+  (
+    | { field: 'tag' | 'deck' | 'note' | 'cid' | 'proposal'; status?: undefined }
+    | { field: 'is'; status: CardStatus }
+  )
+
+/** The query's filters as pills: its top-level deck, topic, note type, status, card and proposal terms. */
+function filtersOf(query: string): Filter[] {
+  return topLevelTerms(query).flatMap((term): Filter[] => {
+    const { key } = term
+    if (key === 'tag' || key === 'deck' || key === 'note' || key === 'cid' || key === 'proposal') {
+      return [{ ...term, field: key }]
+    }
+    // A status the search doesn't know (`is:su` while typing) is no filter yet.
+    const status = key === 'is' ? searchStatus(term.value) : null
+    return status ? [{ ...term, field: 'is', status }] : []
+  })
+}
+
 /** A filter of the query as a pill: what it filters and its value, removable. */
-function Pill({
-  term,
-  onRemove,
-}: {
-  term: { raw: string; field: string | null; value: string }
-  onRemove: () => void
-}) {
+function Pill({ term, onRemove }: { term: Filter; onRemove: () => void }) {
   const t = useT()
-  const negated = term.raw.startsWith('-')
+  const { negated } = term
   return (
     <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface ps-2 pe-1 text-[12.5px]">
       <span className="text-ink-4">
         {negated && `${t('browse.not')} `}
-        {t(`browse.field.${term.field as 'tag' | 'deck' | 'note' | 'is' | 'cid'}`)}
+        {t(`browse.field.${term.field}`)}
       </span>
       <span dir="auto" className="font-mono text-ink-1">
-        {term.field === 'is'
-          ? t(`browse.status.${term.value.toLowerCase() as 'new'}`)
+        {term.status
+          ? t(`browse.status.${term.status}`)
           : term.field === 'cid'
             ? t('browse.cidCount', { count: term.value.split(',').filter(Boolean).length })
-            : term.value}
+            : term.field === 'proposal'
+              ? t(term.value.includes('/') ? 'browse.proposalItem' : 'browse.proposalWhole')
+              : term.value}
       </span>
       <button
         type="button"
-        aria-label={t('browse.removeFilter', { filter: term.raw })}
+        aria-label={t('browse.removeFilter', { filter: term.text })}
         className="rounded-sm p-0.5 text-ink-4 hover:text-ink-1"
         onClick={onRemove}
       >
@@ -454,7 +476,7 @@ function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
           <DropdownMenuSubTrigger>{t('browse.field.deck')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
             {(decks ?? []).map((deck) => (
-              <DropdownMenuItem key={deck.id} onSelect={() => onAdd(deckTerm(deck.path))}>
+              <DropdownMenuItem key={deck.id} onSelect={() => onAdd(queryTerm('deck', deck.path))}>
                 <span dir="auto">{deck.path}</span>
               </DropdownMenuItem>
             ))}
@@ -464,7 +486,7 @@ function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
           <DropdownMenuSubTrigger>{t('browse.field.tag')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
             {(topics ?? []).map((topic) => (
-              <DropdownMenuItem key={topic.id} onSelect={() => onAdd(`tag:${topic.path}`)}>
+              <DropdownMenuItem key={topic.id} onSelect={() => onAdd(queryTerm('tag', topic.path))}>
                 <span dir="auto" className="font-mono text-[12.5px]">
                   {topic.path}
                 </span>
@@ -476,7 +498,7 @@ function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
           <DropdownMenuSubTrigger>{t('browse.field.note')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
             {(noteTypes ?? []).map((type) => (
-              <DropdownMenuItem key={type.id} onSelect={() => onAdd(noteTypeTerm(type.name))}>
+              <DropdownMenuItem key={type.id} onSelect={() => onAdd(queryTerm('note', type.name))}>
                 <span dir="auto">{type.name}</span>
               </DropdownMenuItem>
             ))}
@@ -486,7 +508,7 @@ function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
           <DropdownMenuSubTrigger>{t('browse.field.is')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {cardStatuses.map((status) => (
-              <DropdownMenuItem key={status} onSelect={() => onAdd(`is:${status}`)}>
+              <DropdownMenuItem key={status} onSelect={() => onAdd(queryTerm('is', status))}>
                 {t(`browse.status.${status}`)}
               </DropdownMenuItem>
             ))}
@@ -557,7 +579,7 @@ function CardTable({
   total: number
   columns: BrowseColumn[]
   sort: { by: BrowseOrder; descending?: boolean | undefined }
-  selected: ReadonlyMap<string, CardSummary>
+  selected: ReadonlySet<string>
   active: string | null
   onSort: (by: BrowseOrder) => void
   onToggle: (card: CardSummary) => void
@@ -596,7 +618,6 @@ function CardTable({
     if (i >= 0) rows.scrollToIndex(i, { align: 'auto' })
   }, [active, cards, rows])
   const template = `40px ${shownColumns.map((c) => (c === 'front' ? 'minmax(0,1fr)' : `${widths[c]}px`)).join(' ')}`
-  const now = Date.now()
   const cell = (card: CardSummary, column: BrowseColumn): ReactNode => {
     switch (column) {
       case 'front':
@@ -619,7 +640,7 @@ function CardTable({
       case 'due':
         return (
           <span className="text-[12.5px] text-ink-3">
-            {card.due === null || card.state === 'new' ? '' : format.daysAgo(card.due, now)}
+            {card.dueInDays === null || card.state === 'new' ? '' : format.inDays(card.dueInDays)}
           </span>
         )
       // Its place in the new-card order (an import's order), studied cards keeping theirs.
@@ -634,7 +655,7 @@ function CardTable({
           <span
             className={cn(
               'font-mono text-[12.5px]',
-              card.lapses >= 3 ? 'text-amber' : 'text-ink-3',
+              card.lapses >= STRUGGLING_LAPSES ? 'text-amber' : 'text-ink-3',
             )}
           >
             {format.number(card.lapses)}
@@ -682,7 +703,7 @@ function CardTable({
             >
               {t(`browse.column.${column}`)}
               {sorted &&
-                ((sort.descending ?? sort.by === 'created') ? (
+                (sortsDescending(sort) ? (
                   <ChevronDown className="size-3" />
                 ) : (
                   <ChevronUp className="size-3" />
@@ -742,7 +763,7 @@ function CardList({
 }: {
   cards: CardSummary[]
   total: number
-  selected: ReadonlyMap<string, CardSummary>
+  selected: ReadonlySet<string>
   selecting: boolean
   onToggle: (card: CardSummary) => void
   onOpen: (card: CardSummary) => void
@@ -762,7 +783,6 @@ function CardList({
   useEffect(() => {
     if ((items.at(-1)?.index ?? 0) >= cards.length - 10) onEnd()
   }, [items, cards.length, onEnd])
-  const now = Date.now()
   // The selection's bar covers the bottom while it shows: the last cards scroll above it.
   const bottom = selected.size > 0 ? 'pb-24' : 'pb-4'
   return (
@@ -803,15 +823,15 @@ function CardList({
                   )}
                   {card.tags[0] && <span>·</span>}
                   <span className={tone}>{text}</span>
-                  {card.due !== null && card.state !== 'new' && (
-                    <span>· {format.daysAgo(card.due, now)}</span>
+                  {card.dueInDays !== null && card.state !== 'new' && (
+                    <span>· {format.inDays(card.dueInDays)}</span>
                   )}
                 </span>
               </span>
               <span
                 className={cn(
                   'shrink-0 text-[12px]',
-                  card.lapses >= 3 ? 'text-amber' : 'text-ink-4',
+                  card.lapses >= STRUGGLING_LAPSES ? 'text-amber' : 'text-ink-4',
                 )}
               >
                 {t('browse.lapses', { count: card.lapses })}
@@ -831,13 +851,16 @@ function NoResults({
   onSet,
 }: {
   query: string
-  terms: { raw: string }[]
+  terms: { text: string }[]
   onSet: (query: string) => void
 }) {
   const t = useT()
   const { bus } = useDevice()
   const last = terms.at(-1)
-  const without = useQuery('card.count', last ? { query: withoutTerm(query, last.raw) } : null)
+  const without = useQuery(
+    'card.count',
+    last ? { query: withoutQueryTerm(query, last.text) } : null,
+  )
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-12 text-center">
       <p className="text-[15px] font-semibold">
@@ -845,7 +868,7 @@ function NoResults({
       </p>
       {last && without !== undefined && without > 0 && (
         <p className="text-[13.5px] text-ink-3">
-          {t('browse.withoutFilter', { count: without, filter: last.raw })}
+          {t('browse.withoutFilter', { count: without, filter: last.text })}
         </p>
       )}
       <div className="flex gap-2">
@@ -855,8 +878,8 @@ function NoResults({
               {t('browse.clearFilters')}
             </Button>
             {last && (
-              <Button variant="outline" onClick={() => onSet(withoutTerm(query, last.raw))}>
-                {t('browse.removeFilter', { filter: last.raw })}
+              <Button variant="outline" onClick={() => onSet(withoutQueryTerm(query, last.text))}>
+                {t('browse.removeFilter', { filter: last.text })}
               </Button>
             )}
           </>

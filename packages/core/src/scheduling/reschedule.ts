@@ -1,3 +1,6 @@
+import { z } from 'zod'
+import { withoutDeckCycles } from '../domain/decks.ts'
+import { quarterHourOf } from '../domain/time.ts'
 import type { JsonValue } from '../json.ts'
 import type { DeckRow, PresetRow, ReadTables } from '../tables.ts'
 import {
@@ -16,15 +19,40 @@ export const schedulerSettings = {
   'general.dayStart': 'dayStart',
 } as const satisfies Record<string, keyof SchedulerDefaults>
 
+/**
+ * What a stored global scheduler setting must be to count: anything else reads as its default,
+ * here as in the settings catalog, which takes these schemas.
+ */
+export const schedulerSettingSchemas = {
+  'review.scheduler': z.enum(['fsrs', 'sm2']),
+  'review.retention': z.number().min(0.7).max(0.99),
+  'review.learningSteps': z
+    .array(z.string().regex(/^[1-9]\d*[mhd]$/, 'Expected a step like 1m, 6h or 2d'))
+    .min(1),
+  'review.maxInterval': z.number().int().min(1).max(36500),
+  // Read on the quarter hour at or before it: a time stored before day starts were quarter hours
+  // (04:10, from an older app too) counts as 04:00, as study days and stats count it.
+  'general.dayStart': z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected a time as HH:MM')
+    .transform(quarterHourOf),
+} as const satisfies Record<keyof typeof schedulerSettings, z.ZodType>
+
 /** Whether changing this global setting recomputes schedules. */
 export const reschedulesSetting = (key: string) => Object.hasOwn(schedulerSettings, key)
 
-/** The global scheduler settings as stored, each falling back to its default. */
+/**
+ * The global scheduler settings as stored, each falling back to its default when unset or
+ * invalid (as the settings read them).
+ */
 export async function schedulerDefaults(tables: ReadTables): Promise<SchedulerDefaults> {
   const defaults: Record<string, unknown> = { ...SCHEDULER_DEFAULTS }
   for (const [key, field] of Object.entries(schedulerSettings)) {
     const row = await tables.get('settings', key)
-    if (row) defaults[field] = row.value
+    const parsed = row
+      ? schedulerSettingSchemas[key as keyof typeof schedulerSettings].safeParse(row.value)
+      : undefined
+    if (parsed?.success) defaults[field] = parsed.data
   }
   return defaults as unknown as SchedulerDefaults
 }
@@ -38,7 +66,7 @@ export interface SchedulingInputs {
 
 export async function readSchedulingInputs(tables: ReadTables): Promise<SchedulingInputs> {
   return {
-    decks: new Map((await tables.all('decks')).map((deck) => [deck.id, deck])),
+    decks: new Map(withoutDeckCycles(await tables.all('decks')).map((deck) => [deck.id, deck])),
     presets: new Map((await tables.all('presets')).map((preset) => [preset.id, preset])),
     defaults: await schedulerDefaults(tables),
   }

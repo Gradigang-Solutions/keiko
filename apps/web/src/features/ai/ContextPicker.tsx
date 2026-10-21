@@ -2,9 +2,10 @@ import type { ContextItem } from '@keiko/commands'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { FileText, Layers, Play, Plus, Rows3, Tag } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { questionOf } from '@/lib/cards'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { usePages, useQuery } from '@/lib/read'
 
 /** What the AI can be pointed at (a file is attached with 📎 instead). */
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
@@ -47,7 +48,9 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
     return () => clearTimeout(timer)
   }, [text])
   const results = useQuery('search.results.get', settled ? { query: settled } : null)
-  const sessions = useQuery('review.session.list', !settled ? { limit: 1 } : null)
+  const sessions = usePages('review.session.list', !settled ? {} : null, (page) => page.sessions, {
+    pageSize: 1,
+  })?.rows
   const pick = (item: Pointer) => {
     onPick(item)
     setText('')
@@ -114,10 +117,14 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
             key={card.id}
             icon={<Rows3 />}
             onPick={() =>
-              pick({ kind: 'cards', ids: [card.id], label: card.front.slice(0, 80) || card.id })
+              pick({
+                kind: 'cards',
+                ids: [card.id],
+                label: questionOf(card).slice(0, 80) || card.id,
+              })
             }
           >
-            {card.front}
+            {questionOf(card)}
           </Option>
         ))}
         {settled &&

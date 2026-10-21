@@ -2,7 +2,7 @@ import { cssVariables, themeOf, type ThemeMode } from '@keiko/tokens'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
-import type { NoteType } from '@keiko/core'
+import { clozeFieldNames, type NoteType } from '@keiko/core'
 import { cn } from 'cn'
 import { ChevronDown, ChevronLeft, ChevronRight, Moon, Shuffle, Sun } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -68,13 +68,23 @@ const SOUND_FIELD = /audio|sound|voice|pronunciation|recording/i
  * what a note type with no notes previews.
  */
 function sampleNote(noteType: NoteType, word: (field: string) => string): FaceSource['note'] {
+  // A cloze type's deletions go in the fields its template reads them from (as `cardSlots` does),
+  // its first field while the template names none.
+  const clozed = new Set(
+    noteType.kind === 'cloze' && noteType.templates[0]
+      ? clozeFieldNames(noteType.templates[0].front)
+      : [],
+  )
+  const clozeField = (field: NoteType['fields'][number]) =>
+    noteType.kind === 'cloze' &&
+    (clozed.size > 0 ? clozed.has(field.name) : field === noteType.fields[0])
   const fields: Record<string, string> = {}
   for (const field of noteType.fields) {
     fields[field.id] = PICTURE_FIELD.test(field.name)
       ? '<img src="keiko-sample-picture.svg">'
       : SOUND_FIELD.test(field.name)
         ? '[sound:keiko-sample-sound.wav]'
-        : noteType.kind === 'cloze' && field === noteType.fields[0]
+        : clozeField(field)
           ? `${word(field.name)} {{c1::${word('cloze')}}}`
           : word(field.name)
   }

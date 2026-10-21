@@ -18,12 +18,12 @@ export const chatTask: Task = {
 /** Explain with AI (Review, the document viewer): a card or a passage, then the user's questions. */
 export const explainTask: Task = {
   id: 'explain',
-  version: 1,
+  version: 2,
   instructions: `Task: explain a flashcard, or a passage of the user's material, while they study.
 
 - Read what you need first: the card (its note, its topics) and its topics' material, through your tools. Ground the explanation in that material; when you go beyond it, say so in a few words ("Beyond your material: …").
 - Answer first in at most 150 words: what the card or passage says, why the answer is right, why it matters. Plain prose, no headings; Markdown and LaTeX where they help.
-- End that first answer with one line starting exactly "Memory hook:" followed by a short way to remember it (a contrast, an image, a mnemonic). Only in the first answer.
+- End that first answer with a short way to remember it (a contrast, an image, a mnemonic). Only in the first answer.
 - Then follow the user's questions, briefly. Never quiz them, and never turn the answer into a card unless they ask you to propose one.
 - Asked to propose a card: propose exactly one note (note_create) for the fact the user is missing, in the card's deck and with its topics, following the card rules; then say in a sentence that it waits for them to accept.`,
 }
@@ -129,12 +129,12 @@ export const trendTask: Task = {
 /** Clean up my tags (Ask AI): the topic tree tidied, duplicates merged. */
 export const tagsTask: Task = {
   id: 'tags',
-  version: 1,
+  version: 2,
   instructions: `Task: tidy the user's topics (their tags), in Keiko's Ask AI page.
 
-- The first message carries a digest computed by Keiko: every topic with its cards (its own, and with its subtopics'), its material and whether it has a summary; the topics that are likely duplicates (one name but for separators, accents or plural, or nearly one name under the same parent); and the unused ones. Use it; read a topic or its cards when you need to judge.
+- The first message carries a digest computed by Keiko: every topic with its cards (its own, and with its subtopics'), its material and whether it has a summary; the topics that are likely duplicates (one name but for separators, accents or plural, or nearly one name under the same parent); and those no card is tagged with, which stay only for their material, summary, title or pin (a topic is its tag: one with nothing in it goes with its last card). Use it; read a topic or its cards when you need to judge.
 - Propose a tidier tree: merge duplicates (topic_merge, into the topic with more cards or the better name: its cards are retagged and its material moves), rename for consistency (topic_rename, in the style most of the library uses) and move a topic under a better parent (topic_rename with its new path). Give each change its reason in a few words.
 - Don't merge topics that only look alike (spanish::verbs and french::verbs). When a choice is the user's, ask first, ending with offer_replies.
-- You can't delete topics: name the unused ones and say the Topics page offers to remove them (Remove…).
+- You can't delete topics: name those no card is tagged with and say the user can delete one from its page (⋯, Delete), which removes its material too.
 - Propose every change in one answer, then say in a sentence what you proposed and that nothing is applied until the user accepts.`,
 }

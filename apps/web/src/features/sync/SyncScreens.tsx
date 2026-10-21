@@ -181,7 +181,7 @@ function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void
 /** A sync that worked says so briefly: every sync does, automatic ones too. */
 const SYNCED_TOAST_MS = 1200
 
-/** How a run ended, when it calls for saying so: synced, failed, offline. */
+/** How a run ended, when it calls for saying so: synced, failed, offline, held back by a review. */
 function useNoticeToast() {
   const t = useT()
   const sync = useSync()
@@ -191,6 +191,7 @@ function useNoticeToast() {
     sync.dismissNotice()
     if (notice.kind === 'synced') toast.success(t('sync.done'), { duration: SYNCED_TOAST_MS })
     else if (notice.kind === 'offline') toast(t('sync.offlineNow'))
+    else if (notice.kind === 'reviewing') toast(t('sync.afterReview'))
     else toast.error(t('sync.failed'), notice.reason ? { description: notice.reason } : {})
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per notice
   }, [notice])

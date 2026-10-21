@@ -15,8 +15,10 @@ async function account<T>(services: Services, call: (account: AccountService) =>
   try {
     return await call(services.account)
   } catch (error) {
-    if (error instanceof Error && error.name === 'AccountError')
-      throw new CommandError('failed', error.message)
+    if (error instanceof Error && error.name === 'AccountError') {
+      const fresh = (error as { reason?: unknown }).reason === 'freshSignIn'
+      throw new CommandError(fresh ? 'freshSignInRequired' : 'failed', error.message)
+    }
     throw error
   }
 }
@@ -66,6 +68,16 @@ const signedIn = z.object({
  * be skipped): such an account, with no email either, has nothing of the person to show.
  */
 export const UNNAMED_ACCOUNT = 'Keiko'
+
+/**
+ * A passkey-only account's email on the server is a placeholder no sign-in can match (server.md
+ * §3.1): `<userId>@passkey.invalid`.
+ */
+export const passkeyEmail = (userId: string) => `${userId}@passkey.invalid`
+
+/** The account's email as the app shows it: null for a passkey-only account's placeholder. */
+export const realEmail = (email: string): string | null =>
+  email.endsWith('@passkey.invalid') ? null : email
 
 /** Whether an account has neither a name of its own nor an email to call it by. */
 export const isUnnamed = (account: { name: string; email: string | null }) =>

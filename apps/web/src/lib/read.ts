@@ -1,5 +1,10 @@
 import {
   CommandError,
+  MAX_PAGE_ROWS,
+  PAGE_ROWS,
+  settingSpecs,
+  type AsksPage,
+  type PagedQueryId,
   type QueryId,
   type QueryMap,
   type SettingKey,
@@ -13,13 +18,34 @@ import { useDevice } from './deviceContext'
 /** `Ask` with its types erased, for generic helpers. */
 type AnyAsk = (id: string, params?: unknown) => Promise<unknown>
 
-/** Asks a query; a read through `useQueries` reads again when a table it read changes. */
-export type Ask = <K extends QueryId>(
-  id: K,
-  ...params: undefined extends QueryMap[K]['params']
-    ? [params?: QueryMap[K]['params']]
-    : [params: QueryMap[K]['params']]
-) => Promise<QueryMap[K]['result']>
+/**
+ * Asks a query; a read through `useQueries` reads again when a table it read changes. A paged
+ * query asked with a `limit` or a `cursor` answers with a page (paging.ts).
+ */
+export type Ask = {
+  <K extends PagedQueryId>(
+    id: K,
+    params: NonNullable<QueryMap[K]['params']> & AsksPage,
+  ): Promise<QueryMap[K]['page']>
+  <K extends QueryId>(
+    id: K,
+    ...params: undefined extends QueryMap[K]['params']
+      ? [params?: QueryMap[K]['params']]
+      : [params: QueryMap[K]['params']]
+  ): Promise<QueryMap[K]['result']>
+}
+
+/**
+ * A query's params for its whole answer: a paged query's without paging params, which would
+ * answer with a page (`usePages` reads those).
+ */
+type WholeParams<K extends QueryId> = K extends PagedQueryId
+  ? QueryMap[K]['params'] extends infer P
+    ? P extends object
+      ? P & { limit?: undefined; cursor?: undefined }
+      : P
+    : never
+  : QueryMap[K]['params']
 
 /** Whether a change touches what a read used. */
 const touches = (change: DeviceChange, read: ReadonlySet<ReadSource>) =>
@@ -158,7 +184,7 @@ export function useQueries<T>(
  */
 export function useQuery<K extends QueryId>(
   id: K,
-  params: QueryMap[K]['params'] | null,
+  params: WholeParams<K> | null,
   refresh: readonly unknown[] = [],
   keep = false,
 ): QueryMap[K]['result'] | undefined {
@@ -173,7 +199,7 @@ export function useQuery<K extends QueryId>(
 /** `useQuery`, with null when what it asks for isn't there (a `notFound` error). */
 export function useQueryOrNull<K extends QueryId>(
   id: K,
-  params: QueryMap[K]['params'] | null,
+  params: WholeParams<K> | null,
   refresh: readonly unknown[] = [],
   keep = false,
 ): QueryMap[K]['result'] | null | undefined {
@@ -190,6 +216,76 @@ export function useQueryOrNull<K extends QueryId>(
     keep && params !== null ? `queryOrNull:${id}:${JSON.stringify(params)}` : undefined,
   ) as QueryMap[K]['result'] | null | undefined
 }
+
+/** What `usePages` shows: the rows read so far, how many there are in all, and a way to more. */
+export interface Pages<Row> {
+  rows: Row[]
+  /** Every row the list has. */
+  total: number
+  /** Whether rows are left to show. */
+  more: boolean
+  /** Shows the next page too. */
+  showMore: () => void
+}
+
+/**
+ * A paged query's list, a page at a time (paging.ts): its first `pageSize` rows, and a page more
+ * with each `showMore`. Every read asks for all the pages shown from the first, so a change shows
+ * in place, the list whole and in order; new params start again from one page. `rowsOf` picks a
+ * page's rows. While a read for new params or another page is under way, the last answer stays;
+ * with `keep`, as `useQueries` keeps it, the screen opened again shows what it showed.
+ */
+export function usePages<K extends PagedQueryId, Row>(
+  id: K,
+  params: NonNullable<QueryMap[K]['params']> | null,
+  rowsOf: (page: QueryMap[K]['page']) => readonly Row[],
+  {
+    pageSize = PAGE_ROWS,
+    refresh = [],
+    keep = false,
+  }: { pageSize?: number; refresh?: readonly unknown[]; keep?: boolean } = {},
+): Pages<Row> | undefined {
+  const key = JSON.stringify(params)
+  const [shown, setShown] = useState({ key, pages: 1 })
+  const pages = shown.key === key ? shown.pages : 1
+  const read = useQueries(
+    async (ask) => {
+      if (params === null) return undefined
+      const rows: Row[] = []
+      let total = 0
+      let cursor: string | null = null
+      // At most `MAX_PAGE_ROWS` a request: more pages shown take more requests.
+      for (let wanted = pages * pageSize; wanted > 0;) {
+        const limit = Math.min(wanted, MAX_PAGE_ROWS)
+        const page = await (ask as AnyAsk)(id, {
+          ...params,
+          limit,
+          ...(cursor === null ? {} : { cursor }),
+        })
+        const typed = page as QueryMap[K]['page']
+        rows.push(...rowsOf(typed))
+        total = typed.total
+        cursor = typed.nextCursor
+        if (cursor === null) break
+        wanted -= limit
+      }
+      return { rows, total, more: cursor !== null }
+    },
+    [id, key, pages],
+    refresh,
+    keep && params !== null ? `pages:${id}:${key}:${pages}:${pageSize}` : undefined,
+  )
+  const last = useLastAnswer(read)
+  if (!last) return undefined
+  return {
+    ...last,
+    showMore: () => setShown({ key, pages: pages + 1 }),
+  }
+}
+
+/** A setting's default, as the catalog has it: what a screen shows until the value is read. */
+export const settingDefault = <K extends SettingKey>(key: K): SettingValue<K> =>
+  settingSpecs[key].default as SettingValue<K>
 
 /** A setting's value (its default until set), read as a query: reads again when it changes. */
 export function useSettingValue<K extends SettingKey>(key: K): SettingValue<K> | undefined {

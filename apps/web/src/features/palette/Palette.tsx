@@ -1,4 +1,10 @@
-import { CommandError, type CommandListItem, type SettingsSection } from '@keiko/commands'
+import {
+  CommandError,
+  type CommandGroup,
+  type CommandListItem,
+  type PickerKind,
+  type SettingsSection,
+} from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
 import type { MessageKey } from '@keiko/i18n'
 import {
@@ -31,39 +37,7 @@ import { useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { useLongChanges } from '@/components/LongChange'
 
-/**
- * Commands the palette doesn't list though they run without params: the palette's and search's
- * own steps, and what only makes sense on one screen or inside a flow.
- */
-const notListed = new Set([
-  'ui.palette.open',
-  'ui.palette.close',
-  'ui.palette.askAi',
-  'ui.search.close',
-  'ui.search.result.open',
-  'ui.search.askAi',
-  'ui.search.filter.set',
-  'ui.settingPreview.clear',
-  'onboarding.complete',
-  'onboarding.skip',
-  'settings.general.onboarded.set',
-  // More is a phone's screen (its tab bar's), and the palette is for the desktop.
-  'nav.more.open',
-])
-/** `ui.*` commands that act anywhere (the others act on one screen's state). */
-const anywhere = new Set([
-  'ui.profileEditor.open',
-  'ui.recoveryKey.replace',
-  'ui.newCard.open',
-  'ui.newDeck.open',
-  'ui.newTopic.open',
-  'ui.import.open',
-  'ui.export.open',
-  'ui.search.open',
-  'ui.sidebar.set',
-])
-
-type Group = 'recent' | 'navigate' | 'create' | 'review' | 'app' | 'sync' | 'settings' | 'shortcuts'
+type Group = CommandGroup | 'recent' | 'shortcuts'
 const groupTitles: Record<Group, MessageKey> = {
   recent: 'palette.recent',
   navigate: 'palette.navigate',
@@ -87,75 +61,44 @@ const groupOrder: Group[] = [
   'app',
 ]
 
-/** A setting's key from its command id (`settings.<key>.set`). */
-const settingKey = (id: string) => (id.startsWith('settings.') ? id.slice(9, -4) : null)
+/** A setting's key, when the command sets one. */
+const settingKey = (item: CommandListItem | null | undefined) => item?.setting?.key ?? null
 
-/** The Settings page a setting is on. */
-const sectionOf: Record<string, SettingsSection> = {
-  general: 'general',
-  review: 'review',
-  ai: 'ai',
-  appearance: 'appearance',
-  sync: 'sync',
-  connectedApps: 'connectedApps',
-}
+/** How the palette offers a command (`command.list` with `meta`). */
+const paletteOf = (item: CommandListItem) =>
+  item.palette ?? { group: 'app' as const, listed: false }
 
-function groupOf(item: CommandListItem): Group {
-  const [namespace] = item.id.split('.')
-  if (namespace === 'nav' || item.id === 'ui.search.open') return 'navigate'
-  if (namespace === 'settings') return 'settings'
-  if (namespace === 'review') return 'review'
-  if (['sync', 'account', 'device', 'connection'].includes(namespace!)) return 'sync'
-  if (item.id === 'ui.profileEditor.open' || item.id === 'ui.recoveryKey.replace') return 'sync'
-  if (item.id === 'ui.presetEditor.open') return 'settings'
-  if (item.id.startsWith('ui.new') || item.id === 'ui.import.open') return 'create'
-  return 'app'
-}
+/** Whether a setting's number reads as a percentage (retention). */
+const isPercent = (item: CommandListItem | null | undefined) => item?.setting?.unit === 'percent'
 
-/** Whether the palette lists a command (12 · decided: what runs directly, and settings). */
-function listed(item: CommandListItem): boolean {
-  if (notListed.has(item.id)) return false
-  const key = settingKey(item.id)
-  // Settings it can set: picked from options or typed as one value. Not the AI's (they come with
-  // `packages/ai`), nor one made of several fields (the reminders' switch and time), which would
-  // read as "[object Object]".
-  if (key) {
-    const { value } = item
-    const composite = value !== null && typeof value === 'object' && !Array.isArray(value)
-    return !key.startsWith('ai.') && (item.options !== undefined || !composite)
-  }
-  if (item.params === 'required' || item.confirm) return false
-  if (item.id.startsWith('ui.')) return anywhere.has(item.id)
-  return true
-}
+/** The Settings pages the palette names as a setting's place. */
+const settingsPages: ReadonlySet<string> = new Set<SettingsSection>([
+  'general',
+  'review',
+  'ai',
+  'appearance',
+  'sync',
+  'connectedApps',
+])
 
-/**
- * Commands that act on one deck, topic, preset or note type: the palette lists them, and picks the
- * item first. Study a deck is `review.start` too, with a deck (the plain one studies everything).
- */
+/** A picking row's title when the command's own doesn't say it picks (Study a deck…). */
+const pickTitles: Partial<Record<string, MessageKey>> = { 'review.start': 'palette.studyDeck' }
+
+/** A row picking one item first, for a command that acts on one (`palette.picks`). */
 interface Picker {
-  id: string
-  kind: 'deck' | 'topic' | 'preset' | 'noteType'
-  /** Its own title, when it's a second row of a command listed already. */
+  kind: PickerKind
+  /** Its own title, when the command's doesn't say what's picked. */
   title?: MessageKey
 }
-const pickers: readonly Picker[] = [
-  { id: 'nav.deck.open', kind: 'deck' },
-  { id: 'nav.topic.open', kind: 'topic' },
-  { id: 'review.start', kind: 'deck', title: 'palette.studyDeck' },
-  { id: 'ui.presetEditor.open', kind: 'preset' },
-  { id: 'nav.noteType.open', kind: 'noteType' },
-]
 
 /** A typed value for a setting without options: as the field shows it, and back. */
-function typedText(key: string, value: JsonValue | undefined): string {
+function typedText(percent: boolean, value: JsonValue | undefined): string {
   if (Array.isArray(value)) return value.join(' ')
-  if (key === 'review.retention' && typeof value === 'number')
-    return String(Math.round(value * 100))
+  if (percent && typeof value === 'number') return String(Math.round(value * 100))
   return value === undefined || value === null ? '' : String(value)
 }
 function typedValue(
-  key: string,
+  percent: boolean,
   current: JsonValue | undefined,
   text: string,
 ): JsonValue | undefined {
@@ -165,7 +108,7 @@ function typedValue(
   if (Array.isArray(current)) return raw.split(/[\s,]+/).filter(Boolean)
   if (typeof current === 'number') {
     const n = Number(raw.replace('%', '').replace(',', '.'))
-    return key === 'review.retention' && n > 1 ? n / 100 : n
+    return percent && n > 1 ? n / 100 : n
   }
   return raw
 }
@@ -214,7 +157,8 @@ function useValueLabel() {
   const t = useT()
   const intl = useIntl()
   const format = useFormat()
-  return (key: string, value: JsonValue | undefined): string => {
+  return (item: CommandListItem, value: JsonValue | undefined): string => {
+    const key = settingKey(item) ?? ''
     if (value === undefined || value === null) return ''
     if (typeof value === 'boolean') return value ? t('palette.on') : t('palette.off')
     const labels: Record<string, Record<string, MessageKey>> = {
@@ -244,7 +188,7 @@ function useValueLabel() {
       return intl.formatDate(Date.UTC(2024, 0, 1 + offset), { weekday: 'long', timeZone: 'UTC' })
     }
     if (key === 'review.scheduler') return value === 'sm2' ? 'SM-2' : 'FSRS'
-    if (key === 'review.retention' && typeof value === 'number') return format.percent(value)
+    if (isPercent(item) && typeof value === 'number') return format.percent(value)
     if (Array.isArray(value)) return value.join(' ')
     if (typeof value === 'object') return ''
     return String(value)
@@ -311,7 +255,7 @@ export function Palette() {
   const [recording, setRecording] = useState<CommandListItem | null>(null)
   const startReview = useStartReview()
   const recent = useView('palette.recent')
-  const commands = useQuery('command.list', open ? {} : null)
+  const commands = useQuery('command.list', open ? { meta: true } : null)
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
@@ -322,10 +266,11 @@ export function Palette() {
     return title === key ? item.title : title
   }
   const locationOf = (item: CommandListItem) => {
-    const key = settingKey(item.id)
-    if (!key) return null
-    const section = sectionOf[key.split('.')[0]!]
-    return section ? `${t('screen.settings')} › ${t(`settings.${section}`)}` : t('screen.settings')
+    const section = item.setting?.section
+    if (!section) return null
+    return settingsPages.has(section)
+      ? `${t('screen.settings')} › ${t(`settings.${section as SettingsSection}`)}`
+      : t('screen.settings')
   }
 
   const close = () => {
@@ -344,16 +289,17 @@ export function Palette() {
     shortcut?: true
   }
   type Listed = { item: CommandListItem; picker?: Picker; shortcut?: true }
-  const groupOfRow = (row: Listed): Group => (row.shortcut ? 'shortcuts' : groupOf(row.item))
+  const groupOfRow = (row: Listed): Group =>
+    row.shortcut ? 'shortcuts' : paletteOf(row.item).group
   const rows = useMemo<Row[]>(() => {
     // The account's dialogs only with an account.
-    const accountOnly = new Set(['ui.profileEditor.open', 'ui.recoveryKey.replace'])
-    const all: Listed[] = (commands ?? [])
-      .filter((item) => listed(item) && (account?.userId || !accountOnly.has(item.id)))
-      .map((item) => ({ item }))
-    for (const picker of pickers) {
-      const item = commands?.find((command) => command.id === picker.id)
-      if (item) all.push({ item, picker })
+    const offered = (commands ?? []).filter((item) => account?.userId || !paletteOf(item).account)
+    const all: Listed[] = offered.filter((item) => paletteOf(item).listed).map((item) => ({ item }))
+    for (const item of offered) {
+      const kind = paletteOf(item).picks
+      if (!kind) continue
+      const title = pickTitles[item.id]
+      all.push({ item, picker: { kind, ...(title ? { title } : {}) } })
     }
     // Every command with a key, to change it (Keyboard shortcuts, 08f).
     for (const item of commands ?? []) if (item.keys) all.push({ item, shortcut: true })
@@ -374,7 +320,7 @@ export function Palette() {
         const title = titleOf(row.item, row.picker)
         const where = row.shortcut
           ? t('settings.shortcuts')
-          : (locationOf(row.item) ?? t(groupTitles[groupOf(row.item)]))
+          : (locationOf(row.item) ?? t(groupTitles[paletteOf(row.item).group]))
         const path = searchable(`${where} ${title}`)
         const at = path.indexOf(wanted)
         if (at >= 0) return { score: 1000 - at, at: [] as number[] }
@@ -416,9 +362,7 @@ export function Palette() {
   // In a setting's options: its values, the ones the filter keeps.
   const choicesOf = (item: CommandListItem | null, filter: string) =>
     (item?.options ?? []).filter((value) =>
-      valueLabel(settingKey(item?.id ?? '') ?? '', value)
-        .toLowerCase()
-        .includes(filter.trim().toLowerCase()),
+      valueLabel(item!, value).toLowerCase().includes(filter.trim().toLowerCase()),
     )
   const shownChoices = choicesOf(options, text)
   // Picking: the decks or topics the filter keeps.
@@ -465,7 +409,7 @@ export function Palette() {
   }, [active])
   // Moving through Appearance's options previews them.
   useEffect(() => {
-    const key = options ? settingKey(options.id) : null
+    const key = options ? settingKey(options) : null
     const value = shownChoices[active]
     if (!key?.startsWith('appearance.')) return
     // Nothing highlighted: the stored value shows.
@@ -479,7 +423,7 @@ export function Palette() {
 
   // In Appearance's options, holding Shift hides the palette and its dim, to see the option
   // highlighted on the whole app; ↑ and ↓ still move. Any other key, or letting go, brings it back.
-  const previewing = !!options && !!settingKey(options.id)?.startsWith('appearance.')
+  const previewing = !!options && !!settingKey(options)?.startsWith('appearance.')
   const [peeking, setPeeking] = useState(false)
   useEffect(() => {
     setPeeking(false)
@@ -527,7 +471,7 @@ export function Palette() {
   const choose = (row: Row | undefined) => {
     if (!row) return
     const { item } = row
-    const key = settingKey(item.id)
+    const key = settingKey(item)
     if (row.shortcut) {
       setText('')
       setRecording(item)
@@ -548,7 +492,7 @@ export function Palette() {
     if (key) {
       // No options to pick from: its value, typed here.
       setTyping(item)
-      setText(typedText(key, item.value))
+      setText(typedText(isPercent(item), item.value))
       return
     }
     remember(item.id)
@@ -576,9 +520,8 @@ export function Palette() {
   }
   /** The typed value, stored; refused (out of range, not a step), it says why and stays. */
   const applyTyped = () => {
-    const key = typing && settingKey(typing.id)
-    if (!typing || !key) return
-    const value = typedValue(key, typing.value, text)
+    if (!typing || !settingKey(typing)) return
+    const value = typedValue(isPercent(typing), typing.value, text)
     if (value === undefined) {
       toast.error(t('palette.invalidValue'))
       return
@@ -602,14 +545,8 @@ export function Palette() {
       void startReview({ scope: { kind: 'deck', deckId: target.id } })
       return
     }
-    const params =
-      picker.kind === 'deck'
-        ? { deckId: target.id }
-        : picker.kind === 'topic'
-          ? { topicId: target.id }
-          : picker.kind === 'preset'
-            ? { presetId: target.id }
-            : { noteTypeId: target.id }
+    // The item picked is the command's `<kind>Id` param (`palette.picks`).
+    const params = { [`${picker.kind}Id`]: target.id }
     runPicked(item.id, params).catch((error: unknown) => reportFailure(t, error))
   }
   const back = () => {
@@ -736,7 +673,7 @@ export function Palette() {
                 else choose(rows[active])
               } else if (event.key === forward && !options && !typing && !picking && text === '') {
                 const row = rows[active]
-                if (row && (row.picker || row.shortcut || settingKey(row.item.id))) {
+                if (row && (row.picker || row.shortcut || settingKey(row.item))) {
                   event.preventDefault()
                   choose(row)
                 }
@@ -771,14 +708,14 @@ export function Palette() {
             <p className="px-3 py-3 text-[13px] text-ink-3">
               {t('palette.typing', {
                 setting: [locationOf(typing), titleOf(typing)].filter(Boolean).join(' › '),
-                current: valueLabel(settingKey(typing.id)!, typing.value),
+                current: valueLabel(typing, typing.value),
               })}
               {typing.range && (
                 <>
                   {' '}
                   {t('palette.range', {
-                    min: valueLabel(settingKey(typing.id)!, typing.range.min),
-                    max: valueLabel(settingKey(typing.id)!, typing.range.max),
+                    min: valueLabel(typing, typing.range.min),
+                    max: valueLabel(typing, typing.range.max),
                   })}
                 </>
               )}
@@ -808,8 +745,8 @@ export function Palette() {
                   active={i === active}
                   onHover={() => setActive(i)}
                   onClick={() => apply(value)}
-                  icon={<OptionMark settingKey={settingKey(options.id)!} value={value} />}
-                  title={valueLabel(settingKey(options.id)!, value)}
+                  icon={<OptionMark settingKey={settingKey(options)!} value={value} />}
+                  title={valueLabel(options, value)}
                   end={
                     JSON.stringify(value) === JSON.stringify(options.value) ? (
                       <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
@@ -822,13 +759,13 @@ export function Palette() {
                   }
                 />
               ))}
-              {settingKey(options.id)?.startsWith('appearance.') &&
+              {settingKey(options)?.startsWith('appearance.') &&
                 shownChoices[active] !== undefined &&
                 JSON.stringify(shownChoices[active]) !== JSON.stringify(options.value) && (
                   <p className="mx-2 mt-2 rounded-lg border border-line bg-pane/50 px-3 py-2.5 text-[13px] text-ink-2">
                     {t('palette.previewing', {
-                      option: valueLabel(settingKey(options.id)!, shownChoices[active]),
-                      current: valueLabel(settingKey(options.id)!, options.value),
+                      option: valueLabel(options, shownChoices[active]),
+                      current: valueLabel(options, options.value),
                     })}
                   </p>
                 )}
@@ -836,7 +773,7 @@ export function Palette() {
           ) : (
             rows.map((row, i) => {
               const heading = !text.trim() && (i === 0 || rows[i - 1]!.group !== row.group)
-              const key = settingKey(row.item.id)
+              const key = settingKey(row.item)
               return (
                 <div
                   key={`${row.group}:${row.item.id}:${row.picker?.kind ?? ''}:${row.shortcut ? 's' : ''}`}
@@ -859,7 +796,7 @@ export function Palette() {
                         )}
                         {key && (
                           <span className="text-[13px] text-ink-3">
-                            {valueLabel(key, row.item.value)}
+                            {valueLabel(row.item, row.item.value)}
                           </span>
                         )}
                         {row.item.keys && !row.picker && <Shortcut keys={row.item.keys} />}

@@ -527,6 +527,9 @@ importers:
 
   packages/markdown:
     dependencies:
+      '@keiko/core':
+        specifier: workspace:*
+        version: link:../core
       hast-util-sanitize:
         specifier: ^5.0.2
         version: 5.0.2

@@ -9,7 +9,7 @@ import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
 import { parseCookies } from 'better-auth/cookies'
 import { bearer, jwt, multiSession } from 'better-auth/plugins'
 import type { Pool } from 'pg'
-import { UNNAMED_ACCOUNT } from '@keiko/commands'
+import { passkeyEmail, UNNAMED_ACCOUNT } from '@keiko/commands'
 import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
 
@@ -307,7 +307,10 @@ export function createAuth(config: AuthConfig): Auth {
               // A signed-in user adding a passkey: only from a fresh sign-in, as Better Auth
               // would require with sessions required.
               if (!isFresh(session.session, ctx.context.sessionConfig.freshAge)) {
-                throw new APIError('FORBIDDEN', { message: 'Sign in again to add a passkey' })
+                throw new APIError('FORBIDDEN', {
+                  message: 'Sign in again to add a passkey',
+                  code: 'SESSION_EXPIRED',
+                })
               }
               return
             }
@@ -325,7 +328,7 @@ export function createAuth(config: AuthConfig): Auth {
                 {
                   id: grant.userId,
                   name: user.name,
-                  email: `${grant.userId}@passkey.invalid`,
+                  email: passkeyEmail(grant.userId),
                   emailVerified: false,
                 },
                 { method: 'passkey' },

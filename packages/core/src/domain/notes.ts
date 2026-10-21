@@ -1,11 +1,11 @@
 import {
   clozeFieldNames,
   clozeNumbersIn,
-  isEmptyField,
   renderTemplate,
   SPECIAL_FIELDS,
   templateFieldNames,
 } from './templates.ts'
+import { mediaNamesIn } from './media.ts'
 
 export const fieldFormats = ['markdown', 'html'] as const
 export type FieldFormat = (typeof fieldFormats)[number]
@@ -198,7 +198,65 @@ export function templateOf(
 export const flagColors = ['red', 'orange', 'green', 'blue', 'pink', 'turquoise', 'purple'] as const
 export type FlagColor = (typeof flagColors)[number]
 
-/** A card's question and answer, as HTML (fields' own Markdown not rendered yet). */
+/**
+ * A card rendered, in parts: what each interface shows or reads (Review, the AI, the checks) is
+ * taken from here, never worked out again from the HTML. HTML, fields' own Markdown rendered as
+ * `renderField` does (as written without it).
+ */
+export interface RenderedCard {
+  /** The front: the question. */
+  question: string
+  /** The whole back. */
+  back: string
+  /**
+   * What the back shows above its answer line (`<hr id=answer>`, at any depth): usually the
+   * question again. Null when it has none.
+   */
+  aboveLine: string | null
+  /**
+   * What the back shows below its answer line, inside the elements the line sits in (opened
+   * again, so a `<div class>` around it still styles it); the whole back when it has none, as
+   * Anki shows it.
+   */
+  answer: string
+  /** A cloze card's answer: the content of each of its deletions, in order; empty otherwise. */
+  clozes: string[]
+  /** The media files the faces name (fields', templates'), each once. */
+  media: string[]
+}
+
+/** Anki's answer line: an `<hr>` with the id `answer`, quoted or not. */
+const ANSWER_LINE = /<hr\b[^>]*?\bid\s*=\s*(["']?)answer\1(?=[\s/>])[^>]*>/i
+
+/** Elements that never hold content, so never stay open. */
+const VOID = new Set(
+  'area base br col embed hr img input link meta param source track wbr'.split(' '),
+)
+
+/**
+ * A back split at its answer line: what's above it, and what's below it with the elements still
+ * open at the line opened again (a line nested in a `<div>` keeps the answer in that `<div>`).
+ */
+function splitAtAnswerLine(back: string): { aboveLine: string | null; answer: string } {
+  const line = ANSWER_LINE.exec(back)
+  if (!line) return { aboveLine: null, answer: back }
+  const above = back.slice(0, line.index)
+  const open: { name: string; tag: string }[] = []
+  const markup = above.replace(/<!--[\s\S]*?-->/g, '')
+  for (const tag of markup.matchAll(/<(\/?)([a-z][\w:-]*)\b[^>]*?(\/?)>/gi)) {
+    const name = tag[2]!.toLowerCase()
+    if (tag[1]) {
+      const at = open.findLastIndex((element) => element.name === name)
+      if (at >= 0) open.length = at
+    } else if (!tag[3] && !VOID.has(name)) open.push({ name, tag: tag[0] })
+  }
+  return {
+    aboveLine: above,
+    answer: open.map((element) => element.tag).join('') + back.slice(line.index + line[0].length),
+  }
+}
+
+/** A card's faces, as parts (`RenderedCard`). */
 export function renderCard(input: {
   noteType: Pick<NoteTypeSnapshot, 'name' | 'kind' | 'fields' | 'templates'>
   values: Readonly<Record<string, string>>
@@ -212,9 +270,9 @@ export function renderCard(input: {
    * Markdown renderer); values go in as they are without it.
    */
   renderField?: (value: string, format: FieldFormat) => string
-}): { front: string; back: string } {
+}): RenderedCard {
   const found = templateOf(input.noteType, input.slot)
-  if (!found) return { front: '', back: '' }
+  if (!found) return { question: '', back: '', aboveLine: null, answer: '', clozes: [], media: [] }
   const { renderField } = input
   const values = renderField
     ? Object.fromEntries(
@@ -234,20 +292,15 @@ export function renderCard(input: {
     CardFlag: input.flag ? `flag${flagColors.indexOf(input.flag) + 1}` : '',
   }
   const base = { fields, special, ...(found.cloze ? { cloze: found.cloze } : {}) }
-  const front = renderTemplate(found.template.front, { ...base, side: 'front' }).html
-  const back = renderTemplate(found.template.back, { ...base, side: 'back', frontSide: front }).html
-  return { front, back }
-}
-
-/** Field values joined as plain text, for search. */
-export function searchText(
-  noteType: Pick<NoteTypeSnapshot, 'fields'>,
-  values: Readonly<Record<string, string>>,
-): string {
-  return noteType.fields
-    .map((field) => values[field.id] ?? '')
-    .filter((value) => !isEmptyField(value))
-    .join('\n')
+  const question = renderTemplate(found.template.front, { ...base, side: 'front' }).html
+  const back = renderTemplate(found.template.back, { ...base, side: 'back', frontSide: question })
+  return {
+    question,
+    back: back.html,
+    ...splitAtAnswerLine(back.html),
+    clozes: back.clozes,
+    media: [...mediaNamesIn(`${question}\n${back.html}`)],
+  }
 }
 
 /** Characters Anki's template syntax gives meaning to, refused in field names. */

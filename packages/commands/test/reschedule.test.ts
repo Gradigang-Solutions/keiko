@@ -44,6 +44,19 @@ describe('long recalculations', () => {
     })
   })
 
+  test('review.reschedule.count counts the deleted cards the recalculation reads too', async () => {
+    const app = await seededApp()
+    await app.bus.execute('card.delete', { cardIds: [app.ids.cards.krebs] }, { confirmed: true })
+
+    // Five cards' schedules are recalculated, the deleted one's included (its history counts).
+    expect(
+      await app.bus.query('review.reschedule.count', {
+        commandId: 'settings.review.retention.set',
+        params: { value: 0.85 },
+      }),
+    ).toEqual({ cards: 5, decks: 2 })
+  })
+
   test('a recalculation reports its progress, and cancelling it keeps nothing', async () => {
     const app = await seededApp()
     const { chemistry } = app.ids.decks

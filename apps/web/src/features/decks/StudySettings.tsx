@@ -1,4 +1,4 @@
-import type { EffectiveDeckSettings } from '@keiko/core'
+import { presetSettings, type EffectiveDeckSettings } from '@keiko/core'
 import {
   Collapsible,
   CollapsibleContent,
@@ -15,8 +15,7 @@ import { ChevronRight } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { parseSteps } from '@/lib/decks'
-import { Field, number } from '@/components/StudyField'
+import { Field, listOf, numberOf } from '@/components/StudyField'
 
 /** A study setting, as decks and presets store them: a value, or null to inherit. */
 export type StudyKey = Exclude<keyof EffectiveDeckSettings, never>
@@ -83,15 +82,17 @@ export function StudySettings({
     </Row>
   )
   const fsrs = effective.scheduler === 'fsrs'
-  const sm2: [StudyKey, string, (text: string) => unknown][] = [
-    ['startingEase', t('settings.startingEase'), number(1.3, 5, false)],
-    ['easyBonus', t('settings.easyBonus'), number(1, 5, false)],
-    ['hardMultiplier', t('settings.hardMultiplier'), number(0.5, 3, false)],
-    ['intervalModifier', t('settings.intervalModifier'), number(0.1, 5, false)],
-    ['lapseMultiplier', t('settings.lapseMultiplier'), number(0, 1, false)],
-    ['minimumLapseInterval', t('settings.minimumLapseInterval'), number(1, 365)],
-    ['graduatingInterval', t('settings.graduatingInterval'), number(1, 365)],
-    ['easyInterval', t('settings.easyInterval'), number(1, 365)],
+  // What's typed is checked by the setting's own schema (its bounds), as the command checks it.
+  const parse = (key: StudyKey) => numberOf(presetSettings.shape[key])
+  const sm2: [StudyKey, string][] = [
+    ['startingEase', t('settings.startingEase')],
+    ['easyBonus', t('settings.easyBonus')],
+    ['hardMultiplier', t('settings.hardMultiplier')],
+    ['intervalModifier', t('settings.intervalModifier')],
+    ['lapseMultiplier', t('settings.lapseMultiplier')],
+    ['minimumLapseInterval', t('settings.minimumLapseInterval')],
+    ['graduatingInterval', t('settings.graduatingInterval')],
+    ['easyInterval', t('settings.easyInterval')],
   ]
   return (
     <div className="flex flex-col">
@@ -100,7 +101,7 @@ export function StudySettings({
         t('settings.newPerDay'),
         <Field
           value={String(effective.newPerDay)}
-          parse={number(0, 9999)}
+          parse={parse('newPerDay')}
           onCommit={(v) => onSet('newPerDay', v)}
         />,
       )}
@@ -109,7 +110,7 @@ export function StudySettings({
         t('settings.maxReviewsPerDay'),
         <Field
           value={String(effective.maxReviewsPerDay)}
-          parse={number(0, 99999)}
+          parse={parse('maxReviewsPerDay')}
           onCommit={(v) => onSet('maxReviewsPerDay', v)}
         />,
       )}
@@ -132,10 +133,7 @@ export function StudySettings({
           t('settings.retention'),
           <Field
             value={String(Math.round(effective.desiredRetention * 100))}
-            parse={(text) => {
-              const v = number(70, 99)(text)
-              return v === null ? null : (v as number) / 100
-            }}
+            parse={numberOf(presetSettings.shape.desiredRetention, 0.01)}
             onCommit={(v) => onSet('desiredRetention', v)}
             suffix="%"
           />,
@@ -169,7 +167,7 @@ export function StudySettings({
             t('settings.learningSteps'),
             <Field
               value={effective.learningSteps.join(' ')}
-              parse={parseSteps}
+              parse={listOf(presetSettings.shape.learningSteps)}
               className="h-8 w-32 font-mono text-[12.5px]"
               onCommit={(v) => onSet('learningSteps', v)}
             />,
@@ -179,7 +177,7 @@ export function StudySettings({
             t('settings.relearningSteps'),
             <Field
               value={effective.relearningSteps.join(' ')}
-              parse={parseSteps}
+              parse={listOf(presetSettings.shape.relearningSteps)}
               className="h-8 w-32 font-mono text-[12.5px]"
               onCommit={(v) => onSet('relearningSteps', v)}
             />,
@@ -189,7 +187,7 @@ export function StudySettings({
             t('settings.maxInterval'),
             <Field
               value={String(effective.maxInterval)}
-              parse={number(1, 36500)}
+              parse={parse('maxInterval')}
               onCommit={(v) => onSet('maxInterval', v)}
               suffix={t('settings.days')}
             />,
@@ -200,29 +198,20 @@ export function StudySettings({
               t('settings.fsrsWeights'),
               <Field
                 value={(effective.fsrsWeights ?? []).join(', ')}
-                parse={(text) => {
-                  if (!text.trim()) return null
-                  const weights = text
-                    .split(/[\s,]+/)
-                    .filter(Boolean)
-                    .map(Number)
-                  return [17, 19, 21].includes(weights.length) && weights.every(Number.isFinite)
-                    ? weights
-                    : null
-                }}
+                parse={listOf(presetSettings.shape.fsrsWeights, Number)}
                 className="h-8 w-56 font-mono text-[11.5px]"
                 placeholder={t('settings.fsrsDefaults')}
                 onCommit={(v) => onSet('fsrsWeights', v)}
               />,
             )}
           {!fsrs &&
-            sm2.map(([key, label, parse]) =>
+            sm2.map(([key, label]) =>
               row(
                 key,
                 label,
                 <Field
                   value={format.number(effective[key] as number)}
-                  parse={parse}
+                  parse={parse(key)}
                   onCommit={(v) => onSet(key, v)}
                 />,
               ),

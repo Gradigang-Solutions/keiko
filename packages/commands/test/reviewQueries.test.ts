@@ -77,6 +77,26 @@ describe('review and stats queries', () => {
     expect(card.due).toBeGreaterThan(app.clock.now())
   })
 
+  test('search, the queue and the forecast agree on what’s due: suspended and buried cards aren’t', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    const count = (query: string) => bus.query('card.count', { query })
+    await bus.execute('card.dueDate.set', {
+      cardIds: [ids.cards.krebs, ...ids.cards.acid],
+      day: '2026-01-05',
+    })
+    await bus.execute('card.suspend', { cardIds: [ids.cards.krebs] })
+    await bus.execute('card.bury', { cardIds: [ids.cards.acid[0]!] })
+
+    expect(await count('is:due')).toBe(1)
+    expect(await count('prop:due<=0')).toBe(1)
+    expect(await count('prop:due=1')).toBe(0)
+    expect(await bus.query('review.queue.get', {})).toMatchObject({ review: 1 })
+    // The buried card counts on the day its burial ends; the suspended one never.
+    const forecast = await bus.query('review.forecast.get', { days: 3 })
+    expect(forecast.map((day) => day.count)).toEqual([1, 1, 0])
+  })
+
   test('what slipped in a session counts lapses of review cards only', async () => {
     const app = await seededApp()
     const { krebs, acid } = app.ids.cards
@@ -140,6 +160,28 @@ describe('review and stats queries', () => {
     expect(session.events.map((event) => event.position)).toEqual(
       Array.from({ length: reviewed }, (_, i) => i + 1),
     )
+  })
+
+  test('a session counts learned and graded answers as Stats does', async () => {
+    const app = await seededApp()
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    // Every card new: the one answered Again first is learned too.
+    await studyAll(app, ['easy', 'again'])
+    const first = await app.bus.query('review.session.get', { sessionId: 'latest' })
+    const before = await app.bus.query('stats.summary.get', { range: 'all' })
+    expect(first.learned).toBeGreaterThan(0)
+    expect(first.learned).toBe(before.learned)
+
+    // The next day's answers on cards in review: retention rests on the same answers.
+    app.clock.advance(DAY)
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await studyAll(app, ['again'])
+    const second = await app.bus.query('review.session.get', { sessionId: 'latest' })
+    const after = await app.bus.query('stats.summary.get', { range: 'all' })
+    expect(second.graded).toBeGreaterThan(0)
+    expect(second.graded).toBe(after.graded - before.graded)
+    expect(second.lapses).toBeGreaterThan(0)
+    expect(second.retention).toBe(1 - second.lapses / second.graded)
   })
 
   test('the AI reads a session’s figures before its cards, so a long one keeps them', async () => {
@@ -289,19 +331,19 @@ describe('review and stats queries', () => {
     ])
   })
 
-  test('stats.byDeck.get reports each deck’s own cards', async () => {
+  test('stats.byDeck.get reports each deck’s cards, its subdecks’ included', async () => {
     const { bus, ids } = await twoDays()
 
     const rows = await bus.query('stats.byDeck.get', { range: '1m' })
 
     expect(rows.map((row) => [row.path, row.cards])).toEqual([
-      ['Biology', 0],
+      ['Biology', 3],
       ['Biology::Molecular', 3],
       ['Chemistry', 2],
     ])
     expect(rows[1]!.reviews).toBeGreaterThan(0)
     expect(rows[1]!.minutes).toBe(Math.round((rows[1]!.reviews * 8) / 60))
-    expect(rows[1]!.mature).toBe(0)
+    expect(rows[1]!.matureShare).toBe(0)
     // Retention says how many answers it rests on.
     expect(rows[1]!.graded).toBeLessThanOrEqual(rows[1]!.reviews)
     expect(rows[1]!.retention === null).toBe(rows[1]!.graded === 0)
@@ -320,10 +362,12 @@ describe('review and stats queries', () => {
     const mastery = rows.map((row) => row.mastery)
     expect(mastery).toEqual(mastery.toSorted((a, b) => a - b))
     expect(mastery.every((m) => m > 0 && m <= 100)).toBe(true)
-    expect(rows.reduce((sum, row) => sum + row.lapses, 0)).toBeGreaterThan(0)
+    expect(rows.reduce((sum, row) => sum + row.again, 0)).toBeGreaterThan(0)
 
     // A deleted card's reviews still count, under the tags it had.
     const acids = rows.find((row) => row.path === 'chemistry::acids')!
+    // Its only card goes: its title keeps the topic.
+    await bus.execute('topic.update', { topicId: ids.topics.acids, title: 'Acids' })
     await bus.execute('card.delete', { cardIds: ids.cards.acid }, { confirmed: true })
     const after = await bus.query('stats.byTopic.get', { range: '1m', sort: 'name' })
     expect(after.find((row) => row.path === 'chemistry::acids')).toMatchObject({
@@ -388,7 +432,7 @@ describe('review and stats queries', () => {
     const { bus, ids } = await twoDays()
 
     expect(await bus.query('topic.weakSpots.get', { topicId: ids.topics.acids })).toMatchObject([
-      { cardId: ids.cards.acid[0], lapses: 1 },
+      { cardId: ids.cards.acid[0], again: 1 },
     ])
   })
 

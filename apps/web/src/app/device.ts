@@ -1,4 +1,13 @@
-import type { Activity, AnswerEvent, Bus, Progress, RunRecord, UiService } from '@keiko/commands'
+import type {
+  Activity,
+  AnswerEvent,
+  Bus,
+  CommandListItem,
+  Progress,
+  RunEffect,
+  RunRecord,
+  UiService,
+} from '@keiko/commands'
 import type { RebuildProgress } from '@keiko/core'
 import type { ServerStatus, SyncProgress } from '@keiko/data'
 import type { Library, Profile } from '@/lib/libraries'
@@ -213,6 +222,25 @@ export async function startDevice(options: {
   send({ type: 'start' })
   const { deviceId, library } = await started
 
+  /** Each command's declared effects (`command.list`), read once, when a command first runs. */
+  let effects: Promise<Map<string, readonly RunEffect[]>> | null = null
+  const effectsOf = async (id: string): Promise<readonly RunEffect[]> => {
+    effects ??= (
+      call(['bus', 'query'], ['command.list', { meta: true }]) as Promise<{ value: unknown }>
+    )
+      .then(
+        ({ value }) =>
+          new Map((value as CommandListItem[]).map((item) => [item.id, item.effects ?? []])),
+      )
+      // Not read (the worker busy restarting): no notice this time, asked again next time.
+      .catch((error: unknown) => {
+        console.error(error)
+        effects = null
+        return new Map<string, readonly RunEffect[]>()
+      })
+    return (await effects).get(id) ?? []
+  }
+
   const bus = {
     async execute(id: string, params?: unknown, execute: Record<string, unknown> = {}) {
       const { signal, onProgress, ...plain } = execute as {
@@ -222,14 +250,15 @@ export async function startDevice(options: {
       const long = signal || onProgress ? { signal, progress: onProgress } : undefined
       const result = await call(['bus', 'execute'], [id, params, plain], long as never)
       // An undo or redo, from anywhere on the page (a shortcut, the palette, a menu): said so.
-      if (id === 'app.undo' || id === 'app.redo') {
+      const declared = await effectsOf(id)
+      if (declared.includes('undo') || declared.includes('redo')) {
         const { status, commandId, at } = result as {
           status: string
           commandId: string
           at?: number
         }
         noticeUndo({
-          kind: id === 'app.undo' ? 'undo' : 'redo',
+          kind: declared.includes('undo') ? 'undo' : 'redo',
           status: status === 'old' || status === 'changed' ? status : 'done',
           commandId,
           ...(at === undefined ? {} : { at }),

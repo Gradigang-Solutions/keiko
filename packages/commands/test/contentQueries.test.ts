@@ -1,4 +1,7 @@
+import { builtInNoteTypes, plainText } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
+import { agentTools, mcpTools } from '../src/index.ts'
+import { createTestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 import { DAY, endSession, grade } from './study.ts'
 
@@ -189,6 +192,29 @@ describe('content queries', () => {
     ])
   })
 
+  test('card.search reads a card’s answer below its answer line, one nested in the template too', async () => {
+    const { bus, ids } = await seededApp()
+    const { noteTypeId } = await bus.execute('noteType.create', { name: 'Boxed', from: 'basic' })
+    await bus.execute('noteType.update', {
+      noteTypeId,
+      templates: [
+        { template: 'Card 1', back: '<div class="box">{{FrontSide}}<hr id=answer>{{Back}}</div>' },
+      ],
+    })
+    await bus.execute('note.create', {
+      deckId: ids.decks.molecular,
+      noteTypeId,
+      fields: { Front: 'What does `<div>` do?', Back: 'It groups **content**' },
+      tags: [],
+    })
+
+    const [card] = (await bus.query('card.search', { query: 'note:Boxed' })).cards
+    // Its question as it reads (code kept, Markdown read), its answer alone, still in its box.
+    expect(plainText(card!.front)).toBe('What does <div> do?')
+    expect(plainText(card!.answer)).toBe('It groups content')
+    expect(card!.answer).toMatch(/^<div class="box">/)
+  })
+
   test('card.count counts matching cards', async () => {
     const { bus } = await seededApp()
 
@@ -221,22 +247,46 @@ describe('content queries', () => {
         total: 3,
         new: 2,
         learning: 1,
-        topics: 2,
+        topics: 4,
         lastStudied: app.clock.now(),
         children: [{ total: 3, learning: 1 }],
       },
-      { name: 'Chemistry', total: 1, new: 1, learning: 0, topics: 1, lastStudied: null },
+      { name: 'Chemistry', total: 1, new: 1, learning: 0, topics: 2, lastStudied: null },
     ])
-    // A card's reviews count in the deck it's in now.
+    // A card's reviews count in the deck it's in now (and in the decks above it).
     expect(await bus.query('stats.byDeck.get', { range: 'all' })).toMatchObject([
-      { name: 'Biology', reviews: 0 },
+      { name: 'Biology', cards: 3, reviews: 1 },
       { name: 'Molecular', cards: 3, reviews: 1 },
       { name: 'Chemistry', cards: 1, reviews: 0 },
     ])
     await bus.execute('app.undo')
     expect(await bus.query('deck.list')).toMatchObject([
-      { name: 'Biology', total: 4, new: 3, topics: 4 },
+      { name: 'Biology', total: 4, new: 3, topics: 6 },
       { name: 'Chemistry', total: 1 },
+    ])
+  })
+
+  test('a deck’s figures include its subdecks everywhere; new cards leave out suspended ones', async () => {
+    const { bus, ids } = await seededApp()
+    const { biology } = ids.decks
+    // Biology's cards are all in Molecular; the cloze's two new cards are suspended.
+    await bus.execute('card.suspend', { cardIds: ids.cards.cloze })
+
+    const [listed] = await bus.query('deck.list')
+    expect(listed).toMatchObject({ name: 'Biology', total: 3, new: 1, topics: 3 })
+    expect(await bus.query('deck.get', { deckId: biology })).toMatchObject({
+      total: 3,
+      notes: 2,
+      topics: 3,
+    })
+    const [byDeck] = await bus.query('stats.byDeck.get', { range: 'all' })
+    expect(byDeck).toMatchObject({ name: 'Biology', cards: 3 })
+    // The topics its cards reach, parent topics included: as many as it says it has.
+    const topics = await bus.query('topic.list', { deckId: biology })
+    expect(topics.map((topic) => topic.path)).toEqual([
+      'biology',
+      'biology::cell',
+      'biology::krebs-cycle',
     ])
   })
 
@@ -311,6 +361,25 @@ describe('content queries', () => {
       subtopics: [{ path: 'biology::cell' }, { path: 'biology::krebs-cycle' }],
       decks: [{ id: ids.decks.molecular, name: 'Molecular', cards: 3 }],
     })
+  })
+
+  test('topic.count counts what each material filter of topic.list shows; descending reverses its order', async () => {
+    const { bus, ids } = await seededApp()
+    await bus.execute('topic.material.add', {
+      topicId: ids.topics.krebs,
+      kind: 'note',
+      title: 'Yield table',
+      markdown: 'Each turn yields three NADH and one FADH2.',
+    })
+
+    const counts = await bus.query('topic.count', {})
+    for (const filter of ['all', 'with', 'without'] as const) {
+      expect((await bus.query('topic.list', { filter })).length).toBe(counts[filter])
+    }
+    expect(counts).toEqual({ all: 5, with: 1, without: 4 })
+    const paths = async (descending: boolean) =>
+      (await bus.query('topic.list', { sort: 'name', descending })).map((topic) => topic.path)
+    expect(await paths(true)).toEqual((await paths(false)).toReversed())
   })
 
   test('search.results.get counts every match, and finds material and decks holding matches', async () => {
@@ -489,5 +558,75 @@ describe('screen queries', () => {
       expect.objectContaining({ kind: 'review', rating: 'good', imported: false }),
       expect.objectContaining({ kind: 'forget' }),
     ])
+  })
+
+  test('the AI reads source as written, values as they are, and which card of its note a card is', async () => {
+    const app = await seededApp()
+    const read = async (name: string, input: unknown) =>
+      JSON.parse((await mcpTools().run(app.bus, name, input)).content)
+    const { noteId, cardIds } = await app.bus.execute('note.create', {
+      deckId: app.ids.decks.chemistry,
+      noteTypeId: 'basic',
+      fields: { Front: 'When is $a<b$ and $c>d$?', Back: 'A &amp; B' },
+      tags: [],
+    })
+
+    // A template keeps its HTML, as noteType.update would write it back.
+    const basic = await read('noteType_get', { noteTypeId: 'basic' })
+    expect(basic.templates[0].back).toContain('<hr id="answer">')
+    expect(basic.templates[0].back).toBe(builtInNoteTypes[0]!.templates[0]!.back)
+    expect(basic.fields[0]).toEqual({ name: 'Front', format: 'markdown' })
+    const card = await read('card_get', { cardId: cardIds[0] })
+    expect(card).toMatchObject({
+      noteId,
+      card: 'Card 1',
+      fields: { Front: 'When is $a<b$ and $c>d$?', Back: 'A &amp; B' },
+      tags: [],
+      flag: null,
+      suspended: false,
+    })
+    expect(card.front).toEqual(expect.any(String))
+    const cloze = await read('card_search', { query: `note:Cloze card:2` })
+    expect(cloze.cards[0].card).toBe('c2')
+
+    // False, null and zero are values, not left out.
+    await app.bus.execute('settings.review.buryRelated.set', { value: false })
+    expect(await read('settings_get', { section: 'review' })).toMatchObject({
+      'review.buryRelated': false,
+    })
+    expect(await read('review_queue_get', { scope: { deckId: app.ids.decks.biology } })).toEqual(
+      expect.objectContaining({ total: expect.any(Number) }),
+    )
+    const empty = createTestApp()
+    expect(
+      JSON.parse((await mcpTools().run(empty.bus, 'review_queue_get', {})).content),
+    ).toMatchObject({ new: 0, learning: 0, review: 0, total: 0 })
+  })
+
+  test('a result too long for the AI keeps its first rows, and an excerpt never reads as the text', async () => {
+    const app = createTestApp()
+    const tools = agentTools(app.bus)
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Long', color: 'blue' })
+    const long = `${'A long answer. '.repeat(2000)}The end.`
+    const { cardIds } = await app.bus.execute('note.create', {
+      deckId,
+      noteTypeId: 'basic',
+      fields: { Front: 'Question', Back: long },
+      tags: [],
+    })
+    for (let i = 0; i < 250; i++)
+      await app.bus.execute('deck.create', { name: `Deck number ${i}`, color: 'blue' })
+    const run = async (name: string, input: unknown) =>
+      JSON.parse((await tools.run({ id: name, name, input })).content)
+
+    const card = await run('card_get', { cardId: cardIds[0] })
+    expect(card.result.fields.Front).toBe('Question')
+    expect(card.result.fields.Back).toMatchObject({ characters: long.length })
+    expect(card.cut).toContain('result.fields.Back is an excerpt')
+    // deck_list takes no params: the note says what's left out, and asks for no narrowing.
+    const decks = await run('deck_list', {})
+    expect(decks.result.length).toBeLessThan(251)
+    expect(decks.cut).toContain(`of 251 rows`)
+    expect(decks.cut).not.toContain('Narrow')
   })
 })

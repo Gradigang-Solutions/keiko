@@ -4,7 +4,7 @@ import { stripHtml } from '@keiko/core'
 import { runImport } from '../../src/index.ts'
 import { createTestApp, type TestApp } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
-import { DAY, studyAll } from '../study.ts'
+import { DAY, endSession, grade, studyAll } from '../study.ts'
 import { ankiFiles } from './helpers.ts'
 
 /** A seeded library studied over two days (some cards forgotten), with a flag. */
@@ -43,6 +43,12 @@ const cardsOf = async (app: TestApp) =>
     }))
     .toSorted((a, b) => (a.front + a.back < b.front + b.back ? -1 : 1))
 
+/** Each card's front and position, comparable across libraries. */
+const positions = async (of: TestApp) =>
+  (await of.bus.query('card.search', { query: '' })).cards
+    .map((card) => `${stripHtml(card.front).trim()}: ${card.position}`)
+    .toSorted()
+
 describe('export', () => {
   test('export.run writes an Anki package that imports back as the same library', async () => {
     const app = await studied()
@@ -64,6 +70,92 @@ describe('export', () => {
 
     expect(await cardsOf(copy)).toEqual(await cardsOf(app))
     expect(await reviews(copy)).toBe(await reviews(app))
+  })
+
+  test('positions survive an Anki round trip, studied and suspended cards included', async () => {
+    const app = createTestApp({ sqlite: createNodeSqlite })
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Words', color: 'blue' })
+    const cardsOfNote = new Map<string, string[]>()
+    for (const [front, noteTypeId] of [
+      ['A', 'basic'],
+      ['B', 'basicReverse'],
+      ['C', 'basic'],
+      ['D', 'basic'],
+    ] as const) {
+      const { cardIds } = await app.bus.execute('note.create', {
+        deckId,
+        noteTypeId,
+        fields: { Front: front, Back: front.toLowerCase() },
+        tags: [],
+      })
+      cardsOfNote.set(front, cardIds)
+    }
+    await app.bus.execute('review.start', { scope: { kind: 'all' } })
+    await grade(app, 'good')
+    await endSession(app)
+    await app.bus.execute('card.suspend', { cardIds: cardsOfNote.get('C')! })
+    await app.bus.execute('card.reposition', { cardIds: cardsOfNote.get('D')! })
+
+    // D repositioned first, A studied, B's two cards sharing a place, C suspended.
+    expect(await positions(app)).toEqual(['A: 2', 'B: 3', 'C: 4', 'D: 1', 'b: 3'])
+    expect(await app.bus.query('card.count', { query: 'prop:pos<=2' })).toBe(2)
+    const result = await app.bus.execute('export.run', {
+      scope: { kind: 'all' },
+      format: 'apkg',
+      history: true,
+    })
+    const files = ankiFiles()
+    files.put('pkg', exported(app, result.blobId).bytes)
+    const copy = createTestApp({ anki: files.service, deviceId: 'copy', start: app.clock.now() })
+    await runImport(copy.bus, {
+      importId: '0199f000-0000-7000-8000-0000000000e2',
+      blobId: 'pkg',
+      name: result.name,
+    })
+
+    expect(await positions(copy)).toEqual(await positions(app))
+  })
+
+  test('export.run packs the media its notes and note types name, and only those', async () => {
+    const app = createTestApp({ sqlite: createNodeSqlite })
+    const ids = await seed(app)
+    for (const [name, digit] of [
+      ['_mincho.ttf', 'a'],
+      ['data.png', 'b'],
+      ['a.png', 'c'],
+    ] as const) {
+      app.files.upload(digit.repeat(64))
+      await app.bus.execute('media.add', { name, blobId: digit.repeat(64), size: 1 })
+    }
+    const { noteTypeId } = await app.bus.execute('noteType.create', {
+      name: 'Styled',
+      from: 'basic',
+    })
+    await app.bus.execute('noteType.update', {
+      noteTypeId,
+      css: "@font-face { font-family: Mincho; src: url('_mincho.ttf'); }",
+    })
+    await app.bus.execute('note.create', {
+      deckId: ids.decks.chemistry,
+      noteTypeId,
+      fields: { Front: 'Which flask? <img src="data.png">', Back: 'Erlenmeyer' },
+      tags: [],
+    })
+    const result = await app.bus.execute('export.run', {
+      scope: { kind: 'all' },
+      format: 'apkg',
+      history: false,
+    })
+
+    const files = ankiFiles()
+    files.put('pkg', exported(app, result.blobId).bytes)
+    const copy = createTestApp({ anki: files.service, deviceId: 'copy', start: app.clock.now() })
+    await runImport(copy.bus, { importId: '0199f000-0000-7000-8000-0000000000e2', blobId: 'pkg' })
+    // The styling's font and the field's picture; not "a.png", which "data.png" only contains.
+    expect((await copy.store.all('media')).map((file) => file.name).toSorted()).toEqual([
+      '_mincho.ttf',
+      'data.png',
+    ])
   })
 
   test('export.run writes a deck’s notes as CSV: note type, deck, tags, then fields', async () => {

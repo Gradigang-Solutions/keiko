@@ -1,32 +1,12 @@
-import type { CardRow, MediaRow } from '@keiko/core'
+import { mediaReferences, type CardRow } from '@keiko/core'
 import { defineCommand } from '../define.ts'
 
-/** What can't be part of a media name a field refers to (`media.add`'s rule): it ends one. */
-const NAME_END = /[\s/\\[\]()<>"'`]+/
-
 /**
- * The media `text` refers to, found once for every name: the words between characters a name
- * can't hold, and what follows a `:` or `=` in them (`[sound:a.mp3]`, `src=a.png`). A name holding
- * such a character (an imported one with a space) is looked for in the text as it is, HTML- and
- * URL-encoded too. When in doubt, a file counts as used.
+ * Whether a media file is in use: named by a note left or a live note type (`mediaReferences`), or
+ * named with a leading `_`, which Anki keeps for templates and styling to use however they like (a
+ * script building a file's name), never counting it unused.
  */
-function mediaUsedIn(text: string, media: readonly MediaRow[]): Set<string> {
-  const words = new Set<string>()
-  for (const word of text.split(NAME_END)) {
-    if (!word) continue
-    words.add(word)
-    const after = word.slice(Math.max(word.lastIndexOf(':'), word.lastIndexOf('=')) + 1)
-    if (after) words.add(after)
-  }
-  const used = new Set<string>()
-  for (const { name } of media) {
-    const inText = NAME_END.test(name)
-      ? [name, encodeURI(name), name.replaceAll('&', '&amp;')].some((form) => text.includes(form))
-      : words.has(name)
-    if (inText) used.add(name)
-  }
-  return used
-}
+const inUse = (name: string, named: ReadonlySet<string>) => name.startsWith('_') || named.has(name)
 
 /**
  * Deletes for good what was deleted: every deleted card with its reviews and schedule changes,
@@ -37,6 +17,7 @@ function mediaUsedIn(text: string, media: readonly MediaRow[]): Set<string> {
  */
 export const libraryDeletedPurge = defineCommand({
   id: 'library.deleted.purge',
+  effects: ['freesFiles'],
   title: 'Clear deleted items',
   writes: true,
   undo: false,
@@ -77,17 +58,17 @@ export const libraryDeletedPurge = defineCommand({
 
     // Media: what the notes left and the note types (templates, styling) refer to.
     const goneNoteIds = new Set(goneNotes.map((note) => note.id))
-    const text = [
-      ...notes
-        .filter((note) => !goneNoteIds.has(note.id))
-        .flatMap((note) => Object.values(note.fields)),
-      ...(await ctx.store.all('noteTypes'))
-        .filter((type) => !type.deleted)
-        .map((type) => JSON.stringify(type)),
-    ].join('\n')
+    const named = new Set<string>()
+    for (const note of notes) {
+      if (goneNoteIds.has(note.id)) continue
+      for (const name of mediaReferences(null, note.fields)) named.add(name)
+    }
+    for (const type of await ctx.store.all('noteTypes')) {
+      if (type.deleted) continue
+      for (const name of mediaReferences(type, {})) named.add(name)
+    }
     const media = await ctx.store.all('media')
-    const used = mediaUsedIn(text, media)
-    const goneMedia = media.filter((file) => file.deleted || !used.has(file.name))
+    const goneMedia = media.filter((file) => file.deleted || !inUse(file.name, named))
     await ctx.store.removeAll(
       'media',
       'id',

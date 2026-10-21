@@ -33,7 +33,7 @@ import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useMinute, useQuery } from '@/lib/read'
+import { useMinute, useQuery, settingDefault } from '@/lib/read'
 import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
 import { reloadIntoSplash } from '@/lib/splash'
@@ -231,11 +231,11 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
         <Switch
           id="sync-auto"
           disabled={!signedIn}
-          checked={auto ?? true}
+          checked={auto ?? settingDefault('sync.auto')}
           onCheckedChange={setAuto}
         />
       </Row>
-      {(auto ?? true) && (
+      {(auto ?? settingDefault('sync.auto')) && (
         <Row
           label={t('setting.sync.live')}
           description={t('settings.liveBody')}
@@ -244,7 +244,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
           <Switch
             id="sync-live"
             disabled={!signedIn}
-            checked={live ?? false}
+            checked={live ?? settingDefault('sync.live')}
             onCheckedChange={setLive}
           />
         </Row>
@@ -257,7 +257,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
         <Switch
           id="sync-media"
           disabled={!signedIn}
-          checked={media ?? true}
+          checked={media ?? settingDefault('sync.media')}
           onCheckedChange={setMedia}
         />
       </Row>

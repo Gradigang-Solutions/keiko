@@ -4,5 +4,6 @@
     "rootDir": ".",
     "outDir": ".tsbuild"
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [{ "path": "../core" }]
 }

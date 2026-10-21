@@ -1,4 +1,11 @@
-import { checkRow, compareHlc, parseHlc, type SyncRow, type SyncedTable } from '@keiko/core'
+import {
+  checkRow,
+  compareHlc,
+  MAX_CLOCK_AHEAD_MS,
+  parseHlc,
+  type SyncRow,
+  type SyncedTable,
+} from '@keiko/core'
 import type {
   PullResult,
   PushResult,
@@ -62,8 +69,6 @@ export interface SyncServiceOptions {
   onChanged?: (userId: string, head: number, from?: string) => void
 }
 
-/** How far ahead of the server's clock a row's time may be (device clocks drift). */
-const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
 /** Rows read from storage at a time while a pull fills its page. */
 const READ = 500
 /** What a row costs a request besides its JSON. */
@@ -97,7 +102,7 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
       try {
         const checked = checkRow(row.table, row.row)
         if (checked && checked.id !== row.id) return `A ${row.table} row came under another id`
-        if (parseHlc(row.hlc).ms - now() > MAX_AHEAD_MS) {
+        if (parseHlc(row.hlc).ms - now() > MAX_CLOCK_AHEAD_MS) {
           return 'Its time is more than a day ahead of the server: check this device’s clock'
         }
       } catch (error) {

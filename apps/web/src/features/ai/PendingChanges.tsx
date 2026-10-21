@@ -43,7 +43,7 @@ function Section({
   chatTitle: string | null
   /** The commands it runs, in place of the changes as they read. */
   log: boolean
-  onBrowse: (ids: string[]) => void
+  onBrowse: (query: string) => void
   onOpenChat: (chatId: string) => void
 }) {
   const t = useT()
@@ -85,7 +85,7 @@ function Section({
       )}
       <div className="flex justify-end">
         {impact.deck ? (
-          <DeckActions proposal={proposal} />
+          <DeckActions proposal={proposal} deck={impact.deck} />
         ) : (
           <ProposalActions proposal={proposal} />
         )}
@@ -113,14 +113,15 @@ export function PendingChanges() {
       const titles = new Map(chats.map((chat) => [chat.id, chat.title]))
       return Promise.all(
         pending.map(async ({ id }) => {
-          const proposal = await ask('proposal.get', { proposalId: id })
+          const impact = await ask('proposal.impact.get', { proposalId: id })
+          const { proposal } = impact
           const chatId = proposal.source.chatId
           // An explanation's or a fix's chat isn't in Ask AI's list: read on its own.
           const unlisted = async (chat: string) =>
             (await ask('ai.chat.get', { chatId: chat }).catch(() => null))?.chat.title || null
           return {
             proposal,
-            impact: await ask('proposal.impact.get', { proposalId: id }),
+            impact,
             chatTitle: chatId ? (titles.get(chatId) ?? (await unlisted(chatId))) : null,
           }
         }),
@@ -163,9 +164,7 @@ export function PendingChanges() {
               impact={impact}
               chatTitle={chatTitle}
               log={log}
-              onBrowse={(ids) =>
-                go(() => bus.execute('nav.browse.open', { query: `cid:${ids.join(',')}` }))
-              }
+              onBrowse={(query) => go(() => bus.execute('nav.browse.open', { query }))}
               onOpenChat={(chatId) => go(() => bus.execute('nav.ai.open', { chatId }))}
             />
           ))}

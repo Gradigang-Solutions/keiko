@@ -11,6 +11,7 @@ import {
   connectionRemove,
   deviceRemove,
 } from './account/commands.ts'
+import type { Paged } from './paging.ts'
 import * as ai from './ai/commands.ts'
 import * as chat from './ai/chat.ts'
 import * as explain from './ai/explain.ts'
@@ -114,7 +115,7 @@ import type {
 import { settingsCommands, type SettingsCommandMap } from './settings/commands.ts'
 import { settingsGet } from './settings/queries.ts'
 import { shortcutReset, shortcutUpdate } from './shortcut/commands.ts'
-import { onboardingComplete, onboardingSkip } from './onboarding/commands.ts'
+import { onboardingComplete, onboardingSkip, onboardingStateGet } from './onboarding/commands.ts'
 
 /** Commands defined one by one. Add new ones here; the typed map below follows. */
 const definedCommands = [
@@ -214,11 +215,13 @@ const definedCommands = [
   cards.cardSuspend,
   cards.cardUnsuspend,
   cards.cardBury,
+  cards.cardUnbury,
   cards.cardFlag,
   cards.cardForget,
   cards.cardDueDateSet,
   cards.cardReposition,
   cards.cardDeckSet,
+  cards.cardUpdate,
   decks.deckCreate,
   decks.deckRename,
   decks.deckColorSet,
@@ -348,6 +351,7 @@ export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsC
 /** Every registered query. */
 const definedQueries = [
   appHistoryList,
+  onboardingStateGet,
   commandList,
   deviceList,
   connectionList,
@@ -374,6 +378,7 @@ const definedQueries = [
   contentQueries.deckGet,
   contentQueries.topicTreeGet,
   contentQueries.topicList,
+  contentQueries.topicCount,
   contentQueries.topicGet,
   contentQueries.searchResultsGet,
   contentQueries.cardFaceGet,
@@ -391,10 +396,12 @@ const definedQueries = [
   reviewQueries.reviewCurrentGet,
   reviewQueries.reviewRescheduleCount,
   reviewQueries.reviewSessionStateGet,
+  reviewQueries.reviewTodayGet,
   reviewQueries.cardTimelineGet,
   stats.statsSummaryGet,
   stats.statsHeatmapGet,
   stats.statsRetentionGet,
+  stats.statsRetentionRecentGet,
   stats.statsAnswersGet,
   stats.statsTimeGet,
   stats.statsByDeckGet,
@@ -414,11 +421,15 @@ const definedQueries = [
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 
+/**
+ * A command's or query's params and result. A query that pages (paging.ts) has two results: its
+ * whole list (`result`, without paging params) and a page (`page`, with a limit or a cursor).
+ */
 type EntryOf<C> =
   C extends CommandDefinition<string, infer S, infer R, infer _P>
-    ? { params: ParamsIn<S>; result: R }
+    ? { params: ParamsIn<S>; result: R; page: never }
     : C extends QueryDefinition<string, infer S, infer R>
-      ? { params: ParamsIn<S>; result: R }
+      ? { params: ParamsIn<S>; result: Exclude<R, Paged>; page: Extract<R, Paged> }
       : never
 
 /** Command id → params and result, checked at compile time by `bus.execute`. */
@@ -430,3 +441,7 @@ export type CommandId = keyof CommandMap
 /** Query id → params and result, checked at compile time by `bus.query`. */
 export type QueryMap = { [Q in (typeof definedQueries)[number] as Q['id']]: EntryOf<Q> }
 export type QueryId = keyof QueryMap
+/** The queries that read a page at a time when asked (paging.ts). */
+export type PagedQueryId = {
+  [K in QueryId]: [QueryMap[K]['page']] extends [never] ? never : K
+}[QueryId]

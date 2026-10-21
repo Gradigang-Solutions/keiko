@@ -1,3 +1,4 @@
+import { queryTerm } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
@@ -213,8 +214,36 @@ describe('topic', () => {
       'chemistry',
       'chemistry::acids',
       'history',
-      'physics',
     ])
+  })
+
+  test('a topic is there while a note carries its tag or it holds something of the user’s', async () => {
+    const { bus, ids } = await seededApp()
+    const paths = async () => (await bus.query('topic.list', {})).map((topic) => topic.path)
+    await bus.execute('topic.material.add', {
+      topicId: ids.topics.cell,
+      kind: 'note',
+      markdown: 'Membranes',
+    })
+
+    // Its material keeps the cell without cards; acids, with nothing in it, goes with its tag.
+    await bus.execute('note.tags.update', {
+      noteIds: [ids.notes.cloze, ids.notes.acid],
+      remove: ['biology::cell', 'chemistry::acids'],
+    })
+    expect(await paths()).toEqual(['biology', 'biology::cell', 'biology::krebs-cycle'])
+    // Tagged again, it's back as it was.
+    await bus.execute('note.tags.update', { noteIds: [ids.notes.acid], add: ['chemistry::acids'] })
+    expect(await bus.query('topic.get', { topicId: ids.topics.acids })).toMatchObject({ cards: 2 })
+
+    // Deleting a topic untags its cards and removes its material: it's gone until tagged again.
+    await bus.execute('topic.delete', { topicId: ids.topics.cell }, { confirmed: true })
+    expect(await paths()).not.toContain('biology::cell')
+    await bus.execute('note.tags.update', { noteIds: [ids.notes.cloze], add: ['biology::cell'] })
+    expect(await bus.query('topic.get', { topicId: ids.topics.cell })).toMatchObject({
+      cards: 2,
+      materials: { note: 0 },
+    })
   })
 
   test('topic.pin pins a topic', async () => {
@@ -236,5 +265,25 @@ describe('topic', () => {
     expect(await bus.query('topic.get', { topicId: ids.topics.acids })).toMatchObject({
       pinned: false,
     })
+  })
+
+  test("a topic's search term finds its cards, as its count does, whatever its path holds", async () => {
+    const { bus, ids } = await seededApp()
+    for (const tag of ['jlpt_n5', 'jlpt-n5', 'jlpt_n5::kanji_1']) {
+      await bus.execute('note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId: 'basic',
+        fields: { Front: tag, Back: '' },
+        tags: [tag],
+      })
+    }
+    const topics = await bus.query('topic.list', {})
+
+    for (const path of ['jlpt_n5', 'jlpt_n5::kanji_1']) {
+      const { id } = topics.find((topic) => topic.path === path)!
+      const { cards } = (await bus.query('topic.get', { topicId: id }))!
+      // `_` is any one character in a search: unescaped, jlpt_n5 found jlpt-n5's card too.
+      expect(await bus.query('card.count', { query: queryTerm('tag', path) })).toBe(cards)
+    }
   })
 })
