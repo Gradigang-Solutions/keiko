@@ -119,6 +119,7 @@ export const ru: Catalog = {
   'sync.failed': 'Ошибка синхронизации',
   'sync.done': 'Синхронизировано',
   'sync.offlineNow': 'Нет подключения: Keiko синхронизируется, когда вы снова будете в сети.',
+  'sync.afterReview': 'Идёт повторение: Keiko синхронизируется, когда оно закончится.',
   'sync.now': 'Синхронизировать',
   'syncing.title': 'Синхронизация…',
   'syncing.download': 'Загрузка изменений',
@@ -133,7 +134,6 @@ export const ru: Catalog = {
   'confirm.cancel': 'Отмена',
 
   // Home (01), the custom session and Review (02).
-  'error.syncLocked': 'Дождитесь окончания синхронизации и попробуйте снова.',
   'error.failed': 'Не получилось. Попробуйте снова.',
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
@@ -514,6 +514,8 @@ export const ru: Catalog = {
   'browse.moveBody': 'В другую колоду: расписание и история сохранятся.',
   'browse.suspend': 'Приостановить',
   'browse.unsuspend': 'Возобновить',
+  'browse.bury': 'Отложить до завтра',
+  'browse.unbury': 'Вернуть',
   'browse.delete': 'Удалить',
   'browse.deleteTitle':
     'Удалить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}?',
@@ -539,6 +541,7 @@ export const ru: Catalog = {
     'Для всех карточек {noteType}: белый фон и чёрный текст, заданные типом записи, заменяются цветами темы.',
   'editor.topics': 'Теги · темы',
   'editor.unsaved': 'Несохранённые изменения',
+  'editor.cardGone': 'Этой карточки больше нет в вашей библиотеке.',
   'editor.discard': 'Отменить изменения',
   'editor.save': 'Сохранить',
   'editor.info': 'Сведения о карточке',
@@ -1210,7 +1213,7 @@ export const ru: Catalog = {
   'stats.col.time': 'Время',
   'stats.col.mature': 'Зрелые',
   'stats.col.topic': 'Тема',
-  'stats.col.lapses': 'Ошибки',
+  'stats.col.again': 'Снова',
   'stats.col.mastery': 'Освоение',
   'home.importTitle': 'Продолжить импорт',
   'more.import': 'Импорт из Anki',
@@ -1522,6 +1525,7 @@ export const ru: Catalog = {
   'ask.kind.suspend': 'Пауза',
   'ask.kind.unsuspend': 'Возобновить',
   'ask.kind.bury': 'Отложить',
+  'ask.kind.unbury': 'Вернуть',
   'ask.kind.reposition': 'Порядок',
   'ask.kind.flag': 'Флаг',
   'ask.kind.rename': 'Переименовать',
@@ -1538,6 +1542,8 @@ export const ru: Catalog = {
     'Возобновить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
   'ask.impact.bury':
     'Отложить {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}} до завтра',
+  'ask.impact.unbury':
+    'Вернуть {count, plural, one {# карточку} few {# карточки} many {# карточек} other {# карточки}}',
   'ask.impact.reposition':
     'Сначала изучить {count, plural, one {# новую карточку} few {# новые карточки} many {# новых карточек} other {# новой карточки}}',
   'ask.impact.repositionMatched':
@@ -1571,6 +1577,7 @@ export const ru: Catalog = {
   'ask.impact.deck': 'Колода',
   'ask.impact.nowAfter': 'Сейчас → после',
   'ask.impact.gone': 'Больше нет в библиотеке',
+  'ask.impact.fails': 'Сейчас не применить: исключите это изменение, чтобы применить остальные',
   'ask.impact.showAll': 'Показать все ({count})',
   'ask.impact.browse': 'Открыть в обзоре',
   'ask.impact.listed': 'Показаны первые {count} из {total}.',
@@ -1746,11 +1753,13 @@ export const ru: Catalog = {
   'command.card.suspend': 'Приостановить карточки',
   'command.card.unsuspend': 'Возобновить карточки',
   'command.card.bury': 'Отложить до завтра',
+  'command.card.unbury': 'Вернуть отложенные карточки',
   'command.card.flag': 'Пометить карточки флагом',
   'command.card.forget': 'Сбросить карточки в новые',
   'command.card.reposition': 'Переставить новые карточки',
   'command.card.dueDate.set': 'Назначить дату',
   'command.card.deck.set': 'Изменить колоду карточки',
+  'command.card.update': 'Сохранить карточку',
   'command.deck.create': 'Новая колода',
   'command.deck.rename': 'Переименовать колоду',
   'command.deck.color.set': 'Изменить цвет колоды',

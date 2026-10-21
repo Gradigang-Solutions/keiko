@@ -1,4 +1,4 @@
-import type { QueryMap } from '@keiko/commands'
+import { settingSpecs, type QueryMap } from '@keiko/commands'
 import {
   modelOf,
   providerNames,
@@ -31,11 +31,11 @@ import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQuery } from '@/lib/read'
+import { useQuery, settingDefault } from '@/lib/read'
 import { Choice } from './Preferences'
 import { Group, SettingsPage, useSetting } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
-import { Field, number } from '@/components/StudyField'
+import { Field, numberOf } from '@/components/StudyField'
 import { Spend } from './Spend'
 
 const kinds = [
@@ -154,7 +154,7 @@ export function AiSettings() {
         >
           <Switch
             id="ai-enabled"
-            checked={enabled ?? false}
+            checked={enabled ?? settingDefault('ai.enabled')}
             // Turning it on says first what it means (architecture/ai.md §5).
             onCheckedChange={(on) => (on ? setAsking(true) : setEnabled(false))}
           />
@@ -202,7 +202,7 @@ export function AiSettings() {
           {steps !== undefined && (
             <Field
               value={String(steps)}
-              parse={number(5, 100)}
+              parse={numberOf(settingSpecs['ai.stepLimit'].schema)}
               onCommit={(value) => setSteps(value as number)}
               suffix={t('settings.steps')}
             />

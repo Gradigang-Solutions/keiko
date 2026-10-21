@@ -43,6 +43,9 @@ async function connectedApp() {
   return { ...app, tools, answer, provider: app.ai.providers.anthropic }
 }
 
+/** The proposal and item a proposed change's reply names. */
+const proposalOf = (content: string) => /proposal ([\w-]+), item ([\w-]+)/.exec(content)!
+
 const physicsCard = (back: string) => ({
   deckId: physicsId,
   noteTypeId: 'basic',
@@ -182,5 +185,25 @@ describe('agent', () => {
       { type: 'toolResult', id: 'call-1' },
       { type: 'toolResult', id: 'call-2', error: true },
     ])
+  })
+
+  test("withdrawing the answer's last change lets its next change start a new proposal", async () => {
+    const app = await connectedApp()
+    const run = async (id: string, name: string, input: unknown) =>
+      (await app.tools.run({ id, name, input })).content
+    const card = { ...physicsCard('About 300 000 km/s'), deckId: app.ids.decks.chemistry }
+
+    const [, first, item] = proposalOf(await run('call-1', 'note_create', card))
+    await run('call-2', 'proposal_item_withdraw', { proposalId: first, itemId: item })
+    const next = await run('call-3', 'note_create', card)
+
+    expect(next).toMatch(/^Proposed/)
+    const [, second] = proposalOf(next)
+    expect(second).not.toBe(first)
+    expect(app.tools.proposalId()).toBe(second)
+    expect(await app.bus.query('proposal.get', { proposalId: first! })).toMatchObject({
+      status: 'discarded',
+      withdrawn: true,
+    })
   })
 })

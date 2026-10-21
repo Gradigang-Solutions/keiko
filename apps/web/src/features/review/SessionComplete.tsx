@@ -1,5 +1,5 @@
+import { CommandKeys } from '@/components/CommandKeys'
 import type { ReviewRating, ReviewScope } from '@keiko/core'
-import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from 'cn'
 import { ArrowLeft, Check, ChevronRight, Sparkle, X } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
@@ -76,7 +76,7 @@ export function DoneBar({
           >
             <ArrowLeft className="size-4 rtl:-scale-x-100" />
             {t('review.home')}
-            <Kbd>Esc</Kbd>
+            <CommandKeys id="review.end" />
           </button>
         )
       }

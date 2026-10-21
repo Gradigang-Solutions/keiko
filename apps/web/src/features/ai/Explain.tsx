@@ -9,7 +9,11 @@ import { useChatDraft } from './draft'
 import { useLiveAnswer } from './live'
 import { Timeline, type StoredMessage } from './Messages'
 
-/** The material an explanation read (its `topic.material.get` calls): what it's grounded in. */
+/**
+ * The material an explanation read (results that were material, `info.material`): what it's
+ * grounded in. An explanation kept before results said so names the `topic.material.get` calls'
+ * titles, read from their results.
+ */
 function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: string }[] {
   const asked = new Map<string, string>()
   const found = new Map<string, string>()
@@ -22,7 +26,12 @@ function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: str
         }
     if (entry.role === 'user')
       for (const part of entry.parts) {
-        if (part.type !== 'toolResult' || part.error || !asked.has(part.id)) continue
+        if (part.type !== 'toolResult' || part.error) continue
+        if (part.info) {
+          if (part.info.material) found.set(part.info.material.id, part.info.material.title)
+          continue
+        }
+        if (!asked.has(part.id)) continue
         try {
           const title = (JSON.parse(part.content) as { title?: unknown }).title
           if (typeof title === 'string') found.set(asked.get(part.id)!, title)

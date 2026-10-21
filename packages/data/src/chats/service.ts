@@ -1,3 +1,4 @@
+import { MAX_CLOCK_AHEAD_MS } from '@keiko/core'
 import {
   chatFieldNames,
   type ChatChange,
@@ -56,8 +57,6 @@ export class ChatRefusal extends Error {
   }
 }
 
-/** How far ahead of the server's clock a time may be (device clocks drift). */
-const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
 const READ = 200
 export const MAX_TITLE = 200
 export const MAX_CONTEXT = 50
@@ -88,7 +87,7 @@ export function createChatService(storage: ChatStorage, options: ChatServiceOpti
   const pageBytes = options.pageBytes ?? 4 * 1024 * 1024
 
   function checkTime(at: number) {
-    if (at - now() > MAX_AHEAD_MS)
+    if (at - now() > MAX_CLOCK_AHEAD_MS)
       throw new ChatRefusal(
         'Its time is more than a day ahead of the server: check this device’s clock',
       )

@@ -19,6 +19,7 @@ import { SettingsMenu, useSetting } from './rows'
 import { ShortcutSettings } from './Shortcuts'
 import { ConnectedAppsSettings } from './ConnectedApps'
 import { SyncAccountSettings } from './SyncAccount'
+import { settingDefault } from '@/lib/read'
 
 /** The sections, in the order the list shows them; the request log is a page of AI assistant. */
 const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey }[] = [
@@ -176,7 +177,10 @@ function PhoneIndex() {
           />
           <label className="flex items-center gap-3 px-4 py-3">
             <span className="flex-1 text-[15px]">{t('settings.buryRelated')}</span>
-            <Switch checked={bury ?? false} onCheckedChange={setBury} />
+            <Switch
+              checked={bury ?? settingDefault('review.buryRelated')}
+              onCheckedChange={setBury}
+            />
           </label>
         </div>
       </section>
@@ -185,11 +189,17 @@ function PhoneIndex() {
         <div className={card}>
           <label className="flex items-center gap-3 px-4 py-3">
             <span className="flex-1 text-[15px]">{t('settings.showIntervals')}</span>
-            <Switch checked={intervals ?? false} onCheckedChange={setIntervals} />
+            <Switch
+              checked={intervals ?? settingDefault('review.showIntervals')}
+              onCheckedChange={setIntervals}
+            />
           </label>
           <label className="flex items-center gap-3 px-4 py-3">
             <span className="flex-1 text-[15px]">{t('settings.autoplayAudio')}</span>
-            <Switch checked={autoplay ?? true} onCheckedChange={setAutoplay} />
+            <Switch
+              checked={autoplay ?? settingDefault('review.autoplayAudio')}
+              onCheckedChange={setAutoplay}
+            />
           </label>
         </div>
       </section>

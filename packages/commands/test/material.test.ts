@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { formatHlc } from '@keiko/core'
 import { seededApp } from './fixture.ts'
 
 async function withDocument() {
@@ -195,6 +196,51 @@ describe('material', () => {
     expect(await bus.query('doc.highlight.list', { materialId })).toMatchObject([
       { id: highlightId, cardIds },
     ])
+  })
+
+  test("a highlight's cards follow its notes: cards added later count, deleted ones don't, and those an older app listed stay", async () => {
+    const app = await withDocument()
+    const { bus, ids, materialId } = app
+    const highlight = (text: string) =>
+      bus.execute('doc.highlight.create', {
+        materialId,
+        page: 2,
+        range: { start: 10, end: 20 },
+        text,
+      })
+    const { highlightId } = await highlight('acetyl-CoA')
+    const { noteId, cardIds } = await bus.execute('note.create', {
+      deckId: ids.decks.molecular,
+      noteTypeId: 'cloze',
+      fields: { Text: '{{c1::Acetyl-CoA}} enters the cycle.' },
+      tags: ['biology::krebs-cycle'],
+      source: { highlightId },
+    })
+    await bus.execute('note.update', {
+      noteId,
+      fields: { Text: '{{c1::Acetyl-CoA}} enters the {{c2::Krebs}} cycle.' },
+    })
+    const first = cardIds[0]!
+    const added = (await app.store.where('cards', 'noteId', noteId)).find(
+      (card) => card.id !== first,
+    )!.id
+    expect(await bus.query('doc.highlight.list', { materialId })).toMatchObject([
+      { id: highlightId, cardIds: [first, added].toSorted() },
+    ])
+    await bus.execute('card.delete', { cardIds: [first] }, { confirmed: true })
+    expect(await bus.query('doc.highlight.list', { materialId })).toMatchObject([
+      { id: highlightId, cardIds: [added] },
+    ])
+
+    // A highlight an older app made a card from: the row lists the card, the note names nothing.
+    const { highlightId: older } = await highlight('the cycle')
+    await app.store.transaction(
+      (tx) => tx.patch('highlights', older, { cardIds: [ids.cards.krebs] }),
+      { hlc: formatHlc({ ms: app.clock.now(), counter: 0, node: 'older' }) },
+    )
+    expect(await bus.query('doc.highlight.list', { materialId })).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: older, cardIds: [ids.cards.krebs] })]),
+    )
   })
 
   test('doc.card.create opens New card with the selection, tagged with the topic', async () => {

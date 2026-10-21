@@ -5,6 +5,7 @@ import { CommandError } from '../errors.ts'
 import {
   cardsOfNote,
   entityId,
+  highlightSource,
   newId,
   requireDeck,
   requireNote,
@@ -142,6 +143,7 @@ export const noteCreate = defineCommand({
   }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'note', creates: 'notes' },
   keys: 'Mod+Enter',
   keysScope: 'cardForm',
   async execute({ deckId, noteTypeId, fields, tags, source, noteId: requested }, ctx) {
@@ -153,6 +155,12 @@ export const noteCreate = defineCommand({
       }
     }
     await requireDeck(ctx.store, deckId)
+    if (source) {
+      const highlight = await ctx.store.get('highlights', source.highlightId)
+      if (!highlight || highlight.deleted) {
+        throw new CommandError('notFound', `No highlight ${source.highlightId}`)
+      }
+    }
     const noteType = await requireNoteType(ctx.store, noteTypeId)
     const values = valuesById(noteType, fields)
     const noteTags = unique(tags).toSorted()
@@ -167,23 +175,15 @@ export const noteCreate = defineCommand({
       noteTypeId: noteType.id,
       fields: values,
       tags: noteTags,
-      source: null,
+      // The note names its highlight; the highlight's cards are read from the notes
+      // (`highlightCards`), so they never go stale.
+      source: source ? highlightSource(source.highlightId) : null,
       createdAt: ctx.clock.now(),
     })
     const cardIds = await reconcileCards(ctx, { id: noteId, fields: values }, noteType, {
       deckId,
       recreated,
     })
-    if (source) {
-      const highlight = await ctx.store.get('highlights', source.highlightId)
-      if (!highlight || highlight.deleted) {
-        throw new CommandError('notFound', `No highlight ${source.highlightId}`)
-      }
-      await ctx.store.put('highlights', {
-        ...highlight,
-        cardIds: [...new Set([...highlight.cardIds, ...cardIds])].toSorted(),
-      })
-    }
     return { noteId, cardIds, createdTopicIds }
   },
   checkProposal: async (_params, result, read) => (result ? noteProblems(read, result.noteId) : []),
@@ -197,8 +197,7 @@ export const noteUpdate = defineCommand({
     .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update'),
   writes: true,
   ai: 'propose',
-  keys: 'Mod+S',
-  keysScope: 'cardEditor',
+  impact: { kind: 'note' },
   async execute({ noteId, fields }, ctx) {
     const note = await requireNote(ctx.store, noteId)
     const noteType = await requireNoteType(ctx.store, note.noteTypeId)
@@ -272,6 +271,7 @@ export const noteTagsUpdate = defineCommand({
     ),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'retag' },
   // A query becomes the notes of the cards it finds now.
   async freeze({ query, first, ...params }, ctx) {
     if (query === undefined) return { params }

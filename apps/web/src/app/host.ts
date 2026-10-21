@@ -2,6 +2,7 @@
 import {
   commands,
   createAnswers,
+  queries,
   type Bus,
   type ExecuteOptions,
   type Progress,
@@ -9,7 +10,13 @@ import {
   type UiService,
 } from '@keiko/commands'
 import { createDevice, prepareStore } from '@keiko/commands/device'
-import { createUuidV7Ids, type ReadTables, type TableName } from '@keiko/core'
+import {
+  createUuidV7Ids,
+  pictureFileOf,
+  picturePath,
+  type ReadTables,
+  type TableName,
+} from '@keiko/core'
 import {
   createDeviceChats,
   createHttpAccountService,
@@ -77,9 +84,11 @@ const forward = (change: { tables: ReadonlySet<TableName>; reset?: boolean }) =>
 const BUSY_CHANGES_MS = 2000
 // A chat's answer is long (it can be stopped), but changes made meanwhile (a proposal) show at once.
 const longCommands = new Set(
-  commands
-    .filter((command) => command.long && !command.id.startsWith('ai.chat.'))
-    .map((command) => command.id),
+  commands.filter((command) => command.long && !command.liveChanges).map((command) => command.id),
+)
+/** What each query reads outside the library (chats, the undo history), by id. */
+const querySources = new Map(
+  queries.flatMap((query) => (query.sources ? [[query.id, query.sources] as const] : [])),
 )
 
 /**
@@ -200,7 +209,7 @@ async function start() {
         // picture address, which redirects to a signed download (server.md §5).
         async pictureUrl(userId, hash) {
           await files.upload([hash])
-          return new URL(`${api.url}/pictures/${userId}/${hash}`, location.origin).href
+          return new URL(`${api.url}${picturePath(userId, hash)}`, location.origin).href
         },
       },
       blobs: {
@@ -242,10 +251,9 @@ async function start() {
   // After a deletion for good, the files nothing refers to any more go too (the account's picture
   // stays: only its account row names it).
   bus.onRun((record) => {
-    if (record.status !== 'ok') return
-    if (record.commandId !== 'library.deleted.purge' && record.commandId !== 'deck.purge') return
+    if (record.status !== 'ok' || !record.effects.includes('freesFiles')) return
     void (async () => {
-      const picture = (await store.get('account', 'device'))?.image?.split('/').at(-1)
+      const picture = pictureFileOf((await store.get('account', 'device'))?.image)
       // Files attached in chats stay too.
       await files.prune(store, [...(picture ? [picture] : []), ...(await chats.files())])
     })().catch((error: unknown) => console.error('Letting go of unused files failed', error))
@@ -253,11 +261,7 @@ async function start() {
   // An import that ended lets go of its package: everything came out of it (an aborted one's
   // notes are removed by their import's id).
   bus.onRun((record) => {
-    if (record.status !== 'ok') return
-    const finished =
-      record.commandId === 'import.run' &&
-      (record.params as { step: { kind: string } }).step.kind === 'finish'
-    if (!finished && record.commandId !== 'import.abort') return
+    if (record.status !== 'ok' || !record.effects.includes('endsImport')) return
     files
       .dropPackages(store)
       .catch((error: unknown) => console.error('Letting go of an import’s package failed', error))
@@ -267,8 +271,8 @@ async function start() {
     if (record.status !== 'ok') return
     if (
       record.tables.length > 0 ||
-      record.commandId === 'app.undo' ||
-      record.commandId === 'app.redo'
+      record.effects.includes('undo') ||
+      record.effects.includes('redo')
     )
       post({ type: 'changed', tables: ['history'], reset: false })
   })
@@ -288,11 +292,7 @@ async function start() {
         const reads = tracking(store, read)
         const query = bus.query as (id: string, p: unknown, o: QueryOptions) => Promise<unknown>
         // Chat queries read the chats, kept outside the library; the history, the undo history.
-        const tables = (): ReadSource[] => [
-          ...read,
-          ...(id.startsWith('ai.chat.') ? ['chats' as const] : []),
-          ...(id === 'app.history.list' ? ['history' as const] : []),
-        ]
+        const tables = (): ReadSource[] => [...read, ...(querySources.get(id) ?? [])]
         try {
           return { value: await query(id, params, { reads }), tables: tables() }
         } catch (error) {

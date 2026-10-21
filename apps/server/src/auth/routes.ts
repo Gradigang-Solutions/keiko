@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { FRESH_SIGN_IN } from '@keiko/data'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { hashRecoveryKey, isFresh, newUserId, type Auth } from './auth.ts'
@@ -71,7 +72,10 @@ export function accountRoutes({
     if (!session) return c.json({ error: 'Sign in first' }, 401)
     const context = await auth.$context
     if (!isFresh(session.session, context.sessionConfig.freshAge)) {
-      return c.json({ error: 'Sign in again to get a new recovery key' }, 403)
+      return c.json(
+        { error: 'Sign in again to get a new recovery key', reason: FRESH_SIGN_IN },
+        403,
+      )
     }
     const recoveryKey = newRecoveryKey()
     await context.internalAdapter.updateUser(session.user.id, {

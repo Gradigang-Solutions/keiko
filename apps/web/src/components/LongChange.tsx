@@ -40,7 +40,8 @@ export interface LongChanges {
   run<K extends CommandId>(
     id: K,
     params: CommandMap[K]['params'],
-    options?: { actor?: Actor },
+    /** `confirmed`: the user already confirmed a `confirm` command (its own dialog). */
+    options?: { actor?: Actor; confirmed?: boolean },
   ): Promise<boolean>
   /** Runs it with its progress shown, the user having agreed already (a form's Save). */
   runShown<K extends CommandId>(
@@ -83,13 +84,20 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
   const abort = useRef<AbortController | null>(null)
   const execute = bus.execute as Execute
 
-  async function runShown(id: string, params: unknown, reach: Reach, actor: Actor = 'user') {
+  async function runShown(
+    id: string,
+    params: unknown,
+    reach: Reach,
+    actor: Actor = 'user',
+    confirmed = false,
+  ) {
     const controller = new AbortController()
     abort.current = controller
     setShown({ reach, phase: 'running', progress: null })
     try {
       await execute(id, params, {
         actor,
+        ...(confirmed ? { confirmed } : {}),
         signal: controller.signal,
         onProgress: (progress: Progress) =>
           setShown((now) => (now?.phase === 'running' ? { ...now, progress } : now)),
@@ -108,14 +116,19 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function run(id: string, params: unknown, options: { actor?: Actor } = {}) {
+  async function run(
+    id: string,
+    params: unknown,
+    options: { actor?: Actor; confirmed?: boolean } = {},
+  ) {
     const actor = options.actor ?? 'user'
+    const confirmed = options.confirmed === true
     // Params the command refuses are refused by the run itself, as they would be without this.
     const reach = await bus
       .query('review.reschedule.count', { commandId: id, params })
       .catch(() => ({ cards: 0, decks: 0 }))
     if (reach.cards < RECALCULATE_ASK) {
-      await execute(id, params, { actor })
+      await execute(id, params, { actor, ...(confirmed ? { confirmed } : {}) })
       return true
     }
     const go = await new Promise<boolean>((resolve) => {
@@ -127,7 +140,7 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
       setShown(null)
       return false
     }
-    return runShown(id, params, reach, actor)
+    return runShown(id, params, reach, actor, confirmed)
   }
 
   const cancel = () => {

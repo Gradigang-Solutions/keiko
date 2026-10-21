@@ -140,9 +140,20 @@ function instantOf(local: LocalTime, timeZone: string): number {
   return high
 }
 
+/**
+ * A day start on a quarter hour, as every study day starts: the quarter hour at or before
+ * `dayStart` (`04:10` → `04:00`). Reviews are tallied in 15-minute buckets, so a day that starts
+ * between two would split one; a value set before day starts were quarter hours counts this way.
+ */
+export function quarterHourOf(dayStart: string): string {
+  if (!/^\d\d:\d\d$/.test(dayStart)) return dayStart
+  const { hour, minute } = parseDayStart(dayStart)
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
 function parseDayStart(dayStart: string): { hour: number; minute: number } {
   const [hour, minute] = dayStart.split(':').map(Number)
-  return { hour: hour ?? 0, minute: minute ?? 0 }
+  return { hour: hour ?? 0, minute: Math.floor((minute ?? 0) / 15) * 15 }
 }
 
 /** `YYYY-MM-DD` of the study day containing `ms`. */

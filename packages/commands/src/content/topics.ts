@@ -132,6 +132,7 @@ export const topicCreate = defineCommand({
   }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'create', creates: 'topics' },
   async execute({ path, title, summary, topicId: requested }, ctx) {
     if (requested) {
       const made = await ctx.store.get('topics', requested)
@@ -208,6 +209,7 @@ export const topicSummaryUpdate = defineCommand({
   schema: z.object({ topicId: entityId, markdown: z.string() }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'summary' },
   async execute({ topicId, markdown }, ctx) {
     const topic = await requireTopic(ctx.store, topicId)
     const summary = markdown.trim() ? markdown : null
@@ -229,6 +231,7 @@ export const topicRename = defineCommand({
   schema: z.object({ topicId: entityId, path: newTopicPath }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rename' },
   async execute({ topicId, path }, ctx) {
     const topic = await requireTopic(ctx.store, topicId)
     if (path === topic.path) return { retaggedNotes: 0 }
@@ -261,6 +264,7 @@ export const topicMerge = defineCommand({
   writes: true,
   confirm: true,
   ai: 'propose',
+  impact: { kind: 'merge' },
   async execute({ sourceId, targetId }, ctx) {
     const source = await unlessDeleted(ctx.store, 'topics', sourceId)
     if (!source) return { retaggedNotes: 0 }

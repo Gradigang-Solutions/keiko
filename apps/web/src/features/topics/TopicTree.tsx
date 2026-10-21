@@ -1,3 +1,4 @@
+import type { TopicNode } from '@keiko/commands'
 import { isWithinTopic } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from 'cn'
@@ -12,17 +13,7 @@ import { saveView, useView } from '@/lib/views'
 import { PinToggle, TopicContextMenu } from './TopicMenu'
 import { masteryTone } from '@/components/Topic'
 
-export interface TreeNode {
-  id: string
-  path: string
-  name: string
-  title: string | null
-  pinned: boolean
-  cards: number
-  mastery: number
-  hasMaterial: boolean
-  children: TreeNode[]
-}
+export type TreeNode = TopicNode
 
 /** Best known first, topics without cards last, then by name. */
 function byMastery(a: TreeNode, b: TreeNode) {
@@ -68,7 +59,7 @@ export function TopicTree({
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const tree = useQuery('topic.tree.get', {}) as TreeNode[] | undefined
+  const tree = useQuery('topic.tree.get', {})
   const saved = useView('topicTree.open')
   const [filter, setFilter] = useState('')
   // Ancestors of the topic shown that were collapsed on this visit.

@@ -34,7 +34,7 @@ export async function contextDetails(
 export const DETAILED_CARDS = 100
 
 /** The most of a field the model reads in a note's details. */
-const FIELD_CHARS = 1500
+const DETAIL_FIELD_CHARS = 1500
 
 /**
  * The notes of the cards a message points at (at most `DETAILED_CARDS` cards), as the model reads
@@ -65,7 +65,8 @@ export async function cardDetails(
       `- note ${noteId} (${type.name}; deck ${where}; cards ${noteCards.map((card) => card.id).join(', ')}; topics ${note.tags.filter((tag) => !isStatusTag(tag)).join(', ') || 'none'}${status.length > 0 ? `; Anki tags ${status.join(', ')}` : ''})`,
     )
     for (const [name, value] of Object.entries(fieldsByName(type, note.fields))) {
-      const text = value.length > FIELD_CHARS ? `${value.slice(0, FIELD_CHARS)}…` : value
+      const text =
+        value.length > DETAIL_FIELD_CHARS ? `${value.slice(0, DETAIL_FIELD_CHARS)}…` : value
       lines.push(`  ${name}: ${text.replace(/\n/g, '\n    ')}`)
     }
   }

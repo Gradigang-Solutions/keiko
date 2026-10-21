@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { createTestApp, createTestServer } from '@keiko/commands/testing'
 import { describe, expect, test } from 'vitest'
@@ -20,6 +24,36 @@ const textOf = (result: Awaited<ReturnType<Client['callTool']>>) =>
   (result.content as { type: string; text: string }[]).map((part) => part.text).join('')
 
 describe('mcp', () => {
+  test('an MCP library of another layout is made again; one that fails to open otherwise is kept', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'keiko-mcp-'))
+    const libraries = createMcpLibraries({ dir, server: createTestServer() })
+    const layoutOf = (userId: string) => {
+      const db = new DatabaseSync(join(dir, `${userId}.sqlite`))
+      const row = db.prepare(`SELECT body FROM system WHERE key = 'layout'`).get()
+      db.close()
+      return row?.['body']
+    }
+    for (const [userId, layout] of [
+      ['old', '99'],
+      ['damaged', '{'],
+    ]) {
+      const db = new DatabaseSync(join(dir, `${userId}.sqlite`))
+      db.exec('CREATE TABLE system (key TEXT PRIMARY KEY, body TEXT NOT NULL)')
+      db.prepare('INSERT INTO system (key, body) VALUES (?, ?)').run('layout', layout!)
+      db.close()
+    }
+    try {
+      await libraries.use('old', async () => {})
+      await expect(libraries.use('damaged', async () => {})).rejects.toBeInstanceOf(SyntaxError)
+      await libraries.close()
+      expect(layoutOf('old')).not.toBe('99')
+      expect(layoutOf('damaged')).toBe('{')
+    } finally {
+      await libraries.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   test('a client reads the library and proposes changes the user applies on a device', async () => {
     const server = createTestServer()
     const phone = createTestApp({ server, deviceId: 'phone' })

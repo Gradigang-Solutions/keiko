@@ -1,6 +1,13 @@
 import { Zip, ZipDeflate, ZipPassThrough } from 'fflate'
 import { readZipDirectory, readZipEntry, type ByteSource, type ZipEntry } from '@keiko/anki'
-import { syncedTables, tableKinds, tableNames, type SyncRow } from '@keiko/core'
+import {
+  FILE_MAX_SIZE,
+  isFileHash,
+  syncedTables,
+  tableKinds,
+  tableNames,
+  type SyncRow,
+} from '@keiko/core'
 import type { SqliteDriver } from './driver.ts'
 import { sqlTable } from './rows.ts'
 import { LAYOUT } from './store.ts'
@@ -11,9 +18,6 @@ import { LAYOUT } from './store.ts'
  */
 const DATABASE = 'library.sqlite'
 const MEDIA = 'media/'
-
-/** A media file's name in the zip is its id: 64 lowercase hex digits. */
-const mediaId = /^[0-9a-f]{64}$/
 
 /** The library file isn't one: a refusal the user can read. */
 export class LibraryFileError extends Error {
@@ -54,8 +58,8 @@ export async function* libraryFileRows(db: SqliteDriver): AsyncGenerator<SyncRow
   } catch {
     throw new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
   }
-  // Layout 2's synced tables read the same (id, HLC, body): temporary, till release, as
-  // `upgradeFromLayout2`.
+  // Layout 2's synced tables read the same (id, HLC, body): a library file saved before layout 3
+  // (a backup) still opens, as `upgradeFromLayout2` keeps such a database.
   if (layout !== LAYOUT && layout !== 2) {
     throw new LibraryFileError('This library file was made by another version of Keiko')
   }
@@ -113,9 +117,11 @@ export function writeLibraryFile(
   })
 }
 
-/** The largest database and file a library file may hold: what's past them isn't a library. */
+/**
+ * The largest database and file a library file may hold: what's past them isn't a library. A
+ * file is at most what a server takes by default.
+ */
 const MAX_DATABASE = 1024 * 1024 * 1024
-const MAX_FILE = 200 * 1024 * 1024
 
 const notOne = () => new LibraryFileError('This file isn’t a Keiko library, or it’s damaged')
 
@@ -142,8 +148,8 @@ export async function openLibraryFile(source: ByteSource): Promise<LibraryFile> 
   const files: string[] = []
   for (const [name, entry] of entries) {
     const id = name.startsWith(MEDIA) ? name.slice(MEDIA.length) : null
-    if (name === DATABASE ? entry.size > MAX_DATABASE : !(id && mediaId.test(id))) throw notOne()
-    if (id && entry.size > MAX_FILE) throw notOne()
+    if (name === DATABASE ? entry.size > MAX_DATABASE : !(id && isFileHash(id))) throw notOne()
+    if (id && entry.size > FILE_MAX_SIZE) throw notOne()
     if (id) files.push(id)
   }
   const read = async (name: string) => {

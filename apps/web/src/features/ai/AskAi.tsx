@@ -1,3 +1,4 @@
+import { CONVERSATION_CACHE_MS } from '@keiko/ai'
 import { cn } from 'cn'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -37,8 +38,6 @@ import { Timeline, type StoredMessage } from './Messages'
 /** A new chat's id, chosen here: the chat exists once something is added to it. */
 const newChatId = () => crypto.randomUUID()
 
-/** How long a conversation stays in the provider's cache after its last request. */
-const CACHE_MS = 5 * 60 * 1000
 /** From what size a chat whose cache expired is worth a warning. */
 const COLD_TOKENS = 30_000
 
@@ -54,7 +53,7 @@ function useColdTokens(messages: readonly StoredMessage[], running: boolean): nu
   const usage = last?.entry.role === 'assistant' ? last.entry.usage : undefined
   if (!last || !usage || running) return null
   const tokens = usage.input + usage.output
-  return tokens >= COLD_TOKENS && minute * 60_000 - last.at > CACHE_MS ? tokens : null
+  return tokens >= COLD_TOKENS && minute * 60_000 - last.at > CONVERSATION_CACHE_MS ? tokens : null
 }
 
 /** Keeps a scrolled list at its bottom while it grows, unless the user scrolled up. */
@@ -300,8 +299,8 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
     if (freshDeck && !phone) setPanelId(freshDeck)
   }, [freshDeck, phone])
   const panel = useProposal(phone ? null : panelId)
-  const browse = (ids: string[]) =>
-    void bus.execute('nav.browse.open', { query: `cid:${ids.join(',')}` }).catch(console.error)
+  const browse = (query: string) =>
+    void bus.execute('nav.browse.open', { query }).catch(console.error)
   return (
     <DeckPanelContext.Provider value={phone ? null : setPanelId}>
       <div className="flex min-h-0 min-w-0 flex-1">

@@ -3,6 +3,7 @@ import {
   isStatusTag,
   normalizeTopicPath,
   topicLineage,
+  withoutDeckCycles,
   type NoteRow,
   type NoteSnapshot,
   type NoteType,
@@ -12,6 +13,7 @@ import {
   type CardSnapshot,
   type DeckRow,
   type DeckSnapshot,
+  type HighlightRow,
   type ReadTables,
   type Row,
   type TopicRow,
@@ -51,8 +53,9 @@ export async function liveNotes(store: ReadTables): Promise<NoteRow[]> {
   return (await store.all('notes')).filter((note) => !note.deleted)
 }
 
+/** The decks not deleted, a loop of parents broken (`withoutDeckCycles`). */
 export async function liveDecks(store: ReadTables): Promise<DeckRow[]> {
-  return (await store.all('decks')).filter((deck) => !deck.deleted)
+  return withoutDeckCycles((await store.all('decks')).filter((deck) => !deck.deleted))
 }
 
 /** The topics, without one an earlier version made from an Anki status tag (`isStatusTag`). */
@@ -247,12 +250,14 @@ export function topicSnapshotOf({ id: _id, deleted: _deleted, ...topic }: TopicR
   return topic
 }
 
-/** The deck and all its subdecks, parents before children. */
+/** The deck and all its subdecks, parents before children (each once, should parents loop). */
 export function deckSubtree(decks: readonly DeckRow[], rootId: string): DeckRow[] {
   const result: DeckRow[] = []
+  const visited = new Set<string>()
   const visit = (id: string) => {
     const deck = decks.find((d) => d.id === id)
-    if (!deck) return
+    if (!deck || visited.has(id)) return
+    visited.add(id)
     result.push(deck)
     for (const child of decks.filter((d) => d.parentId === id)) visit(child.id)
   }
@@ -260,11 +265,62 @@ export function deckSubtree(decks: readonly DeckRow[], rootId: string): DeckRow[
   return result
 }
 
+/** A note's `source` when it was made from a document highlight ("Make card"). */
+export const highlightSource = (highlightId: string) => `highlight:${highlightId}`
+
+/**
+ * The live cards made from each highlight, by highlight id, worked out from the notes as they are
+ * now: the cards of the live notes whose source it is, and of those holding a card its row lists
+ * (`cardIds`, kept by notes made before notes named their highlight). A card added to such a note
+ * later counts; a deleted one doesn't.
+ */
+export async function highlightCards(
+  store: ReadTables,
+  highlights: readonly HighlightRow[],
+): Promise<Map<string, string[]>> {
+  const made = await store.whereMany(
+    'notes',
+    'source',
+    highlights.map((highlight) => highlightSource(highlight.id)),
+  )
+  const listed = await store.getMany('cards', [
+    ...new Set(highlights.flatMap((highlight) => highlight.cardIds)),
+  ])
+  const noteOfCard = new Map(listed.flatMap((card) => (card ? [[card.id, card.noteId]] : [])))
+  const noteIds = highlights.map(
+    (highlight, i) =>
+      new Set([
+        ...made[i]!.map((note) => note.id),
+        ...highlight.cardIds.flatMap((cardId) => noteOfCard.get(cardId) ?? []),
+      ]),
+  )
+  const all = [...new Set(noteIds.flatMap((ids) => [...ids]))]
+  const notes = await store.getMany('notes', all)
+  const cards = await store.whereMany('cards', 'noteId', all)
+  const madeOf = new Map(
+    all.map((noteId, i) => [
+      noteId,
+      notes[i] && !notes[i].deleted
+        ? cards[i]!.filter((card) => !card.deleted).map((card) => card.id)
+        : [],
+    ]),
+  )
+  return new Map(
+    highlights.map((highlight, i) => [
+      highlight.id,
+      [...noteIds[i]!].flatMap((noteId) => madeOf.get(noteId) ?? []).toSorted(),
+    ]),
+  )
+}
+
 /** `Parent::Child` path of a deck, built from deck names. */
 export function deckPath(decks: ReadonlyMap<string, DeckRow>, id: string): string {
   const names: string[] = []
+  const visited = new Set<string>()
   let deck = decks.get(id)
-  while (deck) {
+  // Parents that loop (decks not read through `liveDecks`) end the path where it comes round.
+  while (deck && !visited.has(deck.id)) {
+    visited.add(deck.id)
     names.unshift(deck.name)
     deck = deck.parentId ? decks.get(deck.parentId) : undefined
   }

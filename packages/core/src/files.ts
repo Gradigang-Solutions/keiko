@@ -4,9 +4,44 @@ import type { Row, TableName } from './tables.ts'
 /** A file's id: the SHA-256 of its bytes, in lowercase hex (content-addressed, server.md §5). */
 export const isFileHash = (blobId: string) => /^[0-9a-f]{64}$/.test(blobId)
 
+/** The longest name a media file takes (`media.add`). */
+export const MEDIA_NAME_MAX = 200
+
+/**
+ * A media file's name, as a field names it: no spaces or characters that end a reference
+ * (`![](…)`, `[sound:…]`, `src="…"`), no folders.
+ */
+export const MEDIA_NAME = /^[^\s/\\[\]()<>"'`]+$/
+
+/**
+ * A file's name made one a field can name (`MEDIA_NAME`): what would end the reference becomes a
+ * dash, its end kept within `MEDIA_NAME_MAX`; `pasted.<ext>` (from its type) when nothing's left.
+ */
+export function mediaNameOf(fileName: string, type: string): string {
+  const extension = type.split('/')[1]?.split(/[+;]/)[0] ?? 'bin'
+  const name = fileName.replace(/[\s/\\[\]()<>"'`]+/g, '-').slice(-MEDIA_NAME_MAX)
+  return name && name !== '-' ? name : `pasted.${extension}`
+}
+
+/** Where an account's picture is served, under the API (server.md §5): it names its file. */
+export const picturePath = (userId: string, hash: string) => `/pictures/${userId}/${hash}`
+
+/**
+ * The file an account's picture address names (`picturePath`, wherever the API is), when it's
+ * one of the server's; with `userId`, only when it's that account's.
+ */
+export function pictureFileOf(image: string | null | undefined, userId?: string): string | null {
+  const match = image?.match(/\/pictures\/([^/]+)\/([0-9a-f]{64})$/)
+  if (!match || (userId !== undefined && match[1] !== userId)) return null
+  return match[2]!
+}
+
+/** The tables whose rows refer to files (`filesOf`): what the server reads to keep them. */
+export const fileTables = ['media', 'materials'] as const satisfies readonly TableName[]
+
 /**
  * The files a row needs on the server, uploaded before it's pushed (server.md §5): media and
- * material other devices show. An import's package isn't among them: it stays on the device that
+ * material other devices show (`fileTables`). An import's package isn't among them: it stays on the device that
  * runs the import. A removed row needs none.
  */
 export function filesOf(table: TableName, row: Row<TableName> | null): string[] {

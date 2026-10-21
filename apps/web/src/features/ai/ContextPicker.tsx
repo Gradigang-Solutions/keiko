@@ -2,6 +2,7 @@ import type { ContextItem } from '@keiko/commands'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { FileText, Layers, Play, Plus, Rows3, Tag } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { questionOf } from '@/lib/cards'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
@@ -114,10 +115,14 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
             key={card.id}
             icon={<Rows3 />}
             onPick={() =>
-              pick({ kind: 'cards', ids: [card.id], label: card.front.slice(0, 80) || card.id })
+              pick({
+                kind: 'cards',
+                ids: [card.id],
+                label: questionOf(card).slice(0, 80) || card.id,
+              })
             }
           >
-            {card.front}
+            {questionOf(card)}
           </Option>
         ))}
         {settled &&

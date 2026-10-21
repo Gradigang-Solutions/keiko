@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createTestApp } from '../src/testing/index.ts'
+import { createTestApp, createTestServer } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 import { grade } from './study.ts'
 
@@ -272,5 +272,70 @@ describe('deck', () => {
     expect(await bus.query('deck.get', { deckId: ids.decks.molecular })).toMatchObject({
       settings: { newPerDay: null, inheritFromParent: true },
     })
+  })
+
+  test('deck.create takes a name with :: as a path, finding or making each deck along it', async () => {
+    const { bus, ids } = await seededApp()
+
+    const { deckId } = await bus.execute('deck.create', {
+      name: 'biology :: Molecular::Enzymes',
+      color: 'teal',
+    })
+
+    // Biology and Molecular were there; Enzymes is made inside them, and a repeat finds it.
+    expect(await bus.query('deck.get', { deckId })).toMatchObject({
+      name: 'Enzymes',
+      parentId: ids.decks.molecular,
+      path: 'Biology::Molecular::Enzymes',
+    })
+    expect(
+      await bus.execute('deck.create', { name: 'Biology::Molecular::Enzymes', color: 'teal' }),
+    ).toEqual({ deckId })
+    expect((await bus.query('deck.list')).map((deck) => deck.name)).toEqual([
+      'Biology',
+      'Chemistry',
+    ])
+  })
+
+  test('deck.rename with a path moves the deck under it, from the top', async () => {
+    const { bus, ids } = await seededApp()
+
+    await bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Science::Chem' })
+    await bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Science::Chem' })
+
+    expect(await bus.query('deck.get', { deckId: ids.decks.chemistry })).toMatchObject({
+      name: 'Chem',
+      path: 'Science::Chem',
+    })
+    expect(await bus.query('card.count', { query: 'deck:Science' })).toBe(2)
+    await expect(
+      bus.execute('deck.rename', { deckId: ids.decks.biology, name: 'Biology::Molecular::Bio' }),
+    ).rejects.toMatchObject({ code: 'failed' })
+  })
+
+  test('decks two devices moved under each other offline read as one tree, the same on both', async () => {
+    const server = createTestServer()
+    const mac = createTestApp({ server, deviceId: 'mac' })
+    const { deckId: a } = await mac.bus.execute('deck.create', { name: 'A', color: 'blue' })
+    const { deckId: b } = await mac.bus.execute('deck.create', { name: 'B', color: 'blue' })
+    await mac.bus.execute('sync.run')
+    const phone = createTestApp({ server, deviceId: 'phone' })
+    await phone.bus.execute('sync.run')
+
+    await mac.bus.execute('deck.move', { deckId: a, parentId: b })
+    await phone.bus.execute('deck.move', { deckId: b, parentId: a })
+    for (const device of [mac, phone, mac]) await device.bus.execute('sync.run')
+
+    // The deck with the smaller id is the top one.
+    const [top, sub] = a < b ? ['A', 'B'] : ['B', 'A']
+    for (const device of [mac, phone]) {
+      const tree = await device.bus.query('deck.list')
+      expect(tree.map((deck) => [deck.name, deck.children.map((child) => child.path)])).toEqual([
+        [top, [`${top}::${sub}`]],
+      ])
+      expect((await device.bus.query('deck.get', { deckId: a < b ? b : a })).path).toBe(
+        `${top}::${sub}`,
+      )
+    }
   })
 })

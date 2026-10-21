@@ -303,4 +303,24 @@ describe('Anki import', () => {
     expect(await media()).toEqual(after)
     expect(await fieldOf('guid-0-other-third')).toBe(`A0 <img src="${renamed}">`)
   })
+
+  test('a media file renamed on import is renamed in the styling of the note types it brings', async () => {
+    const files = ankiFiles()
+    const app = await importingApp(files)
+    app.files.upload('f'.repeat(64))
+    await app.bus.execute('media.add', { name: '_mincho.ttf', blobId: 'f'.repeat(64), size: 1 })
+    const styled = variant((c) => {
+      c.media.push({ name: '_mincho.ttf', data: Uint8Array.from([7, 7, 7]) })
+      c.noteTypes[0]!.css = "@font-face { font-family: Mincho; src: url('_mincho.ttf'); }"
+    })
+    await files.upload('pkg', styled)
+    await runImport(app.bus, { importId: IMPORT, blobId: 'pkg' })
+
+    const names = (await app.store.all('media')).map((file) => file.name)
+    const renamed = names.find((name) => /^_mincho-[0-9a-f]{8}\.ttf$/.test(name))
+    expect(renamed).toBeDefined()
+    expect((await app.store.get('noteTypes', derivedId('anki:noteType:1001')))!.css).toBe(
+      `@font-face { font-family: Mincho; src: url('${renamed}'); }`,
+    )
+  })
 })

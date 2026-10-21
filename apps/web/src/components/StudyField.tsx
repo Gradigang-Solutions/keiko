@@ -46,11 +46,37 @@ export function Field({
   )
 }
 
-export const number =
-  (min: number, max: number, integer = true) =>
+/** A schema's check, as zod gives it (`settingSpecs[key].schema`, `presetSettings.shape[key]`). */
+interface Check {
+  safeParse(value: unknown): { success: boolean; data?: unknown }
+}
+
+/**
+ * A number typed, as the setting's own schema takes it (its bounds, whole or not): the rule stays
+ * where the value is checked. `scale` turns what's typed into the stored value (a percentage
+ * typed for a fraction: 0.01). Null when the schema refuses it.
+ */
+export const numberOf =
+  (schema: Check, scale = 1) =>
   (text: string) => {
-    const value = Number(text.replace(',', '.'))
-    if (!Number.isFinite(value) || value < min || value > max) return null
-    if (integer && !Number.isInteger(value)) return null
-    return value
+    if (!text.trim()) return null
+    const typed = Number(text.replace(',', '.'))
+    if (!Number.isFinite(typed)) return null
+    // Rounded as typed: 90 × 0.01 is 0.9, not 0.9000000000000001.
+    const value = scale === 1 ? typed : Number((typed * scale).toPrecision(12))
+    const checked = schema.safeParse(value)
+    return checked.success && checked.data !== null ? checked.data : null
+  }
+
+/** A list typed (numbers, steps), as the setting's schema takes it; null when it refuses it. */
+export const listOf =
+  (schema: Check, item: (part: string) => unknown = (part) => part) =>
+  (text: string) => {
+    const parts = text
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean)
+    if (parts.length === 0) return null
+    const checked = schema.safeParse(parts.map(item))
+    return checked.success && checked.data !== null ? checked.data : null
   }

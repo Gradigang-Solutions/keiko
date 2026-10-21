@@ -56,7 +56,8 @@ export function createFakeFiles() {
 }
 
 /** A refusal as the account service makes it. */
-const refuse = (message: string) => Object.assign(new Error(message), { name: 'AccountError' })
+const refuse = (message: string, reason: string | null = null) =>
+  Object.assign(new Error(message), { name: 'AccountError', reason })
 
 /**
  * An in-memory account on the server: its devices, and whether it's deleted. `freshSignIn: false`
@@ -93,7 +94,7 @@ export function createFakeAccount(
     service: {
       async deleteAccount() {
         if (state.deleted) throw refuse('Sign in first')
-        if (!state.freshSignIn) throw refuse('Sign in again to delete your account')
+        if (!state.freshSignIn) throw refuse('Sign in again to delete your account', 'freshSignIn')
         state.deleted = true
         state.devices.clear()
       },

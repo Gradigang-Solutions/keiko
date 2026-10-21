@@ -95,13 +95,18 @@ export type SearchNode =
   | { op: 'not'; node: SearchNode }
   | { op: 'term'; term: SearchTerm }
 
-type Token =
+/** A token of a query, with where it is: `query.slice(start, end)` is its source. */
+export type SearchToken = { start: number; end: number } & (
   | { type: 'open' | 'close' | 'and' | 'or' | 'not' }
   | { type: 'word'; text: string; quoted: boolean; negated: boolean }
+)
 
-/** The query's tokens: words (escapes kept, to read later), parentheses, -, and, or. */
-function tokenize(query: string): Token[] {
-  const tokens: Token[] = []
+/**
+ * The query's tokens: words (escapes kept, to read later; quotes gone), parentheses, `-` before a
+ * group, and, or. An unclosed quote throws a `SearchSyntaxError`.
+ */
+export function tokenizeSearch(query: string): SearchToken[] {
+  const tokens: SearchToken[] = []
   let i = 0
   while (i < query.length) {
     const char = query[i]!
@@ -110,16 +115,17 @@ function tokenize(query: string): Token[] {
       continue
     }
     if (char === '(' || char === ')') {
-      tokens.push({ type: char === '(' ? 'open' : 'close' })
+      tokens.push({ type: char === '(' ? 'open' : 'close', start: i, end: i + 1 })
       i++
       continue
     }
     if (char === '-' && query[i + 1] === '(') {
-      tokens.push({ type: 'not' })
+      tokens.push({ type: 'not', start: i, end: i + 1 })
       i++
       continue
     }
     // A word: up to a space or a parenthesis outside quotes; quotes may open it or follow `key:`.
+    const start = i
     let text = ''
     let quoted = false
     let inQuotes = false
@@ -143,12 +149,13 @@ function tokenize(query: string): Token[] {
     if (inQuotes) throw new SearchSyntaxError('Unclosed quote in the search')
     const lower = text.toLowerCase()
     if (!quoted && (lower === 'or' || lower === 'and')) {
-      tokens.push({ type: lower })
+      tokens.push({ type: lower, start, end: i })
       continue
     }
     const negated = text.startsWith('-') && text.length > 1
     if (text || quoted) {
-      tokens.push({ type: 'word', text: negated ? text.slice(1) : text, quoted, negated })
+      const word = negated ? text.slice(1) : text
+      tokens.push({ type: 'word', text: word, quoted, negated, start, end: i })
     }
   }
   return tokens
@@ -160,7 +167,7 @@ function tokenize(query: string): Token[] {
  * card.
  */
 export function parseSearch(query: string): SearchNode {
-  const tokens = tokenize(query)
+  const tokens = tokenizeSearch(query)
   let at = 0
   const peek = () => tokens[at]
 
@@ -396,6 +403,97 @@ export function searchTerms(node: SearchNode): SearchTerm[] {
   if (node.op === 'term') return [node.term]
   if (node.op === 'not') return searchTerms(node.node)
   return node.nodes.flatMap(searchTerms)
+}
+
+/**
+ * `key:value` as a term that finds exactly `value` (a deck path, a topic path, a note type's name,
+ * an `is:` status, ids): quoted, with what the search would read otherwise escaped (`\` `*` `_`
+ * `"` `(` `)` `:`). Every term the app writes into a query is made here, never by hand.
+ */
+export function queryTerm(key: string, value: string): string {
+  return `${key}:"${value.replace(/[\\*_"():]/g, '\\$&')}"`
+}
+
+/** The status an `is:` value names (Anki's `learn` is `learning`), or null for none. */
+export const searchStatus = (value: string): CardStatus | null =>
+  isValues[value.toLowerCase()] ?? null
+
+/** A term a query requires at its top level, where it is in the query, and what it reads. */
+export interface TopLevelTerm {
+  /** `query.slice(start, end)` is the term as written (`-tag:"a b"`). */
+  start: number
+  end: number
+  text: string
+  negated: boolean
+  /** Its key lowercased (`tag`, `deck`, a field's name), or null for plain text. */
+  key: string | null
+  /** What follows the key, quotes gone and escapes read. */
+  value: string
+}
+
+/**
+ * The terms `query` requires side by side at its top level, in order: what filter pills show. A
+ * query whose top level is an `or`, or that can't be read, has none; terms inside parentheses
+ * aren't top-level.
+ */
+export function topLevelTerms(query: string): TopLevelTerm[] {
+  let tokens: SearchToken[]
+  try {
+    tokens = tokenizeSearch(query)
+  } catch {
+    return []
+  }
+  const terms: TopLevelTerm[] = []
+  let depth = 0
+  for (const token of tokens) {
+    if (token.type === 'open') depth++
+    else if (token.type === 'close') depth--
+    else if (depth === 0 && token.type === 'or') return []
+    else if (depth === 0 && token.type === 'word') {
+      const end = keyEnd(token.text)
+      terms.push({
+        start: token.start,
+        end: token.end,
+        text: query.slice(token.start, token.end),
+        negated: token.negated,
+        key: end > 0 ? unescaped(token.text.slice(0, end)).toLowerCase() : null,
+        value: unescaped(end > 0 ? token.text.slice(end + 1) : token.text),
+      })
+    }
+  }
+  return terms
+}
+
+/**
+ * `query` also requiring `term`: added at the end, the query put in parentheses first when its top
+ * level is an `or` (so `a or b` becomes `(a or b) term`, not `a or (b term)`).
+ */
+export function withQueryTerm(query: string, term: string): string {
+  const current = query.trim()
+  if (!current) return term
+  let tokens: SearchToken[] = []
+  try {
+    tokens = tokenizeSearch(current)
+  } catch {
+    // A query that can't be read stays as it is; the term goes after it.
+  }
+  let depth = 0
+  let or = false
+  for (const token of tokens) {
+    if (token.type === 'open') depth++
+    else if (token.type === 'close') depth--
+    else if (depth === 0 && token.type === 'or') or = true
+  }
+  return or ? `(${current}) ${term}` : `${current} ${term}`
+}
+
+/** `query` without its top-level term written `text` (one of `topLevelTerms`), the rest as it was. */
+export function withoutQueryTerm(query: string, text: string): string {
+  const term = topLevelTerms(query).find((t) => t.text === text)
+  if (!term) return query
+  const before = query.slice(0, term.start).trimEnd()
+  const after = query.slice(term.end).trimStart()
+  return before && after ? `${before} ${after}` : before || after
 }
 
 /** What the matcher needs to know about one card; what a query doesn't ask can be left out. */

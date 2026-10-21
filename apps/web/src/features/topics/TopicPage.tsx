@@ -1,4 +1,4 @@
-import { TOPIC_SEPARATOR, topicName } from '@keiko/core'
+import { queryTerm, STRUGGLING_LAPSES, TOPIC_SEPARATOR, topicName } from '@keiko/core'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -609,7 +609,7 @@ function TopicCards({ topic }: { topic: Topic }) {
   const { bus } = useDevice()
   const status = useStatus()
   const minute = useMinute()
-  const query = `tag:${topic.path}`
+  const query = queryTerm('tag', topic.path)
   const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])
   const openBrowse = () => void bus.execute('nav.browse.open', { query }).catch(console.error)
   if (!found) return null
@@ -647,14 +647,14 @@ function TopicCards({ topic }: { topic: Topic }) {
                     </td>
                     <td className={cn('px-3 py-3', shown.tone)}>{shown.text}</td>
                     <td className="px-3 py-3 text-ink-3">
-                      {card.due === null || card.state === 'new'
+                      {card.dueInDays === null || card.state === 'new'
                         ? '–'
-                        : format.daysAgo(card.due, minute * 60_000)}
+                        : format.inDays(card.dueInDays)}
                     </td>
                     <td
                       className={cn(
                         'px-4 py-3 text-end font-mono',
-                        card.lapses >= 3 ? 'text-amber' : 'text-ink-3',
+                        card.lapses >= STRUGGLING_LAPSES ? 'text-amber' : 'text-ink-3',
                       )}
                     >
                       {format.number(card.lapses)}
@@ -705,7 +705,7 @@ function WeakSpots({ topic }: { topic: Topic }) {
                 }
               >
                 <span className="shrink-0 font-mono text-[12px] text-amber">
-                  {t('topic.lapses', { count: spot.lapses })} {t('review.rating.again')}
+                  {t('topic.lapses', { count: spot.again })} {t('review.rating.again')}
                 </span>
                 <span dir="auto" className="min-w-0 truncate">
                   {questionOf({ id: spot.cardId, front: spot.front })}
@@ -769,16 +769,14 @@ function ReviewBars({ topicId }: { topicId: string }) {
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
-  const heat = useQueryOrNull('stats.heatmap.get', { range: '1m', scope: { topicId } }, [minute])
+  // The last 30 study days, today included, each one there (none without reviews left out).
+  const heat = useQueryOrNull(
+    'stats.heatmap.get',
+    { range: '1m', scope: { topicId }, filled: true },
+    [minute],
+  )
   if (!heat) return null
-  const counts = new Map(heat.map((day) => [day.date, day.count]))
-  // The last 30 days, by the local calendar (the query's days are study days, near enough).
-  const days = Array.from({ length: 30 }, (_, i) => {
-    const date = new Date(minute * 60_000)
-    date.setDate(date.getDate() - (29 - i))
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-    return { key, count: counts.get(key) ?? 0 }
-  })
+  const days = heat.map((day) => ({ key: day.date, count: day.count }))
   return (
     <RailCard title={t('topic.reviews')} count={t('topic.last30')}>
       <BarSeries
@@ -946,7 +944,9 @@ function PhoneTopic({ topic }: { topic: Topic }) {
         type="button"
         className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 text-[14px]"
         onClick={() =>
-          void bus.execute('nav.browse.open', { query: `tag:${topic.path}` }).catch(console.error)
+          void bus
+            .execute('nav.browse.open', { query: queryTerm('tag', topic.path) })
+            .catch(console.error)
         }
       >
         {t('home.cards', { count: topic.cards })}

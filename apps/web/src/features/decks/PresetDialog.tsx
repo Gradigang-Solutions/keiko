@@ -1,4 +1,4 @@
-import { effectiveDeckSettings, sameJson, SCHEDULER_DEFAULTS } from '@keiko/core'
+import { effectivePresetSettings, sameJson } from '@keiko/core'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,14 +48,6 @@ export function PresetDialog({
   const { bus } = useDevice()
   const long = useLongChanges()
   const preset = useQuery('preset.get', open ? { presetId } : null)
-  const settings = useQuery('settings.get', {}, [], true)
-  const defaults = settings && {
-    scheduler: settings['review.scheduler'] as 'fsrs' | 'sm2',
-    desiredRetention: settings['review.retention'] as number,
-    learningSteps: settings['review.learningSteps'] as string[],
-    maxInterval: settings['review.maxInterval'] as number,
-    dayStart: settings['general.dayStart'] as string,
-  }
   const [draft, setDraft] = useState<Own>({})
   const [discarding, setDiscarding] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -76,29 +68,13 @@ export function PresetDialog({
     edited ? { commandId: 'preset.update', params: { presetId, ...edits } } : null,
   )
   const warn = reach !== undefined && reach.cards >= RECALCULATE_ASK
-  // What a deck using only this preset gets: the preset's values, else the Review settings.
+  // What a deck using only this preset gets, its edits included: its values, else the Review
+  // settings it falls back to (as `preset.get` resolves the saved ones).
   const effective =
-    preset && own && defaults
-      ? effectiveDeckSettings(
-          new Map([
-            [
-              'preset',
-              {
-                id: 'preset',
-                deleted: false,
-                name: '',
-                color: 'blue',
-                parentId: null,
-                presetId,
-                settings: { inheritFromParent: false },
-                createdAt: 0,
-              } as never,
-            ],
-          ]),
-          'preset',
-          { ...SCHEDULER_DEFAULTS, ...defaults },
-          new Map([[presetId, { ...preset, settings: own } as never]]),
-        )
+    preset && own
+      ? edited
+        ? effectivePresetSettings(own, preset.defaults)
+        : preset.effective
       : null
   const save = () => {
     if (!edited) {

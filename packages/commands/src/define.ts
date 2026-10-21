@@ -4,6 +4,8 @@ import type {
   Actor,
   IdGenerator,
   JsonValue,
+  PreviewChange,
+  ProposalRow,
   ReadTables,
   SchedulingChange,
   SyncRow,
@@ -20,6 +22,49 @@ import type { Answers } from './ai/answers.ts'
  * user (a change to their data becomes a proposal item), or `never` (only a person may).
  */
 export type AiAccess = 'run' | 'propose' | 'never'
+
+/**
+ * What a run leaves the device to do once it's done, declared by the command (and by any it runs
+ * inside it), so interfaces follow its record (`RunRecord.effects`) rather than lists of ids.
+ * - `freesFiles`: it removed things for good: the files nothing refers to any more may go.
+ * - `endsImport`: an import ended: its package may go.
+ * - `syncAfter`: a sync follows it (a review session's end, a proposal applied or rejected).
+ * - `liveSync`: it changed whether live sync's channel opens.
+ * - `sync`: a sync's own run: its writes came from the server or went to it.
+ * - `undo`, `redo`: it took back a step of the undo history, or made one again.
+ */
+export const runEffects = [
+  'freesFiles',
+  'endsImport',
+  'syncAfter',
+  'liveSync',
+  'sync',
+  'undo',
+  'redo',
+] as const
+export type RunEffect = (typeof runEffects)[number]
+
+/** How the palette groups commands (`command.list`), each with its own heading. */
+export const commandGroups = ['navigate', 'create', 'review', 'app', 'sync', 'settings'] as const
+export type CommandGroup = (typeof commandGroups)[number]
+
+/** What a command acting on one item picks first in the palette; the param it takes is `<kind>Id`. */
+export type PickerKind = 'deck' | 'topic' | 'preset' | 'noteType'
+
+/** How the palette offers a command (`command.list`); unset fields follow its namespace. */
+export interface PaletteInfo {
+  /** Its heading; by default its namespace's. */
+  readonly group?: CommandGroup
+  /**
+   * Whether it's listed (when it runs without params and needs no confirmation). `ui.*` commands
+   * act on one screen's state: listed only when they say so.
+   */
+  readonly listed?: boolean
+  /** It acts on one item, picked first. */
+  readonly picks?: PickerKind
+  /** Only with an account (its dialogs are the account's). */
+  readonly account?: true
+}
 
 export type Schema = z.ZodType | undefined
 export type ParamsIn<S extends Schema> = S extends z.ZodType ? z.input<S> : undefined
@@ -100,6 +145,14 @@ export interface UndoHistory {
 export type KeysScope =
   'global' | 'home' | 'review' | 'browse' | 'cardEditor' | 'cardForm' | 'documentViewer' | 'askAi'
 
+/** A setting's command: which setting, where it's shown, and how its number reads. */
+export interface SettingInfo {
+  readonly key: string
+  readonly section: string
+  /** `percent`: a fraction shown and typed as a percentage (retention). */
+  readonly unit?: 'percent'
+}
+
 export interface CommandInfo {
   readonly id: string
   readonly title: string
@@ -114,6 +167,12 @@ export interface CommandInfo {
   readonly schema?: z.ZodType | undefined
   /** The blobs a call refers to (see `CommandDefinition.blobs`), for proposals to check. */
   blobs?(params: unknown, read: BlobContext): readonly string[] | Promise<readonly string[]>
+  /** What a call would leave schedules computed from (`CommandDefinition.reschedules`). */
+  reschedules?(
+    params: unknown,
+    read: ReadTables,
+    commands: ReadonlyMap<string, CommandInfo>,
+  ): Promise<SchedulingChange>
 }
 
 /** Everything a command may use. Nothing else: no wall clock, no randomness, no UI. */
@@ -236,7 +295,8 @@ export interface AnkiService {
 
 /**
  * The signed-in account on the server (server.md §3). Refusals are `AccountError`s, whose message
- * says what to do ("Sign in again…").
+ * says what to do ("Sign in again…"), with `reason` `freshSignIn` when the action needs a sign-in
+ * from the last few minutes.
  */
 export interface AccountService {
   /** Deletes the account and everything it holds; needs a fresh sign-in. */
@@ -515,6 +575,8 @@ export interface Services {
     include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
     /** A pending proposal the answer's changes go into (a deck drafted over several answers). */
     proposalId?: string
+    /** The chat's task, kept on the proposals the answer makes (`source.task`). */
+    task?: string
     /** The tools loaded from the start; the others are found when needed. */
     core?: readonly string[]
   }) => AgentTools & { proposalId(): string | null }
@@ -590,6 +652,52 @@ export interface AvailabilityContext {
   readonly history: UndoHistory
 }
 
+/** What kind of change a proposal's item is, as its review words it. */
+export type ImpactKind =
+  | 'note'
+  | 'reset'
+  | 'dueDate'
+  | 'move'
+  | 'suspend'
+  | 'unsuspend'
+  | 'bury'
+  | 'unbury'
+  | 'flag'
+  | 'reposition'
+  | 'retag'
+  | 'create'
+  | 'material'
+  | 'rename'
+  | 'merge'
+  | 'summary'
+  | 'rewriteNote'
+  | 'setting'
+  | 'change'
+
+/** How a proposal's review describes a command's change (`CommandDefinition.impact`). */
+export interface ImpactDescription {
+  readonly kind: ImpactKind
+  /** The table of the row it creates (a deck, a topic, a note), when it creates one. */
+  readonly creates?: TableName
+}
+
+/** How many cards a change recalculates the schedules of, and in how many decks. */
+export interface RescheduleReach {
+  cards: number
+  decks: number
+}
+
+/** One item of a proposal, as a dry run of the proposal's items in order finds it now. */
+export interface DraftItem {
+  itemId: string
+  /** The rows it would write. */
+  changes: PreviewChange[]
+  /** Why it doesn't apply as things stand (a change it builds on left out, its card gone). */
+  error: string | null
+  /** What it recalculates, from its command's `reschedules`; null for one that never does. */
+  rescheduled: RescheduleReach | null
+}
+
 export interface QueryContext {
   readonly services: Services
   readonly store: ReadTables
@@ -602,6 +710,11 @@ export interface QueryContext {
   readonly timeZone: string
   /** This device's undo history, as it is now (`app.history.list`). */
   readonly history: Pick<UndoHistory, 'steps'>
+  /**
+   * Runs a proposal's included items in order, then those left out, on the library as it is now,
+   * and rolls it all back: what each would write. What a pending proposal's review reads.
+   */
+  dryRun(proposal: ProposalRow): Promise<DraftItem[]>
 }
 
 /**
@@ -643,6 +756,17 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   readonly options?: readonly JsonValue[]
   /** A number value's bounds, for the palette to show while it's typed. */
   readonly range?: { readonly min: number; readonly max: number }
+  /** How the palette offers it. */
+  readonly palette?: PaletteInfo
+  /** The setting it sets (`settings.*.set`). */
+  readonly setting?: SettingInfo
+  /** What a run leaves the device to do (see `RunEffect`), from its params when they decide. */
+  readonly effects?: readonly RunEffect[] | ((params: ParamsOut<S>) => readonly RunEffect[])
+  /**
+   * A long run whose changes show at once rather than gathered while it goes (a chat's answer:
+   * the proposal it makes).
+   */
+  readonly liveChanges?: true
   isEnabled?(ctx: AvailabilityContext): boolean | Promise<boolean>
   /** Blobs the params refer to. The bus checks they're uploaded before a top-level call runs. */
   blobs?(params: ParamsOut<S>, read: BlobContext): readonly string[] | Promise<readonly string[]>
@@ -662,14 +786,15 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   prepare?(params: ParamsOut<S>, ctx: PrepareContext): Promise<P>
   /**
    * A P command's check of what an AI or MCP proposes, read in the proposal's dry run (earlier
-   * items included): before it runs (`result` undefined) and after. Every kind of problem it
-   * finds; one found after, of a kind not found before, refuses the call with its message.
+   * items included): before it runs (`result` undefined) and after. Every problem it finds, by
+   * kind (`code`) and what it's about (`subject`, when it can be there more than once); one found
+   * after that wasn't there before refuses the call with its message.
    */
   checkProposal?(
     params: ParamsOut<S>,
     result: NoInfer<R> | undefined,
     read: ReadTables,
-  ): Promise<readonly { code: string; message: string }[]>
+  ): Promise<readonly { code: string; message: string; subject?: string }[]>
   /**
    * A proposed call made exact in its dry run (the proposal's earlier items applied): the params
    * the proposal stores and runs in place of the call's, so the user accepts exactly what applying
@@ -682,12 +807,24 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   ): Promise<{ params: ParamsIn<S>; summary?: string }>
   /**
    * For a change that can recalculate schedules: the decks, presets and global settings it
-   * would leave, read from committed data before it runs. `review.reschedule.count` counts the
+   * would leave, read from committed data before it runs (or a dry run's, as the changes before
+   * it in a proposal leave them). `review.reschedule.count` and a proposal's review count the
    * cards whose decks' schedulers that changes, so an interface can say what a change costs.
+   * `commands`: the others, for one that runs them (`proposal.apply`).
    */
-  reschedules?(params: ParamsOut<S>, read: ReadTables): Promise<SchedulingChange>
+  reschedules?(
+    params: ParamsOut<S>,
+    read: ReadTables,
+    commands: ReadonlyMap<string, CommandInfo>,
+  ): Promise<SchedulingChange>
   /** Current value for the palette (settings). */
   value?(ctx: QueryContext): Promise<JsonValue>
+  /**
+   * How a proposal's review describes this change (`proposal.impact.get`): its kind, and the
+   * kind of row it creates, if it creates one. A command without it reads as a change, with
+   * the rows it writes counted.
+   */
+  readonly impact?: ImpactDescription
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any -- erased type for the heterogeneous registry
@@ -710,6 +847,13 @@ export interface QueryDefinition<Id extends string, S extends Schema, R> {
   readonly schema: S
   /** Whether the AI and MCP may read it. */
   readonly ai: 'run' | 'never'
+  /** What it reads outside the library: the device's chats, or its undo history. */
+  readonly sources?: readonly ('chats' | 'history')[]
+  /**
+   * The material a result is (`topic.material.get`), for an answer that read it to name it among
+   * its sources.
+   */
+  cites?(result: R): { materialId: string; title: string } | undefined
   run(params: ParamsOut<S>, ctx: QueryContext): Promise<R>
   /**
    * What the AI reads of its result: only what it acts on, text as plain text (`ai/views.ts`).

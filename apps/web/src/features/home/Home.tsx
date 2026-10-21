@@ -1,5 +1,4 @@
 import type { DeckSort } from '@keiko/commands'
-import { addDays, studyDay } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   DropdownMenu,
@@ -16,7 +15,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQueries, useQuery, useSettingValue } from '@/lib/read'
+import { useMinute, useQueries, useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { reviewPath, useStartReview } from '@/features/review'
 import { useView } from '@/lib/views'
@@ -24,18 +23,17 @@ import { usePhone } from '@/lib/phone'
 import { CustomSessionDialog } from './CustomSession'
 import { EmptyHome } from './EmptyHome'
 import { ResumeImport } from '@/features/import'
-import { TopicDot } from '@/components/Topic'
+import { masteryTone, TopicDot } from '@/components/Topic'
 import { DeckTile, initials } from '@/components/DeckTile'
 import { BarSeries } from '@/components/Series'
 import { Sparkline } from '@/components/Sparkline'
 import { WeekStrip } from '@/components/WeekStrip'
 
-const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
-
 /** Home (01): how much there is to do today, whether it's kept up, and where to look next. */
 export function Home() {
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute], true)
+  const today = useToday(decks, minute)
   const startReview = useStartReview()
   const [custom, setCustom] = useState(false)
   const phone = usePhone()
@@ -47,7 +45,7 @@ export function Home() {
     <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-4 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-7">
       <Greeting
         empty={empty}
-        decks={empty ? 0 : decks.filter((d) => d.due + d.learning + d.new > 0).length}
+        decks={empty ? 0 : today && decks.filter((d) => (today.get(d.id)?.total ?? 0) > 0).length}
       />
       <Resume />
       <ResumeImport />
@@ -64,7 +62,7 @@ export function Home() {
                 <Streak />
                 <Retention />
               </section>
-              <PhoneDecks decks={decks} minute={minute} />
+              <PhoneDecks decks={decks} today={today} />
               <RecentTopics phone />
             </>
           ) : (
@@ -77,7 +75,7 @@ export function Home() {
                 </div>
               </section>
               <section className="flex flex-wrap items-start gap-4">
-                <DecksTable decks={decks} minute={minute} />
+                <DecksTable decks={decks} today={today} />
                 <RecentTopics phone={false} />
               </section>
             </>
@@ -89,30 +87,53 @@ export function Home() {
   )
 }
 
+type DeckNode = NonNullable<ReturnType<typeof useQuery<'deck.list'>>>[number]
+type Today = NonNullable<ReturnType<typeof useQuery<'review.queue.get'>>>
+
+/**
+ * Today's counts of each top-level deck, as a session of it would hold them (`review.queue.get`):
+ * what its row shows, and what the greeting and the "due" sort count.
+ */
+function useToday(decks: readonly DeckNode[] | undefined, minute: number) {
+  return useQueries(
+    async (ask) => {
+      if (!decks) return undefined
+      const counts = await Promise.all(
+        decks.map(async (deck) => {
+          const today = await ask('review.queue.get', { scope: { deckId: deck.id } })
+          return [deck.id, today] as const
+        }),
+      )
+      return new Map<string, Today>(counts)
+    },
+    [decks?.map((deck) => deck.id).join(' ')],
+    [minute],
+    'home.today',
+  )
+}
+
 /** The study day's date, a greeting by the time of day, and today's work in a sentence. */
-function Greeting({ decks, empty }: { decks: number; empty: boolean }) {
+function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean }) {
   const t = useT()
   const format = useFormat()
   const { library } = useDevice()
+  const minute = useMinute()
   const read = useQueries(
-    async (ask) => ({
-      name: (await ask('account.get'))?.name ?? null,
-      dayStart: (await ask('settings.get', {}))['general.dayStart'] as string,
-    }),
+    async (ask) => ({ name: (await ask('account.get'))?.name ?? null }),
     [],
     [],
     'home.greeting',
   )
-  const queue = useQuery('review.queue.get', {}, [useMinute()], true)
-  if (!read) return <div className="h-[86px]" />
-  const now = Date.now()
-  const hour = new Date(now).getHours()
+  const today = useQuery('review.today.get', undefined, [minute], true)
+  const queue = useQuery('review.queue.get', {}, [minute], true)
+  if (!read || !today) return <div className="h-[86px]" />
+  const hour = new Date().getHours()
   const time = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
   const name = read.name || library.profile?.name || 'none'
   return (
     <section className="flex flex-col gap-1.5">
       <div className="font-mono text-[12.5px] tracking-[0.02em] text-ink-4 uppercase">
-        {format.day(studyDay(now, timeZone(), read.dayStart), {
+        {format.day(today.day, {
           weekday: 'short',
           day: 'numeric',
           month: 'long',
@@ -124,12 +145,13 @@ function Greeting({ decks, empty }: { decks: number; empty: boolean }) {
       {empty ? (
         <p className="text-[15px] text-ink-3">{t('home.emptyLead')}</p>
       ) : (
-        queue && (
+        queue &&
+        decks !== undefined && (
           <p className="text-[15px] text-ink-3">
             {queue.total > 0
               ? t('home.summary', {
                   reviews: queue.total,
-                  decks: Math.max(1, decks),
+                  decks,
                   minutes: queue.estimatedMinutes,
                 })
               : t('home.summaryNothing')}
@@ -150,11 +172,9 @@ function Resume() {
       const settings = await ask('settings.get', {})
       // "Resume unfinished session" off: Home doesn't offer it (Start review ends it).
       if (!settings['general.resumeSession']) return null
-      const dayStart = settings['general.dayStart'] as string
-      const today = studyDay(Date.now(), timeZone(), dayStart)
-      // The active session (the latest started not ended), if it started today.
+      // The active session (the latest started not ended), if it's in progress (started today).
       const session = await ask('review.session.state.get', {})
-      return session && studyDay(session.startedAt, timeZone(), dayStart) === today ? session : null
+      return session?.inProgress ? session : null
     },
     [],
     [minute],
@@ -303,12 +323,10 @@ function DueToday({
 function Streak() {
   const t = useT()
   const format = useFormat()
-  const streak = useQuery('review.streak.get', undefined, [useMinute()], true)
-  const weekStart = useSettingValue('general.weekStart')
-  const dayStart = useSettingValue('general.dayStart')
-  if (!streak || !weekStart || !dayStart) return <Card className="h-[132px]" />
-  const first = { monday: 1, sunday: 0, saturday: 6 }[weekStart]
-  const today = new Date(`${studyDay(Date.now(), timeZone(), dayStart)}T12:00:00`).getDay()
+  const minute = useMinute()
+  const streak = useQuery('review.streak.get', undefined, [minute], true)
+  const today = useQuery('review.today.get', undefined, [minute], true)
+  if (!streak || !today) return <Card className="h-[132px]" />
   return (
     <Card className="flex flex-col gap-3.5">
       <div className="flex items-center justify-between">
@@ -325,7 +343,7 @@ function Streak() {
           {t('home.streakDays', { count: streak.current })}
         </div>
       </div>
-      <WeekStrip week={streak.week} today={(today - first + 7) % 7} />
+      <WeekStrip week={streak.week} today={today.inWeek} />
     </Card>
   )
 }
@@ -341,22 +359,11 @@ const SPARK_SPAN = 0.05
 function Retention() {
   const t = useT()
   const format = useFormat()
-  const trend = useQuery('stats.retention.get', { range: '3m', bucket: 'day' }, [useMinute()], true)
-  const dayStart = useSettingValue('general.dayStart')
-  if (!trend || !dayStart) return <Card className="h-[84px]" />
-  const today = studyDay(Date.now(), timeZone(), dayStart)
-  const since = (days: number) => addDays(today, -days + 1)
-  const share = (from: string, to: string) => {
-    const days = trend.filter((d) => d.start >= from && d.start < to)
-    const graded = days.reduce((n, d) => n + d.graded, 0)
-    return graded ? 1 - days.reduce((n, d) => n + d.forgotten, 0) / graded : null
-  }
-  const current = share(since(30), addDays(today, 1))
-  const previous = share(since(60), since(30))
+  const recent = useQuery('stats.retention.recent.get', undefined, [useMinute()], true)
+  if (!recent) return <Card className="h-[84px]" />
+  const { current, previous } = recent
   const change = current !== null && previous !== null ? (current - previous) * 100 : null
-  const rolling = Array.from({ length: 31 }, (_, i) => {
-    const day = addDays(today, i - 30)
-    const value = share(addDays(day, -29), addDays(day, 1))
+  const rolling = recent.trend.map(({ day, retention: value }) => {
     const label = format.day(day, { day: 'numeric', month: 'short' })
     return { label, value, tooltip: `${label}: ${value === null ? '–' : format.percent(value, 1)}` }
   })
@@ -397,23 +404,31 @@ function Card({ className, children }: { className?: string; children?: React.Re
   )
 }
 
-type DeckNode = NonNullable<ReturnType<typeof useQuery<'deck.list'>>>[number]
-
-const sorts: Record<DeckSort, (a: DeckNode, b: DeckNode) => number> = {
-  due: (a, b) => b.due + b.learning + b.new - (a.due + a.learning + a.new),
+/** The decks' orders; "due" by today's counts, as the rows show them. */
+const sortsWith = (
+  today: ReadonlyMap<string, Today> | undefined,
+): Record<DeckSort, (a: DeckNode, b: DeckNode) => number> => ({
+  due: (a, b) => (today?.get(b.id)?.total ?? 0) - (today?.get(a.id)?.total ?? 0),
   name: () => 0,
   studied: (a, b) => (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity),
-  maturity: (a, b) => b.maturity - a.maturity,
-}
+  maturity: (a, b) => b.matureShare - a.matureShare,
+})
 
 const COLUMNS = 'grid-cols-[minmax(0,1fr)_56px_56px_56px_120px_92px_40px]'
 
 /** The top-level decks, with today's counts, maturity and when each was last studied. */
-function DecksTable({ decks, minute }: { decks: DeckNode[]; minute: number }) {
+function DecksTable({
+  decks,
+  today,
+}: {
+  decks: DeckNode[]
+  today: ReadonlyMap<string, Today> | undefined
+}) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const sort = useView('home.deckSort')
+  const sorts = sortsWith(today)
   const sorted = decks.toSorted((a, b) => sorts[sort](a, b) || a.name.localeCompare(b.name))
   return (
     <div className="min-w-0 flex-[2_1_560px] overflow-hidden rounded-xl border border-line bg-surface">
@@ -469,7 +484,7 @@ function DecksTable({ decks, minute }: { decks: DeckNode[]; minute: number }) {
             <div />
           </div>
           {sorted.map((deck) => (
-            <DeckLine key={deck.id} deck={deck} minute={minute} />
+            <DeckLine key={deck.id} deck={deck} today={today?.get(deck.id)} />
           ))}
         </div>
       </div>
@@ -477,12 +492,11 @@ function DecksTable({ decks, minute }: { decks: DeckNode[]; minute: number }) {
   )
 }
 
-function DeckLine({ deck, minute }: { deck: DeckNode; minute: number }) {
+function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const startReview = useStartReview()
-  const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute], true)
   const count = (value: number | undefined, tone: string) => (
     <div className={cn('text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
@@ -523,10 +537,13 @@ function DeckLine({ deck, minute }: { deck: DeckNode; minute: number }) {
       {count(today?.review, 'font-medium text-ink-1')}
       <div className="flex items-center gap-2">
         <div className="h-1 flex-1 overflow-hidden rounded-sm bg-line-soft">
-          <div className="h-full rounded-sm bg-green" style={{ width: `${deck.maturity}%` }} />
+          <div
+            className="h-full rounded-sm bg-green"
+            style={{ width: `${deck.matureShare * 100}%` }}
+          />
         </div>
         <span className="w-7 text-end font-mono text-[11.5px] text-ink-3">
-          {format.percent(deck.maturity / 100)}
+          {format.percent(deck.matureShare)}
         </span>
       </div>
       <div className="text-[12.5px] text-ink-3 first-letter:uppercase">
@@ -545,9 +562,17 @@ function DeckLine({ deck, minute }: { deck: DeckNode; minute: number }) {
 }
 
 /** M01's decks: a list of the top-level decks with today's counts; a deck opens on tap. */
-function PhoneDecks({ decks, minute }: { decks: DeckNode[]; minute: number }) {
+function PhoneDecks({
+  decks,
+  today,
+}: {
+  decks: DeckNode[]
+  today: ReadonlyMap<string, Today> | undefined
+}) {
   const t = useT()
-  const sorted = decks.toSorted((a, b) => sorts.due(a, b) || a.name.localeCompare(b.name))
+  const sorted = decks.toSorted(
+    (a, b) => sortsWith(today).due(a, b) || a.name.localeCompare(b.name),
+  )
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3 pe-11">
@@ -560,17 +585,16 @@ function PhoneDecks({ decks, minute }: { decks: DeckNode[]; minute: number }) {
       </div>
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
         {sorted.map((deck) => (
-          <PhoneDeckRow key={deck.id} deck={deck} minute={minute} />
+          <PhoneDeckRow key={deck.id} deck={deck} today={today?.get(deck.id)} />
         ))}
       </div>
     </section>
   )
 }
 
-function PhoneDeckRow({ deck, minute }: { deck: DeckNode; minute: number }) {
+function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
   const format = useFormat()
   const { bus } = useDevice()
-  const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute], true)
   const count = (value: number | undefined, tone: string) => (
     <span className={cn('w-7 text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
@@ -665,12 +689,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
           <p className="px-2.5 py-3 text-[13px] text-ink-4">{t('home.noRecentTopics')}</p>
         )}
         {recent.map((topic) => {
-          const tone =
-            topic.mastery >= 70
-              ? { text: 'text-green', bar: 'bg-green' }
-              : topic.mastery >= 50
-                ? { text: 'text-ink-3', bar: 'bg-ink-3' }
-                : { text: 'text-amber', bar: 'bg-amber' }
+          const tone = masteryTone(topic.mastery)
           return (
             <button
               key={topic.id}

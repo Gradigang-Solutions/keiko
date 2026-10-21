@@ -54,6 +54,7 @@ export const materialAdd = defineCommand({
     }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'material', creates: 'materials' },
   long: true,
   blobs: ({ blobId }) => (blobId ? [blobId] : []),
   async execute({ topicId, kind, title, blobId, url, markdown, materialId: requested }, ctx) {
@@ -83,6 +84,7 @@ export const materialUpdate = defineCommand({
   schema: z.object({ materialId: entityId, markdown: z.string() }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rewriteNote' },
   async execute({ materialId, markdown }, ctx) {
     const material = await requireMaterial(ctx, materialId)
     if (material.kind !== 'note') throw new CommandError('failed', 'Only notes can be edited')
@@ -103,6 +105,7 @@ export const materialRename = defineCommand({
   schema: z.object({ materialId: entityId, title: z.string().trim().min(1) }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rename' },
   async execute({ materialId, title }, ctx) {
     const material = await requireMaterial(ctx, materialId)
     if (material.title === title) return
@@ -158,6 +161,7 @@ export const highlightCreate = defineCommand({
     .refine((p) => p.range.end > p.range.start, { message: 'Empty selection', path: ['range'] }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'create', creates: 'highlights' },
   keys: 'H',
   // Only while reading a document: elsewhere H stays free (and typing an H selects nothing).
   keysScope: 'documentViewer',

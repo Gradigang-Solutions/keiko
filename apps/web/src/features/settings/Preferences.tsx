@@ -1,3 +1,4 @@
+import { settingSpecs } from '@keiko/commands'
 import { interfaceLanguages } from '@keiko/core'
 import {
   Select,
@@ -19,8 +20,8 @@ import { useChosenThemes } from '@/theme/theme'
 import { Group, SettingsPage, useSetting } from './rows'
 import { ThemeSelect } from './ThemeSelect'
 import { Row, Segmented } from '@/components/SettingRow'
-import { parseSteps } from '@/lib/decks'
-import { Field, number } from '@/components/StudyField'
+import { Field, listOf, numberOf } from '@/components/StudyField'
+import { settingDefault } from '@/lib/read'
 
 /** A language's own name ("Français", "日本語"). */
 function ownName(language: string): string {
@@ -146,12 +147,19 @@ export function GeneralSettings() {
           description={t('settings.resumeSessionBody')}
           htmlFor="setting-resume"
         >
-          <Switch id="setting-resume" checked={resume ?? false} onCheckedChange={setResume} />
+          <Switch
+            id="setting-resume"
+            checked={resume ?? settingDefault('general.resumeSession')}
+            onCheckedChange={setResume}
+          />
         </Row>
       </Group>
     </SettingsPage>
   )
 }
+
+/** The desired retention's bounds, as its setting takes it. */
+const retentionSchema = settingSpecs['review.retention'].schema
 
 /** The desired retention: a slider and its value, saved when the slider is let go. */
 function RetentionSlider() {
@@ -160,7 +168,7 @@ function RetentionSlider() {
   const [retention, setRetention] = useSetting('review.retention')
   const [shown, setShown] = useState<number | null>(null)
   useEffect(() => setShown(null), [retention])
-  const value = shown ?? retention ?? 0.9
+  const value = shown ?? retention ?? settingDefault('review.retention')
   const commit = () => {
     if (shown !== null && shown !== retention) setRetention(shown)
   }
@@ -169,8 +177,8 @@ function RetentionSlider() {
       <input
         id="setting-retention"
         type="range"
-        min={0.7}
-        max={0.99}
+        min={retentionSchema.minValue ?? undefined}
+        max={retentionSchema.maxValue ?? undefined}
         step={0.01}
         value={value}
         aria-valuetext={format.percent(value)}
@@ -225,7 +233,7 @@ export function ReviewSettings() {
           {steps && (
             <Field
               value={steps.join(' ')}
-              parse={parseSteps}
+              parse={listOf(settingSpecs['review.learningSteps'].schema)}
               onCommit={(value) => setSteps(value as string[])}
               className="h-8 w-28 text-end font-mono text-[12.5px]"
             />
@@ -235,7 +243,7 @@ export function ReviewSettings() {
           {maxInterval !== undefined && (
             <Field
               value={String(maxInterval)}
-              parse={number(1, 36500)}
+              parse={numberOf(settingSpecs['review.maxInterval'].schema)}
               onCommit={(value) => setMaxInterval(value as number)}
               suffix={t('settings.days')}
             />
@@ -246,13 +254,17 @@ export function ReviewSettings() {
           description={t('settings.buryRelatedBody')}
           htmlFor="setting-bury"
         >
-          <Switch id="setting-bury" checked={bury ?? false} onCheckedChange={setBury} />
+          <Switch
+            id="setting-bury"
+            checked={bury ?? settingDefault('review.buryRelated')}
+            onCheckedChange={setBury}
+          />
         </Row>
         <Row label={t('settings.learnAhead')} description={t('settings.learnAheadBody')}>
           {learnAhead !== undefined && (
             <Field
               value={String(learnAhead)}
-              parse={number(0, 120)}
+              parse={numberOf(settingSpecs['review.learnAhead'].schema)}
               onCommit={(value) => setLearnAhead(value as number)}
               suffix={t('settings.minutes')}
             />
@@ -270,7 +282,7 @@ export function ReviewSettings() {
         >
           <Switch
             id="setting-intervals"
-            checked={showIntervals ?? false}
+            checked={showIntervals ?? settingDefault('review.showIntervals')}
             onCheckedChange={setShowIntervals}
           />
         </Row>
@@ -279,7 +291,11 @@ export function ReviewSettings() {
           description={t('settings.autoplayAudioBody')}
           htmlFor="setting-autoplay"
         >
-          <Switch id="setting-autoplay" checked={autoplay ?? true} onCheckedChange={setAutoplay} />
+          <Switch
+            id="setting-autoplay"
+            checked={autoplay ?? settingDefault('review.autoplayAudio')}
+            onCheckedChange={setAutoplay}
+          />
         </Row>
         <Row label={t('settings.sidePanel')} description={t('settings.sidePanelBody')}>
           <span className="text-[13px] text-ink-2">{t('settings.overlay')}</span>
@@ -434,7 +450,11 @@ export function AppearanceSettings() {
           description={t('settings.reduceMotionBody')}
           htmlFor="setting-motion"
         >
-          <Switch id="setting-motion" checked={motion ?? false} onCheckedChange={setMotion} />
+          <Switch
+            id="setting-motion"
+            checked={motion ?? settingDefault('appearance.reduceMotion')}
+            onCheckedChange={setMotion}
+          />
         </Row>
       </Group>
     </SettingsPage>

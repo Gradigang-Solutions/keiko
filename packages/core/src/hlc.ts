@@ -29,12 +29,19 @@ export function hlcTick(last: Hlc, physicalMs: number): Hlc {
   return bump(last.ms, last.counter + 1, last.node)
 }
 
+/**
+ * How far ahead of a server's clock a device's time may be (device clocks drift): servers refuse
+ * rows and chats dated further ahead, and a device doesn't follow a remote clock further ahead
+ * of its own.
+ */
+export const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60 * 1000
+
 /** Next local timestamp after observing a remote one, so later local events sort after it. */
 export function hlcReceive(
   last: Hlc,
   remote: Hlc,
   physicalMs: number,
-  maxDriftMs = 24 * 60 * 60 * 1000,
+  maxDriftMs = MAX_CLOCK_AHEAD_MS,
 ): Hlc {
   // A remote clock too far ahead isn't followed: local timestamps would run ahead with it.
   // Servers refuse such events, so this only happens when this device's clock is far behind.

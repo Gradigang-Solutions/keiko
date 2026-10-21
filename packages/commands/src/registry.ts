@@ -114,7 +114,7 @@ import type {
 import { settingsCommands, type SettingsCommandMap } from './settings/commands.ts'
 import { settingsGet } from './settings/queries.ts'
 import { shortcutReset, shortcutUpdate } from './shortcut/commands.ts'
-import { onboardingComplete, onboardingSkip } from './onboarding/commands.ts'
+import { onboardingComplete, onboardingSkip, onboardingStateGet } from './onboarding/commands.ts'
 
 /** Commands defined one by one. Add new ones here; the typed map below follows. */
 const definedCommands = [
@@ -214,11 +214,13 @@ const definedCommands = [
   cards.cardSuspend,
   cards.cardUnsuspend,
   cards.cardBury,
+  cards.cardUnbury,
   cards.cardFlag,
   cards.cardForget,
   cards.cardDueDateSet,
   cards.cardReposition,
   cards.cardDeckSet,
+  cards.cardUpdate,
   decks.deckCreate,
   decks.deckRename,
   decks.deckColorSet,
@@ -348,6 +350,7 @@ export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsC
 /** Every registered query. */
 const definedQueries = [
   appHistoryList,
+  onboardingStateGet,
   commandList,
   deviceList,
   connectionList,
@@ -374,6 +377,7 @@ const definedQueries = [
   contentQueries.deckGet,
   contentQueries.topicTreeGet,
   contentQueries.topicList,
+  contentQueries.topicCount,
   contentQueries.topicGet,
   contentQueries.searchResultsGet,
   contentQueries.cardFaceGet,
@@ -391,10 +395,12 @@ const definedQueries = [
   reviewQueries.reviewCurrentGet,
   reviewQueries.reviewRescheduleCount,
   reviewQueries.reviewSessionStateGet,
+  reviewQueries.reviewTodayGet,
   reviewQueries.cardTimelineGet,
   stats.statsSummaryGet,
   stats.statsHeatmapGet,
   stats.statsRetentionGet,
+  stats.statsRetentionRecentGet,
   stats.statsAnswersGet,
   stats.statsTimeGet,
   stats.statsByDeckGet,

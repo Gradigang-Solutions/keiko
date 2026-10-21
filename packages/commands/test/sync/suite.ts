@@ -1,5 +1,12 @@
 import { afterAll, describe, expect, test } from 'vitest'
-import { tableKinds, tableNames, type Store, type TableName } from '@keiko/core'
+import {
+  formatHlc,
+  parseHlc,
+  tableKinds,
+  tableNames,
+  type Store,
+  type TableName,
+} from '@keiko/core'
 import type { TestSyncServer } from '@keiko/data'
 import { createTestApp, restart, type TestApp } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
@@ -301,6 +308,49 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(await phone.bus.query('sync.status.get')).toMatchObject({ state: 'blocked' })
       await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
       expect(await flagged(phone)).toBe(1)
+    })
+
+    test('fields from a newer app survive an older device’s write and push, nested ones too', async () => {
+      const { server, mac, phone, ids } = await twoDevices()
+      const onServer = async (table: string, id: string) =>
+        (await server.rows('user-test')).findLast((row) => row.table === table && row.id === id)!
+      const newer = async (
+        table: 'cards' | 'decks',
+        id: string,
+        extend: (row: Record<string, object>) => object,
+      ) => {
+        const here = await onServer(table, id)
+        const hlc = formatHlc({ ...parseHlc(here.hlc), ms: parseHlc(here.hlc).ms + 1, node: 'new' })
+        return {
+          table,
+          id,
+          hlc,
+          row: extend(here.row as unknown as Record<string, object>),
+        } as never
+      }
+      await server.inject('user-test', [
+        await newer('cards', ids.cards.krebs, (row) => ({ ...row, future: { kept: true } })),
+        await newer('decks', ids.decks.chemistry, (row) => ({
+          ...row,
+          settings: { ...row.settings, futureSetting: 3 },
+        })),
+      ])
+      await phone.bus.execute('sync.run')
+
+      await phone.bus.execute('card.flag', { cardIds: [ids.cards.krebs], flag: 'red' })
+      await phone.bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Chem' })
+      expect(await phone.bus.execute('sync.run')).toMatchObject({ status: 'synced', pushed: 2 })
+
+      expect((await onServer('cards', ids.cards.krebs)).row).toMatchObject({
+        flag: 'red',
+        future: { kept: true },
+      })
+      expect((await onServer('decks', ids.decks.chemistry)).row).toMatchObject({
+        name: 'Chem',
+        settings: { futureSetting: 3 },
+      })
+      await mac.bus.execute('sync.run')
+      expect(await libraryOf(mac.store)).toEqual(await libraryOf(phone.store))
     })
 
     test('a push uploads the files its rows need first', async () => {

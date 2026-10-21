@@ -1,4 +1,4 @@
-import { abortImport, runImport, type QueryMap } from '@keiko/commands'
+import { abortImport, importedDeckName, runImport, type QueryMap } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
@@ -392,8 +392,9 @@ function ChooseDecks({
   const [chosen, setChosen] = useState<ReadonlySet<number>>(
     () => new Set(decks.filter((deck) => deck.cards > 0).map((deck) => deck.sourceId)),
   )
-  // Keiko's decks by path, lower-cased: a deck of the same name merges into it.
-  const here = useQuery('deck.list', undefined) as DeckNode[] | undefined
+  // Keiko's decks by path, lower-cased: a deck the import names the same (each name as the import
+  // makes it) merges into it.
+  const here = useQuery('deck.list', undefined)
   const paths = new Map<string, string>()
   const walk = (nodes: readonly DeckNode[]) => {
     for (const node of nodes) {
@@ -410,7 +411,7 @@ function ChooseDecks({
       <ul className="flex flex-col rounded-lg border border-line">
         {decks.map((deck) => {
           const depth = deck.path.length - 1
-          const merges = paths.get(deck.path.join('::').toLowerCase())
+          const merges = paths.get(deck.path.map(importedDeckName).join('::').toLowerCase())
           return (
             <li key={deck.sourceId} className="border-b border-line-soft last:border-b-0">
               <label

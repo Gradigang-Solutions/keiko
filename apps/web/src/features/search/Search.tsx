@@ -1,3 +1,5 @@
+import { STRUGGLING_LAPSES } from '@keiko/core'
+import { CommandKeys } from '@/components/CommandKeys'
 import { searchFilters, type QueryMap, type SearchFilter } from '@keiko/commands'
 import {
   Dialog,
@@ -111,7 +113,7 @@ export function SearchDialog() {
   )
   const results = found?.results
   const topics = useQuery('topic.list', open && !needle ? { sort: 'studied' } : null)
-  const decks = useQuery('deck.list', open && !needle ? undefined : null) as DeckNode[] | undefined
+  const decks = useQuery('deck.list', open && !needle ? undefined : null)
 
   const run = (execute: () => Promise<unknown>) => {
     setOpen(false)
@@ -174,7 +176,7 @@ export function SearchDialog() {
           topic.title,
           t('home.cards', { count: topic.cards }),
           topic.documents ? t('search.documents', { count: topic.documents }) : null,
-          topic.notes ? t('topics.notes', { count: topic.notes }) : null,
+          topic.materialNotes ? t('topics.notes', { count: topic.materialNotes }) : null,
         ]
           .filter(Boolean)
           .join(' · '),
@@ -210,11 +212,11 @@ export function SearchDialog() {
     }
     for (const card of r.cards) {
       const when =
-        card.due === null
+        card.dueInDays === null
           ? null
-          : card.lapses >= 3
+          : card.lapses >= STRUGGLING_LAPSES
             ? t('browse.lapses', { count: card.lapses })
-            : t('search.due', { when: format.daysAgo(card.due, minute * 60_000) })
+            : t('search.due', { when: format.inDays(card.dueInDays) })
       out.push({
         key: `c${card.id}`,
         group: 'cards',
@@ -264,7 +266,7 @@ export function SearchDialog() {
         group: 'actions',
         icon: <Plus />,
         title: t('search.newCardTagged', { topic: first.path }),
-        end: <Shortcut keys="Mod+N" />,
+        end: <CommandKeys id="ui.newCard.open" />,
         open: () => run(() => bus.execute('ui.newCard.open', { topicIds: [first.id] })),
       })
     }

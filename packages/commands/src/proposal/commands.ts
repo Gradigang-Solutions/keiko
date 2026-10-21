@@ -3,21 +3,56 @@ import {
   redirectIds,
   returnedIdRedirects,
   type CardRow,
+  type DeckRow,
   type IdGenerator,
   type JsonValue,
+  type PresetRow,
   type PreviewChange,
   type ProposalItem,
   type ProposalRow,
+  type ReadTables,
+  type TableName,
   utf8Length,
 } from '@keiko/core'
 import { z } from 'zod'
-import { isExternal } from '../actors.ts'
 import { LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
-import { defineCommand, defineQuery, type CommandContext, type CommandStore } from '../define.ts'
+import {
+  defineCommand,
+  defineQuery,
+  type CommandContext,
+  type CommandStore,
+  type DraftItem,
+  type QueryContext,
+} from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
+
+/** A proposal's item as it reads now: its rows those its dry run writes, and whether it applies. */
+export type CurrentItem = ProposalItem & Pick<DraftItem, 'error' | 'rescheduled'>
+
+/**
+ * A proposal's items as they'd apply now: a pending proposal's dry-run on the library as it is
+ * (after an edit, an item left out or withdrawn, a card changed since), a closed one's as they
+ * were proposed.
+ */
+export async function currentItems(
+  ctx: QueryContext,
+  proposal: ProposalRow,
+): Promise<CurrentItem[]> {
+  if (proposal.status !== 'pending')
+    return proposal.items.map((item) => ({ ...item, error: null, rescheduled: null }))
+  const drafts = await ctx.dryRun(proposal)
+  // The dry run reads through its own transaction: the tables it writes are read here too, so an
+  // interface reading this again when they change does.
+  const tables = new Set(drafts.flatMap((draft) => draft.changes.map((change) => change.table)))
+  for (const table of tables) await ctx.store.getMany(table as TableName, [])
+  return proposal.items.map((item, i) => {
+    const { changes, error, rescheduled } = drafts[i]!
+    return { ...item, preview: changes, error, rescheduled }
+  })
+}
 
 /** Cards a proposal's item names, as the AI reads them: a few, or a page. */
 export interface ItemCards {
@@ -49,11 +84,15 @@ function requireItem(proposal: ProposalRow, itemId: string) {
 
 export interface ProposedChange {
   proposalId?: string | undefined
+  /** When `proposalId` has closed, start a new proposal instead of refusing. */
+  startIfClosed?: boolean
   source: ProposalRow['source']
   commandId: string
   params: JsonValue
   /** The rows the change would write, as a dry run of it found them. */
   preview: PreviewChange[]
+  /** The ids it makes, for later changes to name (`ProposalItem.makes`). */
+  makes: string[]
   requestId?: string | undefined
 }
 
@@ -75,21 +114,22 @@ export async function writeProposal(
   now: number,
   change: ProposedChange,
 ) {
-  // A retried call (same request id) returns what it proposed the first time.
+  // A retried call (same request id) returns what it proposed the first time, while that proposal
+  // is pending: an id seen in one the user has closed is a new call that reuses it.
   if (change.requestId) {
     for (const proposal of await store.all('proposals')) {
+      if (proposal.status !== 'pending') continue
       const item = proposal.items.find((i) => i.requestId === change.requestId)
       if (item) return { proposalId: proposal.id, itemId: item.itemId }
     }
   }
+  const found = change.proposalId ? await store.get('proposals', change.proposalId) : undefined
+  if (change.proposalId && found?.status !== 'pending' && !(found && change.startIfClosed)) {
+    throw new CommandError('failed', `No pending proposal ${change.proposalId}`)
+  }
   let proposal: ProposalRow
-  if (change.proposalId) {
-    const found = await store.get('proposals', change.proposalId)
-    if (!found || found.status !== 'pending') {
-      throw new CommandError('failed', `No pending proposal ${change.proposalId}`)
-    }
-    proposal = found
-  } else {
+  if (found?.status === 'pending') proposal = found
+  else {
     proposal = {
       id: ids.next(),
       status: 'pending',
@@ -111,6 +151,7 @@ export async function writeProposal(
         params: change.params,
         status: 'accepted',
         preview: change.preview,
+        makes: change.makes,
       },
     ],
   }
@@ -138,6 +179,50 @@ const withItem = (
     items: proposal.items.map((item) => (item.itemId === itemId ? change(item) : item)),
   })
 
+/** The ids an item makes: as recorded, or (an item proposed before) its dry run's new rows. */
+const makesOf = (item: ProposalItem): readonly string[] =>
+  item.makes ?? item.preview.filter((change) => change.before === null).map((change) => change.id)
+
+/** Whether plain JSON names one of `ids`: as a whole value, never as part of a text. */
+function names(value: unknown, ids: ReadonlySet<string>): boolean {
+  if (typeof value === 'string') return ids.has(value)
+  if (Array.isArray(value)) return value.some((entry) => names(entry, ids))
+  if (value && typeof value === 'object') return Object.values(value).some((v) => names(v, ids))
+  return false
+}
+
+/**
+ * The items that build on `itemId`, directly or through another (a card in a deck it creates):
+ * later items whose params name an id it, or one of them, makes. In order.
+ */
+export function dependentsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
+  const at = proposal.items.findIndex((item) => item.itemId === itemId)
+  if (at < 0) return []
+  const made = new Set(makesOf(proposal.items[at]!))
+  const found: ProposalItem[] = []
+  for (const later of proposal.items.slice(at + 1)) {
+    if (made.size === 0 || !names(later.params, made)) continue
+    found.push(later)
+    for (const id of makesOf(later)) made.add(id)
+  }
+  return found
+}
+
+/** The items `itemId` builds on, directly or through another: the earlier items it needs. */
+export function requirementsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
+  const at = proposal.items.findIndex((item) => item.itemId === itemId)
+  if (at < 0) return []
+  const needs = [proposal.items[at]!]
+  const found: ProposalItem[] = []
+  for (const earlier of proposal.items.slice(0, at).toReversed()) {
+    const made = new Set(makesOf(earlier))
+    if (made.size === 0 || !needs.some((item) => names(item.params, made))) continue
+    found.unshift(earlier)
+    needs.push(earlier)
+  }
+  return found
+}
+
 function itemStatusCommand(status: 'accepted' | 'rejected') {
   return async (
     { proposalId, itemId }: { proposalId: string; itemId: string },
@@ -147,7 +232,17 @@ function itemStatusCommand(status: 'accepted' | 'rejected') {
     const item = requireItem(await requireProposal(ctx, proposalId, false), itemId)
     if (item.status === status) return
     const proposal = await requireProposal(ctx, proposalId)
-    await withItem(ctx, proposal, itemId, (current) => ({ ...current, status }))
+    // Left out, what builds on it goes with it; included, what it builds on comes back with it:
+    // the included items always apply together.
+    const linked =
+      status === 'rejected' ? dependentsOf(proposal, itemId) : requirementsOf(proposal, itemId)
+    const changed = new Set([itemId, ...linked.map((other) => other.itemId)])
+    await ctx.store.put('proposals', {
+      ...proposal,
+      items: proposal.items.map((other) =>
+        changed.has(other.itemId) ? { ...other, status } : other,
+      ),
+    })
   }
 }
 
@@ -219,13 +314,61 @@ export const proposalItemUpdate = defineCommand({
         )
       }
     }
-    // The stored preview is now stale; interfaces re-render it with `bus.preview`.
+    // Later items name the ids it makes: an edit keeps them.
+    const kept = makesOf(item).filter((id) => names(item.params, new Set([id])))
+    if (kept.some((id) => !names(params, new Set([id])))) {
+      throw new CommandError('invalidParams', "The id of what this change creates can't be edited")
+    }
+    // Its stored dry run no longer holds; a pending proposal's previews are computed as it's read.
     await withItem(ctx, proposal, itemId, (current) => ({ ...current, params, preview: [] }))
   },
 })
 
+/**
+ * `read` with a change to what schedules are computed from laid over it: its decks and presets
+ * as the change leaves them, its global settings with their new values.
+ */
+function withChange(
+  read: ReadTables,
+  change: {
+    decks: Map<string, DeckRow>
+    presets: Map<string, PresetRow>
+    settings: Record<string, JsonValue>
+  },
+): ReadTables {
+  const rows = (table: TableName): Map<string, unknown> | null =>
+    table === 'decks'
+      ? change.decks
+      : table === 'presets'
+        ? change.presets
+        : table === 'settings'
+          ? new Map(Object.entries(change.settings).map(([id, value]) => [id, { id, value }]))
+          : null
+  return {
+    ...read,
+    get: async (table, id) => (rows(table)?.get(id) as never) ?? read.get(table, id),
+    getMany: async (table, ids) => {
+      const found = await read.getMany(table, ids)
+      const laid = rows(table)
+      return laid ? ids.map((id, i) => (laid.get(id) as never) ?? found[i]) : found
+    },
+    all: async (table) => {
+      const laid = rows(table)
+      const found = await read.all(table)
+      if (!laid) return found
+      const ids = new Set(found.map((row) => (row as { id: string }).id))
+      return [
+        ...found.map((row) => (laid.get((row as { id: string }).id) as never) ?? row),
+        ...[...laid].filter(([id]) => !ids.has(id)).map(([, row]) => row as never),
+      ]
+    },
+  }
+}
+
 export const proposalApply = defineCommand({
   id: 'proposal.apply',
+  // The AI or MCP client that made it learns at once (a sync), never building on one dealt with.
+  effects: ['syncAfter'],
   title: 'Apply changes',
   schema: z.object({ proposalId: entityId }),
   writes: true,
@@ -245,6 +388,38 @@ export const proposalApply = defineCommand({
       }
     }
     return blobs
+  },
+  // What its included items leave schedules computed from, each read as those before it leave
+  // them: what applying recalculates, which the interface asks about first when it's many.
+  async reschedules({ proposalId }, read, commands) {
+    const proposal = await read.get('proposals', proposalId)
+    const change = {
+      decks: new Map<string, DeckRow>(),
+      presets: new Map<string, PresetRow>(),
+      settings: {} as Record<string, JsonValue>,
+    }
+    if (proposal?.status !== 'pending') return {}
+    for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
+      const command = commands.get(item.commandId)
+      if (!command?.reschedules) continue
+      let params: unknown
+      try {
+        params = validateParams(command, item.params)
+      } catch (error) {
+        // Invalid params: applying it says why.
+        if (!(error instanceof CommandError)) throw error
+        continue
+      }
+      const next = await command.reschedules(params, withChange(read, change), commands)
+      for (const deck of next.decks ?? []) change.decks.set(deck.id, deck)
+      for (const preset of next.presets ?? []) change.presets.set(preset.id, preset)
+      Object.assign(change.settings, next.settings)
+    }
+    return {
+      decks: [...change.decks.values()],
+      presets: [...change.presets.values()],
+      settings: change.settings,
+    }
   },
   async execute({ proposalId }, ctx) {
     const proposal = await requireProposal(ctx, proposalId, false)
@@ -275,6 +450,7 @@ export const proposalApply = defineCommand({
 
 export const proposalDiscard = defineCommand({
   id: 'proposal.discard',
+  effects: ['syncAfter'],
   title: 'Reject all',
   schema: z.object({ proposalId: entityId }),
   writes: true,
@@ -345,13 +521,8 @@ export const proposalItemWithdraw = defineCommand({
     if (proposal.status !== 'pending') {
       throw new CommandError('failed', `Proposal ${proposalId} is already ${proposal.status}`)
     }
-    const at = proposal.items.findIndex((item) => item.itemId === itemId)
-    const item = proposal.items[at]!
     // A later change naming what this one creates (a topic, a deck, a note) would no longer apply.
-    const made = item.preview.filter((change) => change.before === null).map((change) => change.id)
-    const builds = proposal.items
-      .slice(at + 1)
-      .find((later) => made.some((id) => JSON.stringify(later.params).includes(JSON.stringify(id))))
+    const [builds] = dependentsOf(proposal, itemId)
     if (builds) {
       throw new CommandError(
         'failed',
@@ -422,9 +593,13 @@ export const proposalGet = defineQuery({
     if (itemId && !proposal.items.some((item) => item.itemId === itemId)) {
       throw new CommandError('notFound', `No item ${itemId} in proposal ${proposalId}`)
     }
-    // The interfaces read the row; the AI reads the cards each item names, a few of each (or a
-    // page of one), with their questions.
-    if (!isExternal(ctx.actor)) return { ...proposal, cards: [], only: null }
+    // What each item writes now, counted by table, and whether it applies.
+    const drafts = (await currentItems(ctx, proposal)).map((item) => {
+      const writes: Record<string, number> = {}
+      for (const change of item.preview) writes[change.table] = (writes[change.table] ?? 0) + 1
+      return { itemId: item.itemId, writes, error: item.error }
+    })
+    // The cards each item names, a few of each (or a page of one), with their questions.
     const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
     const contentOf = cardContents(ctx.store, decks)
     const offset = cursor ? Number(cursor) : 0
@@ -464,7 +639,7 @@ export const proposalGet = defineQuery({
         nextCursor: from + size < named.ids.length ? String(from + size) : null,
       })
     }
-    return { ...proposal, cards, only: itemId ?? null }
+    return { ...proposal, drafts, cards, only: itemId ?? null }
   },
   /**
    * Each item's command, status and params (a long list as its count and first ids), what its dry
@@ -472,7 +647,7 @@ export const proposalGet = defineQuery({
    * never the rows it writes, which hold every card twice. With `itemId`, that item and a page of
    * its cards.
    */
-  forAi: ({ items, cards, only, ...proposal }) => ({
+  forAi: ({ items, drafts, cards, only, ...proposal }) => ({
     id: proposal.id,
     status: proposal.status,
     source: proposal.source,
@@ -482,8 +657,7 @@ export const proposalGet = defineQuery({
     items: items
       .filter((item) => only === null || item.itemId === only)
       .map((item) => {
-        const rows: Record<string, number> = {}
-        for (const change of item.preview) rows[change.table] = (rows[change.table] ?? 0) + 1
+        const draft = drafts.find((d) => d.itemId === item.itemId)
         const listed = cards.find((c) => c.itemId === item.itemId)
         return {
           itemId: item.itemId,
@@ -493,10 +667,15 @@ export const proposalGet = defineQuery({
           // Its cards (or notes) are listed, with how many it names: not again in its params.
           params: shortParams(
             listed
-              ? { ...(item.params as object), [namedIds(item)?.key ?? 'cardIds']: [] }
+              ? (Object.fromEntries(
+                  Object.entries(item.params as object).filter(
+                    ([key]) => key !== (namedIds(item)?.key ?? 'cardIds'),
+                  ),
+                ) as JsonValue)
               : item.params,
           ),
-          writes: rows,
+          writes: draft?.writes ?? {},
+          ...(draft?.error ? { fails: draft.error } : {}),
           ...(listed ? { cards: listed } : {}),
         }
       }),

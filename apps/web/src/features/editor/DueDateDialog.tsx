@@ -9,21 +9,17 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Label } from '@keiko/ui-web/components/label'
+import { addDays } from '@keiko/core'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
+import { useQuery } from '@/lib/read'
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** A local date as `YYYY-MM-DD`, `days` from today. */
-function localDay(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-/** Set due date: the cards become review cards due on the day chosen (today or later). */
+/**
+ * Set due date: the cards become review cards due on the study day chosen (today's or later),
+ * the next one at first.
+ */
 export function DueDateDialog({
   cardIds,
   open,
@@ -38,10 +34,12 @@ export function DueDateDialog({
 }) {
   const t = useT()
   const { bus } = useDevice()
-  const [day, setDay] = useState(() => localDay(1))
+  // Today's study day, read when the dialog opens: the day starts at "Next day starts at".
+  const today = useQuery('review.today.get', open ? undefined : null)?.day
+  const [day, setDay] = useState('')
   useEffect(() => {
-    if (open) setDay(localDay(1))
-  }, [open])
+    if (open && today) setDay(addDays(today, 1))
+  }, [open, today])
   const submit = () => {
     if (!day) return
     bus
@@ -67,7 +65,7 @@ export function DueDateDialog({
           <Input
             id="due-day"
             type="date"
-            min={localDay(0)}
+            min={today}
             value={day}
             onChange={(event) => setDay(event.target.value)}
           />

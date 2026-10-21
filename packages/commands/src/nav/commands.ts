@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   defineCommand,
   settingsSections,
+  type PaletteInfo,
   type Route,
   type Services,
   type UiService,
@@ -16,13 +17,20 @@ function ui(services: Services): UiService {
 }
 
 /** `nav.<screen>.open` for a screen that takes no params. */
-function open<const Id extends string>(id: Id, title: string, keys: string | null, route: Route) {
+function open<const Id extends string>(
+  id: Id,
+  title: string,
+  keys: string | null,
+  route: Route,
+  palette?: PaletteInfo,
+) {
   return defineCommand({
     id,
     title,
     writes: false,
     ai: 'never',
     ...(keys ? { keys } : {}),
+    ...(palette ? { palette } : {}),
     async execute(_params, ctx) {
       ui(ctx.services).navigate(route)
     },
@@ -53,7 +61,14 @@ export const navAiOpen = defineCommand({
     ui(ctx.services).navigate({ screen: 'ai', ...(chatId ? { chatId } : {}) })
   },
 })
-export const navMoreOpen = open('nav.more.open', 'Go to More', null, { screen: 'more' })
+// More is a phone's screen (its tab bar's), and the palette is for the desktop.
+export const navMoreOpen = open(
+  'nav.more.open',
+  'Go to More',
+  null,
+  { screen: 'more' },
+  { listed: false },
+)
 export const navSettingsOpen = defineCommand({
   id: 'nav.settings.open',
   title: 'Open Settings',
@@ -86,11 +101,14 @@ export const navTopicsOpen = defineCommand({
   },
 })
 
+/** The longest query Browse opens on (it's in the screen's URL). */
+export const BROWSE_QUERY_MAX = 20_000
+
 export const navBrowseOpen = defineCommand({
   id: 'nav.browse.open',
   title: 'Go to Browse',
   // A query shows those cards (a deck's, a topic's); without one, every card.
-  schema: z.object({ query: z.string().max(20_000).optional() }).optional(),
+  schema: z.object({ query: z.string().max(BROWSE_QUERY_MAX).optional() }).optional(),
   writes: false,
   ai: 'never',
   keys: 'Mod+4',
@@ -102,6 +120,7 @@ export const navBrowseOpen = defineCommand({
 
 export const navDeckOpen = defineCommand({
   id: 'nav.deck.open',
+  palette: { picks: 'deck' },
   title: 'Open deck',
   schema: z.object({ deckId: id }),
   writes: false,
@@ -115,6 +134,7 @@ export const navDeckOpen = defineCommand({
 
 export const navTopicOpen = defineCommand({
   id: 'nav.topic.open',
+  palette: { picks: 'topic' },
   title: 'Open topic',
   schema: z.object({ topicId: id }),
   writes: false,
@@ -128,6 +148,7 @@ export const navTopicOpen = defineCommand({
 
 export const navNoteTypeOpen = defineCommand({
   id: 'nav.noteType.open',
+  palette: { picks: 'noteType' },
   title: 'Open note type',
   schema: z.object({ noteTypeId: id }),
   writes: false,

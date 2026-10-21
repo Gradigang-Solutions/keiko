@@ -23,11 +23,9 @@ import { saveView, useView } from '@/lib/views'
 import { BarSeries, LineSeries } from '@/components/Series'
 import { addDay, daysBetween, Heatmap, Shares } from './charts'
 import { SortHeader, useSorted } from './sorting'
-import { type DeckNode, flatDecks } from '@/lib/decks'
+import { flatDecks } from '@/lib/decks'
 import { NONE } from '@/components/DeckSelect'
 import { MasteryBar } from '@/components/Topic'
-
-const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
 /**
  * Stats (07): reviews, retention, time, learning and streak for a range and a scope (a deck, a
@@ -47,13 +45,11 @@ export function Stats() {
   // A deck or topic gone since it was chosen: everything instead.
   const summary = useQueryOrNull('stats.summary.get', { range, scope }, [minute])
   const shown = summary === null ? {} : scope
-  const general = useQuery('settings.get', { section: 'general' })
   const goal = (useQuery('settings.get', { section: 'review' })?.['review.retention'] ??
     0.9) as number
   useEffect(() => {
     if (summary === null && (scope.deckId || scope.topicId)) saveView('stats.scope', {})
   }, [summary, scope])
-  const weekStart = weekStartDay[(general?.['general.weekStart'] ?? 'monday') as 'monday']
   return (
     <div
       className={cn(
@@ -64,7 +60,7 @@ export function Stats() {
       <Header range={range} scope={shown} phone={phone} />
       <Kpis range={range} scope={shown} goal={goal} phone={phone} />
       <Card title={t('stats.history')}>
-        <History range={range} scope={shown} weekStart={weekStart} />
+        <History range={range} scope={shown} />
       </Card>
       {phone ? (
         <>
@@ -97,7 +93,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   const t = useT()
   const { bus, exports } = useDevice()
   const askAi = useAskAi()
-  const decks = useQuery('deck.list', undefined) as DeckNode[] | undefined
+  const decks = useQuery('deck.list', undefined)
   const topics = useQuery('topic.list', { sort: 'name' })
   const rangeLabels: Record<StatsRange, string> = {
     '1m': t('stats.range.1m'),
@@ -365,15 +361,7 @@ function Kpis({
   )
 }
 
-function History({
-  range,
-  scope,
-  weekStart,
-}: {
-  range: StatsRange
-  scope: Scope
-  weekStart: number
-}) {
+function History({ range, scope }: { range: StatsRange; scope: Scope }) {
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
@@ -381,9 +369,10 @@ function History({
   const read = useQueryOrNull('stats.heatmap.get', { range, scope }, [minute], true)
   const kept = useLastAnswer(read === undefined ? undefined : { heat: read, range })
   const heat = kept?.heat
-  const forecast = useQuery('review.forecast.get', { days: 1 }, [minute], true)
-  const today = forecast?.[0]?.date
-  if (!heat || !today || !kept) return <div className="h-[126px]" />
+  // Today's study day, and the weekday the week starts on.
+  const study = useQuery('review.today.get', undefined, [minute], true)
+  const today = study?.day
+  if (!heat || !study || !today || !kept) return <div className="h-[126px]" />
   range = kept.range
   // The range's days; all of them from the first review, at least a year's.
   const days =
@@ -394,7 +383,7 @@ function History({
       counts={new Map(heat.map((day) => [day.date, day.count]))}
       start={addDay(today, -(days - 1))}
       today={today}
-      weekStart={weekStart}
+      weekStart={study.weekStart}
       label={(day, count) => {
         const date = format.day(day, { day: 'numeric', month: 'short', year: 'numeric' })
         const reviews = t('stats.reviewsCount', { count })
@@ -610,7 +599,7 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
       reviews: { value: (row) => row.reviews, descending: true },
       retention: { value: (row) => row.retention, descending: true },
       time: { value: (row) => row.minutes, descending: true },
-      mature: { value: (row) => row.mature, descending: true },
+      mature: { value: (row) => row.matureShare, descending: true },
     },
     { by: 'reviews', descending: true },
   )
@@ -657,7 +646,7 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
                   {format.duration(row.minutes * 60_000)}
                 </td>
                 <td className="px-5 py-2.5 text-end font-mono text-[12px]">
-                  {format.percent(row.mature)}
+                  {format.percent(row.matureShare)}
                 </td>
               </tr>
             ))}
@@ -694,7 +683,7 @@ function ByTopic({
     {
       topic: { value: (row) => row.path },
       retention: { value: (row) => row.retention, descending: true },
-      lapses: { value: (row) => row.lapses, descending: true },
+      again: { value: (row) => row.again, descending: true },
       mastery: { value: (row) => row.mastery, descending: true },
     },
     { by: 'mastery', descending: false },
@@ -748,7 +737,7 @@ function ByTopic({
             <tr>
               {header('topic', t('stats.col.topic'), 'px-5 text-start')}
               {header('retention', t('stats.col.retention'), 'px-3 text-end')}
-              {header('lapses', t('stats.col.lapses'), 'px-3 text-end')}
+              {header('again', t('stats.col.again'), 'px-3 text-end')}
               {header('mastery', t('stats.col.mastery'), 'px-5 text-end')}
             </tr>
           </thead>
@@ -771,7 +760,7 @@ function ByTopic({
                   {row.retention === null ? '–' : format.percent(row.retention, 1)}
                 </td>
                 <td className="px-3 py-2.5 text-end font-mono text-[12px]">
-                  {format.number(row.lapses)}
+                  {format.number(row.again)}
                 </td>
                 <td className="px-5 py-2.5 text-end font-mono text-[12px]">
                   {format.percent(row.mastery / 100)}

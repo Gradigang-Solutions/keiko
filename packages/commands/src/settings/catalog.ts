@@ -1,7 +1,13 @@
-import { interfaceLanguages, knownTimeZone, SCHEDULER_DEFAULTS } from '@keiko/core'
+import {
+  interfaceLanguages,
+  knownTimeZone,
+  SCHEDULER_DEFAULTS,
+  schedulerSettingSchemas,
+} from '@keiko/core'
 import { reasoningLevels } from '@keiko/ai'
 import { darkThemeIds, lightThemeIds, themeIds } from '@keiko/tokens'
 import { z } from 'zod'
+import type { RunEffect } from '../define.ts'
 
 export type SettingSection =
   'general' | 'review' | 'ai' | 'connectedApps' | 'appearance' | 'sync' | 'backup'
@@ -26,8 +32,12 @@ export interface SettingSpec<S extends z.ZodType, I extends z.ZodType> {
    * onboarding stands. Every other setting they change is proposed to the user.
    */
   readonly hidden?: boolean
-  /** Changing it reschedules every card it reaches (what a proposal of it says it does). */
-  readonly reschedules?: boolean
+  /** What changing it leaves the device to do (its command's `effects`). */
+  readonly effects?: readonly RunEffect[]
+  /** `percent`: a fraction shown and typed as a percentage. */
+  readonly unit?: 'percent'
+  /** Not offered by the palette: bookkeeping no one sets by hand. */
+  readonly palette?: false
   /** Shape of the stored value. */
   readonly schema: S
   readonly default: z.output<S>
@@ -68,11 +78,16 @@ export const settingSpecs = {
     default: 'monday',
   }),
   'general.dayStart': setting({
-    reschedules: true,
     title: 'Next day starts at',
     section: 'general',
     scope: 'synced',
-    schema: time,
+    // Read on the quarter hour at or before it (core's schema): a time stored before day starts
+    // were quarter hours (04:10) counts as 04:00, and stays as it was.
+    schema: schedulerSettingSchemas['general.dayStart'],
+    // A quarter hour: reviews are tallied in 15-minute buckets, which a study day never splits.
+    input: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):(00|15|30|45)$/, 'Expected a quarter hour as HH:MM (04:00, 04:15)'),
     default: SCHEDULER_DEFAULTS.dayStart,
   }),
   'general.startScreen': setting({
@@ -91,6 +106,7 @@ export const settingSpecs = {
   }),
   /** The first-run step (13 · O2) is done or skipped on this device: it doesn't show again. */
   'general.onboarded': setting({
+    palette: false,
     title: 'Setup done',
     section: 'general',
     scope: 'device',
@@ -114,37 +130,32 @@ export const settingSpecs = {
   }),
 
   'review.scheduler': setting({
-    reschedules: true,
     title: 'Scheduler',
     section: 'review',
     scope: 'synced',
-    schema: z.enum(['fsrs', 'sm2']),
+    schema: schedulerSettingSchemas['review.scheduler'],
     default: SCHEDULER_DEFAULTS.scheduler,
   }),
   'review.retention': setting({
-    reschedules: true,
     title: 'Desired retention',
+    unit: 'percent',
     section: 'review',
     scope: 'synced',
-    schema: z.number().min(0.7).max(0.99),
+    schema: schedulerSettingSchemas['review.retention'],
     default: SCHEDULER_DEFAULTS.desiredRetention,
   }),
   'review.learningSteps': setting({
-    reschedules: true,
     title: 'Learning steps',
     section: 'review',
     scope: 'synced',
-    schema: z
-      .array(z.string().regex(/^[1-9]\d*[mhd]$/, 'Expected a step like 1m, 6h or 2d'))
-      .min(1),
+    schema: schedulerSettingSchemas['review.learningSteps'],
     default: [...SCHEDULER_DEFAULTS.learningSteps],
   }),
   'review.maxInterval': setting({
-    reschedules: true,
     title: 'Maximum interval',
     section: 'review',
     scope: 'synced',
-    schema: z.number().int().min(1).max(36500),
+    schema: schedulerSettingSchemas['review.maxInterval'],
     default: SCHEDULER_DEFAULTS.maxInterval,
   }),
   'review.buryRelated': setting({
@@ -307,6 +318,7 @@ export const settingSpecs = {
   }),
 
   'sync.auto': setting({
+    effects: ['liveSync'],
     title: 'Sync automatically',
     section: 'sync',
     scope: 'device',
@@ -316,6 +328,7 @@ export const settingSpecs = {
   }),
   /** The live channel (sync.md §2.2): changes arrive and leave as they're made. */
   'sync.live': setting({
+    effects: ['liveSync'],
     title: 'Live sync',
     section: 'sync',
     scope: 'device',
@@ -333,6 +346,9 @@ export const settingSpecs = {
   }),
 }
 
+/** `general.weekStart` as a weekday (0: Sunday … 6: Saturday). */
+export const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
+
 type Specs = typeof settingSpecs
 export type SettingKey = keyof Specs
 export type SettingValue<K extends SettingKey> = z.output<Specs[K]['schema']>
@@ -341,13 +357,6 @@ export type SettingInput<K extends SettingKey> = z.input<NonNullable<Specs[K]['i
 export const settingKeys = Object.keys(settingSpecs) as SettingKey[]
 
 /** Loosely typed view of a spec, for code that handles every setting the same way. */
-/** The `settings.*.set` commands that reschedule every card they reach. */
-export const reschedulingSettings: ReadonlySet<string> = new Set(
-  settingKeys
-    .filter((key) => (settingSpecs[key] as { reschedules?: boolean }).reschedules)
-    .map((key) => `settings.${key}.set`),
-)
-
 export function specOf(key: SettingKey): SettingSpec<z.ZodType, z.ZodType> {
   return settingSpecs[key] as unknown as SettingSpec<z.ZodType, z.ZodType>
 }

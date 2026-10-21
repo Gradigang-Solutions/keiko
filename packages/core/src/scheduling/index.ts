@@ -70,8 +70,11 @@ export function replayReviews<R extends ScheduledReview>(
   scheduler: Scheduler,
   reviews: readonly R[],
   changes: readonly ScheduledChange[] = [],
-  /** Called after each review rescheduled the card, with the state it left (an export's log). */
-  onReview?: (review: R, state: SchedulingState) => void,
+  /**
+   * Called after each review rescheduled the card, with the state it left (an export's log) and
+   * the state it found (null: new), which says how it counts (`reviewKinds`).
+   */
+  onReview?: (review: R, state: SchedulingState, before: SchedulingState | null) => void,
 ): SchedulingState | null {
   const entries: (ScheduledReview | ScheduledChange)[] = [
     ...reviews.filter((review) => review.scheduled),
@@ -84,8 +87,9 @@ export function replayReviews<R extends ScheduledReview>(
     // clocks a later review can be dated earlier. Time never runs backwards for the scheduler.
     previous = Math.max(previous, entry.at)
     if ('rating' in entry) {
+      const before = state
       state = scheduler.next(state, entry.rating, previous, entry.utcOffset)
-      onReview?.(entry as R, state)
+      onReview?.(entry as R, state, before)
     } else if (entry.kind === 'forget') {
       state = null
     } else {

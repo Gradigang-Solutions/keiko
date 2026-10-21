@@ -1,4 +1,11 @@
-import { presetSettingsPatch, type PresetRow, type ReadTables } from '@keiko/core'
+import {
+  effectivePresetOf,
+  effectivePresetSettings,
+  presetSettingsPatch,
+  schedulerDefaults,
+  type PresetRow,
+  type ReadTables,
+} from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, defineQuery } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -29,6 +36,7 @@ export const presetCreate = defineCommand({
   }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'create', creates: 'presets' },
   async execute({ name, presetId: requested, ...settings }, ctx) {
     const existing = requested ? await ctx.store.get('presets', requested) : undefined
     // The caller's own id: a retry, whatever was changed since.
@@ -68,6 +76,7 @@ export const presetRename = defineCommand({
   schema: z.object({ presetId: entityId, name: presetName }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rename' },
   async execute({ presetId, name }, ctx) {
     const preset = await requirePreset(ctx, presetId)
     if (preset.name === name) return
@@ -87,6 +96,7 @@ export const presetUpdate = defineCommand({
     .refine((p) => Object.keys(p).length > 1, 'Nothing to update'),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'setting' },
   async execute({ presetId, ...patch }, ctx) {
     const preset = await requirePreset(ctx, presetId)
     const changes = settingsChanges(preset.settings, patch)
@@ -116,17 +126,34 @@ export const presetDelete = defineCommand({
     // Decks using it fall back as if they had none; undo gives it back to them.
     await markDeleted(ctx.store, 'presets', preset)
   },
+  async reschedules({ presetId }, read) {
+    const preset = await read.get('presets', presetId)
+    return preset && !preset.deleted ? { presets: [{ ...preset, deleted: true }] } : {}
+  },
 })
+
+/** The live decks studying with each preset, their own or inherited (`effectivePresetOf`). */
+async function decksByPreset(ctx: { store: ReadTables }) {
+  const decks = (await ctx.store.all('decks')).filter((deck) => !deck.deleted)
+  const byId = new Map(decks.map((deck) => [deck.id, deck]))
+  const presets = new Map((await ctx.store.all('presets')).map((preset) => [preset.id, preset]))
+  const using = new Map<string, string[]>()
+  for (const deck of decks) {
+    const preset = effectivePresetOf(byId, presets, deck.id)
+    if (preset) using.set(preset.id, [...(using.get(preset.id) ?? []), deck.id])
+  }
+  return using
+}
 
 export const presetList = defineQuery({
   id: 'preset.list',
   title: 'Presets',
   async run(_params, ctx) {
-    const decks = (await ctx.store.all('decks')).filter((deck) => !deck.deleted)
+    const using = await decksByPreset(ctx)
     return (await livePresets(ctx)).map((preset) => ({
       id: preset.id,
       name: preset.name,
-      decks: decks.filter((deck) => deck.presetId === preset.id).length,
+      decks: using.get(preset.id)?.length ?? 0,
     }))
   },
 })
@@ -137,9 +164,14 @@ export const presetGet = defineQuery({
   schema: z.object({ presetId: entityId }),
   async run({ presetId }, ctx) {
     const preset = await requirePreset(ctx, presetId)
-    const decks = (await ctx.store.all('decks')).filter(
-      (deck) => !deck.deleted && deck.presetId === presetId,
-    )
-    return { ...preset, deckIds: decks.map((deck) => deck.id) }
+    // What its decks get (its values over the global ones), and the global values it falls back
+    // to, for an editor to show an edit's effect before it's saved.
+    const defaults = await schedulerDefaults(ctx.store)
+    return {
+      ...preset,
+      deckIds: (await decksByPreset(ctx)).get(presetId) ?? [],
+      effective: effectivePresetSettings(preset.settings, defaults),
+      defaults,
+    }
   },
 })

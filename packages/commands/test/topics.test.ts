@@ -1,3 +1,4 @@
+import { queryTerm } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 import { createTestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
@@ -236,5 +237,25 @@ describe('topic', () => {
     expect(await bus.query('topic.get', { topicId: ids.topics.acids })).toMatchObject({
       pinned: false,
     })
+  })
+
+  test("a topic's search term finds its cards, as its count does, whatever its path holds", async () => {
+    const { bus, ids } = await seededApp()
+    for (const tag of ['jlpt_n5', 'jlpt-n5', 'jlpt_n5::kanji_1']) {
+      await bus.execute('note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId: 'basic',
+        fields: { Front: tag, Back: '' },
+        tags: [tag],
+      })
+    }
+    const topics = await bus.query('topic.list', {})
+
+    for (const path of ['jlpt_n5', 'jlpt_n5::kanji_1']) {
+      const { id } = topics.find((topic) => topic.path === path)!
+      const { cards } = (await bus.query('topic.get', { topicId: id }))!
+      // `_` is any one character in a search: unescaped, jlpt_n5 found jlpt-n5's card too.
+      expect(await bus.query('card.count', { query: queryTerm('tag', path) })).toBe(cards)
+    }
   })
 })

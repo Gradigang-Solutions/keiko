@@ -9,7 +9,7 @@ import type { NoteTypeSnapshot } from './domain/notes.ts'
 import type { HighlightSnapshot, MaterialSnapshot } from './schemas/material.ts'
 import type { ProposalItem } from './schemas/proposal.ts'
 import type { ImportCreated, ImportTotals, MediaFile } from './schemas/import.ts'
-import type { CustomStudy, ReviewData, ReviewScope } from './schemas/review.ts'
+import type { CustomStudy, ReviewData, ReviewKind, ReviewScope } from './schemas/review.ts'
 import { formatHlc, parseHlc } from './hlc.ts'
 import type { JsonValue } from './json.ts'
 import type { ScheduledChange, SchedulingState } from './scheduling/types.ts'
@@ -82,16 +82,19 @@ export interface ScheduleRow {
   heldUntil: number | null
   /** When it's next due; null for a new, suspended or deleted card (so it's never read as due). */
   due: number | null
-  /** `due`, or when the card's burial ends if that's later: when it can next be studied. */
-  availableAt: number | null
+  /**
+   * The card's burial (`CardRow.buriedUntil`), so reads of the schedules alone know it
+   * (`scheduleAvailability`); null for a deleted card.
+   */
+  buriedUntil: number | null
   /** `due` of a card in the review state, null otherwise: the queue reads reviews up to a limit. */
   reviewDue: number | null
   /** `due` of a card in learning or relearning, null otherwise: all of today's are read. */
   learningDue: number | null
   /**
-   * Creation order of a new card: its creating run's HLC, then its position in that run
-   * (`newOrderKey`), or the place its `order` gives it. Null otherwise, or while suspended or
-   * deleted. The same on every device.
+   * A new card's place in the new-card order (`newCardOrder`). Null otherwise, or while
+   * suspended or deleted (so the new-card index holds only cards the queue can take). The same
+   * on every device.
    */
   newOrder: string | null
   /**
@@ -123,12 +126,12 @@ export interface CardCount {
 /**
  * A deck's own cards, counted (its subdecks' not included), kept as cards and their schedules
  * change, so the deck list never reads every card. `id` is the deck id. Deleted cards aren't
- * counted; suspended ones are.
+ * counted; suspended ones are, but not as new.
  */
 export interface DeckCountRow {
   id: string
   cards: number
-  /** Never reviewed, or forgotten. */
+  /** Never reviewed, or forgotten, and not suspended: the new cards that can be studied. */
   new: number
   /** In review, with an interval of `MATURE_DAYS` or more. */
   mature: number
@@ -174,6 +177,20 @@ export type DeckBucketRow = ReviewBucketRow & { deckId: string }
  */
 export type TopicBucketRow = ReviewBucketRow & { path: string }
 
+/**
+ * How a review counts (`ReviewKind`) as the replay of its card's history has it, where that isn't
+ * what the review row says: the row's `previousState` is the grading device's view, which a review
+ * made offline on another device, arriving later, or a change to learning steps makes wrong (two
+ * devices grading one new card: only the first is the card's first review). Only a scheduled review
+ * since its card's creation has one; every other review counts as its row says (imported ones
+ * included, until their card is replayed). `id` is the review id.
+ */
+export interface ReviewKindRow {
+  id: string
+  cardId: string
+  kind: ReviewKind
+}
+
 export interface InteractionRow {
   id: string
   cardId: string
@@ -197,13 +214,24 @@ export interface SessionRow {
 }
 
 export type MaterialRow = { id: string; deleted: boolean } & MaterialSnapshot
+/**
+ * A highlight. `cardIds`: the cards made from it, as the app kept them before notes named their
+ * highlight (a note's `source`); read, never written any more (new highlights hold none), and
+ * left for older apps.
+ */
 export type HighlightRow = { id: string; deleted: boolean; cardIds: string[] } & HighlightSnapshot
 
 export interface ProposalRow {
   id: string
   status: 'pending' | 'applied' | 'discarded'
   /** Who proposed it: the AI (from a chat), or an MCP client, by the name it registered with. */
-  source: { actor: 'ai' | 'mcp'; chatId: string | null; client?: string }
+  source: {
+    actor: 'ai' | 'mcp'
+    chatId: string | null
+    client?: string
+    /** The task of the chat whose answer made it (`fix`): what its review shows it as. */
+    task?: string
+  }
   items: ProposalItem[]
   createdAt: number
   /** When it was applied or discarded. */
@@ -283,6 +311,7 @@ export interface TableRows {
   deckBuckets: DeckBucketRow
   topicBuckets: TopicBucketRow
   deckSchedulers: DeckSchedulerRow
+  reviewKinds: ReviewKindRow
   imports: ImportRow
   media: MediaRow
   account: AccountRow
@@ -314,6 +343,7 @@ export const tableNames: readonly TableName[] = [
   'deckBuckets',
   'topicBuckets',
   'deckSchedulers',
+  'reviewKinds',
   'imports',
   'media',
   'account',
@@ -326,8 +356,8 @@ export const tableNames: readonly TableName[] = [
  *   write of a row wins everywhere.
  * - `device`: this device's alone (its sessions, account, shortcuts, device settings). Never
  *   synced, never in a library file.
- * - `derived`: computed from synced rows on each device (schedules, counts, stats buckets), so
- *   never synced either; `derive` keeps them in step and `rebuildDerived` recomputes them.
+ * - `derived`: computed from synced rows on each device (schedules, counts, stats buckets, review
+ *   kinds), so never synced either; `derive` keeps them in step and `rebuildDerived` recomputes them.
  */
 export type TableKind = 'synced' | 'device' | 'derived'
 
@@ -353,6 +383,7 @@ export const tableKinds = {
   deckBuckets: 'derived',
   topicBuckets: 'derived',
   deckSchedulers: 'derived',
+  reviewKinds: 'derived',
   imports: 'synced',
   media: 'synced',
   account: 'device',
@@ -390,6 +421,26 @@ export const syncedTables: readonly SyncedTable[] = [
 export const isSynced = (table: TableName): table is SyncedTable => tableKinds[table] === 'synced'
 export const isDerived = (table: TableName): table is DerivedTable =>
   tableKinds[table] === 'derived'
+
+/**
+ * Fields of a synced row that `derive` keeps in step with other rows (a card's copy of its note's
+ * tags): not the row's own data. They change outside any step, so what a step changed is judged
+ * without them (`ownFields`).
+ */
+export const derivedFields: { readonly [T in SyncedTable]?: readonly (keyof Row<T> & string)[] } = {
+  cards: ['tags'],
+}
+
+/** A row without its derived fields (`derivedFields`); null stays null. */
+export function ownFields(table: TableName, row: object | null): object | null {
+  const fields = isSynced(table)
+    ? (derivedFields[table] as readonly string[] | undefined)
+    : undefined
+  if (!row || !fields) return row
+  const own: Record<string, unknown> = { ...row }
+  for (const field of fields) delete own[field]
+  return own
+}
 
 /**
  * A row a write changed: what it held before and after (null: no row). `hlc` is the write's for
@@ -469,15 +520,6 @@ export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boo
     (from === undefined || value >= from) &&
     (to === undefined || value < to)
   )
-}
-
-/**
- * A new card's place in creation order: its creating run's HLC, then its position in the run. The
- * position counts everything else the run ordered too (`ctx.clock.order()`), so it has room for
- * very large runs.
- */
-export function newOrderKey(createdHlc: string, position: number): string {
-  return `${createdHlc}#${String(position).padStart(12, '0')}`
 }
 
 /** A number's digits complemented (0 ↔ 9), padded: a later value sorts first. */

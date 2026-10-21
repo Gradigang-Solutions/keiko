@@ -1,6 +1,14 @@
 import type { JsonValue } from '@keiko/core'
 import { z } from 'zod'
-import { defineQuery, type AiAccess } from '../define.ts'
+import {
+  defineQuery,
+  type AiAccess,
+  type AnyCommand,
+  type CommandGroup,
+  type PickerKind,
+  type RunEffect,
+  type SettingInfo,
+} from '../define.ts'
 import { effectiveShortcuts } from '../shortcut/commands.ts'
 import { isExternal } from '../actors.ts'
 
@@ -24,6 +32,47 @@ export interface CommandListItem {
   options?: readonly JsonValue[]
   /** A number setting's bounds. */
   range?: { min: number; max: number }
+  /** The setting it sets (with `meta`). */
+  setting?: SettingInfo
+  /** What a run of it leaves the device to do, when that doesn't depend on its params (`meta`). */
+  effects?: readonly RunEffect[]
+  /** How the palette offers it (`meta`). */
+  palette?: {
+    group: CommandGroup
+    /** It runs from the palette as a row of its own (a setting: picked or typed there). */
+    listed: boolean
+    /** It acts on one item, picked first (with `<kind>Id`). */
+    picks?: PickerKind
+    /** Only with an account. */
+    account?: true
+  }
+}
+
+/** A command's palette heading when it doesn't name one: its namespace's. */
+function groupOf(command: AnyCommand): CommandGroup {
+  if (command.palette?.group) return command.palette.group
+  const [namespace] = command.id.split('.')
+  if (namespace === 'nav') return 'navigate'
+  if (namespace === 'settings' || namespace === 'review') return namespace
+  if (['sync', 'account', 'device', 'connection'].includes(namespace!)) return 'sync'
+  return 'app'
+}
+
+/**
+ * Whether the palette lists it as a row of its own: it runs without params and asks no
+ * confirmation, or it's a setting picked from options or typed as one value (not one made of
+ * several fields, the reminders' switch and time). `ui.*` commands act on one screen's state:
+ * only those that say so.
+ */
+function listedOf(command: AnyCommand, item: CommandListItem): boolean {
+  const listed = command.palette?.listed ?? !command.id.startsWith('ui.')
+  if (!listed) return false
+  if (command.setting) {
+    const { value } = item
+    const composite = value !== null && typeof value === 'object' && !Array.isArray(value)
+    return item.options !== undefined || !composite
+  }
+  return item.params !== 'required' && !item.confirm
 }
 
 /** Commands for the ⌘P palette and AI/MCP tool discovery. */
@@ -33,8 +82,10 @@ export const commandList = defineQuery({
   schema: z.object({
     query: z.string().optional(),
     actor: z.enum(['user', 'shortcut', 'palette', 'ai', 'mcp']).optional(),
+    /** With what the interfaces need of each: its setting, its effects, how the palette offers it. */
+    meta: z.boolean().optional(),
   }),
-  async run({ query, actor }, ctx): Promise<CommandListItem[]> {
+  async run({ query, actor, meta }, ctx): Promise<CommandListItem[]> {
     // `actor` lets the user see what an assistant would; an assistant only ever sees its own list.
     const viewer = isExternal(ctx.actor) ? ctx.actor : (actor ?? ctx.actor)
     const needle = query?.trim().toLowerCase()
@@ -45,7 +96,7 @@ export const commandList = defineQuery({
       if (isExternal(viewer) && command.ai === 'never') continue
       if (needle && !`${command.title} ${command.id}`.toLowerCase().includes(needle)) continue
       const keys = bindings.get(command.id)
-      items.push({
+      const item: CommandListItem = {
         id: command.id,
         title: command.title,
         writes: command.writes,
@@ -63,8 +114,25 @@ export const commandList = defineQuery({
         ...(command.value ? { value: await command.value(ctx) } : {}),
         ...(command.options ? { options: command.options } : {}),
         ...(command.range ? { range: { ...command.range } } : {}),
+      }
+      if (!meta) {
+        items.push(item)
+        continue
+      }
+      items.push({
+        ...item,
+        ...(command.setting ? { setting: { ...command.setting } } : {}),
+        ...(Array.isArray(command.effects) ? { effects: [...command.effects] } : {}),
+        palette: {
+          group: groupOf(command),
+          listed: listedOf(command, item),
+          ...(command.palette?.picks ? { picks: command.palette.picks } : {}),
+          ...(command.palette?.account ? { account: true as const } : {}),
+        },
       })
     }
     return items
   },
+  // What the palette needs isn't the AI's to read.
+  forAi: (items) => items.map(({ palette: _p, setting: _s, effects: _e, ...item }) => item),
 })

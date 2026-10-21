@@ -77,6 +77,7 @@ The import screen warns beforehand that due dates can move a little. At the end,
 | Suspended / buried | Suspended / buried until the next study day |
 | Flag 1–7 | Flag of the same colour |
 | New card order (`due` of a new card) | New-card order |
+| A studied card's original position (`data.originalPosition`) | Its new-card order, so its place among the new cards (Browse's Position, `prop:pos`, `first`) is the one it had in Anki; an export writes it back |
 | Review log | Reviews, forgets and due-date changes (section 3) |
 | Media file | Blob; references in fields point to it |
 | FSRS on | The scheduler of each preset the import makes (FSRS or SM-2) |

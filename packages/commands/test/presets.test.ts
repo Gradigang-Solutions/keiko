@@ -114,6 +114,26 @@ describe('preset', () => {
     expect(await effective(molecular)).toMatchObject({ relearningSteps: ['3h'] })
   })
 
+  test('a deck uses the preset it studies with: preset: search and preset counts follow inheritance', async () => {
+    const app = await seededApp()
+    const { biology, molecular } = app.ids.decks
+    const { presetId } = await app.bus.execute('preset.create', { name: 'Exam', newPerDay: 4 })
+    await app.bus.execute('deck.preset.set', { deckId: biology, presetId })
+    const using = async () => ({
+      cards: await app.bus.query('card.count', { query: 'preset:Exam' }),
+      decks: (await app.bus.query('preset.get', { presetId })).deckIds.toSorted(),
+      listed: (await app.bus.query('preset.list', undefined)).find((p) => p.id === presetId)?.decks,
+    })
+    // Molecular inherits Biology's preset: its cards study with it, and it counts as using it.
+    expect(await using()).toEqual({ cards: 3, decks: [biology, molecular].toSorted(), listed: 2 })
+    // Once it stops inheriting, it studies with the global settings, and nothing says otherwise.
+    await app.bus.execute('deck.settings.update', { deckId: molecular, inheritFromParent: false })
+    expect((await app.bus.query('deck.get', { deckId: molecular })).effective).toMatchObject({
+      newPerDay: 20,
+    })
+    expect(await using()).toEqual({ cards: 0, decks: [biology], listed: 1 })
+  })
+
   test('Anki’s SM-2 settings shape SM-2 intervals', async () => {
     const app = await seededApp()
     const { presetId } = await app.bus.execute('preset.create', {

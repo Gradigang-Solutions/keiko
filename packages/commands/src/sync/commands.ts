@@ -31,6 +31,7 @@ const notReviewing = async (ctx: AvailabilityContext) =>
 
 export const syncRun = defineCommand({
   id: 'sync.run',
+  effects: ['sync'],
   title: 'Sync now',
   writes: false,
   ai: 'never',
@@ -41,6 +42,7 @@ export const syncRun = defineCommand({
 
 export const syncLocalDiscard = defineCommand({
   id: 'sync.local.discard',
+  effects: ['sync'],
   title: 'Download from server',
   /** The user types `discard`: this device's changes not synced yet are dropped. */
   schema: z.object({ confirmation: z.literal('discard') }),
@@ -53,6 +55,7 @@ export const syncLocalDiscard = defineCommand({
 
 export const syncRemoteOverwrite = defineCommand({
   id: 'sync.remote.overwrite',
+  effects: ['sync'],
   title: 'Upload this device',
   /** The user types `overwrite`: the server's library is replaced, on every device. */
   schema: z.object({ confirmation: z.literal('overwrite') }),

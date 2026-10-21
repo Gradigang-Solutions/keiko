@@ -1,4 +1,4 @@
-import type { AgentEndReason } from '@keiko/ai'
+import type { AgentEndReason, ToolResultInfo } from '@keiko/ai'
 
 /** Why an answer ended, as its chat shows it: as the agent says, or failed (`error` says why). */
 export type AnswerEnd = AgentEndReason | 'failed'
@@ -14,7 +14,14 @@ export type AnswerEvent =
   | { type: 'text'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'toolCall'; id: string; name: string; input: unknown }
-  | { type: 'toolResult'; id: string; name: string; content: string; error: boolean }
+  | {
+      type: 'toolResult'
+      id: string
+      name: string
+      content: string
+      error: boolean
+      info?: ToolResultInfo
+    }
   | { type: 'search'; query: string }
   | { type: 'source'; url: string; title: string }
   | { type: 'saved'; messageId: string }

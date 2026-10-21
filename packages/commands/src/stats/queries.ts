@@ -1,14 +1,21 @@
 import {
   addDays,
+  answerIs,
   daysBetween,
-  MATURE_DAYS,
   DAY_MS,
+  isMature,
   isWithinTopic,
   ratings,
   replayReviews,
+  retentionOf as retention,
+  readReviewKinds,
   reviewKind,
+  type ReviewKind,
   sinceCreation,
+  WEAK_SPOT_DAYS,
+  weakSpotsOf,
   weekday,
+  type AnswerTerm,
   type CardRow,
   type ReviewBucketRow,
   type ReviewRating,
@@ -19,9 +26,11 @@ import { z } from 'zod'
 import { deckPath, deckSubtree, entityId, liveTopics } from '../content/lookup.ts'
 import { defineQuery, statsRangeDays, statsRanges, type StatsRange } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { faceText, LIST_TEXT } from '../ai/views.ts'
 import { cardContents } from '../content/render.ts'
 import type { QueryContext } from '../define.ts'
 import { currentStreak, studiedDays, studyView } from '../review/queries.ts'
+import { weekStartDay } from '../settings/catalog.ts'
 
 const range = z.enum(statsRanges)
 type Range = StatsRange
@@ -49,43 +58,45 @@ interface Tally {
   counts: Record<string, Record<string, number>>
 }
 
-const tallyOf = (review: ReviewRow): Tally => ({
+const tallyOf = (review: ReviewRow, kinds: ReadonlyMap<string, ReviewKind>): Tally => ({
   at: review.at,
   reviews: 1,
   durationMs: review.durationMs,
-  counts: { [reviewKind(review)]: { [review.rating]: 1 } },
+  counts: { [reviewKind(review, kinds)]: { [review.rating]: 1 } },
 })
 const fromBucket = (bucket: ReviewBucketRow): Tally => ({ ...bucket, at: bucket.start })
 
 const sumOf = (tallies: readonly Tally[], pick: (tally: Tally) => number) =>
   tallies.reduce((total, tally) => total + pick(tally), 0)
-const countOf = (tally: Tally, previous: string | null, rating: string | null) => {
+/** A tally's answers that count as `term` (`answerIs`), or that have `rating`. */
+const countOf = (tally: Tally, which: { term: AnswerTerm } | { rating: ReviewRating }) => {
   let n = 0
-  for (const [state, byRating] of Object.entries(tally.counts)) {
-    if (previous !== null && state !== previous) continue
+  for (const [kind, byRating] of Object.entries(tally.counts)) {
     for (const [r, count] of Object.entries(byRating))
-      if (rating === null || r === rating) n += count
+      if ('term' in which ? answerIs(which.term, kind, r) : r === which.rating) n += count
   }
   return n
 }
+/** How many of the tallies' answers count as `term` (`answerIs`). */
+const termOf = (tallies: readonly Tally[], term: AnswerTerm) =>
+  sumOf(tallies, (t) => countOf(t, { term }))
 
-/** Share of reviews of mature-state cards that weren't forgotten; null without such reviews. */
 /**
- * How many answers on cards in review (mature-state) there are: what retention is the share of.
- * Every figure of retention comes with it, so a small sample doesn't read as meaningful.
+ * How many answers on cards in review there are: what retention is the share of. Every figure of
+ * retention comes with it, so a small sample doesn't read as meaningful.
  */
 function gradedOf(tallies: readonly Tally[]): number {
-  return sumOf(tallies, (t) => countOf(t, 'review', null))
+  return termOf(tallies, 'graded')
 }
 
+/** The tallies' retention (`retentionOf`). */
 function retentionOf(tallies: readonly Tally[]): number | null {
-  const graded = gradedOf(tallies)
-  return graded ? 1 - sumOf(tallies, (t) => countOf(t, 'review', 'again')) / graded : null
+  return retention(gradedOf(tallies), termOf(tallies, 'lapse'))
 }
 
 function gradeCounts(tallies: readonly Tally[]): Record<ReviewRating, number> {
   return Object.fromEntries(
-    ratings.map((rating) => [rating, sumOf(tallies, (t) => countOf(t, null, rating))]),
+    ratings.map((rating) => [rating, sumOf(tallies, (t) => countOf(t, { rating }))]),
   ) as Record<ReviewRating, number>
 }
 
@@ -255,10 +266,11 @@ async function scopeTallies(
     'cardId',
     reviewed.map((card) => card.id),
   )
-  return histories
+  const reviews = histories
     .flat()
     .filter((review) => first === null || view.dayOf(review.at) >= first)
-    .map(tallyOf)
+  const kinds = await readReviewKinds(ctx.store, reviews)
+  return reviews.map((review) => tallyOf(review, kinds))
 }
 
 /** How many reviews buckets hold. */
@@ -306,12 +318,11 @@ export const statsSummaryGet = defineQuery({
       minutes: minutes(tallies),
       /** See `minutesPerDay`. */
       minutesPerDay: minutesPerDay(view, tallies),
-      learned: sumOf(tallies, (t) => countOf(t, 'new', null)),
+      /** New cards first answered (`answerIs('learned')`). */
+      learned: termOf(tallies, 'learned'),
+      /** How many of its cards are mature (`isMature`). */
       mature: byTopic
-        ? cards.filter((card) => {
-            const state = view.states.get(card.id)
-            return state?.state === 'review' && state.interval >= MATURE_DAYS
-          }).length
+        ? cards.filter((card) => isMature(view.states.get(card.id))).length
         : counted.reduce((sum, row) => sum + row.mature, 0),
       streak: currentStreak(view, await studiedDays(ctx, view)),
     }
@@ -321,11 +332,23 @@ export const statsSummaryGet = defineQuery({
 export const statsHeatmapGet = defineQuery({
   id: 'stats.heatmap.get',
   title: 'Review history',
-  schema: z.object({ range, scope: statsScope }),
-  async run({ range: r, scope }, ctx) {
+  schema: z.object({
+    range,
+    scope: statsScope,
+    /**
+     * Every study day of the range, today included, one without reviews at zero (not for all
+     * time); without it, only the days with reviews.
+     */
+    filled: z.boolean().optional(),
+  }),
+  async run({ range: r, scope, filled = false }, ctx) {
     const { view, tallies } = await scoped(ctx, r, scope)
     // Each study day's reviews, and the time they took.
     const days = new Map<string, { count: number; durationMs: number }>()
+    const first = filled ? firstDay(view, r) : null
+    for (let day = first; day !== null && day <= view.today; day = addDays(day, 1)) {
+      days.set(day, { count: 0, durationMs: 0 })
+    }
     for (const tally of tallies) {
       const day = view.dayOf(tally.at)
       const sum = days.get(day) ?? { count: 0, durationMs: 0 }
@@ -351,7 +374,7 @@ function figuresOf(tallies: readonly Tally[]) {
     minutes: minutes(tallies),
     /** Seconds per review; null without reviews. */
     seconds: reviews ? Math.round(sumOf(tallies, (t) => t.durationMs) / reviews / 100) / 10 : null,
-    learned: sumOf(tallies, (t) => countOf(t, 'new', null)),
+    learned: termOf(tallies, 'learned'),
     grades: gradeCounts(tallies),
   }
 }
@@ -364,8 +387,6 @@ export async function periodFigures(ctx: QueryContext, r: Range, scope: StatsSco
   const { tallies, earlier } = await scoped(ctx, r, scope, false, true)
   return { current: figuresOf(tallies), previous: earlier === null ? null : figuresOf(earlier) }
 }
-
-const weekStartDay = { sunday: 0, monday: 1, saturday: 6 } as const
 
 export const statsRetentionGet = defineQuery({
   id: 'stats.retention.get',
@@ -391,11 +412,47 @@ export const statsRetentionGet = defineQuery({
         start: startDay,
         retention: retentionOf(list),
         reviews: sumOf(list, (t) => t.reviews),
-        /** Reviews of mature-state cards, and how many were forgotten: what retention counts. */
+        /** Answers on cards in review, and how many were lapses: what retention counts. */
         graded: gradedOf(list),
-        forgotten: sumOf(list, (t) => countOf(t, 'review', 'again')),
+        forgotten: termOf(list, 'lapse'),
         minutes: minutes(list),
       }))
+  },
+})
+
+/** The days Home's retention counts over: the last 30 study days, against the 30 before. */
+const RECENT_DAYS = 30
+
+/**
+ * Home's retention: recall of mature cards over the last 30 study days (today included), the same
+ * over the 30 before, and the trend: that 30-day retention as it stood at the end of each of the
+ * last 31 days (the first point is the 30 days before's, the last the current). Null where no
+ * mature card was answered.
+ */
+export const statsRetentionRecentGet = defineQuery({
+  id: 'stats.retention.recent.get',
+  title: 'Recent retention',
+  ai: 'never',
+  async run(_params, ctx) {
+    const { view, tallies } = await scoped(ctx, '3m', undefined)
+    const byDay = new Map<string, Tally[]>()
+    for (const tally of tallies) {
+      const day = view.dayOf(tally.at)
+      byDay.set(day, [...(byDay.get(day) ?? []), tally])
+    }
+    // The 30 days that end with `last`.
+    const over = (last: string) =>
+      retentionOf(
+        Array.from({ length: RECENT_DAYS }, (_, i) => byDay.get(addDays(last, -i)) ?? []).flat(),
+      )
+    return {
+      current: over(view.today),
+      previous: over(addDays(view.today, -RECENT_DAYS)),
+      trend: Array.from({ length: RECENT_DAYS + 1 }, (_, i) => {
+        const day = addDays(view.today, i - RECENT_DAYS)
+        return { day, retention: over(day) }
+      }),
+    }
   },
 })
 
@@ -454,13 +511,17 @@ export const statsByDeckGet = defineQuery({
   title: 'Stats by deck',
   schema: z.object({ range }),
   async run({ range: r }, ctx) {
-    // Cards and schedules for mastery; the reviews from each deck's buckets.
+    // Cards and schedules for mastery; the reviews from each deck's buckets. Each deck's figures
+    // include its subdecks, as `deck.list`'s do.
     const view = await studyView(ctx, { allCards: true })
+    const decks = [...view.decks.values()]
     return (
       await Promise.all(
-        [...view.decks.values()].map(async (deck) => {
-          const cards = view.cards.filter((card) => card.deckId === deck.id)
-          const tallies = await bucketTallies(ctx, view, r, undefined, { deckIds: [deck.id] })
+        decks.map(async (deck) => {
+          const deckIds = deckSubtree(decks, deck.id).map((d) => d.id)
+          const inTree = new Set(deckIds)
+          const cards = view.cards.filter((card) => inTree.has(card.deckId))
+          const tallies = await bucketTallies(ctx, view, r, undefined, { deckIds })
           return {
             deckId: deck.id,
             name: deck.name,
@@ -471,12 +532,9 @@ export const statsByDeckGet = defineQuery({
             /** The answers retention rests on (see `gradedOf`). */
             graded: gradedOf(tallies),
             minutes: minutes(tallies),
-            /** Share of its cards that are mature (0–1; 0 without cards). */
-            mature: cards.length
-              ? cards.filter((card) => {
-                  const state = view.states.get(card.id)
-                  return state?.state === 'review' && state.interval >= MATURE_DAYS
-                }).length / cards.length
+            /** Share of its cards that are mature (`isMature`; 0–1, 0 without cards). */
+            matureShare: cards.length
+              ? cards.filter((card) => isMature(view.states.get(card.id))).length / cards.length
               : 0,
             mastery: masteryOf(view, cards),
           }
@@ -507,8 +565,8 @@ export const statsByTopicGet = defineQuery({
           retention: retentionOf(tallies),
           /** The answers retention rests on (see `gradedOf`). */
           graded: gradedOf(tallies),
-          /** Forgotten answers, learning steps included, crammed ones not. */
-          lapses: sumOf(tallies, (t) => countOf(t, null, 'again') - countOf(t, 'cram', 'again')),
+          /** Its Again answers (`answerIs('again')`: learning steps included, cramming not). */
+          again: termOf(tallies, 'again'),
           mastery: masteryOf(view, cards),
         }
       }),
@@ -521,11 +579,14 @@ export const statsByTopicGet = defineQuery({
   },
 })
 
+/** How many weak spots the topic page shows (`weakSpotsOf`'s first). */
+const WEAK_SPOTS_SHOWN = 10
+
 export const topicWeakSpotsGet = defineQuery({
   id: 'topic.weakSpots.get',
   title: 'Weak spots',
   schema: z.object({ topicId: entityId, days: z.number().int().min(1).max(365).optional() }),
-  async run({ topicId, days = 30 }, ctx) {
+  async run({ topicId, days = WEAK_SPOT_DAYS }, ctx) {
     const view = await studyView(ctx, { allCards: true })
     const topic = (await liveTopics(ctx.store)).find((t) => t.id === topicId)
     if (!topic) throw new CommandError('notFound', `No topic ${topicId}`)
@@ -540,7 +601,6 @@ export const topicWeakSpotsGet = defineQuery({
     const ofTopic = reviewsIn(
       await ctx.store.range('topicBuckets', 'pathStart', { prefix: topic.path }),
     )
-    const recent = new Map<string, ReviewRow[]>()
     const read =
       ofTopic <= ofPeriod
         ? (
@@ -551,39 +611,24 @@ export const topicWeakSpotsGet = defineQuery({
             )
           ).flat()
         : await ctx.store.range('reviews', 'at', { from })
-    for (const review of read) {
-      const list = recent.get(review.cardId)
-      if (list) list.push(review)
-      else recent.set(review.cardId, [review])
-    }
-    const rows = inTopic.map((card) => ({ card, reviews: recent.get(card.id) ?? [] }))
-    const weakest = rows
-      .map(({ card, reviews }) => {
-        // Every forgotten answer, learning steps included, but not crammed ones.
-        const lapses = reviews.filter(
-          (review) =>
-            review.rating === 'again' &&
-            reviewKind(review) !== 'cram' &&
-            view.dayOf(review.at) >= first,
-        )
-        return {
-          card,
-          lapses: lapses.length,
-          lastLapseAt: lapses.length ? Math.max(...lapses.map((review) => review.at)) : null,
-        }
-      })
-      .filter((row) => row.lapses > 0)
-      .toSorted((a, b) => b.lapses - a.lapses || (b.lastLapseAt ?? 0) - (a.lastLapseAt ?? 0))
-      .slice(0, 10)
-    // Only the ten shown are rendered.
+    const cards = new Map(inTopic.map((card) => [card.id, card]))
+    const weakest = weakSpotsOf(read, {
+      first,
+      dayOf: (at) => view.dayOf(at),
+      has: (cardId) => cards.has(cardId),
+    }).slice(0, WEAK_SPOTS_SHOWN)
+    // Only the ones shown are rendered.
     const contentOf = cardContents(ctx.store, view.decks)
     return Promise.all(
-      weakest.map(async ({ card, lapses, lastLapseAt }) => ({
-        cardId: card.id,
-        front: (await contentOf(card)).front,
-        lapses,
-        lastLapseAt,
+      weakest.map(async ({ cardId, again, lastAgainAt }) => ({
+        cardId,
+        front: (await contentOf(cards.get(cardId)!)).front,
+        /** Its Again answers in the period (`answerIs('again')`), and the last one's time. */
+        again,
+        lastAgainAt,
       })),
     )
   },
+  /** Each card's question as plain text. */
+  forAi: (cards) => cards.map((card) => ({ ...card, front: faceText(card.front, LIST_TEXT) })),
 })

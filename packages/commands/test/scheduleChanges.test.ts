@@ -62,6 +62,15 @@ describe('schedule changes', () => {
     expect(app.runs.at(-1)!.tables).toEqual([])
   })
 
+  test('card.dueDate.set repeated without a changeId changes nothing', async () => {
+    const app = await seededApp()
+    const call = { cardIds: [app.ids.cards.krebs], day: inDays(app, 3) }
+    await app.bus.execute('card.dueDate.set', call)
+    await app.bus.execute('card.dueDate.set', call)
+    expect(app.runs.at(-1)!.tables).toEqual([])
+    expect(await app.store.all('scheduleChanges')).toHaveLength(1)
+  })
+
   test('card.forget makes a studied card new again, at its place, keeping its reviews in stats', async () => {
     const app = await seededApp()
     const { krebs } = app.ids.cards

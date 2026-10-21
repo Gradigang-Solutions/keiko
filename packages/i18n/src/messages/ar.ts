@@ -115,6 +115,7 @@ export const ar: Catalog = {
   'sync.failed': 'فشلت المزامنة',
   'sync.done': 'تمت المزامنة',
   'sync.offlineNow': 'أنت غير متصل: سيزامن Keiko بمجرد عودتك إلى الاتصال.',
+  'sync.afterReview': 'هناك مراجعة جارية: سيزامن Keiko بمجرد انتهائها.',
   'sync.now': 'المزامنة الآن',
   'syncing.title': 'جارٍ المزامنة…',
   'syncing.download': 'تنزيل التغييرات',
@@ -129,7 +130,6 @@ export const ar: Catalog = {
   'confirm.cancel': 'إلغاء',
 
   // Home (01), the custom session and Review (02).
-  'error.syncLocked': 'انتظر حتى تنتهي المزامنة، ثم حاول مرة أخرى.',
   'error.failed': 'لم ينجح ذلك. حاول مرة أخرى.',
   'home.greeting':
     '{time, select, morning {صباح الخير} afternoon {مساء الخير} other {مساء الخير}}{name, select, none {.} other {، {name}.}}',
@@ -500,6 +500,8 @@ export const ar: Catalog = {
   'browse.moveBody': 'إلى رزمة أخرى: يبقى جدولها وسجلها.',
   'browse.suspend': 'علّق',
   'browse.unsuspend': 'ألغِ التعليق',
+  'browse.bury': 'تأجيل حتى الغد',
+  'browse.unbury': 'إلغاء التأجيل',
   'browse.delete': 'احذف',
   'browse.deleteTitle': 'أتحذف البطاقات ({count})؟',
   'browse.deleteBody': 'يبقى سجل مراجعتها في إحصاءاتك. التراجع يعيدها.',
@@ -524,6 +526,7 @@ export const ar: Catalog = {
     'لكل بطاقات {noteType}: تحلّ ألوان السمة محل الخلفية البيضاء والنص الأسود اللذين يفرضهما نوع الملاحظة.',
   'editor.topics': 'الوسوم · المواضيع',
   'editor.unsaved': 'تغييرات غير محفوظة',
+  'editor.cardGone': 'لم تعد هذه البطاقة في مكتبتك.',
   'editor.discard': 'تجاهل',
   'editor.save': 'احفظ',
   'editor.info': 'معلومات البطاقة',
@@ -1170,7 +1173,7 @@ export const ar: Catalog = {
   'stats.col.time': 'الوقت',
   'stats.col.mature': 'الناضجة',
   'stats.col.topic': 'الموضوع',
-  'stats.col.lapses': 'مرات النسيان',
+  'stats.col.again': 'مجددًا',
   'stats.col.mastery': 'الإتقان',
   'home.importTitle': 'استئناف الاستيراد',
   'more.import': 'الاستيراد من Anki',
@@ -1475,6 +1478,7 @@ export const ar: Catalog = {
   'ask.kind.suspend': 'تعليق',
   'ask.kind.unsuspend': 'إلغاء التعليق',
   'ask.kind.bury': 'تأجيل',
+  'ask.kind.unbury': 'إلغاء التأجيل',
   'ask.kind.reposition': 'ترتيب',
   'ask.kind.flag': 'علامة',
   'ask.kind.rename': 'إعادة تسمية',
@@ -1492,6 +1496,8 @@ export const ar: Catalog = {
     'ألغِ تعليق {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
   'ask.impact.bury':
     'أجّل {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}} إلى الغد',
+  'ask.impact.unbury':
+    'ألغِ تأجيل {count, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتين} few {# بطاقات} many {# بطاقة} other {# بطاقة}}',
   'ask.impact.reposition':
     'ادرس أولًا {count, plural, zero {لا بطاقات جديدة} one {بطاقة جديدة واحدة} two {بطاقتين جديدتين} few {# بطاقات جديدة} many {# بطاقة جديدة} other {# بطاقة جديدة}}',
   'ask.impact.repositionMatched':
@@ -1526,6 +1532,7 @@ export const ar: Catalog = {
   'ask.impact.deck': 'الرزمة',
   'ask.impact.nowAfter': 'الآن ← بعد',
   'ask.impact.gone': 'لم تعد في مكتبتك',
+  'ask.impact.fails': 'لا يمكن تطبيقه كما هي الحال الآن: استبعده لتطبيق الباقي',
   'ask.impact.showAll': 'اعرض الكل ({count})',
   'ask.impact.browse': 'افتح في التصفح',
   'ask.impact.listed': 'معروضة أول {count} من {total}.',
@@ -1697,11 +1704,13 @@ export const ar: Catalog = {
   'command.card.suspend': 'تعليق البطاقات',
   'command.card.unsuspend': 'إلغاء تعليق البطاقات',
   'command.card.bury': 'تأجيل حتى الغد',
+  'command.card.unbury': 'إلغاء تأجيل البطاقات',
   'command.card.flag': 'تعليم البطاقات',
   'command.card.forget': 'إعادة البطاقات إلى جديدة',
   'command.card.reposition': 'أعد ترتيب البطاقات الجديدة',
   'command.card.dueDate.set': 'تحديد تاريخ الاستحقاق',
   'command.card.deck.set': 'تغيير رزمة البطاقة',
+  'command.card.update': 'حفظ البطاقة',
   'command.deck.create': 'رزمة جديدة',
   'command.deck.rename': 'أعد تسمية الرزمة',
   'command.deck.color.set': 'تغيير لون الرزمة',

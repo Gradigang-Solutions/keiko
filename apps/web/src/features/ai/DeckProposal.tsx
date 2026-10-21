@@ -1,4 +1,9 @@
-import type { DeckColor, ProposalItem, ProposalRow } from '@keiko/core'
+import {
+  DEFAULT_DECK_COLOR,
+  type DeckColor,
+  type ProposalItem,
+  type ProposalRow,
+} from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Input } from '@keiko/ui-web/components/input'
@@ -7,6 +12,7 @@ import { Pencil, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DeckSelect } from '@/components/DeckSelect'
 import { FieldLabel } from '@/components/FieldLabel'
+import { useLongChanges } from '@/components/LongChange'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -15,37 +21,26 @@ import {
   Markdown,
   NoteEdit,
   ProposalPill,
-  noteFields,
   useToggle,
   type Impact,
 } from './ProposalReview'
 
-/** The items a deck's proposal shows in its own sections; any other is listed after them. */
-const deckItems = new Set([
-  'deck.create',
-  'topic.create',
-  'topic.summary.update',
-  'topic.material.add',
-  'note.create',
-])
-
 type DeckImpact = NonNullable<Impact['deck']>
+type ItemImpact = Impact['items'][number]
 
 /** A proposed deck's counts: its included cards, its new topics, its documents. */
 export function useDeckSummary() {
   const t = useT()
-  return (proposal: ProposalRow, deck: DeckImpact): string => {
-    const included = (id: string) =>
-      proposal.items.filter((item) => item.commandId === id && item.status === 'accepted')
-    return t('ask.deck.summary', {
-      cards: included('note.create').length,
+  return (deck: DeckImpact): string =>
+    t('ask.deck.summary', {
+      cards: deck.cards,
       topics: deck.topics.filter((topic) => topic.new).length,
-      documents: included('topic.material.add').filter(
-        (item) => (item.params as { kind?: string }).kind === 'document',
-      ).length,
+      documents: deck.documents,
     })
-  }
 }
+
+/** Whether an item is one of the deck's cards (a note it creates), listed in its Cards. */
+const isCard = (item: ItemImpact) => item.kind === 'note' && item.creates === 'notes'
 
 /** The deck's name and where it goes, edited in the proposal (`proposal.item.update`). */
 function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
@@ -97,7 +92,7 @@ function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpac
               patch(
                 parentId
                   ? { parentId }
-                  : { parentId: null, color: params.color ?? ('blue' satisfies DeckColor) },
+                  : { parentId: null, color: params.color ?? DEFAULT_DECK_COLOR },
               )
             }
           />
@@ -123,13 +118,26 @@ function useTopicLine() {
       ),
       ...(topic.summary ? [t('ask.deck.getsSummary')] : []),
     ]
-    const cards = t('ask.deck.topicCards', { count: topic.notes })
+    const cards = t('ask.deck.topicCards', { count: topic.cards })
     return gets.length > 0 ? `${t('ask.deck.gets', { what: gets.join(', ') })} · ${cards}` : cards
   }
 }
 
-/** The topics the deck fills: new ones first, each with what it gets. */
-function DeckTopics({ deck }: { deck: DeckImpact }) {
+/**
+ * The topics the deck fills: new ones first, each with what it gets, and under it the changes
+ * that make it or write to it (its summary, its material), each to read, edit or leave out.
+ */
+function DeckTopics({
+  proposal,
+  impact,
+  deck,
+  onBrowse,
+}: {
+  proposal: ProposalRow
+  impact: Impact
+  deck: DeckImpact
+  onBrowse: (query: string) => void
+}) {
   const t = useT()
   const line = useTopicLine()
   if (deck.topics.length === 0) return null
@@ -161,6 +169,11 @@ function DeckTopics({ deck }: { deck: DeckImpact }) {
             <span dir="auto" className="text-[12.5px] text-ink-3">
               {line(topic)}
             </span>
+            <TopicItems
+              proposal={proposal}
+              items={impact.items.filter((item) => topicOf(deck, item) === topic.path)}
+              onBrowse={onBrowse}
+            />
           </li>
         ))}
       </ul>
@@ -168,14 +181,56 @@ function DeckTopics({ deck }: { deck: DeckImpact }) {
   )
 }
 
+/** The topic of the deck's an item shows under: not the deck itself, nor one of its cards. */
+const topicOf = (deck: DeckImpact, item: ItemImpact): string | null =>
+  item.itemId === deck.itemId || isCard(item) || !item.topic ? null : item.topic
+
+/** A topic's changes, each as the review shows it. */
+function TopicItems({
+  proposal,
+  items,
+  onBrowse,
+}: {
+  proposal: ProposalRow
+  items: readonly ItemImpact[]
+  onBrowse: (query: string) => void
+}) {
+  if (items.length === 0) return null
+  return (
+    <ol className="mt-2 flex flex-col gap-2">
+      {items.map((effect, i) => {
+        const item = proposal.items.find((entry) => entry.itemId === effect.itemId)
+        return item ? (
+          <ItemView
+            key={item.itemId}
+            proposal={proposal}
+            item={item}
+            impact={effect}
+            index={i}
+            onBrowse={onBrowse}
+          />
+        ) : null
+      })}
+    </ol>
+  )
+}
+
 /** One proposed card: its checkbox, its fields, its topics, Edit. */
-function CardRow({ proposal, item }: { proposal: ProposalRow; item: ProposalItem }) {
+function CardRow({
+  proposal,
+  item,
+  impact,
+}: {
+  proposal: ProposalRow
+  item: ProposalItem
+  impact: Impact['items'][number] | undefined
+}) {
   const t = useT()
   const toggle = useToggle(proposal.id)
   const [editing, setEditing] = useState(false)
   const pending = proposal.status === 'pending'
   const rejected = item.status === 'rejected'
-  const fields = noteFields(item)?.after ?? []
+  const fields = impact?.note?.after ?? []
   const tags = ((item.params as { tags?: unknown }).tags ?? []) as string[]
   if (editing)
     return (
@@ -220,10 +275,11 @@ function CardRow({ proposal, item }: { proposal: ProposalRow; item: ProposalItem
 }
 
 /** The proposed cards, all of them or only those left out. */
-function DeckCards({ proposal }: { proposal: ProposalRow }) {
+function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact }) {
   const t = useT()
   const [only, setOnly] = useState<'all' | 'unchecked'>('all')
-  const cards = proposal.items.filter((item) => item.commandId === 'note.create')
+  const notes = new Set(impact.items.filter(isCard).map((item) => item.itemId))
+  const cards = proposal.items.filter((item) => notes.has(item.itemId))
   const unchecked = cards.filter((item) => item.status === 'rejected')
   const shown = only === 'all' ? cards : unchecked
   return (
@@ -251,7 +307,12 @@ function DeckCards({ proposal }: { proposal: ProposalRow }) {
       ) : (
         <ul className="overflow-hidden rounded-lg border border-line">
           {shown.map((item) => (
-            <CardRow key={item.itemId} proposal={proposal} item={item} />
+            <CardRow
+              key={item.itemId}
+              proposal={proposal}
+              item={item}
+              impact={impact.items.find((entry) => entry.itemId === item.itemId)}
+            />
           ))}
         </ul>
       )}
@@ -261,7 +322,8 @@ function DeckCards({ proposal }: { proposal: ProposalRow }) {
 
 /**
  * A proposal that makes a deck (09b): its name and parent, the topics it fills and what they
- * get, its cards to include or leave out, and any other change after them.
+ * get with the changes that write to them, its cards to include or leave out, and every other
+ * change after them: each of its items shows, to read and include or leave out.
  */
 export function DeckProposal({
   proposal,
@@ -270,17 +332,23 @@ export function DeckProposal({
 }: {
   proposal: ProposalRow
   impact: Impact
-  onBrowse: (ids: string[]) => void
+  onBrowse: (query: string) => void
 }) {
   const t = useT()
   const deck = impact.deck
   if (!deck) return null
-  const others = proposal.items.filter((item) => !deckItems.has(item.commandId))
+  const topics = new Set(deck.topics.map((topic) => topic.path))
+  const others = proposal.items.filter((item) => {
+    const effect = impact.items.find((entry) => entry.itemId === item.itemId)
+    if (!effect) return true
+    const topic = topicOf(deck, effect)
+    return item.itemId !== deck.itemId && !isCard(effect) && !(topic && topics.has(topic))
+  })
   return (
     <div className="flex flex-col gap-5">
       <DeckFields proposal={proposal} deck={deck} />
-      <DeckTopics deck={deck} />
-      <DeckCards proposal={proposal} />
+      <DeckTopics proposal={proposal} impact={impact} deck={deck} onBrowse={onBrowse} />
+      <DeckCards proposal={proposal} impact={impact} />
       {others.length > 0 && (
         <section className="flex flex-col gap-2">
           <h3 className="text-[13px] font-semibold text-ink-1">{t('ask.deck.otherChanges')}</h3>
@@ -306,15 +374,12 @@ export function DeckProposal({
 }
 
 /** Discard and Create deck (`proposal.discard`, `proposal.apply`), or Open deck once made. */
-export function DeckActions({ proposal }: { proposal: ProposalRow }) {
+export function DeckActions({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
   const { bus } = useDevice()
+  const long = useLongChanges()
   const fail = (error: unknown) => reportFailure(t, error)
-  const deckId = (
-    proposal.items.find((item) => item.commandId === 'deck.create')?.params as {
-      deckId?: string
-    }
-  )?.deckId
+  const { deckId } = deck
   if (proposal.status === 'applied')
     return deckId ? (
       <Button
@@ -338,7 +403,7 @@ export function DeckActions({ proposal }: { proposal: ProposalRow }) {
       </Button>
       <Button
         disabled={!accepted}
-        onClick={() => void bus.execute('proposal.apply', { proposalId: proposal.id }).catch(fail)}
+        onClick={() => void long.run('proposal.apply', { proposalId: proposal.id }).catch(fail)}
       >
         {t('ask.deck.create')}
       </Button>
@@ -358,7 +423,7 @@ export function DeckPanel({
 }: {
   proposal: ProposalRow
   impact: Impact
-  onBrowse: (ids: string[]) => void
+  onBrowse: (query: string) => void
   onClose: () => void
 }) {
   const t = useT()
@@ -378,8 +443,8 @@ export function DeckPanel({
         <DeckProposal proposal={proposal} impact={impact} onBrowse={onBrowse} />
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-line-soft px-5 py-3">
-        <span className="flex-1 text-[12.5px] text-ink-4">{summary(proposal, impact.deck)}</span>
-        <DeckActions proposal={proposal} />
+        <span className="flex-1 text-[12.5px] text-ink-4">{summary(impact.deck)}</span>
+        <DeckActions proposal={proposal} deck={impact.deck} />
       </div>
     </aside>
   )

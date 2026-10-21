@@ -73,6 +73,13 @@ export function useFormat() {
       ]
       return intl.formatList(parts, { type: 'unit', style: 'narrow' })
     },
+    /**
+     * A count of study days from today, as a query gives it (a card's `dueInDays`): "today",
+     * "tomorrow", "in 12 days", "3 days ago".
+     */
+    inDays(days: number): string {
+      return intl.formatRelativeTime(days, 'day', { numeric: 'auto' })
+    },
     /** When something last happened, by calendar day: "today", "yesterday", "4 days ago". */
     daysAgo(at: number, now: number): string {
       const days = Math.round((midnight(now) - midnight(at)) / DAY)

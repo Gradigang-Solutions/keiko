@@ -1,5 +1,5 @@
 import { WRITING_RULES } from '@keiko/ai'
-import { isUnnamed, mcpTools, type SignedInAccount } from '@keiko/commands'
+import { isUnnamed, mcpTools, queries, type SignedInAccount } from '@keiko/commands'
 import {
   createMcpHandler,
   McpServer,
@@ -48,6 +48,9 @@ This connection is to ${ownerOf(account)}: every tool reads and proposes in that
 - These tools are the only way to the user's Keiko: everything in their library is reachable through them. Never look for it elsewhere (files, databases, servers, containers, Keiko's source code), even when you can.
 - The queries read the library: use them to find what you need instead of guessing, and to check a card, deck or topic before you refer to it.
 - Counts are of cards unless said (deck_list's too): a note can make several. A deck's notes come from deck_get (notes) or card_count with notes: true; card_search with notes: true lists one card per note.
+- Due means in the reviews, as in Anki: suspended and buried cards are never due, whatever their scheduled date says, and is:due and prop:due leave them out. A buried card comes back the next study day.
+- A deck's figures include its subdecks, as in Anki (deck_list, deck_get, stats_byDeck_get, topic_list with a deckId, deck: in a search). deck_list's new, learning and due (review cards) are what's there whatever today's limits, suspended cards left out; review_queue_get gives what today's limits let a session hold.
+- In stats, again counts Again answers (learning steps included, cramming not); lapses counts Again on cards in review, the scheduler's lapses; mature is a number of cards, matureShare a share from 0 to 1.
 - Every command that changes something (cards, notes, decks, topics, material, settings) is not applied: each call becomes a proposed change the user reviews in Keiko and accepts or rejects. Tell the user what you proposed; don't present it as done.
 - Changes that belong together go into one proposal: pass the proposalId your first proposed change returned to the next ones. They build on each other: to propose a deck and cards in it, choose the deck's id when you propose it, use that id for the cards, and propose them into the same proposal. A proposal the user has applied or rejected takes no more changes: start a new one. When the user no longer wants a change you proposed, withdraw its proposal (proposal_withdraw) rather than leaving it for them to reject.
 - When a tool refuses a call, read the reason, fix the call and try again.
@@ -70,8 +73,10 @@ function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<stri
   }
 }
 
-/** Queries left out: chats are the in-app assistant's, kept outside the library. */
-const leftOut = new Set(['ai.chat.list', 'ai.chat.get'])
+/** Queries left out: those reading the chats, the in-app assistant's, kept outside the library. */
+const leftOut = new Set(
+  queries.filter((query) => query.sources?.includes('chats')).map((query) => query.id),
+)
 const include = (id: string) => !leftOut.has(id)
 
 /**

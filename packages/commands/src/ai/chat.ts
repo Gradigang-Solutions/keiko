@@ -1,3 +1,4 @@
+import type { CommandId, QueryId } from '../registry.ts'
 import {
   AiError,
   chatTask,
@@ -85,7 +86,7 @@ interface Profile {
    * The tools loaded from the start (what the task uses most); the others it offers are deferred,
    * found with tool search when needed, so they cost nothing until then.
    */
-  core: readonly string[]
+  core: readonly (CommandId | QueryId)[]
   include?: (id: string, kind: 'query' | 'proposed' | 'direct') => boolean
   replies?: boolean
   continues?: boolean
@@ -95,9 +96,11 @@ const reads = (_command: string, kind: string) => kind === 'query'
 
 /** Reads, the commands given (proposed), and withdrawing what it proposed. */
 const readsAnd =
-  (...ids: string[]) =>
+  (...ids: CommandId[]) =>
   (command: string, kind: 'query' | 'proposed' | 'direct') =>
-    reads(command, kind) || ids.includes(command) || command === 'proposal.withdraw'
+    reads(command, kind) ||
+    (ids as readonly string[]).includes(command) ||
+    command === ('proposal.withdraw' satisfies CommandId)
 
 export function profileOf(task: ChatTask | undefined): Profile {
   switch (task) {
@@ -339,13 +342,14 @@ async function answer(
     ? entries.findLast((entry) => entry.role === 'proposal')?.proposalId
     : undefined
   const pending = open && (await ctx.store.get('proposals', open))?.status === 'pending'
+  const info = await chatOrFail(chats, chat)
   const tools = ctx.services.agentTools!({
     chatId: chat,
+    ...(info.task ? { task: info.task } : {}),
     ...(profile.include ? { include: profile.include } : {}),
     ...(open && pending ? { proposalId: open } : {}),
     core: profile.core,
   })
-  const info = await chatOrFail(chats, chat)
   let reason: AnswerEnd = 'done'
   let error: string | undefined
   // The pieces of the round under way: they go with its message.
@@ -458,6 +462,8 @@ export const aiChatNew = defineCommand({
 
 export const aiChatSend = defineCommand({
   id: 'ai.chat.send',
+  // The proposal an answer makes shows as it's made.
+  liveChanges: true,
   title: 'Send message',
   schema: z.object({
     chatId,
@@ -547,6 +553,7 @@ export async function post(
 
 export const aiChatContinue = defineCommand({
   id: 'ai.chat.continue',
+  liveChanges: true,
   title: 'Continue',
   schema: z.object({ chatId }),
   writes: false,
@@ -673,6 +680,7 @@ export const aiContextRemove = defineCommand({
 
 export const aiChatList = defineQuery({
   id: 'ai.chat.list',
+  sources: ['chats'],
   title: 'Chats',
   ai: 'run',
   /** The chats on this device that have a message, the most recently active first. */
@@ -690,6 +698,7 @@ export const aiChatList = defineQuery({
 
 export const aiChatGet = defineQuery({
   id: 'ai.chat.get',
+  sources: ['chats'],
   title: 'Chat',
   schema: z.object({ chatId }),
   ai: 'run',
@@ -713,6 +722,7 @@ export const aiChatGet = defineQuery({
 
 export const aiChatAnswerGet = defineQuery({
   id: 'ai.chat.answer.get',
+  sources: ['chats'],
   title: 'Answer being written',
   schema: z.object({ chatId }),
   ai: 'never',

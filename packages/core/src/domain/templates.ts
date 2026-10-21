@@ -130,6 +130,11 @@ export interface Rendered {
   html: string
   /** Whether a non-empty field made it into the output: Anki creates a card only then. */
   usesContent: boolean
+  /**
+   * On the back, the content of each deletion this card asks about (its cloze number), in order,
+   * as the cloze filter reveals it: the cloze's answer, as data.
+   */
+  clozes: string[]
 }
 
 /** A field counts as empty when it holds only whitespace and empty markup. */
@@ -139,6 +144,7 @@ export function isEmptyField(value: string): boolean {
 
 export function renderTemplate(template: string, context: RenderContext): Rendered {
   let usesContent = false
+  const clozes: string[] = []
   const valueOf = (name: string): string | undefined => {
     if (name === 'FrontSide') return context.frontSide ?? ''
     if (SPECIAL.has(name)) return context.special?.[name] ?? ''
@@ -157,14 +163,14 @@ export function renderTemplate(template: string, context: RenderContext): Render
           html += `{unknown field ${node.name}}`
           continue
         }
-        const output = applyFilters(value, node.filters, node.name, context)
+        const output = applyFilters(value, node.filters, node.name, context, clozes)
         if (!SPECIAL.has(node.name) && !isEmptyField(output)) usesContent = true
         html += output
       }
     }
     return html
   }
-  return { html: render(parseTemplate(template)), usesContent }
+  return { html: render(parseTemplate(template)), usesContent, clozes }
 }
 
 function applyFilters(
@@ -172,12 +178,13 @@ function applyFilters(
   filters: readonly string[],
   field: string,
   context: RenderContext,
+  clozes: string[],
 ) {
   // Written left to right, applied right to left: `{{text:cloze:Text}}` is cloze, then text.
   let out = value
   for (const filter of filters.toReversed()) {
     if (filter === 'text') out = stripHtml(out)
-    else if (filter === 'cloze') out = renderCloze(out, context.cloze ?? 1, context.side)
+    else if (filter === 'cloze') out = renderCloze(out, context.cloze ?? 1, context.side, clozes)
     else if (filter === 'cloze-only') out = clozeOnly(out, context.cloze ?? 1)
     else if (filter === 'hint') out = hint(out, field)
     else if (filter === 'furigana') out = furigana(out, 'both')
@@ -195,6 +202,10 @@ function applyFilters(
   return out
 }
 
+/**
+ * The `text:` filter, as Anki's: tags dropped, a few entities read. Rendering only: text to read
+ * comes from `plainText` (a face) or `fieldText` in `packages/markdown` (a field).
+ */
 export function stripHtml(html: string): string {
   return html
     .replace(/<br\s*\/?>/gi, ' ')
@@ -221,11 +232,15 @@ function furigana(value: string, keep: 'both' | 'kanji' | 'kana'): string {
   )
 }
 
-type Cloze = { number: number; children: (string | Cloze)[]; hint: string | null }
+/** A deletion: the cards it's hidden on (`{{c1,2::…}}` is on both, as in Anki). */
+type Cloze = { numbers: number[]; children: (string | Cloze)[]; hint: string | null }
 
-const CLOZE_OPEN = /\{\{c(\d+)::/iy
+const CLOZE_OPEN = /\{\{c(\d+(?:,\d+)*)::/iy
 
-/** Parses cloze deletions (`{{c1::text::hint}}`, nested ones included); the rest is text. */
+/**
+ * Parses cloze deletions (`{{c1::text::hint}}`, `{{c1,2::…}}` on several cards, nested ones
+ * included); the rest is text.
+ */
 function parseClozes(text: string): (string | Cloze)[] {
   const root: (string | Cloze)[] = []
   const stack: { cloze: Cloze; parts: (string | Cloze)[] }[] = []
@@ -241,7 +256,7 @@ function parseClozes(text: string): (string | Cloze)[] {
     const open = CLOZE_OPEN.exec(text)
     if (open) {
       flush()
-      const cloze: Cloze = { number: Number(open[1]), children: [], hint: null }
+      const cloze: Cloze = { numbers: open[1]!.split(',').map(Number), children: [], hint: null }
       stack.push({ cloze, parts: cloze.children })
       i += open[0].length
     } else if (stack.length > 0 && text.startsWith('}}', i)) {
@@ -267,7 +282,7 @@ function parseClozes(text: string): (string | Cloze)[] {
   // Unclosed deletions stay as written.
   while (stack.length > 0) {
     const { cloze } = stack.pop()!
-    out().push(`{{c${cloze.number}::`, ...cloze.children)
+    out().push(`{{c${cloze.numbers.join(',')}::`, ...cloze.children)
   }
   return root
 }
@@ -278,7 +293,7 @@ export function clozeNumbersIn(text: string): number[] {
   const visit = (parts: (string | Cloze)[]) => {
     for (const part of parts) {
       if (typeof part === 'string') continue
-      if (part.number > 0) numbers.add(part.number)
+      for (const number of part.numbers) if (number > 0) numbers.add(number)
       visit(part.children)
     }
   }
@@ -286,14 +301,23 @@ export function clozeNumbersIn(text: string): number[] {
   return [...numbers].toSorted((a, b) => a - b)
 }
 
-function renderCloze(text: string, active: number, side: 'front' | 'back'): string {
+/** A field's deletions drawn for cloze `active`; on the back, each one's content kept in `found`. */
+function renderCloze(
+  text: string,
+  active: number,
+  side: 'front' | 'back',
+  found: string[],
+): string {
   const render = (parts: (string | Cloze)[]): string =>
     parts
       .map((part) => {
         if (typeof part === 'string') return part
         const inner = render(part.children)
-        if (part.number !== active) return inner
-        if (side === 'back') return `<span class="cloze">${inner}</span>`
+        if (!part.numbers.includes(active)) return inner
+        if (side === 'back') {
+          found.push(inner)
+          return `<span class="cloze">${inner}</span>`
+        }
         return `<span class="cloze">[${part.hint ?? '...'}]</span>`
       })
       .join('')
@@ -309,7 +333,7 @@ function clozeOnly(text: string, active: number): string {
   const visit = (parts: (string | Cloze)[]) => {
     for (const part of parts) {
       if (typeof part === 'string') continue
-      if (part.number === active) found.push(plain(part.children))
+      if (part.numbers.includes(active)) found.push(plain(part.children))
       else visit(part.children)
     }
   }

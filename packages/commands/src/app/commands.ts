@@ -4,6 +4,7 @@ import { defineCommand } from '../define.ts'
 
 export const appUndo = defineCommand({
   id: 'app.undo',
+  effects: ['undo'],
   title: 'Undo',
   schema: z
     .object({
@@ -33,6 +34,7 @@ export const appUndo = defineCommand({
 
 export const appRedo = defineCommand({
   id: 'app.redo',
+  effects: ['redo'],
   title: 'Redo',
   writes: false,
   ai: 'never',

@@ -174,7 +174,7 @@ Rows are 58 px tall, hover fills `#F7F7F4`.
 | AI turned off | Nothing on Home depends on AI (the AI only acts when asked). |
 | Streak at risk | Today's cell stays dashed; optional evening reminder (Settings → General). |
 | Loading / syncing | Account line shows "Syncing…"; counts update in place without layout shift. |
-| Session left open | The app closed mid-session today (or the user left it): a **Session left open** card above Due today with progress, Resume and End. Until it's ended, it holds back sync for the rest of that study day. Starting another review ends it first. |
+| Session left open | The app closed mid-session today (or the user left it): a **Session left open** card above Due today with progress, Resume and End. Until it's ended, it holds back sync for the rest of that study day; from the next study day it's no longer offered and holds nothing back (it stays open until the next review starts, which ends it). Starting another review ends it first. |
 | Import unfinished | An import was cancelled or interrupted: a **Resume import** card (file name, progress) with Resume and Abort; it opens the import flow (15). |
 
 ---
@@ -248,3 +248,5 @@ Same content, simplified:
 - Fixed (2026-10-20, owner's report): Next 7 days starts tomorrow; it started with today, already the due count beside it.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
 - Added (2026-10-20, owner's request): the sidebar collapses to a rail of its icons (⌘B, or the toggle beside the logo): each named in a tooltip, Review's due count and pending changes as badges on their icons, pinned topics as their dots, the account as its avatar.
+- Changed (2026-10-21, logic-quirks audit F08): the greeting's "N decks today" and the Due sort count each deck's today counts as its row shows them (what a session of it would hold), not every new and due card whatever the limits: a deck of only suspended new cards no longer sorts first or counts as a deck to study. With nothing due the sentence says so; it no longer says "1 deck" for none. A deck's cards and topics include its subdecks; its topics are the topic paths its cards reach.
+- Changed (2026-10-21, audit F18/F04): Home counts days as the queries do: the date above the greeting, the week strip's today and the session left open's "today" come from the study day (`review.today.get`, `review.session.state.get`'s `inProgress`), Retention from `stats.retention.recent.get`; none computed on screen (an unknown time zone fell over here while commands counted in UTC).

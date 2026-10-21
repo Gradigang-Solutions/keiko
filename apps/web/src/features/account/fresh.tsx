@@ -11,6 +11,7 @@ import {
   deviceSessions,
   hasPasskeys,
   makeActive,
+  needsFreshSignIn,
   providers as loadProviders,
   signInWithPasskey,
   signInWithProvider,
@@ -20,10 +21,6 @@ import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { providerStyle } from './providerIcons'
 import { providerNames } from './SignIn'
-
-/** The server's answer when an action needs a sign-in under 10 minutes old. */
-const needsFreshSignIn = (error: unknown) =>
-  error instanceof Error && /sign in again/i.test(error.message)
 
 /**
  * Runs actions that need a fresh sign-in (deleting the account, a new recovery key): when the

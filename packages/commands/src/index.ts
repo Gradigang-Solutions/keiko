@@ -12,15 +12,18 @@ export {
 export { createSettingsReader, type SettingsReader } from './settings/read.ts'
 export type { SettingsCommandMap } from './settings/commands.ts'
 export type { CommandListItem } from './command/queries.ts'
+export type { DeckNode, TopicNode } from './content/queries.ts'
 export { normalizeKeys } from './shortcut/keys.ts'
 export { reviewInProgress } from './review/load.ts'
 export { runImport, abortImport, type ImportOptions } from './import/driver.ts'
+export { importedDeckName } from './import/commands.ts'
 export { agentTools, mcpTools, toolName, type McpTool } from './ai/tools.ts'
 export { explanationOf } from './ai/explain.ts'
 export { QUICK_REPLIES } from './ai/chat.ts'
 export { createAnswers, type AnswerEnd, type AnswerEvent, type LiveAnswer } from './ai/answers.ts'
 export {
   attachmentTypes,
+  CONTEXT_CARDS_MAX,
   fixReasons,
   type ChatIntent,
   type FixReason,
@@ -28,4 +31,5 @@ export {
   type ContextItem,
   type FilePart,
 } from './ai/conversation.ts'
-export { isUnnamed, UNNAMED_ACCOUNT } from './account/commands.ts'
+export { isUnnamed, passkeyEmail, realEmail, UNNAMED_ACCOUNT } from './account/commands.ts'
+export { sortsDescending } from './content/search.ts'

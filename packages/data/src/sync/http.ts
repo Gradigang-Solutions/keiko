@@ -38,6 +38,24 @@ export class SyncHttpError extends Error {
 }
 
 /**
+ * The reason the server gives for refusing an action that needs a sign-in from the last few
+ * minutes (deleting the account, a new recovery key, adding a passkey): ours in `reason`.
+ */
+export const FRESH_SIGN_IN = 'freshSignIn'
+
+/**
+ * What kind of refusal an error answer is: ours name it in `reason`; Better Auth's in `code`,
+ * where its `SESSION_EXPIRED` (an old session for deleting the account) is our `freshSignIn`.
+ */
+export function refusalReason(
+  answer: { reason?: string | undefined; code?: string | undefined } | null,
+): string | null {
+  if (answer?.reason) return answer.reason
+  if (answer?.code === 'SESSION_EXPIRED') return FRESH_SIGN_IN
+  return answer?.code ?? null
+}
+
+/**
  * JSON requests to the API as the signed-in user; an error answer becomes `failed(status,
  * message)`, with the server's message (ours: `error`; Better Auth's: `message`).
  */
@@ -74,11 +92,12 @@ export function createApiClient(
         error?: string
         message?: string
         reason?: string
+        code?: string
       } | null
       throw failed(
         response.status,
         answer?.error ?? answer?.message ?? `The server answered ${response.status}`,
-        answer?.reason ?? null,
+        refusalReason(answer),
       )
     }
     if (as === 'bytes') return new Uint8Array(await response.arrayBuffer()) as R
@@ -106,13 +125,18 @@ export function createHttpSyncServer(options: HttpSyncServerOptions): SyncServer
   }
 }
 
-/** The account refused a request; the message says what to do. `status` 401: sign in again. */
+/**
+ * The account refused a request; the message says what to do. `status` 401: sign in again;
+ * `reason` `freshSignIn` (`FRESH_SIGN_IN`): the action needs a sign-in from the last few minutes.
+ */
 export class AccountError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  readonly reason: string | null
+  constructor(status: number, message: string, reason: string | null = null) {
     super(message)
     this.name = 'AccountError'
     this.status = status
+    this.reason = reason
   }
 }
 
@@ -136,11 +160,11 @@ export interface ConnectionInfo {
 
 /** The signed-in account on the server (server.md §3), as the account commands use it. */
 export function createHttpAccountService(options: HttpSyncServerOptions) {
-  const request = createApiClient(options, (status, message) =>
+  const request = createApiClient(options, (status, message, reason) =>
     // Better Auth's answer to an old session: deleting needs a fresh sign-in.
-    status === 400 && /re-?authenticate|session expired/i.test(message)
-      ? new AccountError(status, 'Sign in again to delete your account')
-      : new AccountError(status, message),
+    reason === FRESH_SIGN_IN
+      ? new AccountError(status, 'Sign in again to delete your account', FRESH_SIGN_IN)
+      : new AccountError(status, message, reason),
   )
   return {
     async deleteAccount(): Promise<void> {

@@ -9,8 +9,29 @@ export type ProviderId = (typeof providerIds)[number]
 export const reasoningLevels = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 export type Reasoning = (typeof reasoningLevels)[number]
 
+/**
+ * How long a conversation stays in the provider's cache after its last request (Anthropic's
+ * default for the conversation's mark, `anthropic.ts`); a later message writes it again.
+ */
+export const CONVERSATION_CACHE_MS = 5 * 60 * 1000
+
 /** What a piece of work is, for the model it uses and the request log. */
 export type Feature = 'explain' | 'chat' | 'generation' | 'test'
+
+/**
+ * What a tool's result is, for the interface to show without reading its text (a provider never
+ * sees it): a read (with how many items it listed), a change proposed (its proposal and item), one
+ * applied, or one checked without proposing; a refusal is the result's `error`.
+ */
+export interface ToolResultInfo {
+  kind: 'read' | 'proposed' | 'applied' | 'checked'
+  /** A read that listed items: how many. */
+  count?: number
+  proposalId?: string
+  itemId?: string
+  /** The material a read was (`topic.material.get`), for the sources an answer names. */
+  material?: { id: string; title: string }
+}
 
 /** One part of a message. */
 export type Part =
@@ -21,8 +42,8 @@ export type Part =
   | { type: 'document'; title: string; data: string; text: string }
   /** A tool the model called (assistant messages). */
   | { type: 'toolCall'; id: string; name: string; input: unknown }
-  /** What a tool answered (user messages). */
-  | { type: 'toolResult'; id: string; content: string; error?: boolean }
+  /** What a tool answered (user messages); `info` is for the interface, never sent. */
+  | { type: 'toolResult'; id: string; content: string; error?: boolean; info?: ToolResultInfo }
   /**
    * What a provider needs back verbatim on the next request (its thinking, search results, the
    * output items of a response): never read outside that provider.

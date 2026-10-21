@@ -1,3 +1,4 @@
+import { CommandKeys } from '@/components/CommandKeys'
 import { colorsOf, type ReviewRating } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -7,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from 'cn'
 import { Eye, PenLine } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -15,7 +15,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useQuery, useQueryOrNull } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { Face, useCardFaces } from '@/components/CardFace'
@@ -38,8 +38,16 @@ interface Draft {
 const sameTags = (a: readonly string[], b: readonly string[]) =>
   JSON.stringify(a.toSorted()) === JSON.stringify(b.toSorted())
 
+/** The fields the edit changed: a field it leaves empty and the note doesn't have isn't one. */
+const editedFields = (edit: Draft, base: Draft) =>
+  Object.fromEntries(
+    Object.entries(edit.fields).filter(([name, value]) => (base.fields[name] ?? '') !== value),
+  )
+
 const sameDraft = (a: Draft, b: Draft) =>
-  JSON.stringify([a.fields, a.deckId]) === JSON.stringify([b.fields, b.deckId]) &&
+  a.deckId === b.deckId &&
+  Object.keys(editedFields(a, b)).length === 0 &&
+  Object.keys(editedFields(b, a)).length === 0 &&
   sameTags(a.tags, b.tags)
 
 /** The class a previewed card's scoped styles name. */
@@ -70,7 +78,8 @@ export function CardEditor({
   const phone = usePhone()
   const { bus } = useDevice()
   const root = useRef<HTMLDivElement>(null)
-  const card = useQuery('card.get', { cardId })
+  // Null once the card is gone (deleted here or by a sync): the editor says so.
+  const card = useQueryOrNull('card.get', { cardId })
   const noteType = useQuery('noteType.get', card ? { noteTypeId: card.noteTypeId } : null)
   const noteTypes = useQuery('noteType.list', undefined)
   const typeName = useNoteTypeName()
@@ -95,19 +104,15 @@ export function CardEditor({
   const current = draft?.cardId === cardId ? draft : saved
   const dirty = Boolean(draft && saved && draft.cardId === cardId && !sameDraft(draft, saved))
 
+  // One command, one undo step: it changes only what differs from the stored note and card.
   const save = async (edit: Draft, base: Draft) => {
-    const fields = Object.fromEntries(
-      Object.entries(edit.fields).filter(([name, value]) => base.fields[name] !== value),
-    )
-    if (Object.keys(fields).length > 0) {
-      await bus.execute('note.update', { noteId: edit.noteId, fields })
-    }
-    if (!sameTags(edit.tags, base.tags)) {
-      await bus.execute('note.tags.update', { noteIds: [edit.noteId], set: edit.tags })
-    }
-    if (edit.deckId !== base.deckId) {
-      await bus.execute('card.deck.set', { cardId: edit.cardId, deckId: edit.deckId })
-    }
+    const fields = editedFields(edit, base)
+    await bus.execute('card.update', {
+      cardId: edit.cardId,
+      ...(Object.keys(fields).length > 0 ? { fields } : {}),
+      ...(sameTags(edit.tags, base.tags) ? {} : { tags: edit.tags }),
+      ...(edit.deckId === base.deckId ? {} : { deckId: edit.deckId }),
+    })
   }
 
   // Leaving a card (another one, or closing) saves its changes. What's pending is kept by an
@@ -150,7 +155,7 @@ export function CardEditor({
   useScreenKeys(
     'cardEditor',
     {
-      'note.update': () => void saveNow(),
+      'card.update': () => void saveNow(),
       'ui.cardEditor.close': () => escapeCloses && onClose?.(),
     },
     {},
@@ -208,7 +213,9 @@ export function CardEditor({
           {controls}
         </div>
       )}
-      {!card || !current || !noteType ? (
+      {card === null ? (
+        <p className="flex-1 px-4 py-6 text-[13.5px] text-ink-4">{t('editor.cardGone')}</p>
+      ) : !card || !current || !noteType ? (
         <div className="flex-1" />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
@@ -281,7 +288,10 @@ export function CardEditor({
         </Button>
         <Button disabled={!dirty} onClick={() => void saveNow()}>
           {t('editor.save')}
-          <Shortcut keys="Mod+S" className="border-on-brand/30 bg-on-brand/15 text-on-brand" />
+          <CommandKeys
+            id="card.update"
+            className="border-on-brand/30 bg-on-brand/15 text-on-brand"
+          />
         </Button>
       </div>
       {card && noteType && changingType && changingType !== noteType.id && (

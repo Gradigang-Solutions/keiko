@@ -5,7 +5,13 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { Annotation, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, placeholder as placeholderText } from '@codemirror/view'
 import type { EditorMode } from '@keiko/commands'
-import { clozeNumbersIn, FILE_MAX_SIZE, type FieldFormat, type NoteTypeColors } from '@keiko/core'
+import {
+  clozeNumbersIn,
+  FILE_MAX_SIZE,
+  mediaNameOf,
+  type FieldFormat,
+  type NoteTypeColors,
+} from '@keiko/core'
 import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { tags } from '@lezer/highlight'
 import { cn } from 'cn'
@@ -114,15 +120,10 @@ const mediaIn = (files: FileList | undefined | null) =>
   [...(files ?? [])].filter((file) => /^(image|audio|video)\//.test(file.type))
 
 /**
- * A file's name as a field can name it: no spaces, brackets, quotes or slashes (they'd end the
- * reference). A pasted picture has a generic one (`image.png`); a name taken by other content is
- * made unique by `media.add`.
+ * A file's name as a field can name it (core's `mediaNameOf`). A pasted picture has a generic one
+ * (`image.png`); a name taken by other content is made unique by `media.add`.
  */
-function mediaName(file: File): string {
-  const extension = file.type.split('/')[1]?.split(/[+;]/)[0] ?? 'bin'
-  const name = file.name.replace(/[\s/\\[\]()<>"'`]+/g, '-').slice(-200)
-  return name && name !== '-' ? name : `pasted.${extension}`
-}
+const mediaName = (file: File) => mediaNameOf(file.name, file.type)
 
 /** How a field names a media file, by its kind. */
 function referenceTo(name: string, type: string, format: FieldFormat): string {

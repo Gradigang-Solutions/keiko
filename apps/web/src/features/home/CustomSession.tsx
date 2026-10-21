@@ -1,4 +1,4 @@
-import type { CommandMap } from '@keiko/commands'
+import type { CommandMap, DeckNode } from '@keiko/commands'
 import { flagColors, type CustomPreset, type FlagColor } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -28,12 +28,6 @@ import { flagDots } from '@/components/flags'
 
 type ScopeKind = 'all' | 'deck' | 'topic' | 'search'
 type PresetKind = CustomPreset['kind']
-
-interface DeckNode {
-  id: string
-  path: string
-  children: DeckNode[]
-}
 
 const flatten = (decks: readonly DeckNode[]): DeckNode[] =>
   decks.flatMap((deck) => [deck, ...flatten(deck.children)])

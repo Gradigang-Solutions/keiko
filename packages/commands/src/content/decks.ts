@@ -1,7 +1,10 @@
 import {
   sameJson,
   currentFsrsWeights,
+  DECK_SEPARATOR,
   deckColors,
+  deckNameKey,
+  deckPathNames,
   deckSettingsPatch,
   presetSettings,
   type DeckRow,
@@ -26,7 +29,18 @@ import {
 import { removeTopicsLeftBy } from './topics.ts'
 import { markDeleted, namedId } from './writes.ts'
 
-const deckName = z.string().trim().min(1).max(100)
+/**
+ * A deck's name; with `::`, a path (`Japanese::Grammar`): the decks along it are found or made, as
+ * Anki's. Normalized on the way in: each name trimmed and composed (NFC), empty ones left out.
+ */
+const deckName = z.string().transform((value, ctx) => {
+  const names = deckPathNames(value)
+  if (names.length === 0 || names.some((name) => name.length > 100)) {
+    ctx.addIssue({ code: 'custom', message: 'A deck name has 1 to 100 characters' })
+    return z.NEVER
+  }
+  return names.join(DECK_SEPARATOR)
+})
 const deckColor = z.enum(deckColors)
 
 /** Every study setting unset: what falls back (to a preset, a parent, the global settings). */
@@ -52,7 +66,7 @@ async function assertNameFree(
     (deck) =>
       deck.id !== exceptId &&
       deck.parentId === parentId &&
-      deck.name.toLowerCase() === name.toLowerCase(),
+      deckNameKey(deck.name) === deckNameKey(name),
   )
   if (taken) throw new CommandError('failed', `A deck named "${name}" already exists there`)
 }
@@ -121,60 +135,127 @@ export const deckCreate = defineCommand({
       parentId: entityId.nullable().optional(),
       /** Chosen by the caller to make retries safe (and to refer to it in a proposal). */
       deckId: newId.optional(),
-      /** Where the interface goes next (`import.run` / `ai.deck.draft`); the deck starts empty. */
-      start: z.enum(['empty', 'import', 'ai']).optional(),
     })
     .refine((p) => p.color !== undefined || (p.parentId ?? null) !== null, {
       message: 'A top-level deck needs a colour',
       path: ['color'],
-    }),
+    })
+    .describe(
+      'A name with :: is a path (Japanese::Grammar), from parentId or the top: each deck along it is found by name or made, and the reply is the last one. Creating a deck that exists there returns it.',
+    ),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'create', creates: 'decks' },
   async execute({ name, color, parentId, deckId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('decks', requested) : undefined
     if (existing && !existing.deleted) return { deckId: existing.id }
-    const parent = parentId ? await requireDeck(ctx.store, parentId) : null
-    // A deck is identified by its name within its parent: creating one that exists returns it
-    // (two devices creating "Spanish" agree), like topic.create by path.
-    const lower = name.toLowerCase()
-    const same = (await ctx.store.where('decks', 'parentId', parentId ?? null)).find(
-      (d) => !d.deleted && d.name.toLowerCase() === lower,
-    )
-    if (same) return { deckId: same.id }
-    // Made on two devices, it's one deck once they sync: its id comes from its parent and name.
-    const deckId =
-      requested ??
-      (await namedId(
-        ctx,
-        'decks',
-        `${parentId ?? ''}/${lower}`,
-        (deck) => deck.parentId === (parentId ?? null) && deck.name.toLowerCase() === lower,
-      ))
-    await ctx.store.put('decks', {
-      id: deckId,
-      deleted: false,
-      name,
-      color: color ?? parent!.color,
-      parentId: parentId ?? null,
-      presetId: null,
-      settings: defaultDeckSettings(parentId ?? null),
-      createdAt: ctx.clock.now(),
-    })
-    return { deckId }
+    let parent = parentId ? await requireDeck(ctx.store, parentId) : null
+    // A path makes (or finds) each deck along it; the caller's id is the last one's.
+    const names = name.split(DECK_SEPARATOR)
+    for (const [i, part] of names.entries()) {
+      const last = i === names.length - 1
+      parent = await deckNamed(ctx, part, parent, color, last ? requested : undefined)
+    }
+    return { deckId: parent!.id }
   },
 })
+
+/**
+ * The deck named `name` in `parent` (the top level for null), made when there's none. A deck is
+ * identified by its name within its parent: making one that exists finds it (two devices making
+ * "Spanish" agree), like topic.create by path. A new one takes `color`, or its parent's.
+ */
+async function deckNamed(
+  ctx: CommandContext,
+  name: string,
+  parent: DeckRow | null,
+  color: DeckRow['color'] | undefined,
+  requested?: string,
+): Promise<DeckRow> {
+  const parentId = parent?.id ?? null
+  const key = deckNameKey(name)
+  const same = (await ctx.store.where('decks', 'parentId', parentId)).find(
+    (d) => !d.deleted && deckNameKey(d.name) === key,
+  )
+  if (same) return same
+  // Made on two devices, it's one deck once they sync: its id comes from its parent and name.
+  const deckId =
+    requested ??
+    (await namedId(
+      ctx,
+      'decks',
+      `${parentId ?? ''}/${key}`,
+      (deck) => deck.parentId === parentId && deckNameKey(deck.name) === key,
+    ))
+  const deck: DeckRow = {
+    id: deckId,
+    deleted: false,
+    name,
+    color: color ?? parent!.color,
+    parentId,
+    presetId: null,
+    settings: defaultDeckSettings(parentId),
+    createdAt: ctx.clock.now(),
+  }
+  await ctx.store.put('decks', deck)
+  return deck
+}
+
+/**
+ * Where `deck.rename` with a path puts the deck, as far as the library has the decks along it:
+ * the deepest one found (null for none). Decks it would make take everything from their parent,
+ * so for its scheduler the deck is under that one.
+ */
+async function deepestOnPath(read: ReadTables, names: readonly string[]): Promise<string | null> {
+  let parentId: string | null = null
+  for (const part of names) {
+    const key = deckNameKey(part)
+    const found: DeckRow | undefined = (await read.where('decks', 'parentId', parentId)).find(
+      (d) => !d.deleted && deckNameKey(d.name) === key,
+    )
+    if (!found) break
+    parentId = found.id
+  }
+  return parentId
+}
 
 export const deckRename = defineCommand({
   id: 'deck.rename',
   title: 'Rename deck',
-  schema: z.object({ deckId: entityId, name: deckName }),
+  schema: z
+    .object({ deckId: entityId, name: deckName })
+    .describe(
+      'A name without :: renames the deck where it is. A name with :: is its full path from the top, as in Anki (Japanese::Grammar): the deck moves under the decks along it, found by name or made.',
+    ),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'rename' },
   async execute({ deckId, name }, ctx) {
     const deck = await requireDeck(ctx.store, deckId)
-    if (deck.name === name) return
-    await assertNameFree(ctx, name, deck.parentId, deckId)
-    await ctx.store.put('decks', { ...deck, name })
+    const names = name.split(DECK_SEPARATOR)
+    if (names.length === 1) {
+      if (deck.name === name) return
+      await assertNameFree(ctx, name, deck.parentId, deckId)
+      await ctx.store.put('decks', { ...deck, name })
+      return
+    }
+    const inside = new Set(deckSubtree(await liveDecks(ctx.store), deckId).map((d) => d.id))
+    let parent: DeckRow | null = null
+    for (const part of names.slice(0, -1)) {
+      parent = await deckNamed(ctx, part, parent, deck.color)
+      if (inside.has(parent.id)) {
+        throw new CommandError('failed', `Can't move "${deck.name}" inside itself`)
+      }
+    }
+    const leaf = names.at(-1)!
+    if (deck.name === leaf && deck.parentId === parent!.id) return
+    await assertNameFree(ctx, leaf, parent!.id, deckId)
+    await ctx.store.put('decks', { ...deck, name: leaf, parentId: parent!.id })
+  },
+  reschedules: async ({ deckId, name }, read) => {
+    const names = name.split(DECK_SEPARATOR)
+    if (names.length === 1) return {}
+    return deckWith(read, deckId, { parentId: await deepestOnPath(read, names.slice(0, -1)) })
   },
 })
 
@@ -268,6 +349,8 @@ export const deckDelete = defineCommand({
  */
 export const deckPurge = defineCommand({
   id: 'deck.purge',
+  // Its notes' media and material files may go with it.
+  effects: ['freesFiles'],
   title: 'Delete deck and its history',
   schema: z.object({ deckId: entityId }),
   writes: true,
@@ -317,6 +400,7 @@ export const deckSettingsUpdate = defineCommand({
     .refine((p) => Object.keys(p).length > 1, 'Nothing to update'),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'setting' },
   async execute({ deckId, ...patch }, ctx) {
     await updateSettings(ctx, await requireDeck(ctx.store, deckId), patch)
   },
@@ -329,6 +413,7 @@ export const deckSettingsReset = defineCommand({
   schema: z.object({ deckId: entityId }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'setting' },
   async execute({ deckId }, ctx) {
     const deck = await requireDeck(ctx.store, deckId)
     await updateSettings(ctx, deck, defaultDeckSettings(deck.parentId))
@@ -344,6 +429,7 @@ export const deckPresetSet = defineCommand({
   schema: z.object({ deckId: entityId, presetId: entityId.nullable() }),
   writes: true,
   ai: 'propose',
+  impact: { kind: 'setting' },
   async execute({ deckId, presetId }, ctx) {
     const deck = await requireDeck(ctx.store, deckId)
     if (presetId !== null) {

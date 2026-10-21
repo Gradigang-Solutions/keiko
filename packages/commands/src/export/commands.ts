@@ -1,13 +1,16 @@
 import type { AnkiCard, AnkiExport, AnkiPreset, AnkiReview } from '@keiko/anki'
 import {
   addDays,
-  DAY_MS,
+  availability,
+  daysBetween,
   flagColors,
   isWithinTopic,
+  newPositions,
   ratings,
   replayReviews,
+  mediaReferences,
   sinceCreation,
-  stripHtml,
+  studyDayStart,
   type CardRow,
   type EffectiveDeckSettings,
   type NoteRow,
@@ -16,7 +19,7 @@ import {
   type ReviewRow,
   type StudyView,
 } from '@keiko/core'
-import { markdownToAnki } from '@keiko/markdown'
+import { fieldText, markdownToAnki } from '@keiko/markdown'
 import { z } from 'zod'
 import {
   defineCommand,
@@ -103,10 +106,6 @@ function presetOf(id: number, name: string, settings: EffectiveDeckSettings): An
   }
 }
 
-/** Days between two study days (`YYYY-MM-DD`). */
-const daysBetween = (from: string, to: string) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS)
-
 /**
  * Everything the export needs, read once: the cards in scope, their notes and note types, and
  * the study view (decks, settings, schedules, reviews).
@@ -144,8 +143,12 @@ async function ankiExport(
   const nowSeconds = Math.floor(now / 1000)
   // Day numbers count from a day well before any due date, so they stay positive.
   const DAYS_BACK = 3650
-  const todayStart = view.dayEnd - DAY_MS
-  const createdAt = Math.floor((todayStart - DAYS_BACK * DAY_MS) / 1000)
+  // The collection is made at the start of the study day DAYS_BACK before today, as Anki makes
+  // one at its day's start.
+  const createdAt = Math.floor(
+    studyDayStart(addDays(view.today, -DAYS_BACK), view.defaults.timeZone, view.defaults.dayStart) /
+      1000,
+  )
   const dayNumber = (ms: number) => DAYS_BACK + daysBetween(view.today, view.dayOf(ms))
   const ids = idMaker(2)
   const typeIds = new Map([...types.values()].map((t) => [t.id, ids(t.createdAt)]))
@@ -160,7 +163,7 @@ async function ankiExport(
     const settings = view.settingsOf(card.deckId)
     const key = JSON.stringify(settings)
     if (!presetIds.has(key)) {
-      const preset = deck?.presetId ? await store.get('presets', deck.presetId) : undefined
+      const preset = view.presetOf(card.deckId)
       const id = ids(preset?.createdAt ?? now)
       presetIds.set(key, id)
       presets.push(presetOf(id, preset?.name ?? deck?.name ?? 'Default', settings))
@@ -168,10 +171,9 @@ async function ankiExport(
   }
   const noteIds = new Map([...notes.values()].map((note) => [note.id, ids(note.createdAt)]))
   const cardIds = new Map(cards.map((card) => [card.id, ids(card.createdAt)]))
-  const newOrder = cards
-    .filter((card) => !view.states.get(card.id))
-    .toSorted((a, b) => (view.newOrderOf(a.id) < view.newOrderOf(b.id) ? -1 : 1))
-  const position = new Map(newOrder.map((card, i) => [card.id, i + 1]))
+  // Positions as Browse shows them (over the whole library, suspended cards included): a new
+  // card's is its Anki due, a studied card's its original position.
+  const position = newPositions(view.cards)
 
   const ankiCards: AnkiCard[] = cards.map((card) => {
     const note = notes.get(card.noteId)!
@@ -187,21 +189,23 @@ async function ankiExport(
     let kind = 0
     let queue = 0
     let due = position.get(card.id) ?? 0
+    const { buried, interday } = availability(view, card)
     if (state && state.state !== 'new') {
       kind = { learning: 1, review: 2, relearning: 3 }[state.state]
       if (state.state === 'review') {
         queue = 2
         due = dayNumber(state.due)
-      } else if (state.due < view.dayEnd) {
-        queue = 1
-        due = Math.floor(state.due / 1000)
-      } else {
+      } else if (interday) {
+        // A step ending on a later study day than it was answered: Anki's day learning queue.
         queue = 3
         due = dayNumber(state.due)
+      } else {
+        queue = 1
+        due = Math.floor(state.due / 1000)
       }
     }
     if (card.suspended) queue = -1
-    else if (card.buriedUntil !== null && card.buriedUntil > now) queue = -3
+    else if (buried) queue = -3
     return {
       id: cardIds.get(card.id)!,
       noteId: noteIds.get(card.noteId)!,
@@ -223,7 +227,7 @@ async function ankiExport(
           ? { stability: state.stability, difficulty: state.difficulty }
           : null,
       desiredRetention: null,
-      originalPosition: null,
+      originalPosition: state && state.state !== 'new' ? (position.get(card.id) ?? null) : null,
     }
   })
 
@@ -247,6 +251,7 @@ async function ankiExport(
         a.hlc === b.hlc ? a.index - b.index : a.hlc < b.hlc ? -1 : 1,
       )) {
         const interval = after.get(review) ?? last
+        const kind = view.kindOf(review)
         reviews.push({
           id: reviewIds(review.at),
           cardId: cardIds.get(card.id)!,
@@ -255,11 +260,7 @@ async function ankiExport(
           lastInterval: last,
           factor: 0,
           durationMs: review.durationMs,
-          kind: !review.scheduled
-            ? 'filtered'
-            : review.previousState === 'new'
-              ? 'learning'
-              : review.previousState,
+          kind: kind === 'cram' ? 'filtered' : kind === 'new' ? 'learning' : kind,
         })
         last = interval
       }
@@ -324,10 +325,13 @@ async function ankiExport(
     cards: ankiCards,
     reviews,
   }
-  // The media the exported notes name.
-  const text = data.notes.map((note) => note.fields.join('\n')).join('\n')
+  // The media the exported notes and their note types name (a template's script, a font).
+  const named = new Set<string>()
+  for (const type of types.values()) for (const name of mediaReferences(type, {})) named.add(name)
+  for (const note of notes.values())
+    for (const name of mediaReferences(null, note.fields)) named.add(name)
   const media = (await store.all('media'))
-    .filter((file) => !file.deleted && text.includes(file.name))
+    .filter((file) => !file.deleted && named.has(file.name))
     .map((file) => ({ name: file.name, blobId: file.blobId }))
   return { data, media, label, counts: { notes: data.notes.length, cards: ankiCards.length } }
 }
@@ -387,8 +391,7 @@ export const exportRun = defineCommand({
     /** Review history in the package (Anki's revlog). */
     history: z.boolean().default(true),
   }),
-  writes: true,
-  undo: false,
+  writes: false,
   ai: 'never',
   long: true,
   async execute({ scope, format, history }, ctx) {
@@ -423,8 +426,7 @@ export const statsExport = defineCommand({
     range: z.enum(statsRanges),
     scope: z.object({ deckId: entityId.optional(), topicId: entityId.optional() }).optional(),
   }),
-  writes: true,
-  undo: false,
+  writes: false,
   ai: 'never',
   long: true,
   async execute({ range, scope }, ctx) {
@@ -453,8 +455,9 @@ export const statsExport = defineCommand({
       if (!questions.has(card.noteId)) {
         const note = await ctx.store.get('notes', card.noteId)
         const type = note ? await noteTypeOf(ctx.store, note.noteTypeId) : undefined
-        const value = note && type ? (note.fields[type.fields[0]!.id] ?? '') : ''
-        questions.set(card.noteId, stripHtml(value).replaceAll(/\s+/g, ' ').trim().slice(0, 200))
+        const field = type?.fields[0]
+        const value = note && field ? fieldText(note.fields[field.id] ?? '', field.format) : ''
+        questions.set(card.noteId, value.replaceAll(/\s+/g, ' ').slice(0, 200))
       }
       return questions.get(card.noteId)!
     }
@@ -474,7 +477,7 @@ export const statsExport = defineCommand({
           deckPath(view.decks, card.deckId),
           await questionOf(card),
           review.rating,
-          review.scheduled ? review.previousState : 'cram',
+          view.kindOf(review),
           Math.round(review.durationMs / 1000),
         ]),
       )

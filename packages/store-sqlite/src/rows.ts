@@ -91,8 +91,10 @@ export function createRowTables(db: SqliteDriver) {
 
 /**
  * A database of layout 2 to layout 3, in place: the pending marks move from a column of each
- * synced table and of the graves to `pending`. Temporary (owner's choice, 2026-10-17): it spares
- * the owner's devices setting up again, and goes at release, when the layouts start over.
+ * synced table and of the graves to `pending`. Made temporary (owner's choice, 2026-10-17), to go
+ * at release when the layouts started over; they didn't (the release shipped layout 3),
+ * so it stays: a device not opened since then still has a layout-2 library, the only copy of what
+ * it hasn't pushed.
  */
 export function upgradeFromLayout2(db: SqliteDriver) {
   db.exec('BEGIN IMMEDIATE')

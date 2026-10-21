@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { backup as copyDatabase, DatabaseSync } from 'node:sqlite'
-import { filesOf, type SyncRow, type SyncedTable, type TableName } from '@keiko/core'
+import { fileTables, filesOf, type SyncRow, type SyncedTable, type TableName } from '@keiko/core'
 import type {
   ChatMessage,
   ChatStorage,
@@ -474,11 +474,10 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
         const add = (table: string, row: unknown) => {
           for (const id of filesOf(table as TableName, row as never)) files.add(id)
         }
+        const tables = fileTables.map(() => '?').join(', ')
         for (const row of db
-          .prepare(
-            "SELECT tbl, body FROM rows WHERE tbl IN ('media', 'materials') AND body IS NOT NULL",
-          )
-          .all()) {
+          .prepare(`SELECT tbl, body FROM rows WHERE tbl IN (${tables}) AND body IS NOT NULL`)
+          .all(...fileTables)) {
           add(row['tbl'] as string, JSON.parse(row['body'] as string))
         }
         for (const part of db.prepare('SELECT rows FROM upload_parts').all()) {

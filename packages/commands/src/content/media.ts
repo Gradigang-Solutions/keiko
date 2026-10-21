@@ -1,4 +1,4 @@
-import { derivedId, isFileHash } from '@keiko/core'
+import { derivedId, isFileHash, MEDIA_NAME, MEDIA_NAME_MAX } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 
@@ -52,8 +52,8 @@ export const mediaAdd = defineCommand({
     name: z
       .string()
       .min(1)
-      .max(200)
-      .regex(/^[^\s/\\[\]()<>"'`]+$/, 'A name without spaces, brackets, quotes or slashes'),
+      .max(MEDIA_NAME_MAX)
+      .regex(MEDIA_NAME, 'A name without spaces, brackets, quotes or slashes'),
     /** The file, stored on this device first (its SHA-256). */
     blobId: z.string().refine(isFileHash, 'A file id (its SHA-256)'),
     /** The file's size, in bytes. */

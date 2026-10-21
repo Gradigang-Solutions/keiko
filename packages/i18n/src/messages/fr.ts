@@ -119,6 +119,7 @@ export const fr: Catalog = {
   'sync.failed': 'Échec de la synchronisation',
   'sync.done': 'Synchronisé',
   'sync.offlineNow': 'Vous êtes hors ligne : Keiko se synchronisera dès votre retour en ligne.',
+  'sync.afterReview': 'Une révision est en cours : Keiko synchronisera dès qu’elle sera terminée.',
   'sync.now': 'Synchroniser maintenant',
   'syncing.title': 'Synchronisation…',
   'syncing.download': 'Téléchargement des modifications',
@@ -133,7 +134,6 @@ export const fr: Catalog = {
   'confirm.cancel': 'Annuler',
 
   // Home (01), the custom session and Review (02).
-  'error.syncLocked': 'Attendez la fin de la synchronisation, puis réessayez.',
   'error.failed': 'Ça n’a pas marché. Réessayez.',
   'home.greeting':
     '{time, select, morning {Bonjour} afternoon {Bon après-midi} other {Bonsoir}}{name, select, none {.} other {, {name}.}}',
@@ -507,6 +507,8 @@ export const fr: Catalog = {
   'browse.moveBody': 'Vers un autre deck : leur planning et leur historique restent.',
   'browse.suspend': 'Suspendre',
   'browse.unsuspend': 'Réactiver',
+  'browse.bury': 'Enfouir jusqu’à demain',
+  'browse.unbury': 'Désenfouir',
   'browse.delete': 'Supprimer',
   'browse.deleteTitle': 'Supprimer {count, plural, one {# carte} other {# cartes}} ?',
   'browse.deleteBody':
@@ -533,6 +535,7 @@ export const fr: Catalog = {
     'Pour toutes les cartes {noteType} : un fond blanc et un texte noir imposés par le type de note laissent place à ceux du thème.',
   'editor.topics': 'Étiquettes · sujets',
   'editor.unsaved': 'Modifications non enregistrées',
+  'editor.cardGone': 'Cette carte n’est plus dans votre bibliothèque.',
   'editor.discard': 'Abandonner',
   'editor.save': 'Enregistrer',
   'editor.info': 'Infos de la carte',
@@ -1191,7 +1194,7 @@ export const fr: Catalog = {
   'stats.col.time': 'Temps',
   'stats.col.mature': 'Mûres',
   'stats.col.topic': 'Sujet',
-  'stats.col.lapses': 'Oublis',
+  'stats.col.again': 'À revoir',
   'stats.col.mastery': 'Maîtrise',
   'home.importTitle': 'Reprendre l’import',
   'more.import': 'Importer depuis Anki',
@@ -1503,6 +1506,7 @@ export const fr: Catalog = {
   'ask.kind.suspend': 'Suspendre',
   'ask.kind.unsuspend': 'Réactiver',
   'ask.kind.bury': 'Enfouir',
+  'ask.kind.unbury': 'Désenfouir',
   'ask.kind.reposition': 'Ordre',
   'ask.kind.flag': 'Drapeau',
   'ask.kind.rename': 'Renommer',
@@ -1514,6 +1518,7 @@ export const fr: Catalog = {
   'ask.impact.suspend': 'Suspendre {count, plural, one {# carte} other {# cartes}}',
   'ask.impact.unsuspend': 'Réactiver {count, plural, one {# carte} other {# cartes}}',
   'ask.impact.bury': 'Enfouir {count, plural, one {# carte} other {# cartes}} jusqu’à demain',
+  'ask.impact.unbury': 'Désenfouir {count, plural, one {# carte} other {# cartes}}',
   'ask.impact.reposition':
     'Étudier d’abord {count, plural, one {# nouvelle carte} other {# nouvelles cartes}}',
   'ask.impact.repositionMatched':
@@ -1548,6 +1553,8 @@ export const fr: Catalog = {
   'ask.impact.deck': 'Deck',
   'ask.impact.nowAfter': 'Avant → après',
   'ask.impact.gone': 'N’est plus dans votre bibliothèque',
+  'ask.impact.fails':
+    'Ne peut pas s’appliquer en l’état : laissez-la de côté pour appliquer le reste',
   'ask.impact.showAll': 'Tout afficher ({count})',
   'ask.impact.browse': 'Ouvrir dans Parcourir',
   'ask.impact.listed': 'Les {count} premières sur {total} sont listées.',
@@ -1724,11 +1731,13 @@ export const fr: Catalog = {
   'command.card.suspend': 'Suspendre les cartes',
   'command.card.unsuspend': 'Réactiver les cartes',
   'command.card.bury': 'Enfouir jusqu’à demain',
+  'command.card.unbury': 'Désenfouir les cartes',
   'command.card.flag': 'Changer le drapeau des cartes',
   'command.card.forget': 'Remettre les cartes à Nouvelle',
   'command.card.reposition': 'Repositionner les nouvelles cartes',
   'command.card.dueDate.set': 'Définir l’échéance',
   'command.card.deck.set': 'Changer le deck de la carte',
+  'command.card.update': 'Enregistrer la carte',
   'command.deck.create': 'Nouveau deck',
   'command.deck.rename': 'Renommer le deck',
   'command.deck.color.set': 'Changer la couleur du deck',

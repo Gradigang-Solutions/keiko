@@ -11,10 +11,10 @@ export type CommandErrorCode =
   | 'forbidden'
   /** AI/MCP called a command whose changes must be proposed to the user. */
   | 'proposalRequired'
-  /** A sync rebase is in progress; data-changing commands wait. */
-  | 'syncLocked'
   /** Destructive command without the user's confirmation. */
   | 'confirmationRequired'
+  /** The account asks for a sign-in from the last few minutes first (deleting the account). */
+  | 'freshSignInRequired'
   /** The caller cancelled it while it ran (`signal`): nothing it did was kept. */
   | 'cancelled'
   /** The command ran and refused (a name clash, an invalid state…). */

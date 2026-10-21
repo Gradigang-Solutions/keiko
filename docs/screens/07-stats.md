@@ -32,10 +32,10 @@ Title "Stats" + summary sentence ("Last 12 months, all decks. Retention is above
 | Forecast · next 30 days | Grey bars (the grey of Home's next 7 days) from tomorrow, on a true scale; "133 reviews · 4 / day" over those days. Above them, today: "Today: 1,075 due · 703 in today's queue" (every card due by now, a backlog included, and what the day's limits leave of them; a topic scope has no queue, so due only), or "Nothing left today". |
 | Time studied · 14 days | Bars in the accent, average label. |
 | Answer buttons | Again / Hard / Good / Easy share for mature cards. |
-| By deck | Every deck, scrolling under a sticky header at the same height as By topic: Deck · Reviews · Retention (amber below the goal) · Time · Mature; every column sorts (reviews, most first, to start). |
-| By topic | Every topic with cards, scrolling under a sticky header: Topic · Retention (amber below the goal) · Lapses · Mastery; every column sorts (mastery, weakest first, to start); rows open the topic; "All topics". |
+| By deck | Every deck, its subdecks' cards and reviews included, scrolling under a sticky header at the same height as By topic: Deck · Reviews · Retention (amber below the goal) · Time · Mature (the share of its cards); every column sorts (reviews, most first, to start). |
+| By topic | Every topic with cards, scrolling under a sticky header: Topic · Retention (amber below the goal) · Again (its Again answers, learning steps included) · Mastery; every column sorts (mastery, weakest first, to start); rows open the topic; "All topics". |
 
-Imported history counts like any other. Answers that didn't reschedule (previews, Anki cramming) count in Reviews, Time and the heatmap, but not in Retention, Cards learned or lapses.
+Imported history counts like any other. Answers that didn't reschedule (previews, Anki cramming) count in Reviews, Time and the heatmap, but not in Retention, Cards learned or Again.
 
 ## 5. Interactions
 
@@ -79,3 +79,5 @@ Back to More; range segmented control; KPI 2×2; heatmap over the range (scrolls
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
 - Added (2026-10-20, owner's request): the heatmap's tooltip gives each day's time studied beside its reviews.
 - Fixed (2026-10-20, owner's report): the KPIs wrapped four and one, Streak alone on its row; they're now one strip of five, its figures shrinking with the room it has.
+- Fixed (2026-10-21, logic audit F07): the forecast leaves suspended cards out and counts a buried card on the day its burial ends, not today; an interday learning card counts on its due day, as the queue does.
+- Changed (2026-10-21, logic-quirks audit F08/F20, owner's decision): By deck counts each deck with its subdecks, as Decks does. By topic's Lapses column is Again: it counted every Again answer, learning steps included, while a lapse elsewhere (a card's, a session's) is Again on a card in review. Cards learned is a new card's first answer whatever its grade, as the session summary now counts it too.

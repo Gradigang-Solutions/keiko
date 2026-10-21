@@ -58,7 +58,7 @@ In the chat a proposal is a compact card (M12b): "Proposed changes", what it tou
 | Header | "Proposed changes" + summary ("3 cards → 6 cards") + **NOT APPLIED** pill. |
 | Item | Number, kind tag (SPLIT / REWRITE / NEW / RETAG), note, Edit, Reject. Old version struck through; new cards marked NEW/EDIT with a checkbox each. |
 | Footer | Safety note ("Originals are suspended, not deleted"; "Rewritten cards keep their review history") · Reject all · **Apply N changes**. |
-| Deck proposal panel (09b) | NOT SAVED; deck name; parent deck; Topics (existing / NEW TOPIC, with what material they receive); Cards (All / Unchecked filter, checkbox, note type, its fields, topics, edit); footer count + Discard / **Create deck**. |
+| Deck proposal panel (09b) | NOT SAVED; deck name; parent deck; Topics (existing / NEW TOPIC, with what material they receive, and under each the changes that make it or write to it — its summary, its notes and documents — each shown with what it writes and its checkbox); Cards (All / Unchecked filter, checkbox, note type, its fields, topics, edit); every other change after them; footer count (cards, not notes) + Discard / **Create deck**. |
 
 ## 7. Composer
 
@@ -125,3 +125,4 @@ Every change the AI proposes is a list of **commands** (`note.update`, `note.cre
 - The AI and MCP clients can withdraw their own proposals (2026-10-19, owner's request): asked again after a misunderstanding, the AI took back nothing and the user had to reject the first proposal themselves. A withdrawn proposal leaves Pending changes, and its chat card reads "Withdrawn".
 - Added (2026-10-20, owner's request): the chat list is resized by dragging its end edge (200–480 px, at most 40% of the window), remembered on this device, as Browse's editor is.
 - Removed (2026-10-20, owner's request): the top bar (breadcrumb, search, New …): search is `⌘K`, New card `⌘N`, everything in the `⌘P` palette; a side panel carries its own toggle.
+- Every change of a deck's proposal shows (2026-10-21, logic-quirks audit F06): a drafted summary or note was applied with only a one-line hint and no checkbox. Each topic lists its changes under it, as the review modal shows them, to read and leave out; the count says cards (a reversed note makes two), not notes. Leaving out the deck itself is Discard.

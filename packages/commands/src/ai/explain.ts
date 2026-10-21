@@ -1,4 +1,4 @@
-import { stripHtml } from '@keiko/core'
+import { plainLine } from '@keiko/core'
 import { z } from 'zod'
 import { liveDecks, noCard } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
@@ -9,16 +9,16 @@ import { filesOf, fixReasons, titleOf, type ChatEntry, type FixReason } from './
 
 const id = z.string().min(1).max(100)
 
-/** A card face as one line of plain text. */
-const plain = (html: string) => stripHtml(html).replace(/\s+/g, ' ').trim()
-
-/** A card's question and answer as plain text, for the model and for titles. */
+/**
+ * A card's question and answer as plain text, for the model and for titles: the answer is what
+ * its back shows below the answer line (a cloze's back, whole).
+ */
 async function cardText(ctx: CommandContext, cardId: string) {
   const card = await ctx.store.get('cards', cardId)
   if (!card || card.deleted) throw await noCard(ctx.store, cardId)
   const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
-  const { front, back } = await cardContents(ctx.store, decks)(card)
-  return { card, front: plain(front), back: plain(back) }
+  const { front, answer } = await cardContents(ctx.store, decks)(card)
+  return { card, front: plainLine(front), back: plainLine(answer) }
 }
 
 /** Keeps the user's message (or a screen's request for them) in a chat, then answers it. */

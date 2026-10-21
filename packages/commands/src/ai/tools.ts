@@ -1,9 +1,10 @@
-import type { AgentTools, Tool, ToolOutcome } from '@keiko/ai'
+import type { AgentTools, Tool, ToolOutcome, ToolResultInfo } from '@keiko/ai'
+import { isSynced, type SyncedTable, type TableName } from '@keiko/core'
 import { z } from 'zod'
 import type { Bus } from '../bus.ts'
 import { CommandError } from '../errors.ts'
 import { commands, queries } from '../registry.ts'
-import { compactForAi } from './views.ts'
+import { compactForAi, fitForAi } from './views.ts'
 
 /**
  * The most of a tool's result the model reads; past it, it's told to narrow its call. The in-app
@@ -35,6 +36,10 @@ let entries: Entry[] | undefined
 /** The queries' AI views (`forAi`), by id. */
 const views = new Map(
   queries.flatMap((query) => (query.forAi ? [[query.id, query.forAi] as const] : [])),
+)
+/** The queries whose result is material an answer cites (`cites`), by id. */
+const citing = new Map(
+  queries.flatMap((query) => (query.cites ? [[query.id, query.cites] as const] : [])),
 )
 
 /** Every query and command an AI or MCP may call, as tools (architecture/ai.md §4); built once. */
@@ -82,18 +87,32 @@ function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
   return json
 }
 
-function cut(content: string, actor: 'ai' | 'mcp'): string {
-  const max = MAX_RESULT[actor]
-  if (content.length <= max) return content
-  return `${content.slice(0, max)}\n[Cut at ${max} of ${content.length} characters: narrow the call (a filter, a limit) to read the rest.]`
-}
+/** A result at most `MAX_RESULT` long for `actor`, its largest lists and texts cut past it (`fitForAi`). */
+const cut = (result: unknown, actor: 'ai' | 'mcp', narrowable = false) =>
+  fitForAi(compactForAi(result), MAX_RESULT[actor], narrowable)
 
-/** A query's result as the AI or an MCP client reads it: its view, then cleaned up (ai/views.ts). */
-async function readQuery(bus: Bus, entry: Entry, input: unknown, actor: 'ai' | 'mcp') {
+/**
+ * A query's result as the AI or an MCP client reads it: its view, then fitted (ai/views.ts); and
+ * what it is, for the chat to show (how many items it listed, the material it was).
+ */
+async function readQuery(
+  bus: Bus,
+  entry: Entry,
+  input: unknown,
+  actor: 'ai' | 'mcp',
+): Promise<{ content: string; info: ToolResultInfo }> {
   const query = bus.query as (id: string, params: unknown, o: object) => Promise<unknown>
   const result = await query(entry.id, entry.takesParams ? input : undefined, { actor })
   const view = views.get(entry.id)
-  return cut(JSON.stringify(compactForAi(view ? view(result) : result) ?? null), actor)
+  const material = citing.get(entry.id)?.(result)
+  return {
+    content: cut(view ? view(result) : result, actor, entry.takesParams),
+    info: {
+      kind: 'read',
+      ...(Array.isArray(result) ? { count: result.length } : {}),
+      ...(material ? { material: { id: material.materialId, title: material.title } } : {}),
+    },
+  }
 }
 
 /** What a proposed change found as it was made exact (a query's cards), as a sentence to add. */
@@ -130,6 +149,8 @@ export function agentTools(
     include?: (id: string, kind: Entry['kind']) => boolean
     /** A pending proposal to add this answer's changes to. */
     proposalId?: string
+    /** The chat's task, kept on the proposals the answer makes (`source.task`). */
+    task?: string
     /** The tools loaded from the start; the others are deferred, found when needed (`Tool`). */
     core?: readonly string[]
   } = {},
@@ -138,9 +159,8 @@ export function agentTools(
   const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
   const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
   let proposalId: string | null = options.proposalId ?? null
-  // Whether this answer proposed anything (to a proposal given, or one it made), and the last.
+  // Whether this answer proposed anything (to a proposal given, or one it made).
   let proposed = false
-  let last: string | null = null
   return {
     definitions: offered.map((entry) =>
       options.core && !options.core.includes(entry.id)
@@ -148,31 +168,31 @@ export function agentTools(
         : entry.tool,
     ),
     // The proposal the chat shows for this answer: the last it made, withdrawn or not.
-    proposalId: () => (proposed ? (proposalId ?? last) : null),
+    proposalId: () => (proposed ? proposalId : null),
     async run(call): Promise<ToolOutcome> {
       const entry = byName.get(call.name)
       if (!entry) return { content: `There's no tool ${call.name}.`, error: true }
       const input = entry.takesParams ? call.input : undefined
       try {
-        if (entry.kind === 'query') return { content: await readQuery(bus, entry, input, actor) }
+        if (entry.kind === 'query') return await readQuery(bus, entry, input, actor)
         const outcome = await bus.call(actor, entry.id, input, {
-          ...(proposalId ? { proposalId } : {}),
+          // The answer's proposal, while it's pending: closed by any route (withdrawn whole or
+          // change by change, applied, rejected), the next change starts another.
+          ...(proposalId ? { proposalId, startIfClosed: true } : {}),
           ...(options.chatId ? { chatId: options.chatId } : {}),
+          ...(options.task ? { task: options.task } : {}),
           requestId: call.id,
         })
-        if (outcome.status === 'done') {
-          // Its own proposal withdrawn, the answer's next change starts another.
-          const withdrawn = (input as { proposalId?: unknown } | undefined)?.proposalId
-          if (entry.id === 'proposal.withdraw' && withdrawn === proposalId) proposalId = null
-          return { content: cut(JSON.stringify(outcome.result ?? null), actor) }
-        }
+        if (outcome.status === 'done')
+          return { content: cut(outcome.result, actor), info: { kind: 'applied' } }
         // The answer's calls never ask for a dry run.
-        if (outcome.status === 'checked') return { content: 'Checked, not proposed.' }
+        if (outcome.status === 'checked')
+          return { content: 'Checked, not proposed.', info: { kind: 'checked' } }
         proposalId = outcome.proposalId
-        last = outcome.proposalId
         proposed = true
         return {
           content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet.${found(outcome)} Later changes in this answer can build on it, and go into the same proposal.`,
+          info: { kind: 'proposed', proposalId: outcome.proposalId, itemId: outcome.itemId },
         }
       } catch (error) {
         return refused(error)
@@ -206,23 +226,34 @@ const retryParam = {
     "Your own id for this change, any string unique to it: calling again with the same one (after a call that failed or timed out) returns the change it already proposed, never a second one. Leave it out if you won't retry.",
 }
 
+/**
+ * How a dry run names each synced table's rows; null for the bookkeeping a change makes along the
+ * way (its proposal, reviews, imports' records, media rows). Every synced table is named here, so
+ * a new one is a choice made, not a change left out.
+ */
+const changeNames: Record<SyncedTable, [string, string] | null> = {
+  notes: ['note', 'notes'],
+  cards: ['card', 'cards'],
+  decks: ['deck', 'decks'],
+  topics: ['topic', 'topics'],
+  noteTypes: ['note type', 'note types'],
+  presets: ['preset', 'presets'],
+  materials: ['material', 'materials'],
+  highlights: ['highlight', 'highlights'],
+  scheduleChanges: ['schedule change', 'schedule changes'],
+  settings: ['setting', 'settings'],
+  reviews: null,
+  proposals: null,
+  imports: null,
+  media: null,
+}
+
 /** What a dry run would write, as words: "1,996 notes and 1 topic" (the user's data, not counts). */
 function changeCount(changes: Record<string, number>): string {
-  const names: Record<string, [string, string]> = {
-    notes: ['note', 'notes'],
-    cards: ['card', 'cards'],
-    decks: ['deck', 'decks'],
-    topics: ['topic', 'topics'],
-    noteTypes: ['note type', 'note types'],
-    presets: ['preset', 'presets'],
-    materials: ['material', 'materials'],
-    highlights: ['highlight', 'highlights'],
-    scheduleChanges: ['schedule change', 'schedule changes'],
-    settings: ['setting', 'settings'],
-  }
-  const parts = Object.entries(changes)
-    .filter(([table]) => table in names)
-    .map(([table, n]) => `${n.toLocaleString('en')} ${names[table]![n === 1 ? 0 : 1]}`)
+  const parts = Object.entries(changes).flatMap(([table, n]) => {
+    const names = isSynced(table as TableName) ? changeNames[table as SyncedTable] : null
+    return names ? [`${n.toLocaleString('en')} ${names[n === 1 ? 0 : 1]}`] : []
+  })
   if (parts.length === 0) return 'nothing'
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
 }
@@ -284,14 +315,12 @@ export function mcpTools(
       const entry = byName.get(name)
       if (!entry) return { content: `There's no tool ${name}.`, error: true }
       try {
-        if (entry.kind === 'query') return { content: await readQuery(bus, entry, input, 'mcp') }
+        if (entry.kind === 'query')
+          return { content: (await readQuery(bus, entry, input, 'mcp')).content }
         if (entry.kind === 'direct') {
           const outcome = await bus.call('mcp', entry.id, entry.takesParams ? input : undefined)
           return {
-            content: cut(
-              JSON.stringify(outcome.status === 'done' ? (outcome.result ?? null) : null),
-              'mcp',
-            ),
+            content: cut(outcome.status === 'done' ? outcome.result : null, 'mcp'),
           }
         }
         // The proposal it joins is the tool's own param (`withProposalParam`), not the command's.
@@ -318,8 +347,7 @@ export function mcpTools(
           return {
             content: `Checked, not proposed: it would change ${changeCount(outcome.changes)}.${found(outcome)}`,
           }
-        if (outcome.status === 'done')
-          return { content: cut(JSON.stringify(outcome.result ?? null), 'mcp') }
+        if (outcome.status === 'done') return { content: cut(outcome.result, 'mcp') }
         return {
           content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied until they accept it.${found(outcome)} Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
         }

@@ -27,22 +27,12 @@ export function useNeedsOnboarding(
   resumed: boolean,
   userId: string | null,
 ): boolean | 'wait' | undefined {
-  const { bus, library } = useDevice()
+  const { library } = useDevice()
   const sync = useSyncView(controller)
+  // `everSynced` is read there, not from the sync view: the view hasn't loaded it yet as the app
+  // starts. Asked again once the session was looked up: `signedIn` includes what that recorded.
   const state = useQueries(
-    async (ask) => {
-      const settings = await ask('settings.get', {})
-      return {
-        onboarded: settings['general.onboarded'] === true,
-        empty: (await ask('deck.list')).length === 0 && (await ask('import.list')).length === 0,
-        signedIn: Boolean((await ask('account.get'))?.userId),
-        auto: settings['sync.auto'] !== false,
-        // Read here, not from the sync view: the view hasn't loaded it yet as the app starts.
-        everSynced: (await ask('sync.status.get')).lastSyncedAt !== null,
-        // Made after the session was looked up: `signedIn` includes what that recorded.
-        resumed,
-      }
-    },
+    async (ask) => ({ ...(await ask('onboarding.state.get')), resumed }),
     [],
     [sync.lastSyncedAt, sync.state, resumed],
   )
@@ -54,20 +44,14 @@ export function useNeedsOnboarding(
   const [decidedFor, setDecidedFor] = useState<string | null>(null)
   const decided = decidedFor === owner
   const setDecided = () => setDecidedFor(owner)
-  // Something here already: setup is done, whatever happened before.
-  useEffect(() => {
-    if (state && !state.onboarded && !state.empty) {
-      void bus.execute('onboarding.complete').catch(console.error)
-    }
-  }, [bus, state])
   // An account's library, signed in or about to be (its sign-in not recorded here yet).
   const accounts = Boolean(state && (state.signedIn || owner !== ''))
   const server = useAccountHasData(
     owner,
-    Boolean(state && accounts && !state.everSynced && !state.onboarded && state.empty),
+    Boolean(state && accounts && !state.everSynced && !state.setUp),
   )
   if (!state) return undefined
-  if (state.onboarded || !state.empty) {
+  if (state.setUp) {
     if (!decided) setDecided()
     return false
   }
@@ -80,7 +64,7 @@ export function useNeedsOnboarding(
       // The account's library is coming: never the first-run step for it. Once its first sync
       // can't bring it (offline, failed, blocked), the app shows, filling in when one does.
       const stuck = sync.state === 'offline' || sync.state === 'failed' || sync.state === 'blocked'
-      if (!stuck && (state.auto || sync.state === 'syncing')) return 'wait'
+      if (!stuck && (state.autoSync || sync.state === 'syncing')) return 'wait'
       return false
     }
   }

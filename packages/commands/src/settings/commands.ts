@@ -34,14 +34,23 @@ function settingCommand(key: SettingKey): AnyCommand {
     writes: true,
     // Proposed when the AI or MCP changes it, as every change of theirs is.
     ai: spec.hidden ? 'never' : 'propose',
+    impact: { kind: 'setting' },
     location: `Settings › ${sectionTitles[spec.section]}`,
+    setting: { key, section: spec.section, ...(spec.unit ? { unit: spec.unit } : {}) },
+    ...(spec.effects ? { effects: spec.effects } : {}),
+    // The AI's settings are set on its own page, with its providers and models.
+    ...(spec.palette === false || spec.section === 'ai' ? { palette: { listed: false } } : {}),
     ...(options ? { options } : {}),
     ...(rangeOf(spec.input ?? spec.schema) ? { range: rangeOf(spec.input ?? spec.schema)! } : {}),
     async execute({ value }, ctx) {
       const previous = (await ctx.settings.get(key)) as JsonValue
       const next = (spec.apply ? spec.apply(previous, value) : value) as JsonValue
-      if (sameJson(previous, next)) return
-      await ctx.store.put(spec.scope === 'synced' ? 'settings' : 'deviceSettings', {
+      // Against what's stored, not the effective value: a stored value that's invalid (it reads
+      // as the default) is replaced even by the default.
+      const table = spec.scope === 'synced' ? 'settings' : 'deviceSettings'
+      const stored = await ctx.store.get(table, key)
+      if (sameJson(stored ? (stored.value as JsonValue) : (spec.default as JsonValue), next)) return
+      await ctx.store.put(table, {
         id: key,
         value: next,
       })
@@ -50,7 +59,8 @@ function settingCommand(key: SettingKey): AnyCommand {
       ? {
           async reschedules({ value }: { value: unknown }, read: ReadTables) {
             const stored = await read.get('settings', key)
-            const previous = (stored ? stored.value : spec.default) as JsonValue
+            const parsed = stored ? spec.schema.safeParse(stored.value) : undefined
+            const previous = (parsed?.success ? parsed.data : spec.default) as JsonValue
             const next = (spec.apply ? spec.apply(previous, value) : value) as JsonValue
             return { settings: { [key]: next } }
           },

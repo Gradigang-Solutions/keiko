@@ -72,7 +72,7 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
                 />
                 {effect && <KindTag item={effect} role={split.role(item.itemId)} />}
                 <Markdown
-                  source={title(item, effect)}
+                  source={title(effect)}
                   className="line-clamp-1 min-w-0 font-serif text-[15px] text-ink-1"
                 />
               </li>
@@ -94,7 +94,7 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
         </button>
         <span className="flex-1" />
         {impact.deck ? (
-          <DeckActions proposal={proposal} />
+          <DeckActions proposal={proposal} deck={impact.deck} />
         ) : (
           <ProposalActions proposal={proposal} wide={phone} />
         )}
