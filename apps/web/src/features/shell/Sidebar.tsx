@@ -101,7 +101,7 @@ export function Sidebar() {
       {expanded ? (
         <div className="flex items-center gap-2.5 ps-2">
           {toggle}
-          <div className="flex-1 font-serif text-lg leading-none font-medium tracking-[-0.01em]">
+          <div className="flex-1 font-serif text-lg leading-none font-medium tracking-[-0.01em] [text-box:trim-both_cap_alphabetic]">
             Keiko
           </div>
         </div>
