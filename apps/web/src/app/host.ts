@@ -17,12 +17,7 @@ import {
   type ReadTables,
   type TableName,
 } from '@keiko/core'
-import {
-  createDeviceChats,
-  createHttpAccountService,
-  createHttpChatServer,
-  createHttpSyncServer,
-} from '@keiko/data'
+import { createHttpAccountService, createHttpSyncServer } from '@keiko/data'
 import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { openDeviceAi } from '@/lib/ai'
@@ -160,14 +155,7 @@ async function start() {
   const exports = exportService(files)
   const libraryFiles = libraryFileService(store, files, exports, library)
   const aiDatabase = await openOpfsSqlite(names.ai)
-  const chatServer = createHttpChatServer(api)
-  const chats = createDeviceChats({
-    local: openSqliteChats(aiDatabase),
-    server: () => (library.accountId ? chatServer : null),
-    uploadFiles: (hashes) => files.upload(hashes),
-    onRefused: (chatId, error) =>
-      console.warn(`The account's chat store refused a change to chat ${chatId}:`, error.message),
-  })
+  const chats = openSqliteChats(aiDatabase)
   const answers = createAnswers()
   const device = createDevice({
     store,

@@ -1,4 +1,4 @@
-import type { ChatTask } from '@keiko/data'
+import type { ChatTask } from '@keiko/core'
 import { WEAK_SPOT_DAYS } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, liveDecks, requireDeck, requireTopic } from '../content/lookup.ts'

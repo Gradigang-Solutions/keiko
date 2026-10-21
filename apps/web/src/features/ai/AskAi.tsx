@@ -364,9 +364,6 @@ export function AskAi({ chatId }: { chatId?: string }) {
   useEffect(() => {
     if (!chatId) setDraftId(newChatId())
   }, [chatId])
-  useEffect(() => {
-    void bus.execute('ai.chat.sync').catch(console.error)
-  }, [bus])
   const current = chatId ?? draftId
   const lastChat = useView('ai.lastChat')
   // Read as Ask AI opens, not as it's typed: emptying the message mustn't switch to the last

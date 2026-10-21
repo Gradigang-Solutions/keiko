@@ -1,13 +1,16 @@
 import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
-import { createSequentialIds, filesOfLibrary, hex, sha256, utf8, type SyncRow } from '@keiko/core'
 import {
-  createChatService,
-  createDeviceChats,
+  createSequentialIds,
+  filesOfLibrary,
+  hex,
+  sha256,
+  utf8,
+  type Chats,
+  type SyncRow,
+} from '@keiko/core'
+import {
   createTestSyncServer,
-  type ChatLocalStorage,
-  type ChatServerHost,
-  type DeviceChats,
   type SyncEngine,
   type SyncEngineOptions,
   type SyncServerHost,
@@ -274,15 +277,15 @@ export interface TestApp {
   ui: ReturnType<typeof createFakeUi>
   ai: ReturnType<typeof createFakeAi>
   sync: SyncEngine
-  server: SyncServerHost & { chats?: ChatServerHost }
-  chats: DeviceChats
+  server: SyncServerHost
+  chats: Chats
   answers: Answers
   deviceBackups: string[]
   restartOptions: TestAppOptions & {
     deviceId: string
-    server: SyncServerHost & { chats?: ChatServerHost }
+    server: SyncServerHost
     store: SqliteStore
-    chatStore: ChatLocalStorage
+    chats: Chats
     restarts: number
   }
 }
@@ -310,14 +313,8 @@ export function reopenTestStore(store: SqliteStore, options: SqliteStoreOptions 
   return openTestStore(name, options)
 }
 
-export type TestServer = TestSyncServer & { chats: ChatServerHost }
-
-export function createTestServer(options: SyncServiceOptions = {}): TestServer {
-  const { storage, chats } = createSqliteLibraries({ dir: '', memory: true })
-  return {
-    ...createTestSyncServer(storage, options),
-    chats: createChatService(chats, options.now ? { now: options.now } : {}),
-  }
+export function createTestServer(options: SyncServiceOptions = {}): TestSyncServer {
+  return createTestSyncServer(createSqliteLibraries({ dir: '', memory: true }).storage, options)
 }
 
 export interface TestAppOptions {
@@ -332,8 +329,9 @@ export interface TestAppOptions {
   /** Defaults to Europe/Paris. */
   timeZone?: string
   /** Shared between test apps, they are devices of one user. */
-  server?: SyncServerHost & { chats?: ChatServerHost }
-  chatStore?: ChatLocalStorage
+  server?: SyncServerHost
+  /** Defaults to a new device's: none. */
+  chats?: Chats
   /** Also prefixes generated ids, so devices never mint the same id. */
   deviceId?: string
   userId?: string
@@ -362,9 +360,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const server = options.server ?? createTestServer()
   const deviceBackups: string[] = []
   const userId = options.userId ?? 'user-test'
-  const chatStore = options.chatStore ?? openSqliteChats(openNodeSqlite(':memory:'))
-  const chatServer = server.chats?.forUser(userId) ?? null
-  const chats = createDeviceChats({ local: chatStore, server: () => chatServer })
+  const chats = options.chats ?? openSqliteChats(openNodeSqlite(':memory:'))
   const answers = createAnswers()
   const { bus, sync } = createDevice({
     store,
@@ -429,7 +425,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     restartOptions: {
       ...lasting,
       store,
-      chatStore,
+      chats,
       deviceId,
       server,
       restarts: options.restarts ?? 0,

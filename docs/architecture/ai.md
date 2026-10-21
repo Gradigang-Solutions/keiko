@@ -69,14 +69,14 @@ The loop runs on the device, in `packages/ai` (on the web, in the worker with th
 
 ## 7. Chats
 
-Chats sync, but outside the library: they're conversations, not learning data.
+Chats stay on the device, outside the library: they're conversations, not learning data, and Keiko's server never sees a prompt or an answer.
 
-- **Why apart:** a chat is long (answers, tool results, documents read) and only ever grows; nothing else in the library depends on it; two devices never edit the same message; and nothing in it needs undo. In the library, every message would be downloaded by every new device and copied into every earlier version.
-- **How:** the server keeps each user's chats in a table of the user's SQLite file on the server ([The server on SQLite](storage.md#3-the-server-on-sqlite): a chat's title, its messages in order, each with an id), behind a small API (list, read, append messages, rename, delete). A device keeps the chats it has opened in its local store, to read them offline, and asks for those changed since its last look when Ask AI opens. A message is written once; renaming takes the last title; deleting removes the chat everywhere.
-- **What stays in the log:** what the AI proposed (proposals are library data, applied through the bus), each proposal naming the chat it came from.
+- **Where a chat lives:** in the library it was made in, on the device it was made on, signed in, signed out or without an account, in a database of its own beside the library's (with the request log). It isn't on the user's other devices. Removing the library from the device removes its chats.
+- **Why apart from the library:** a chat is long (answers, tool results, documents read) and only ever grows; nothing else in the library depends on it; and nothing in it needs undo. In the library, every message would be downloaded by every new device and copied into every earlier version.
+- **The files a message refers to** (a PDF added as context) stay on the device, kept while a chat refers to them.
+- **What syncs is what the AI proposed:** proposals are library data, applied through the bus, each naming the chat it came from. On a device without that chat (made on another, or deleted here), Pending changes says it came from a chat that isn't on this device, with nothing to open.
 - **A chat has a task:** an Ask AI conversation, a card or passage explained, a card being fixed, a deck being built, a topic's material drafted, cards drafted from highlights, cards being edited, or an analysis (a session, the cards failed most, a trend, the topics). The task gives its answers their instructions ([Instructions and card quality](#10-instructions-and-card-quality)), their tools ([Tools and the agent loop](#4-tools-and-the-agent-loop)) and the kind of model (explanations, chats, generation: Settings 08b). Explanations, fixes and drafts from highlights stay out of Ask AI's list until continued there. A deck chat's answers add to the proposal it has pending, so a deck drafted in parts is one proposal.
-- **Refused changes:** a device sends its chat changes in order. One the server refuses for what it is (its rules, or a 4xx answer other than signed out, rate-limited or timed out) is dropped, the chat staying as it is on the device, so it doesn't hold back the changes after it; anything else waits for the next try.
-- A device's earlier versions ([Earlier versions on each device](server.md#71-earlier-versions-on-each-device)) don't hold chats: restoring one doesn't bring old conversations back, nor remove newer ones. Deleting the account deletes them.
+- A device's earlier versions ([Earlier versions on each device](server.md#71-earlier-versions-on-each-device)) don't hold chats: restoring one doesn't bring old conversations back, nor remove newer ones.
 
 ## 8. Usage
 

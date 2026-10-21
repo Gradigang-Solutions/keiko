@@ -54,7 +54,7 @@ On a mid-range Android phone (the owner's), production build:
 
 ## 3. The server on SQLite
 
-**A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with ([Concepts](sync.md#1-concepts)), the generation, an upload's parts while it arrives, and, outside the library, the user's chats ([Chats](ai.md#7-chats)). It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them ([Storage: a file per user](server.md#6-storage-a-file-per-user)).
+**A library file per user** (`libraries/<userId>.sqlite` on the server's volume) holds what is that user's: the newest version of each synced row with the `seq` it was stored with ([Concepts](sync.md#1-concepts)), the generation, and an upload's parts while it arrives. It's not a device's schema: the server keeps rows as JSON by table and id, and computes nothing from them ([Storage: a file per user](server.md#6-storage-a-file-per-user)).
 
 **Postgres** keeps what spans users: Better Auth's tables (users, sessions, accounts, passkeys, verification, and for MCP clients their registrations, consents, tokens and signing keys), devices (`keiko_devices`).
 
@@ -103,11 +103,12 @@ Some changes stay long however fast the store is: switching the scheduler, or ch
 | `general.language` | It defaults to `system`, each device following its own languages ([Languages](i18n.md#1-languages)); a language chosen on one device stays there, so a learner can keep one device in the language they study. |
 | Keyboard shortcuts | Keyboards differ by device (a phone has none; AZERTY on one laptop, QWERTY on another). |
 | `ai.model`, provider keys | Providers are connected per device; a synced model could name one the other device's provider doesn't have. |
+| AI chats and the request log | Keiko's server never sees a prompt or an answer ([Chats](ai.md#7-chats)): a chat stays in the library it was made in, on the device it was made on. |
 | Review sessions and their interactions | They feed `ai.session.analyze` on the device that held the session; a grade carries what other devices need (the panels opened). |
 
 **Synced**: content (notes, cards, decks, presets, note types, topics, material, highlights, media), reviews and schedule changes, imports, AI proposals (one made on a laptop can be reviewed on a phone), and the settings that follow the person: the week start, the day start, the review settings and the AI preferences, the time zone connected apps follow, and a topic's pin. Set on two devices, the later change wins, as for every synced row.
 
-**Neither**: commands that act on the server (`account.delete`, `device.remove`) write nothing on the device. AI chats sync through the chat store on the server, outside the library ([Chats](ai.md#7-chats)).
+**Neither**: commands that act on the server (`account.delete`, `device.remove`) write nothing on the device.
 
 ## 7. The library file
 

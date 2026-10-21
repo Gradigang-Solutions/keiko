@@ -2,6 +2,7 @@ import type { AgentTools, Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type {
   Actor,
+  Chats,
   IdGenerator,
   JsonValue,
   PreviewChange,
@@ -14,7 +15,6 @@ import type {
 } from '@keiko/core'
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
-import type { DeviceChats } from '@keiko/data'
 import type { Answers } from './ai/answers.ts'
 
 /** `propose`: the call becomes a proposal item; `never`: only a person may call it. */
@@ -421,7 +421,7 @@ export interface ExportService {
 
 export interface Services {
   ai?: Ai
-  chats?: DeviceChats
+  chats?: Chats
   answers?: Answers
   agentTools?: (options: {
     chatId?: string

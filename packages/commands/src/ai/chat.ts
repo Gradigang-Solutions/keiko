@@ -21,7 +21,7 @@ import {
   type Task,
   type Tool,
 } from '@keiko/ai'
-import type { ChatTask, DeviceChats } from '@keiko/data'
+import type { Chats, ChatTask } from '@keiko/core'
 import { z } from 'zod'
 import {
   defineCommand,
@@ -53,18 +53,18 @@ const chatId = id
 export const aiOn = async (ctx: AvailabilityContext) =>
   (await ctx.settings.get('ai.enabled')) === true
 
-export function chatsOf(services: Services): DeviceChats {
+export function chatsOf(services: Services): Chats {
   if (!services.chats) throw new CommandError('unavailable', 'Chats aren’t available here')
   return services.chats
 }
 
-export function needs(services: Services): { ai: Ai; chats: DeviceChats; answers: Answers } {
+export function needs(services: Services): { ai: Ai; chats: Chats; answers: Answers } {
   if (!services.ai || !services.answers || !services.agentTools)
     throw new CommandError('unavailable', 'AI isn’t available here')
   return { ai: services.ai, chats: chatsOf(services), answers: services.answers }
 }
 
-export async function chatOrFail(chats: DeviceChats, chat: string) {
+export async function chatOrFail(chats: Chats, chat: string) {
   const found = await chats.chat(chat)
   if (!found) throw new CommandError('notFound', `No chat ${chat}`)
   return found
@@ -308,7 +308,7 @@ export async function modelOf(
 const effortFor = (model: Model, chosen: Reasoning): Reasoning =>
   model.efforts.includes(chosen) ? chosen : 'medium'
 
-const entriesOf = async (chats: DeviceChats, chat: string) =>
+const entriesOf = async (chats: Chats, chat: string) =>
   (await chats.messages(chat)).map((message) => message.body as ChatEntry)
 
 /** An answer that doesn't simply finish ends with a status; the proposal it made follows it. */
@@ -430,7 +430,7 @@ export const aiChatNew = defineCommand({
   id: 'ai.chat.new',
   title: 'New chat',
   schema: z.object({ chatId: id.optional() }).optional(),
-  // Chats live in the chat store, outside the library.
+  // Chats live on the device, outside the library.
   writes: false,
   ai: 'never',
   isEnabled: aiOn,
@@ -575,7 +575,6 @@ export const aiChatDelete = defineCommand({
   confirm: true,
   ai: 'never',
   isEnabled: aiOn,
-  /** Other devices drop it when they next look. */
   async execute({ chatId: chat }, ctx) {
     ctx.services.answers?.forget(chat)
     await chatsOf(ctx.services).remove(chat)
@@ -593,16 +592,6 @@ export const aiChatSearchSet = defineCommand({
     const chats = chatsOf(ctx.services)
     const info = await chatOrFail(chats, chat)
     if (info.search !== on) await chats.update(chat, { search: on }, ctx.clock.now())
-  },
-})
-
-export const aiChatSync = defineCommand({
-  id: 'ai.chat.sync',
-  title: 'Refresh chats',
-  writes: false,
-  ai: 'never',
-  async execute(_params, ctx) {
-    await chatsOf(ctx.services).sync()
   },
 })
 
@@ -670,15 +659,12 @@ export const aiChatGet = defineQuery({
   title: 'Chat',
   schema: z.object({ chatId }),
   ai: 'run',
-  /** Fetched the first time it's opened on this device. */
   async run({ chatId: chat }, ctx) {
     const chats = chatsOf(ctx.services)
-    await chats.open(chat).catch(() => undefined)
     const info = await chats.chat(chat)
     if (!info) return null
-    const { fetched: _fetched, ...fields } = info
     return {
-      chat: { ...fields, context: info.context as ContextItem[] },
+      chat: { ...info, context: info.context as ContextItem[] },
       messages: (await chats.messages(chat)).map((message) => ({
         id: message.id,
         at: message.at,

@@ -15,7 +15,7 @@ All `ai.*` commands require `settings.ai.enabled` (via `isEnabled`).
 | `ai.card.fix` | Fix with AI | long, ai: never | |
 | `ai.chat.keep` | Continue in Ask AI | ai: never | |
 
-An explanation is a chat of its own, kept in the chat store like Ask AI's but out of its list: one per card, so explaining a card again shows its explanation with no request (one that failed is asked again); one per explained passage. Its answers read (the card, its topics' material), never change anything; `ai.card.propose` asks for one card for the fact the user is missing, a proposal that waits in Pending changes. `ai.card.fix` sends a card marked Wrong, Ambiguous or Too long to the AI in a chat of its own: the same fact, only what fixes it, split into at most three cards, a proposal shown as the card split (Pending changes, 16). `ai.chat.keep` turns an explanation or a fix into an Ask AI chat. None of them writes in the library.
+An explanation is a chat of its own, kept on the device like Ask AI's but out of its list: one per card, so explaining a card again shows its explanation with no request (one that failed is asked again); one per explained passage. Its answers read (the card, its topics' material), never change anything; `ai.card.propose` asks for one card for the fact the user is missing, a proposal that waits in Pending changes. `ai.card.fix` sends a card marked Wrong, Ambiguous or Too long to the AI in a chat of its own: the same fact, only what fixes it, split into at most three cards, a proposal shown as the card split (Pending changes, 16). `ai.chat.keep` turns an explanation or a fix into an Ask AI chat. None of them writes in the library.
 
 ## Chats
 
@@ -28,13 +28,12 @@ An explanation is a chat of its own, kept in the chat store like Ask AI's but ou
 | `ai.chat.rename` | Rename chat | ai: never | |
 | `ai.chat.delete` | Delete chat | confirm, ai: never | |
 | `ai.chat.search.set` | Search the web | ai: never | |
-| `ai.chat.sync` | Refresh chats | ai: never | |
 | `ai.context.add` | Add context | ai: never | |
 | `ai.context.remove` | Remove context | ai: never | |
 
 Chat context can be cards, a deck, a topic, material or a review session: it points the AI at them, it doesn't limit what the AI can read ([Context and privacy](../architecture/ai.md#5-context-and-privacy)). Context goes with the next message and leaves the composer then, files and pointers alike: it's in that message, shown above it, and in the AI's conversation from then on.
 
-Chats live in the chat store, outside the library ([Chats](../architecture/ai.md#7-chats)): `ai.chat.*` write nothing in the library and aren't undone. A device keeps its chats and sends their changes to the account's chat store as they're made; `ai.chat.sync` sends what waits and reads what other devices changed (Ask AI runs it when it opens). Without an account, chats stay on the device. `ai.chat.send` titles a new chat after its first message, then runs the answer: each piece streams to the screens as it's written, each message is kept as it comes, and an answer that doesn't simply finish ends with how it ended (stopped, paused at the step limit, failed) and is followed by the proposal it made. `ai.chat.continue` is both Continue (an answer paused at the step limit) and Retry (one stopped or failed): the model carries on from where the answer ended. One answer runs at a time per chat. `ai.chat.search.set` turns web search on or off for a chat (off by default).
+Chats live on the device, outside the library, and never sync ([Chats](../architecture/ai.md#7-chats)): `ai.chat.*` write nothing in the library and aren't undone. `ai.chat.send` titles a new chat after its first message, then runs the answer: each piece streams to the screens as it's written, each message is kept as it comes, and an answer that doesn't simply finish ends with how it ended (stopped, paused at the step limit, failed) and is followed by the proposal it made. `ai.chat.continue` is both Continue (an answer paused at the step limit) and Retry (one stopped or failed): the model carries on from where the answer ended. One answer runs at a time per chat. `ai.chat.search.set` turns web search on or off for a chat (off by default).
 
 ## Generators (return proposals)
 

@@ -290,7 +290,6 @@ const definedCommands = [
   chat.aiChatRename,
   chat.aiChatDelete,
   chat.aiChatSearchSet,
-  chat.aiChatSync,
   chat.aiContextAdd,
   chat.aiContextRemove,
   explain.aiCardExplain,
