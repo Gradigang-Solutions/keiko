@@ -107,6 +107,7 @@ export function SidePanel({
   title,
   toggleLabel,
   resizeLabel,
+  onResize,
   actions,
   peek,
   toggleInPage = false,
@@ -118,13 +119,13 @@ export function SidePanel({
   title: string
   toggleLabel: string
   resizeLabel: string
+  onResize: (width: number) => void
   actions?: ReactNode
   peek?: Peek
   toggleInPage?: boolean
   className?: string
   children: ReactNode
 }) {
-  const { bus } = useDevice()
   const [dragging, setDragging] = useState<number | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -138,7 +139,7 @@ export function SidePanel({
       setDragging(Math.min(max, Math.max(MIN_WIDTH, Math.round(next))))
     }
     const up = () => {
-      void bus.execute('ui.sidePanel.resize', { width: dragging }).catch(console.error)
+      onResize(dragging)
       setDragging(null)
     }
     window.addEventListener('pointermove', move)
@@ -147,7 +148,7 @@ export function SidePanel({
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
     }
-  }, [dragging, bus])
+  }, [dragging, onResize])
 
   const peeking = !open && peek?.shown === true
   useEffect(() => {

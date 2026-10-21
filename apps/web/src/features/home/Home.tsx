@@ -18,7 +18,7 @@ import { useT } from '@/lib/language'
 import { useMinute, useQueries, useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { reviewPath, useStartReview } from '@/features/review'
-import { useView } from '@/lib/views'
+import { saveView, useView } from '@/lib/views'
 import { usePhone } from '@/lib/phone'
 import { CustomSessionDialog } from './CustomSession'
 import { EmptyHome } from './EmptyHome'
@@ -422,11 +422,7 @@ function DecksTable({
           <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup
               value={sort}
-              onValueChange={(value) =>
-                void bus
-                  .execute('ui.home.deckSort.set', { sort: value as DeckSort })
-                  .catch(console.error)
-              }
+              onValueChange={(value) => saveView('home.deckSort', value as DeckSort)}
             >
               {(['due', 'name', 'studied', 'maturity'] as const).map((value) => (
                 <DropdownMenuRadioItem key={value} value={value}>

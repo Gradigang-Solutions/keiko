@@ -128,10 +128,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     const next = step > 0 ? ZOOMS.find((z) => z > zoom) : ZOOMS.findLast((z) => z < zoom)
     if (next !== undefined) saveView('doc.zoom', next)
   }
-  useUiAction('doc.page.set', (action) => go(action.page ?? page + (action.step ?? 0)))
-  useUiAction('doc.zoom.set', (action) =>
-    action.zoom !== undefined ? saveView('doc.zoom', action.zoom) : zoomBy(action.step ?? 1),
-  )
   useUiAction('doc.search.set', ({ open }) => {
     if (open === false) {
       setSearch(null)
@@ -139,10 +135,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     }
     setSearch((current) => current ?? { text: '', matches: [], at: 0 })
     requestAnimationFrame(() => searchInput.current?.select())
-  })
-  useUiAction('doc.highlights.set', ({ open }) => {
-    if (phone) setListOpen((current) => open ?? !current)
-    else setPanelOpen((current) => open ?? !current)
   })
 
   const highlight = async (from: PageSelection): Promise<string | null> => {
@@ -191,11 +183,11 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
       'ui.doc.search.set': () => void bus.execute('ui.doc.search.set').catch(console.error),
     },
     {
-      ArrowLeft: () => void bus.execute('ui.doc.page.set', { step: -1 }).catch(console.error),
-      ArrowRight: () => void bus.execute('ui.doc.page.set', { step: 1 }).catch(console.error),
-      'Mod+=': () => void bus.execute('ui.doc.zoom.set', { step: 1 }).catch(console.error),
-      'Mod+Shift+=': () => void bus.execute('ui.doc.zoom.set', { step: 1 }).catch(console.error),
-      'Mod+-': () => void bus.execute('ui.doc.zoom.set', { step: -1 }).catch(console.error),
+      ArrowLeft: () => go(page - 1),
+      ArrowRight: () => go(page + 1),
+      'Mod+=': () => zoomBy(1),
+      'Mod+Shift+=': () => zoomBy(1),
+      'Mod+-': () => zoomBy(-1),
     },
   )
 
@@ -289,7 +281,8 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
       : own
   }, [highlights, page, active, search])
 
-  const toggleHighlights = () => void bus.execute('ui.doc.highlights.set').catch(console.error)
+  const toggleHighlights = () =>
+    phone ? setListOpen((current) => !current) : setPanelOpen((current) => !current)
   const madeCards = (highlights ?? []).filter((h) => h.cardIds.length > 0).length
   const draftable = ai && (highlights ?? []).some((h) => h.cardIds.length === 0)
   const openOriginal = () =>
@@ -357,9 +350,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
                 <IconButton
                   label={t('doc.previousPage')}
                   disabled={page <= 1}
-                  onClick={() =>
-                    void bus.execute('ui.doc.page.set', { step: -1 }).catch(console.error)
-                  }
+                  onClick={() => go(page - 1)}
                 >
                   <ChevronLeft className="rtl:-scale-x-100" />
                 </IconButton>
@@ -367,9 +358,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
                 <IconButton
                   label={t('doc.nextPage')}
                   disabled={pages === 0 || page >= pages}
-                  onClick={() =>
-                    void bus.execute('ui.doc.page.set', { step: 1 }).catch(console.error)
-                  }
+                  onClick={() => go(page + 1)}
                 >
                   <ChevronRight className="rtl:-scale-x-100" />
                 </IconButton>

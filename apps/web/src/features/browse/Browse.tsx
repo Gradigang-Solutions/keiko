@@ -165,14 +165,6 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   }
 
   useUiAction('pageFilter.focus', () => input.current?.focus())
-  useUiAction('browse.query.set', ({ query: next }) => setTerms(next))
-  useUiAction('browse.filter.add', ({ term }) => setTerms(withQueryTerm(query, term)))
-  useUiAction('browse.filter.remove', ({ term }) => setTerms(withoutQueryTerm(query, term)))
-  useUiAction('browse.filter.clear', () => setTerms(''))
-  useUiAction('browse.sort.set', ({ by, descending }) =>
-    saveView('browse.sort', { by, ...(descending === undefined ? {} : { descending }) }),
-  )
-  useUiAction('browse.columns.set', ({ columns: next }) => saveView('browse.columns', next))
   useUiAction('browse.selection.set', ({ cardIds }) => {
     if (cardIds) {
       setSelected(new Set(cardIds))
@@ -186,17 +178,6 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
     setSelected(new Set())
     setSelecting(false)
   })
-  useUiAction('browse.active.set', ({ cardId, step: by }) => {
-    if (cardId) setActive(cardId)
-    else if (by) step(by)
-  })
-  useUiAction('browse.editor.set', ({ open }) =>
-    saveView('browse.editor', { ...editor, open: open ?? !editor.open }),
-  )
-  useUiAction('browse.editor.resize', ({ width }) =>
-    saveView('browse.editor', { ...editor, width }),
-  )
-  useUiAction('browse.editor.maximize', ({ maximized: on }) => setMaximized((m) => on ?? !m))
   useUiAction('cardEditor.close', () => {
     if (phone) setEditing(null)
     else saveView('browse.editor', { ...editor, open: false })
@@ -217,8 +198,8 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
           : editor.open && run('ui.cardEditor.close'),
     },
     {
-      ArrowDown: () => run('ui.browse.active.set', { step: 1 }),
-      ArrowUp: () => run('ui.browse.active.set', { step: -1 }),
+      ArrowDown: () => step(1),
+      ArrowUp: () => step(-1),
     },
   )
 
@@ -280,10 +261,10 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               <Pill
                 key={term.start}
                 term={term}
-                onRemove={() => run('ui.browse.filter.remove', { term: term.text })}
+                onRemove={() => setTerms(withoutQueryTerm(query, term.text))}
               />
             ))}
-            <AddFilter onAdd={(term) => run('ui.browse.filter.add', { term })} />
+            <AddFilter onAdd={(term) => setTerms(withQueryTerm(query, term))} />
             <span className="ms-auto text-[12.5px] text-ink-4">
               {results?.error ? (
                 <span className="text-red">{results.error}</span>
@@ -304,7 +285,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
             ) : (
               <ColumnsMenu
                 columns={columns}
-                onChange={(next) => run('ui.browse.columns.set', { columns: next })}
+                onChange={(next) => saveView('browse.columns', next)}
               />
             )}
           </div>
@@ -332,7 +313,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               selected={selected}
               active={editorOpen ? shown : null}
               onSort={(by) =>
-                run('ui.browse.sort.set', {
+                saveView('browse.sort', {
                   by,
                   descending: sort.by === by ? !sortsDescending(sort) : false,
                 })
@@ -345,7 +326,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               }
               onActivate={(card) => {
                 setActive(card.id)
-                if (!editor.open) run('ui.browse.editor.set', { open: true })
+                if (!editor.open) saveView('browse.editor', { ...editor, open: true })
               }}
               onEnd={loadMore}
             />
@@ -366,9 +347,9 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
           maximized={maximized}
           position={cards.findIndex((c) => c.id === shown) + 1}
           total={results?.total ?? 0}
-          onStep={(by) => run('ui.browse.active.set', { step: by })}
-          onResize={(width) => run('ui.browse.editor.resize', { width })}
-          onMaximize={() => run('ui.browse.editor.maximize')}
+          onStep={step}
+          onResize={(width) => saveView('browse.editor', { ...editor, width })}
+          onMaximize={() => setMaximized((m) => !m)}
           onClose={() => run('ui.cardEditor.close')}
         />
       )}

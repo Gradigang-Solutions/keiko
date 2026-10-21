@@ -407,13 +407,12 @@ export function Palette() {
     setRecording(null)
     setOpen(true)
   })
-  useUiAction('palette.close', close)
-  useUiAction('palette.askAi', () => {
+  const askAboutText = () => {
     const asked = text.trim()
     if (!askAi || !asked || options || picking || typing) return
     close()
     askAi.ask(asked)
-  })
+  }
   useUiAction('settingPreview.set', ({ key, value }) => setPreview({ key, value }))
   useUiAction('settingPreview.clear', () => setPreview(null))
 
@@ -608,7 +607,7 @@ export function Palette() {
                 setActive((i) => Math.max(0, i - 1))
               } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault()
-                void bus.execute('ui.palette.askAi').catch(console.error)
+                askAboutText()
               } else if (event.key === 'Enter') {
                 event.preventDefault()
                 if (options) apply(shownChoices[active])
@@ -761,7 +760,7 @@ export function Palette() {
             <PaletteRow
               active={false}
               onHover={() => {}}
-              onClick={() => void bus.execute('ui.palette.askAi').catch(console.error)}
+              onClick={askAboutText}
               icon={<Sparkle className="size-4 text-brand-text" />}
               title={t('palette.askAi', { query: text.trim() })}
               end={<Shortcut keys="Mod+Enter" />}

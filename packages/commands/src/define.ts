@@ -16,6 +16,7 @@ import type {
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
 import type { Answers } from './ai/answers.ts'
+import type { UiAction } from './ui/actions.ts'
 
 /** `propose`: the call becomes a proposal item; `never`: only a person may call it. */
 export type AiAccess = 'run' | 'propose' | 'never'
@@ -259,7 +260,6 @@ export interface UiService {
   navigate(route: Route): void
   canGoBack(): boolean
   back(): void
-  setView(name: 'home.deckSort', value: DeckSort): void
   act(action: UiAction): void
 }
 
@@ -276,6 +276,8 @@ export const settingsSections = [
   'data',
 ] as const
 export type SettingsSection = (typeof settingsSections)[number]
+
+export type { UiAction }
 
 export const searchFilters = ['all', 'cards', 'topics', 'decks'] as const
 export type SearchFilter = (typeof searchFilters)[number]
@@ -332,73 +334,6 @@ export type TopicView = (typeof topicViews)[number]
 
 export const editorModes = ['write', 'split', 'preview'] as const
 export type EditorMode = (typeof editorModes)[number]
-
-/** The interface holds the state these act on; with no value, they act on what the screen shows. */
-export type UiAction =
-  | {
-      type: 'newCard.open'
-      deckId?: string | undefined
-      topicIds?: string[] | undefined
-      front?: string | undefined
-      highlightId?: string | undefined
-    }
-  | { type: 'newDeck.open'; parentId?: string | undefined }
-  | { type: 'newTopic.open'; parentId?: string | undefined }
-  | { type: 'pendingChanges.open' }
-  | { type: 'cardEditor.open'; cardId: string }
-  | { type: 'cardEditor.close' }
-  | { type: 'editor.preview.set'; mode?: EditorMode | undefined }
-  | { type: 'pageFilter.focus' }
-  | { type: 'decks.filter.set'; text: string }
-  | { type: 'browse.query.set'; query: string }
-  | { type: 'browse.filter.add'; term: string }
-  | { type: 'browse.filter.remove'; term: string }
-  | { type: 'browse.filter.clear' }
-  | { type: 'browse.sort.set'; by: BrowseOrder; descending?: boolean | undefined }
-  | { type: 'browse.columns.set'; columns: BrowseColumn[] }
-  | { type: 'browse.selection.set'; cardIds?: string[] | undefined }
-  | { type: 'browse.selection.all' }
-  | { type: 'browse.selection.clear' }
-  | { type: 'browse.active.set'; cardId?: string | undefined; step?: 1 | -1 | undefined }
-  | { type: 'browse.editor.set'; open?: boolean | undefined }
-  | { type: 'browse.editor.resize'; width: number }
-  | { type: 'browse.editor.maximize'; maximized?: boolean | undefined }
-  | { type: 'topics.filter.set'; text: string }
-  | { type: 'topics.materialFilter.set'; filter: TopicFilter }
-  | { type: 'topics.sort.set'; by: TopicOrder; descending?: boolean | undefined }
-  | { type: 'topics.view.set'; view?: TopicView | undefined }
-  | { type: 'topicTree.node.set'; topicId: string; open?: boolean | undefined }
-  | { type: 'sidePanel.set'; open?: boolean | undefined }
-  | { type: 'sidePanel.resize'; width: number }
-  | { type: 'sidebar.set'; expanded?: boolean | undefined }
-  | { type: 'review.panel.set'; panel: 'material' | 'explain' }
-  | { type: 'review.panel.close' }
-  | { type: 'profileEditor.open' }
-  | { type: 'recoveryKey.replace' }
-  | { type: 'presetEditor.open'; presetId: string }
-  | { type: 'doc.page.set'; page?: number | undefined; step?: 1 | -1 | undefined }
-  | { type: 'doc.zoom.set'; zoom?: number | undefined; step?: 1 | -1 | undefined }
-  | { type: 'doc.search.set'; open?: boolean | undefined }
-  | { type: 'doc.highlights.set'; open?: boolean | undefined }
-  | { type: 'stats.range.set'; range: StatsRange }
-  | { type: 'import.open'; importId?: string | undefined }
-  | { type: 'export.open' }
-  | { type: 'search.open'; query?: string | undefined }
-  | { type: 'search.close' }
-  | { type: 'search.query.set'; query: string }
-  | { type: 'search.filter.set'; filter?: SearchFilter | undefined }
-  | { type: 'search.result.open' }
-  | { type: 'search.askAi' }
-  | { type: 'palette.askAi' }
-  | { type: 'palette.open' }
-  | { type: 'palette.close' }
-  | { type: 'settingPreview.set'; key: string; value: JsonValue }
-  | { type: 'settingPreview.clear' }
-  | {
-      type: 'stats.scope.set'
-      deckId?: string | undefined
-      topicId?: string | undefined
-    }
 
 export const deckSorts = ['due', 'name', 'studied', 'maturity'] as const
 export type DeckSort = (typeof deckSorts)[number]

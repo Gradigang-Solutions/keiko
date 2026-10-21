@@ -60,7 +60,6 @@ const ui: UiService = {
   navigate: (route) => void callPage(['ui', 'navigate'], [route], true),
   canGoBack: () => canGoBack,
   back: () => void callPage(['ui', 'back'], [], true),
-  setView: (name, value) => void callPage(['ui', 'setView'], [name, value], true),
   act: (action) => void callPage(['ui', 'act'], [action], true),
 }
 

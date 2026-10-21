@@ -58,7 +58,7 @@ describe('command metadata', () => {
       listed: false,
       picks: 'deck',
     })
-    expect(byId.get('ui.palette.close')?.palette?.listed).toBe(false)
+    expect(byId.get('ui.palette.open')?.palette?.listed).toBe(false)
     expect(byId.get('ui.newDeck.open')?.palette).toMatchObject({ group: 'create', listed: true })
     expect(byId.get('settings.sync.live.set')?.effects).toEqual(['liveSync'])
     expect((await bus.query('command.list', {}))[0]).not.toHaveProperty('palette')

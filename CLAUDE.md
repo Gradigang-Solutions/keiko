@@ -51,7 +51,7 @@ Rules:
 
 - Every action that changes state (settings, cards, notes, etc.) is a command registered in the command registry. Never change state directly from a component, hook, route handler, or keybinding.
 - A command is defined in `packages/commands/src/<namespace>/` with:
-  - `id`: `<namespace>.<object>.<verb>` - camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Local UI state uses `ui.*`, navigation uses `nav.*`. Ids are a public API; don't rename them without asking me.
+  - `id`: `<namespace>.<object>.<verb>` - camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Navigation uses `nav.*`. `ui.*` is for an interface action with a shortcut, a palette entry or a caller outside its screen (another feature); state only its own screen changes stays in that screen (component state, or `saveView` when it is remembered). Ids are a public API; don't rename them without asking me.
   - `title`: human-readable, used by the palette and menus.
   - `schema`: a zod schema for params. Required for every command that takes params.
   - its properties (`docs/commands/README.md`): `writes` (runs in a store transaction), `ai` (`'run'`, `'propose'` or `'never'`: how AI and MCP may call it), and when they apply `undo: false` (a writing run is undoable by default), `confirm` (needs the user's confirmation), `long` (progress and cancel).

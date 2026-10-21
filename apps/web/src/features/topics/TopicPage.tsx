@@ -71,7 +71,6 @@ export function useSidePanel(): TreePanel {
     else peek.rest()
     saveView('topic.sidePanel', next)
   })
-  useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
   return { open, width, peek }
 }
 
@@ -93,6 +92,7 @@ export function TopicTreePanel({
       title={t('screen.topics')}
       toggleLabel={t('topic.showTree')}
       resizeLabel={t('topic.resizeTree')}
+      onResize={(next) => saveView('topic.sidePanelWidth', next)}
       peek={panel.peek}
       toggleInPage
       {...(className ? { className } : {})}

@@ -154,7 +154,6 @@ function Studying({ current }: { current: Current }) {
   useUiAction('review.panel.set', ({ panel: kind }) =>
     kind === 'explain' ? ai && toggleExplain() : togglePanel(kind),
   )
-  useUiAction('review.panel.close', () => setPanel(null))
   const openOnAgain = useQuery('settings.get', { section: 'review' })?.[
     'review.openMaterialOnAgain'
   ]

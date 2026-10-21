@@ -10,7 +10,6 @@ import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
 import { Download, Sparkle } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
-import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -33,10 +32,6 @@ export function Stats() {
   const phone = usePhone()
   const range = useView('stats.range')
   const scope = useView('stats.scope')
-  useUiAction('stats.range.set', ({ range: next }) => saveView('stats.range', next))
-  useUiAction('stats.scope.set', ({ deckId, topicId }) =>
-    saveView('stats.scope', { ...(deckId ? { deckId } : {}), ...(topicId ? { topicId } : {}) }),
-  )
   const minute = useMinute()
   // A deck or topic gone since it was chosen: everything instead.
   const summary = useQueryOrNull('stats.summary.get', { range, scope }, [minute])
@@ -100,8 +95,8 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   }
   const deck = decks && scope.deckId ? flatDecks(decks).find((d) => d.id === scope.deckId) : null
   const topic = topics && scope.topicId ? topics.find((x) => x.id === scope.topicId) : null
-  const setScope = (next: Scope) =>
-    void bus.execute('ui.stats.scope.set', next).catch(console.error)
+  const setScope = ({ deckId, topicId }: Scope) =>
+    saveView('stats.scope', { ...(deckId ? { deckId } : {}), ...(topicId ? { topicId } : {}) })
   const exportLog = async () => {
     try {
       const file = await bus.execute('stats.export', {
@@ -132,7 +127,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
             'h-7 rounded-md px-3 text-[12.5px] font-medium text-ink-3 max-sm:flex-1',
             range === r && 'bg-surface text-ink-1 shadow-xs',
           )}
-          onClick={() => void bus.execute('ui.stats.range.set', { range: r }).catch(console.error)}
+          onClick={() => saveView('stats.range', r)}
         >
           {t(`stats.short.${r}`)}
         </button>

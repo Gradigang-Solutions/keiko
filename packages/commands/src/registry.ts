@@ -42,13 +42,11 @@ import * as shortcut from './shortcut/commands.ts'
 import * as stats from './stats/queries.ts'
 import * as sync from './sync/commands.ts'
 import * as uiActions from './ui/actions.ts'
-import * as ui from './ui/commands.ts'
 
 // The order is the palette's and the shortcut list's within a group, and the AI's and MCP's tools'.
 const definedCommands = [
   ...app.commands,
   ...nav.commands,
-  ...ui.commands,
   ...uiActions.commands,
   ...onboarding.commands,
   ...shortcut.commands,

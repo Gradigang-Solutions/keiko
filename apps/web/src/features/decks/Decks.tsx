@@ -70,7 +70,6 @@ export function Decks({ deckId }: { deckId: string | null }) {
   )
 
   useUiAction('pageFilter.focus', () => input.current?.focus())
-  useUiAction('decks.filter.set', ({ text }) => setFilter(text))
   const open = (id: string) =>
     void bus.execute('nav.deck.open', { deckId: id }).catch(console.error)
   useScreenKeys(
@@ -108,11 +107,7 @@ export function Decks({ deckId }: { deckId: string | null }) {
               value={filter}
               placeholder={t('decks.filter')}
               className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink-4"
-              onChange={(event) =>
-                void bus
-                  .execute('ui.decks.filter.set', { text: event.target.value })
-                  .catch(console.error)
-              }
+              onChange={(event) => setFilter(event.target.value)}
             />
             {!phone && <Kbd>/</Kbd>}
             <span className="h-5 border-s border-line-soft" />

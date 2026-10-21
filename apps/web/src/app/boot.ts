@@ -1,5 +1,4 @@
 import { act } from '@/lib/actions'
-import { setView } from '@/lib/views'
 import type { RebuildProgress } from '@keiko/core'
 import { CONNECT_PATH } from '@/features/account'
 import { startDevice, type WebDevice } from './device'
@@ -64,7 +63,6 @@ function boot(): Boot {
         return startDevice({
           ui: {
             ...routerUi(router),
-            setView,
             act,
           },
           onHistory: (listener) => void router.history.subscribe(listener),

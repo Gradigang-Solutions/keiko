@@ -28,7 +28,6 @@ import {
   X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -74,6 +73,8 @@ const largestFirst: Record<TopicOrder, boolean> = {
 }
 
 const firstSort = (by: TopicOrder) => ({ by, descending: by === 'mastery' })
+const sortTopics = ({ by, descending }: { by: TopicOrder; descending: boolean }) =>
+  saveView('topics.sort', { by, ...(descending ? { descending } : {}) })
 
 const valuesDescend = (sort: { by: TopicOrder; descending?: boolean }) =>
   largestFirst[sort.by] !== Boolean(sort.descending)
@@ -85,13 +86,6 @@ export function Topics({ deckId }: { deckId?: string }) {
   const filter = useView('topics.filter')
   const view = useView('topics.view')
   const sort = useView('topics.sort')
-  useUiAction('topics.materialFilter.set', ({ filter: next }) => saveView('topics.filter', next))
-  useUiAction('topics.sort.set', ({ by, descending }) =>
-    saveView('topics.sort', { by, ...(descending ? { descending } : {}) }),
-  )
-  useUiAction('topics.view.set', ({ view: next }) =>
-    saveView('topics.view', next ?? (view === 'grid' ? 'list' : 'grid')),
-  )
 
   if (!topics || !counts) return null
   if (counts.all === 0) return <NoTopics phone={phone} />
@@ -151,7 +145,6 @@ function Header({ counts }: { counts: TopicCounts }) {
 function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilter }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
   const labels: Record<TopicFilter, string> = {
     all: t('topics.all'),
     with: t('topics.withMaterial'),
@@ -169,9 +162,7 @@ function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilt
             'flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] text-ink-3 max-sm:flex-1',
             filter === f && 'bg-surface font-medium text-ink-1 shadow-xs',
           )}
-          onClick={() =>
-            void bus.execute('ui.topics.materialFilter.set', { filter: f }).catch(console.error)
-          }
+          onClick={() => saveView('topics.filter', f)}
         >
           {labels[f]}
           <span className="font-mono text-[11px] text-ink-4 max-sm:hidden">
@@ -205,14 +196,8 @@ function DeckChip({ deckId }: { deckId: string }) {
 
 function SortMenu({ sort }: { sort: { by: TopicOrder; descending?: boolean } }) {
   const t = useT()
-  const { bus } = useDevice()
   return (
-    <Select
-      value={sort.by}
-      onValueChange={(by) =>
-        void bus.execute('ui.topics.sort.set', firstSort(by as TopicOrder)).catch(console.error)
-      }
-    >
+    <Select value={sort.by} onValueChange={(by) => sortTopics(firstSort(by as TopicOrder))}>
       <SelectTrigger size="sm" className="gap-1.5" aria-label={t('topics.sortLabel')}>
         <span className="text-ink-4">{t('topics.sortLabel')}:</span>
         <SelectValue />
@@ -230,7 +215,6 @@ function SortMenu({ sort }: { sort: { by: TopicOrder; descending?: boolean } }) 
 
 function ViewToggle({ view }: { view: 'grid' | 'list' }) {
   const t = useT()
-  const { bus } = useDevice()
   return (
     <div className="flex rounded-lg bg-pane p-0.5">
       {(
@@ -248,9 +232,7 @@ function ViewToggle({ view }: { view: 'grid' | 'list' }) {
             'flex size-7 items-center justify-center rounded-md text-ink-4',
             view === value && 'bg-surface text-ink-1 shadow-xs',
           )}
-          onClick={() =>
-            void bus.execute('ui.topics.view.set', { view: value }).catch(console.error)
-          }
+          onClick={() => saveView('topics.view', value)}
         >
           <Icon className="size-3.5" />
         </button>
@@ -389,12 +371,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
             sort.by === by && 'text-ink-1',
           )}
           onClick={() =>
-            void bus
-              .execute(
-                'ui.topics.sort.set',
-                sort.by === by ? { by, descending: !sort.descending } : firstSort(by),
-              )
-              .catch(console.error)
+            sortTopics(sort.by === by ? { by, descending: !sort.descending } : firstSort(by))
           }
         >
           {label}

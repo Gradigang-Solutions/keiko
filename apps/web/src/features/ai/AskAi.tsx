@@ -359,7 +359,6 @@ export function AskAi({ chatId }: { chatId?: string }) {
   const pendingChanges = usePendingCount()
   useUiAction('sidePanel.set', ({ open }) => saveView('ai.chatList', open ?? !listOpen))
   const listWidth = useView('ai.chatListWidth')
-  useUiAction('sidePanel.resize', ({ width }) => saveView('ai.chatListWidth', width))
   const [draftId, setDraftId] = useState(newChatId)
   useEffect(() => {
     if (!chatId) setDraftId(newChatId())
@@ -429,6 +428,7 @@ export function AskAi({ chatId }: { chatId?: string }) {
           title={t('screen.ai')}
           toggleLabel={t('ask.showChats')}
           resizeLabel={t('ask.resizeChats')}
+          onResize={(width) => saveView('ai.chatListWidth', width)}
         >
           <ChatList currentId={chatId ?? null} />
         </SidePanel>

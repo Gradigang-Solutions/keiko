@@ -6,7 +6,6 @@ import type {
   TopicFilter,
   TopicOrder,
   TopicView,
-  UiService,
 } from '@keiko/commands'
 import { useSyncExternalStore } from 'react'
 
@@ -107,8 +106,6 @@ export function saveView<K extends keyof Views>(name: K, value: Views[K]) {
   }
   for (const listener of listeners) listener()
 }
-
-export const setView: UiService['setView'] = (name, value) => saveView(name, value)
 
 export function useView<K extends keyof Views>(name: K): Views[K] {
   return useSyncExternalStore(

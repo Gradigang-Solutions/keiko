@@ -2,10 +2,6 @@
 
 A read of the apps and packages for structural problems, duplicated logic and hand-rolled code a library would do better. Each item says what's wrong, where, and what to do. Line numbers are as of commit `af613087` and will drift; search for the names given.
 
-## Decisions taken
-
-- **S1 is approved**: `ui.*` commands are kept only where they earn it, and CLAUDE.md's rule "Local UI state uses `ui.*`" changes with it.
-
 ## Bugs
 
 ### B3. Failed actions are only logged to the console
@@ -21,14 +17,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 `viewsFor` in `apps/web/src/lib/views.ts` is never called, so saved views (sort, columns, editor width) are shared by every library and account on the device. Key them by library and account, as the function intends: device storage is always scoped to the account.
 
 ## Structure
-
-### S1. `ui.*` commands that only change their own screen
-
-`packages/commands/src/ui/actions.ts` defines about 54 `ui.*` actions. About 35 have no shortcut, no palette entry and no caller outside their screen (`ui.browse.filter.remove`, `ui.browse.editor.resize`, `ui.doc.zoom.set`, `ui.stats.range.set`, `ui.sidePanel.resize`…); `ui.browse.query.set` is never executed. Each costs a definition, a member of the hand-written `UiAction` union (`define.ts`), a title in 10 catalogs, a catalog entry in `docs/commands/app.md`, a handler and a call.
-
-- Keep `ui.*` for actions with a key, a palette entry, or a caller outside the screen (AI, MCP, another feature). Turn the rest into plain component state or `saveView`.
-- For those that stay, have `uiAction` build `{ type: id without "ui.", ...params }` itself (only `browse.columns.set` does more: it removes duplicate columns) and derive `UiAction` from the schemas instead of writing the union by hand.
-- Update CLAUDE.md's rule on `ui.*`, `docs/commands/app.md` and the catalogs in the same change.
 
 ### S3. `bus.ts` and `define.ts` hold several jobs each
 

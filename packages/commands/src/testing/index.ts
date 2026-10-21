@@ -29,7 +29,6 @@ import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import type { Bus, ConfirmationRequest, KeptHistory, RunRecord } from '../bus.ts'
 import type {
   AnkiService,
-  DeckSort,
   ExportService,
   LibraryFileService,
   LibraryVersion,
@@ -240,11 +239,9 @@ export function createFakeAi(now: () => number) {
 
 export function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
-  const views: { 'home.deckSort'?: DeckSort } = {}
   const actions: UiAction[] = []
   return {
     history,
-    views,
     actions,
     current: () => history.at(-1)!,
     service: {
@@ -254,9 +251,6 @@ export function createFakeUi() {
       canGoBack: () => history.length > 1,
       back() {
         if (history.length > 1) history.pop()
-      },
-      setView(name: 'home.deckSort', value: DeckSort) {
-        views[name] = value
       },
       act(action: UiAction) {
         actions.push(action)
