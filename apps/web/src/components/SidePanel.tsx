@@ -7,34 +7,46 @@ const MIN_WIDTH = 200
 const MAX_WIDTH = 480
 const PEEK_DELAY = 250
 const UNPEEK_DELAY = 200
+const FADE = 150
 
 export interface Peek {
   shown: boolean
+  leaving: boolean
   hold: (event: PointerEvent) => void
   release: (event: PointerEvent) => void
   hide: () => void
 }
 
 export function usePeek(): Peek {
-  const [shown, setShown] = useState(false)
+  const [state, setState] = useState<'hidden' | 'shown' | 'leaving'>('hidden')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
-  const later = (value: boolean, delay: number) => {
+  const schedule = (run: () => void, delay: number) => {
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setShown(value), delay)
+    timer.current = setTimeout(run, delay)
+  }
+  const leave = () => {
+    setState('leaving')
+    schedule(() => setState('hidden'), FADE)
   }
   return {
-    shown,
+    shown: state !== 'hidden',
+    leaving: state === 'leaving',
     // A delay before peeking lets a click on the toggle dock the panel first.
     hold: (event) => {
-      if (event.pointerType === 'mouse') later(true, shown ? 0 : PEEK_DELAY)
+      if (event.pointerType !== 'mouse') return
+      if (state === 'hidden') schedule(() => setState('shown'), PEEK_DELAY)
+      else {
+        clearTimeout(timer.current)
+        setState('shown')
+      }
     },
     release: (event) => {
-      if (event.pointerType === 'mouse') later(false, UNPEEK_DELAY)
+      if (event.pointerType === 'mouse') schedule(leave, UNPEEK_DELAY)
     },
     hide: () => {
-      clearTimeout(timer.current)
-      setShown(false)
+      if (state === 'hidden') clearTimeout(timer.current)
+      else leave()
     },
   }
 }
@@ -140,7 +152,9 @@ export function SidePanel({
     <aside
       className={cn(
         'flex h-full flex-col border-e border-line-soft',
-        peeking ? 'absolute inset-y-0 start-0 bg-surface shadow-lg' : 'bg-pane/60',
+        peeking ? 'absolute inset-y-0 start-0 bg-surface shadow-lg duration-150' : 'bg-pane/60',
+        peeking &&
+          (peek?.leaving ? 'animate-out fade-out fill-mode-forwards' : 'animate-in fade-in'),
       )}
       {...(peeking &&
         peek && {
