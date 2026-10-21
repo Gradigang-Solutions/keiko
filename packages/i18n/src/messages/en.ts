@@ -1638,6 +1638,8 @@ export const en = {
   'settings.logPage': '{from}–{to} of {total}',
   'settings.logNewer': 'Newer',
   'settings.logOlder': 'Older',
+  'list.showing': 'Showing {shown} of {total}',
+  'list.showMore': 'Show more',
   'settings.logCacheHit': 'Cache hit',
   'settings.logCacheHitRate': 'Cache hit rate',
   'settings.logCacheDetail': '{read} read · {written} written',

@@ -1,4 +1,5 @@
 import { plainText } from '@keiko/core'
+import { PAGE_ROWS } from '../paging.ts'
 
 /**
  * How much of a text the AI reads in a list (a card's question or answer): short, so a page of
@@ -81,10 +82,10 @@ const NOTE_ROOM = 600
  * A result as JSON of at most `max` characters, about. Past it, the reply is `{ cut, result }`:
  * its largest lists keep their first rows, then its longest texts become an excerpt
  * (`{ excerpt, characters }`: never a value that could be written back as the text), and `cut`
- * says what was left out, outside the values. It advises narrowing the call only when the call
- * has params to narrow it with.
+ * says what was left out, outside the values. It advises how to read the rest with the params the
+ * call has (`readOn`): narrowing it, paging it, reading a subtree alone; none, without any.
  */
-export function fitForAi(value: unknown, max: number, narrowable: boolean): string {
+export function fitForAi(value: unknown, max: number, readOn: ReadOn = noReadOn): string {
   const whole = JSON.stringify(value ?? null)
   if (whole.length <= max) return whole
   const reply = { cut: '', result: JSON.parse(whole) as Json }
@@ -121,8 +122,31 @@ export function fitForAi(value: unknown, max: number, narrowable: boolean): stri
     )
     slot = slots(reply, 'text', done)[0]
   }
-  reply.cut = `The result is ${whole.length} characters, more than the ${max} read at once: ${said.join('; ')}.${
-    narrowable ? ' Narrow the call (its params) to read the rest.' : ''
-  }`
+  reply.cut = `The result is ${whole.length} characters, more than the ${max} read at once: ${said.join('; ')}.${advice(readOn)}`
   return JSON.stringify(reply)
+}
+
+/** The params a call has to read the rest of a cut result with. */
+export interface ReadOn {
+  /** Params that narrow what it lists (a query, a filter). */
+  narrow: boolean
+  /** Paging params (`limit`, `cursor`: paging.ts). */
+  page: boolean
+  /** A tree's `rootId`: one subtree alone. */
+  subtree: boolean
+}
+const noReadOn: ReadOn = { narrow: false, page: false, subtree: false }
+
+/** What a cut reply advises, by the params its call has. */
+function advice({ narrow, page, subtree }: ReadOn): string {
+  const paged = `a page at a time: pass limit (${PAGE_ROWS} rows is a good page; fewer when a page is cut), then the nextCursor each page gives as cursor`
+  const text =
+    narrow && page
+      ? ` Narrow the call (its params), or read the rest ${paged}.`
+      : narrow
+        ? ' Narrow the call (its params) to read the rest.'
+        : page
+          ? ` Read the rest ${paged}.`
+          : ''
+  return subtree ? `${text} rootId reads one subtree alone, whole.` : text
 }

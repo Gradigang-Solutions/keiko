@@ -4,7 +4,8 @@ import { z } from 'zod'
 import type { Bus } from '../bus.ts'
 import { CommandError } from '../errors.ts'
 import { commands, queries } from '../registry.ts'
-import { compactForAi, fitForAi } from './views.ts'
+import { isPage } from '../paging.ts'
+import { compactForAi, fitForAi, type ReadOn } from './views.ts'
 
 /**
  * The most of a tool's result the model reads; past it, it's told to narrow its call. The in-app
@@ -22,7 +23,23 @@ interface Entry {
   kind: 'query' | 'proposed' | 'direct'
   /** Whether it takes params: a model sends `{}` to one that doesn't. */
   takesParams: boolean
+  /** The params it has to read the rest of a cut result with (`fitForAi`). */
+  readOn: ReadOn
   tool: Tool
+}
+
+/** Params that page a list (paging.ts) or pick a tree's subtree, rather than narrow it. */
+const PAGING_KEYS = new Set(['limit', 'cursor', 'rootId'])
+
+/** Which params a schema has to read the rest of a cut result with. */
+function readOnOf(schema: z.ZodType | undefined): ReadOn {
+  const inner = schema instanceof z.ZodOptional ? (schema.unwrap() as z.ZodType) : schema
+  const keys = inner instanceof z.ZodObject ? Object.keys(inner.shape) : []
+  return {
+    narrow: keys.some((key) => !PAGING_KEYS.has(key)),
+    page: keys.includes('cursor'),
+    subtree: keys.includes('rootId'),
+  }
 }
 
 const descriptions = {
@@ -65,6 +82,7 @@ function registryTools(): Entry[] {
     id,
     kind,
     takesParams: schema !== undefined,
+    readOn: readOnOf(schema),
     tool: {
       name: toolName(id),
       // The id is the tool's name already (`note_create`); a schema's own description says how
@@ -88,8 +106,8 @@ function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
 }
 
 /** A result at most `MAX_RESULT` long for `actor`, its largest lists and texts cut past it (`fitForAi`). */
-const cut = (result: unknown, actor: 'ai' | 'mcp', narrowable = false) =>
-  fitForAi(compactForAi(result), MAX_RESULT[actor], narrowable)
+const cut = (result: unknown, actor: 'ai' | 'mcp', readOn?: ReadOn) =>
+  fitForAi(compactForAi(result), MAX_RESULT[actor], readOn)
 
 /**
  * A query's result as the AI or an MCP client reads it: its view, then fitted (ai/views.ts); and
@@ -106,10 +124,12 @@ async function readQuery(
   const view = views.get(entry.id)
   const material = citing.get(entry.id)?.(result)
   return {
-    content: cut(view ? view(result) : result, actor, entry.takesParams),
+    content: cut(view ? view(result) : result, actor, entry.readOn),
     info: {
       kind: 'read',
       ...(Array.isArray(result) ? { count: result.length } : {}),
+      // A page counts its rows.
+      ...(isPage(result) ? { count: Object.values(result).find(Array.isArray)?.length ?? 0 } : {}),
       ...(material ? { material: { id: material.materialId, title: material.title } } : {}),
     },
   }

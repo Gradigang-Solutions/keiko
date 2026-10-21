@@ -1258,6 +1258,8 @@ export const zh: Catalog = {
   'settings.logPage': '第 {from}–{to} 条，共 {total} 条',
   'settings.logNewer': '较新',
   'settings.logOlder': '较早',
+  'list.showing': '已显示 {shown} 条，共 {total} 条',
+  'list.showMore': '显示更多',
   'settings.logCacheHit': '缓存命中',
   'settings.logCacheHitRate': '缓存命中率',
   'settings.logCacheDetail': '读取 {read} · 写入 {written}',

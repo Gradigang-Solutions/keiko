@@ -1334,6 +1334,8 @@ export const ar: Catalog = {
   'settings.logPage': '{from}–{to} من {total}',
   'settings.logNewer': 'الأحدث',
   'settings.logOlder': 'الأقدم',
+  'list.showing': 'عرض {shown} من {total}',
+  'list.showMore': 'عرض المزيد',
   'settings.logCacheHit': 'من الذاكرة',
   'settings.logCacheHitRate': 'نسبة القراءة من الذاكرة',
   'settings.logCacheDetail': 'قُرئ {read} · كُتب {written}',

@@ -27,6 +27,17 @@ import { z } from 'zod'
 import { defineQuery, topicOrders, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { FACE_TEXT, clip, faceText, firstRows, LIST_TEXT } from '../ai/views.ts'
+import {
+  asksPage,
+  asPage,
+  compareIds,
+  compareText,
+  isPage,
+  pageOf,
+  pageParams,
+  type Page,
+  type PageOrder,
+} from '../paging.ts'
 import { studyView } from '../review/queries.ts'
 import { masteryAt, masteryOf } from '../stats/queries.ts'
 import {
@@ -554,10 +565,25 @@ async function livePresetIds(ctx: QueryContext): Promise<Set<string>> {
   )
 }
 
+/** Decks by name, then id. */
+const deckOrder = (rootId: string | undefined): PageOrder<DeckRow> => ({
+  compare: (a, b) => compareText(a.name, b.name) || compareIds(a.id, b.id),
+  key: ({ id, name }) => ({ id, name }),
+  scope: `deck.list:${rootId ?? ''}`,
+})
+
 export const deckList = defineQuery({
   id: 'deck.list',
   title: 'Decks',
-  async run(_params, ctx) {
+  schema: z
+    .object({
+      rootId: entityId
+        .optional()
+        .describe('One deck alone, with its subdecks: a deck_list result cut short reads on here.'),
+      ...pageParams('top-level decks (each with its subdecks)'),
+    })
+    .optional(),
+  async run(params = {}, ctx): Promise<DeckNode[] | Page<'decks', DeckNode>> {
     // From the per-deck counts and the schedules' indexes: never every card or review.
     const decks = await liveDecks(ctx.store)
     const byId = new Map(decks.map((deck) => [deck.id, deck]))
@@ -615,24 +641,29 @@ export const deckList = defineQuery({
         children,
       }
     }
-    return Promise.all(
-      decks
-        .filter((deck) => deck.parentId === null)
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map(node),
-    )
+    // The tree's top: the decks without a parent, or the one deck asked for. A page is of these,
+    // each whole with its subdecks.
+    const { rootId } = params
+    const root = rootId === undefined ? undefined : byId.get(rootId)
+    if (rootId !== undefined && !root) throw new CommandError('notFound', `No deck ${rootId}`)
+    const top = root ? [root] : decks.filter((deck) => deck.parentId === null)
+    const order = deckOrder(rootId)
+    if (!asksPage(params)) return Promise.all(top.toSorted(order.compare).map(node))
+    const { rows, paging } = pageOf(top, order, params)
+    return asPage('decks', await Promise.all(rows.map(node)), paging)
   },
   /**
    * Every deck, subdecks included (each after its parent), with its id and path and its counts,
    * each including its subdecks: `new` the new cards not suspended, `learning` and `due` (review
    * cards) due today, all whatever today's limits (`review.queue.get` has what they allow),
-   * `matureShare` 0–1, `topics` the topic paths its cards reach.
+   * `matureShare` 0–1, `topics` the topic paths its cards reach. A page lists its top-level decks
+   * so, `total` counting the top-level decks.
    */
-  forAi: (decks) => {
+  forAi: (result) => {
     const flat = (nodes: readonly DeckNode[]): DeckNode[] =>
       nodes.flatMap((deck) => [deck, ...flat(deck.children)])
-    return flat(decks).map(
-      ({ id, path, total, new: fresh, learning, due, matureShare, topics }) => ({
+    const rows = (nodes: readonly DeckNode[]) =>
+      flat(nodes).map(({ id, path, total, new: fresh, learning, due, matureShare, topics }) => ({
         id,
         path,
         cards: total,
@@ -641,8 +672,10 @@ export const deckList = defineQuery({
         due,
         matureShare: Math.round(matureShare * 100) / 100,
         topics,
-      }),
-    )
+      }))
+    return isPage(result)
+      ? { decks: rows(result.decks), total: result.total, nextCursor: result.nextCursor }
+      : rows(result)
   },
 })
 
@@ -728,8 +761,16 @@ export interface TopicNode {
 export const topicTreeGet = defineQuery({
   id: 'topic.tree.get',
   title: 'Topic tree',
-  schema: z.object({ rootId: entityId.optional() }),
-  async run({ rootId }, ctx) {
+  schema: z.object({
+    rootId: entityId
+      .optional()
+      .describe(
+        'One topic alone, with its subtopics: a topic_tree_get result cut short reads on here.',
+      ),
+    ...pageParams('top-level topics (each with its subtopics)'),
+  }),
+  async run(params, ctx): Promise<TopicNode[] | Page<'topics', TopicNode>> {
+    const { rootId } = params
     const topics = await liveTopics(ctx.store)
     const materials = await materialCounts(ctx)
     const { figures } = await topicFigures(ctx)
@@ -751,13 +792,25 @@ export const topicTreeGet = defineQuery({
         )
         .map(node),
     })
+    // The tree's top: the topics without a parent, or the one asked for. A page is of these, each
+    // whole with its subtopics.
+    let top = byPath.filter((topic) => !topic.path.includes('::'))
     if (rootId) {
       const root = topics.find((t) => t.id === rootId)
       if (!root) throw new CommandError('notFound', `No topic ${rootId}`)
-      return [node(root)]
+      top = [root]
     }
-    return byPath.filter((topic) => !topic.path.includes('::')).map(node)
+    if (!asksPage(params)) return top.map(node)
+    const { rows, paging } = pageOf(top, topicOrder(`topic.tree.get:${rootId ?? ''}`), params)
+    return asPage('topics', rows.map(node), paging)
   },
+})
+
+/** Topics by path (unique), as the tree lists them. */
+const topicOrder = (scope: string): PageOrder<TopicRow> => ({
+  compare: (a, b) => compareText(a.path, b.path) || compareIds(a.id, b.id),
+  key: ({ id, path }) => ({ id, path }),
+  scope,
 })
 
 /** The live topics (a deck's only, with `deckId`), their material by kind and their figures. */
@@ -808,8 +861,10 @@ export const topicList = defineQuery({
     query: z.string().optional(),
     /** Only the topics the deck's cards reach, subdecks included (as `deck.get` counts them). */
     deckId: entityId.optional(),
+    ...pageParams('topics'),
   }),
-  async run({ filter = 'all', sort = 'name', descending = false, query, deckId }, ctx) {
+  async run(params, ctx) {
+    const { filter = 'all', sort = 'name', descending = false, query, deckId } = params
     const { topics, materials, figures } = await topicsIn(ctx, deckId)
     const needle = query?.trim().toLowerCase()
     const rows = topics
@@ -850,28 +905,66 @@ export const topicList = defineQuery({
       studied: (a, b) =>
         (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity) || a.path.localeCompare(b.path),
     }
-    const sorted = rows.toSorted(order[sort])
-    return (descending ? sorted.toReversed() : sorted).map(
-      ({ createdAt: _createdAt, ...row }) => row,
-    )
+    // A total order (paths are unique), reversed whole when descending.
+    const listed: PageOrder<(typeof rows)[number]> = {
+      compare: (a, b) => (descending ? -1 : 1) * (order[sort](a, b) || compareIds(a.id, b.id)),
+      key: (row) => ({
+        id: row.id,
+        path: row.path,
+        mastery: row.mastery,
+        cards: row.cards,
+        due: row.due,
+        materials: row.materials,
+        createdAt: row.createdAt,
+        lastStudied: row.lastStudied,
+      }),
+      scope: `topic.list:${JSON.stringify([filter, sort, descending, needle ?? '', deckId ?? ''])}`,
+    }
+    const shown = ({ createdAt: _createdAt, ...row }: (typeof rows)[number]) => row
+    if (!asksPage(params)) return rows.toSorted(listed.compare).map(shown)
+    const page = pageOf(rows, listed, params)
+    return asPage('topics', page.rows.map(shown), page.paging)
   },
-  /** Each topic's id, path, title and figures; the first rows, and how many more. */
-  forAi(rows) {
-    const { rows: shown, more } = firstRows(rows)
+  /**
+   * Each topic's id, path, title and figures. A whole list gives its first rows and how many
+   * more; a page, its rows.
+   */
+  forAi(result) {
+    const view = topicForAi
+    if (isPage(result))
+      return { topics: result.topics.map(view), total: result.total, nextCursor: result.nextCursor }
+    const { rows: first, more } = firstRows(result)
     return {
-      topics: shown.map(({ id, path, title, cards, due, mastery, materials }) => ({
-        id,
-        path,
-        title,
-        cards,
-        due,
-        mastery,
-        materials,
-      })),
-      ...(more ? { more, narrow: 'Pass a query (or a deckId) for the others.' } : {}),
+      topics: first.map(view),
+      ...(more
+        ? {
+            more,
+            narrow:
+              'Pass a query (or a deckId) for the others, or read them a page at a time: limit, then cursor.',
+          }
+        : {}),
     }
   },
 })
+
+/** A row of `topic.list` as the AI reads it. */
+const topicForAi = ({
+  id,
+  path,
+  title,
+  cards,
+  due,
+  mastery,
+  materials,
+}: {
+  id: string
+  path: string
+  title: string | null
+  cards: number
+  due: number
+  mastery: number
+  materials: number
+}) => ({ id, path, title, cards, due, mastery, materials })
 
 export const topicGet = defineQuery({
   id: 'topic.get',
@@ -1204,9 +1297,19 @@ export const topicUnusedList = defineQuery({
   id: 'topic.unused.list',
   title: 'Unused topics',
   ai: 'run',
-  async run(_params, ctx) {
-    return (await unusedTopics(ctx.store, await liveTopics(ctx.store)))
-      .map(({ id, path }) => ({ id, path }))
-      .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  schema: z.object(pageParams('topics')).optional(),
+  async run(params = {}, ctx) {
+    const rows = (await unusedTopics(ctx.store, await liveTopics(ctx.store))).map(
+      ({ id, path }) => ({ id, path }),
+    )
+    // By path as code units, as before paging.
+    const order: PageOrder<(typeof rows)[number]> = {
+      compare: (a, b) => compareIds(a.path, b.path) || compareIds(a.id, b.id),
+      key: ({ id, path }) => ({ id, path }),
+      scope: 'topic.unused.list',
+    }
+    if (!asksPage(params)) return rows.toSorted(order.compare)
+    const { rows: page, paging } = pageOf(rows, order, params)
+    return asPage('topics', page, paging)
   },
 })

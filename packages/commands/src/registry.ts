@@ -11,6 +11,7 @@ import {
   connectionRemove,
   deviceRemove,
 } from './account/commands.ts'
+import type { Paged } from './paging.ts'
 import * as ai from './ai/commands.ts'
 import * as chat from './ai/chat.ts'
 import * as explain from './ai/explain.ts'
@@ -420,11 +421,15 @@ const definedQueries = [
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 
+/**
+ * A command's or query's params and result. A query that pages (paging.ts) has two results: its
+ * whole list (`result`, without paging params) and a page (`page`, with a limit or a cursor).
+ */
 type EntryOf<C> =
   C extends CommandDefinition<string, infer S, infer R, infer _P>
-    ? { params: ParamsIn<S>; result: R }
+    ? { params: ParamsIn<S>; result: R; page: never }
     : C extends QueryDefinition<string, infer S, infer R>
-      ? { params: ParamsIn<S>; result: R }
+      ? { params: ParamsIn<S>; result: Exclude<R, Paged>; page: Extract<R, Paged> }
       : never
 
 /** Command id → params and result, checked at compile time by `bus.execute`. */
@@ -436,3 +441,7 @@ export type CommandId = keyof CommandMap
 /** Query id → params and result, checked at compile time by `bus.query`. */
 export type QueryMap = { [Q in (typeof definedQueries)[number] as Q['id']]: EntryOf<Q> }
 export type QueryId = keyof QueryMap
+/** The queries that read a page at a time when asked (paging.ts). */
+export type PagedQueryId = {
+  [K in QueryId]: [QueryMap[K]['page']] extends [never] ? never : K
+}[QueryId]

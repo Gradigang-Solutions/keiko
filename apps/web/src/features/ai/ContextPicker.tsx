@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { questionOf } from '@/lib/cards'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { usePages, useQuery } from '@/lib/read'
 
 /** What the AI can be pointed at (a file is attached with 📎 instead). */
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
@@ -48,7 +48,9 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
     return () => clearTimeout(timer)
   }, [text])
   const results = useQuery('search.results.get', settled ? { query: settled } : null)
-  const sessions = useQuery('review.session.list', !settled ? { limit: 1 } : null)
+  const sessions = usePages('review.session.list', !settled ? {} : null, (page) => page.sessions, {
+    pageSize: 1,
+  })?.rows
   const pick = (item: Pointer) => {
     onPick(item)
     setText('')

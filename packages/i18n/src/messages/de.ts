@@ -1354,6 +1354,8 @@ export const de: Catalog = {
   'settings.logPage': '{from}–{to} von {total}',
   'settings.logNewer': 'Neuere',
   'settings.logOlder': 'Ältere',
+  'list.showing': '{shown} von {total} angezeigt',
+  'list.showMore': 'Mehr anzeigen',
   'settings.logCacheHit': 'Cache-Treffer',
   'settings.logCacheHitRate': 'Cache-Trefferquote',
   'settings.logCacheDetail': '{read} gelesen · {written} geschrieben',

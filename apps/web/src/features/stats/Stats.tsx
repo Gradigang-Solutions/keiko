@@ -18,13 +18,14 @@ import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useLastAnswer, useMinute, useQuery, useQueryOrNull } from '@/lib/read'
+import { useLastAnswer, useMinute, usePages, useQuery, useQueryOrNull } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { BarSeries, LineSeries } from '@/components/Series'
 import { addDay, daysBetween, Heatmap, Shares } from './charts'
-import { SortHeader, useSorted } from './sorting'
+import { SortHeader, useSorting } from './sorting'
 import { flatDecks } from '@/lib/decks'
 import { NONE } from '@/components/DeckSelect'
+import { ShowMore } from '@/components/ShowMore'
 import { MasteryBar } from '@/components/Topic'
 
 /**
@@ -591,18 +592,18 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const rows = useLastAnswer(useQuery('stats.byDeck.get', { range }, [useMinute()], true))
-  const { sorted, sort, toggle } = useSorted(
-    rows ?? [],
-    {
-      deck: { value: (row) => row.path },
-      reviews: { value: (row) => row.reviews, descending: true },
-      retention: { value: (row) => row.retention, descending: true },
-      time: { value: (row) => row.minutes, descending: true },
-      mature: { value: (row) => row.matureShare, descending: true },
-    },
+  const { sort, toggle } = useSorting(
+    { deck: false, reviews: true, retention: true, time: true, mature: true },
     { by: 'reviews', descending: true },
   )
+  // The query sorts the decks, a page at a time.
+  const pages = usePages(
+    'stats.byDeck.get',
+    { range, sort: deckSorts[sort.by], descending: sort.descending },
+    (page) => page.decks,
+    { refresh: [useMinute()], keep: true },
+  )
+  const sorted = pages?.rows ?? []
   const header = (by: typeof sort.by, label: string, className: string) => (
     <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
   )
@@ -652,14 +653,35 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
             ))}
           </tbody>
         </table>
+        {pages && <ShowMore pages={pages} />}
       </div>
     </Card>
   )
 }
 
+/** What `stats.byDeck.get` sorts by for each column of By deck. */
+const deckSorts = {
+  deck: 'name',
+  reviews: 'reviews',
+  retention: 'retention',
+  time: 'minutes',
+  mature: 'mature',
+} as const
+
+/** What `stats.byTopic.get` sorts by for each column of By topic. */
+const topicSorts = {
+  topic: 'name',
+  retention: 'retention',
+  again: 'again',
+  mastery: 'weakest',
+} as const
+
+/** The weakest topics a phone shows. */
+const PHONE_WEAKEST = 6
+
 /**
- * Topics with cards: on a phone the six weakest, on a wider screen every one in a table sorted
- * by any column, weakest first to start with.
+ * Topics with cards: on a phone the six weakest, on a wider screen a table sorted by any column,
+ * weakest first to start with, a page at a time.
  */
 function ByTopic({
   range,
@@ -673,21 +695,21 @@ function ByTopic({
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
-  const rows = useLastAnswer(
-    useQuery('stats.byTopic.get', { range, sort: 'weakest' }, [useMinute()], true),
-  )
-  const studied = (rows ?? []).filter((row) => row.cards > 0)
-  const weakest = studied.slice(0, 6)
-  const { sorted, sort, toggle } = useSorted(
-    studied,
-    {
-      topic: { value: (row) => row.path },
-      retention: { value: (row) => row.retention, descending: true },
-      again: { value: (row) => row.again, descending: true },
-      mastery: { value: (row) => row.mastery, descending: true },
-    },
+  const { sort, toggle } = useSorting(
+    { topic: false, retention: true, again: true, mastery: true },
     { by: 'mastery', descending: false },
   )
+  // The query sorts the topics with cards, a page at a time; a phone reads the weakest alone.
+  const pages = usePages(
+    'stats.byTopic.get',
+    phone
+      ? { range, sort: 'weakest', withCards: true }
+      : { range, sort: topicSorts[sort.by], descending: sort.descending, withCards: true },
+    (page) => page.topics,
+    { refresh: [useMinute()], keep: true, ...(phone ? { pageSize: PHONE_WEAKEST } : {}) },
+  )
+  const sorted = pages?.rows ?? []
+  const weakest = phone ? sorted : []
   const header = (by: typeof sort.by, label: string, className: string) => (
     <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
   )
@@ -769,7 +791,8 @@ function ByTopic({
             ))}
           </tbody>
         </table>
-        {studied.length === 0 && (
+        {pages && <ShowMore pages={pages} />}
+        {pages && pages.total === 0 && (
           <p className="py-6 text-center text-[13px] text-ink-4">{t('stats.noTopics')}</p>
         )}
       </div>

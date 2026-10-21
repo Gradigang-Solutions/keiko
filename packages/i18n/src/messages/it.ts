@@ -1351,6 +1351,8 @@ export const it: Catalog = {
   'settings.logPage': '{from}–{to} di {total}',
   'settings.logNewer': 'Più recenti',
   'settings.logOlder': 'Meno recenti',
+  'list.showing': '{shown} di {total} mostrati',
+  'list.showMore': 'Mostra altri',
   'settings.logCacheHit': 'Cache',
   'settings.logCacheHitRate': 'Tasso di cache',
   'settings.logCacheDetail': '{read} letti · {written} scritti',
