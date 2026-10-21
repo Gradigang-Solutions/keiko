@@ -6,7 +6,7 @@ import { createDevice, prepareStore, type Device } from '@keiko/commands/device'
 import { createUuidV7Ids, knownTimeZone } from '@keiko/core'
 import type { SyncServerHost } from '@keiko/data'
 import { LayoutError, openSqliteStore, type SqliteDriver } from '@keiko/store-sqlite'
-import { openNodeSqlite } from '@keiko/store-sqlite/node'
+import { createFilePool, openNodeSqlite } from '@keiko/store-sqlite/node'
 
 export interface McpLibrariesOptions {
   dir: string | null
@@ -25,8 +25,6 @@ export interface McpLibrary {
 interface Open {
   library: McpLibrary
   driver: SqliteDriver
-  busy: number
-  usedAt: number
 }
 
 const DEVICE_META = 'mcpDevice'
@@ -34,8 +32,6 @@ const DEVICE_META = 'mcpDevice'
 export function createMcpLibraries(options: McpLibrariesOptions) {
   const now = options.now ?? (() => Date.now())
   const keepOpen = options.keepOpen ?? 8
-  const opened = new Map<string, Promise<Open>>()
-  const deleting = new Set<string>()
   if (options.dir) mkdirSync(options.dir, { recursive: true })
 
   const pathOf = (userId: string) =>
@@ -97,63 +93,30 @@ export function createMcpLibraries(options: McpLibrariesOptions) {
           await device.bus.execute('account.signIn', { account })
         },
       }
-      return { library, driver, busy: 0, usedAt: now() }
+      return { library, driver }
     } catch (error) {
       driver.close()
       throw error
     }
   }
 
-  async function trim() {
-    if (opened.size <= keepOpen) return
-    const idle: [string, Open][] = []
-    for (const [userId, pending] of opened) {
-      const entry = await pending.catch(() => null)
-      if (entry && entry.busy === 0) idle.push([userId, entry])
-    }
-    idle.sort((a, b) => a[1].usedAt - b[1].usedAt)
-    for (const [userId, entry] of idle.slice(0, opened.size - keepOpen)) {
-      opened.delete(userId)
-      entry.driver.close()
-    }
-  }
+  const pool = createFilePool<Open>({
+    keepOpen,
+    open,
+    close: (entry) => entry.driver.close(),
+    refused: () => new Error('This account is being deleted'),
+  })
 
   return {
-    async use<T>(userId: string, fn: (library: McpLibrary) => Promise<T>): Promise<T> {
-      if (deleting.has(userId)) throw new Error('This account is being deleted')
-      let pending = opened.get(userId)
-      if (!pending) {
-        pending = open(userId)
-        opened.set(userId, pending)
-        pending.catch(() => opened.delete(userId))
-      }
-      const entry = await pending
-      entry.busy++
-      entry.usedAt = now()
-      try {
-        return await fn(entry.library)
-      } finally {
-        entry.busy--
-        await trim()
-      }
+    use<T>(userId: string, fn: (library: McpLibrary) => Promise<T>): Promise<T> {
+      return pool.use(userId, (entry) => fn(entry.library))
     },
 
-    async deleteUser(userId: string) {
-      deleting.add(userId)
-      try {
-        const entry = await opened.get(userId)?.catch(() => null)
-        opened.delete(userId)
-        entry?.driver.close()
-        removeFiles(userId)
-      } finally {
-        deleting.delete(userId)
-      }
+    deleteUser(userId: string) {
+      return pool.delete(userId, () => removeFiles(userId))
     },
 
-    async close() {
-      for (const pending of opened.values()) (await pending.catch(() => null))?.driver.close()
-      opened.clear()
-    },
+    close: pool.close,
   }
 }
 

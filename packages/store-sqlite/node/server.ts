@@ -6,6 +6,7 @@ import { fileTables, filesOf, type SyncRow, type SyncedTable, type TableName } f
 import type { LibraryRead, LibraryWrite, StoredSyncRow, SyncStorage } from '@keiko/data'
 import type { SqliteDriver } from '../src/index.ts'
 import { openNodeSqlite } from './index.ts'
+import { createFilePool } from './pool.ts'
 
 export interface SqliteLibrariesOptions {
   dir: string
@@ -24,20 +25,10 @@ interface Library {
   path: string
   db: SqliteDriver
   queue: Promise<unknown>
-  busy: number
-  idle: (() => void)[]
   reader: SqliteDriver | null
 }
 
-function release(library: Library) {
-  library.busy--
-  if (library.busy === 0) for (const done of library.idle.splice(0)) done()
-}
-
-function idle(library: Library): Promise<void> {
-  if (library.busy === 0) return Promise.resolve()
-  return new Promise((resolve) => library.idle.push(resolve))
-}
+const refused = (userId: string) => new Error(`User ${userId} is deleted`)
 
 function closeLibrary(library: Library) {
   library.reader?.close()
@@ -93,10 +84,6 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
   const keepOpen = memory ? Number.POSITIVE_INFINITY : (options.keepOpen ?? 64)
   const librariesDir = join(options.dir, 'libraries')
   if (!memory) mkdirSync(librariesDir, { recursive: true })
-  const opened = new Map<string, Promise<Library>>()
-  /** Asked for a file but not counted in `busy` yet: `trim` leaves those open. */
-  const asking = new Map<string, number>()
-  const deleting = new Set<string>()
   const deleted = new Set<string>()
 
   // Ids are UUIDs or Better Auth's. Any other character, upper case too (disks that ignore case),
@@ -107,66 +94,33 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       `${userId.replaceAll(/[^a-z0-9_-]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}.sqlite`,
     )
 
-  async function trim() {
-    for (const [userId, library] of opened) {
-      if (opened.size <= keepOpen) return
-      const open = await library
-      if (open.busy > 0 || asking.has(userId) || opened.get(userId) !== library) continue
-      opened.delete(userId)
-      closeLibrary(open)
-    }
-  }
-
-  function libraryFor(userId: string): Promise<Library> {
-    const refused = () => new Error(`User ${userId} is deleted`)
-    if (deleting.has(userId)) return Promise.reject(refused())
-    if (deleted.has(userId)) {
-      return (async () => {
-        if (!(await options.userExists?.(userId))) throw refused()
-        deleted.delete(userId)
-        return libraryFor(userId)
-      })()
-    }
-    let library = opened.get(userId)
-    if (library) {
-      // Most recently used last.
-      opened.delete(userId)
-      opened.set(userId, library)
-      return library
-    }
-    library = (async () => {
+  const pool = createFilePool<Library>({
+    keepOpen,
+    refused,
+    close: closeLibrary,
+    async open(userId) {
       const path = memory ? ':memory:' : pathOf(userId)
       const db = openNodeSqlite(path)
       try {
         createTables(db)
-        return { path, db, queue: Promise.resolve(), busy: 0, idle: [], reader: null }
+        return { path, db, queue: Promise.resolve(), reader: null }
       } catch (error) {
         db.close()
         throw error
       }
-    })()
-    library.catch(() => opened.delete(userId))
-    opened.set(userId, library)
-    void library.then(trim).catch(() => undefined)
-    return library
-  }
+    },
+  })
 
-  async function acquire(userId: string): Promise<Library> {
-    asking.set(userId, (asking.get(userId) ?? 0) + 1)
-    try {
-      const library = await libraryFor(userId)
-      library.busy++
-      return library
-    } finally {
-      const left = asking.get(userId)! - 1
-      if (left === 0) asking.delete(userId)
-      else asking.set(userId, left)
+  async function use<T>(userId: string, fn: (library: Library) => Promise<T>): Promise<T> {
+    if (deleted.has(userId)) {
+      if (!(await options.userExists?.(userId))) throw refused(userId)
+      deleted.delete(userId)
     }
+    return pool.use(userId, fn)
   }
 
-  async function exclusive<T>(userId: string, op: (db: SqliteDriver) => Promise<T>): Promise<T> {
-    const library = await acquire(userId)
-    try {
+  function exclusive<T>(userId: string, op: (db: SqliteDriver) => Promise<T>): Promise<T> {
+    return use(userId, (library) => {
       const run = library.queue.then(async () => {
         library.db.exec('BEGIN IMMEDIATE')
         try {
@@ -179,31 +133,29 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
         }
       })
       library.queue = run.catch(() => undefined)
-      return await run
-    } finally {
-      release(library)
-    }
+      return run
+    })
   }
 
-  async function snapshot<T>(userId: string, op: (db: SqliteDriver) => Promise<T>): Promise<T> {
+  function snapshot<T>(userId: string, op: (db: SqliteDriver) => Promise<T>): Promise<T> {
     if (memory) return exclusive(userId, op)
-    const library = await acquire(userId)
-    let db: SqliteDriver | null = null
-    let done = false
-    try {
-      db = library.reader ?? openNodeSqlite(library.path, { readOnly: true })
-      library.reader = null
-      db.exec('BEGIN')
-      const result = await op(db)
-      db.exec('COMMIT')
-      done = true
-      return result
-    } finally {
-      // Kept for the next read, unless one is kept already or this one failed midway.
-      if (done && !library.reader && opened.has(userId)) library.reader = db
-      else db?.close()
-      release(library)
-    }
+    return use(userId, async (library) => {
+      let db: SqliteDriver | null = null
+      let done = false
+      try {
+        db = library.reader ?? openNodeSqlite(library.path, { readOnly: true })
+        library.reader = null
+        db.exec('BEGIN')
+        const result = await op(db)
+        db.exec('COMMIT')
+        done = true
+        return result
+      } finally {
+        // Kept for the next read, unless one is kept already or this one failed midway.
+        if (done && !library.reader) library.reader = db
+        else db?.close()
+      }
+    })
   }
 
   const storage: SyncStorage = {
@@ -293,17 +245,9 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     storage,
     pathOf,
 
-    async deleteUser(userId: string) {
-      deleting.add(userId)
-      try {
-        const library = opened.get(userId)
-        opened.delete(userId)
-        const open = library ? await library.catch(() => null) : null
-        if (open) {
-          // Writes chained meanwhile run before the file closes, and reads end.
-          await idle(open)
-          closeLibrary(open)
-        }
+    // Writes chained meanwhile run before the file closes, and reads end.
+    deleteUser(userId: string) {
+      return pool.delete(userId, () => {
         if (!memory) {
           const name = basename(pathOf(userId))
           const copies = options.snapshotDir ? [join(options.snapshotDir, name)] : []
@@ -314,14 +258,12 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
           }
         }
         deleted.add(userId)
-      } finally {
-        deleting.delete(userId)
-      }
+      })
     },
 
     /** Null when the user has no library here: reading would make one. */
     async referencedFiles(userId: string): Promise<Set<string> | null> {
-      if (memory ? !opened.has(userId) : !existsSync(pathOf(userId))) return null
+      if (memory ? !pool.has(userId) : !existsSync(pathOf(userId))) return null
       return snapshot(userId, async (db) => {
         const files = new Set<string>()
         const add = (table: string, row: unknown) => {
@@ -380,16 +322,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       }
     },
 
-    async close() {
-      for (const library of opened.values()) {
-        const open = await library.catch(() => null)
-        if (open) {
-          await idle(open)
-          closeLibrary(open)
-        }
-      }
-      opened.clear()
-    },
+    close: pool.close,
   }
 }
 

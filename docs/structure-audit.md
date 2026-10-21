@@ -95,10 +95,6 @@ In the same change, translate the 45 missing keys and fix B1, so the check passe
 
 The zod schemas are in `apps/server/src/sync/routes.ts`; the matching interfaces are hand-written in `packages/data/src/sync/types.ts`, bridged with `as unknown as` casts. Move the schemas into `packages/data` and derive the types from them.
 
-### S9. Two pools of open per-user SQLite files
-
-`packages/store-sqlite/node/server.ts` and `apps/mcp/src/libraries.ts` each keep a map of open files with trimming, busy counts, a set of files being deleted and a path function, and differ in their eviction rules and file-name encoding (`%xxxx` hex vs `encodeURIComponent`). Extract one keyed pool (open, close, keep open, delete) and use it in both. Keep each side's existing file names: renaming files on disk needs a migration.
-
 ### S11. Test generators written three times
 
 `packages/commands/test/undo.test.ts`, `idempotency.test.ts` and `sync/convergence.ts` each build their own fast-check generator of command calls over the same seeded library, with their own fixed ids; `sync/suite.ts` (`through`, `DROPPED`) and `convergence.ts` (`flakyNetwork`, `LOST`) each fake a dropped connection. Share one generator and one network fake. Check whether `scheduling.test.ts` ("any arrival order") and `schedules.test.ts` ("projection = replay") test what the convergence suite already covers. Per CLAUDE.md, don't weaken or delete a test to make this fit: say so instead.
