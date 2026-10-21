@@ -5,7 +5,7 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 ## Decisions taken
 
 - **S1 is approved**: `ui.*` commands are kept only where they earn it, and CLAUDE.md's rule "Local UI state uses `ui.*`" changes with it.
-- **Chats move onto the row sync** (S10).
+- **AI conversations stay on the device** (S10): Keiko's server stores no chat, and existing chats are dropped.
 
 ## Bugs
 
@@ -102,11 +102,14 @@ The zod schemas are in `apps/server/src/sync/routes.ts`; the matching interfaces
 
 ### S10. Chats sync through a protocol of their own
 
-Chats have a second sync next to the row sync: `packages/data/src/chats/*`, `apps/server/src/chats/routes.ts`, `packages/store-sqlite/src/chats.ts` and the chat storage in `node/server.ts`, with their own newest-change-wins per field, operation queue, paging and routes. **Decided: move chats onto the row sync**, as synced rows in a database of their own per user, run by the same engine and service as the library.
+Chats have a second sync next to the row sync: `packages/data/src/chats/*`, `apps/server/src/chats/routes.ts`, `packages/store-sqlite/src/chats.ts` and the chat storage in `node/server.ts`. It brings sync machinery to a problem that needs none (a queue of changes on the device, a time stamp per field, a change feed read with a cursor, deletions kept and listed, refused changes dropped from the queue), and it breaks what `docs/architecture/ai.md` promises: "Keiko's server never sees a key, a prompt or an answer". **Decided: chats stay on the device.** The keys and the request log already do; the AI's requests already go from the device to the provider.
 
-- Chats already stored on the server and on devices must carry over (the app is released: no data lost).
-- Keep what the chat sync guarantees today: a message is written once, each chat field keeps its newest change, a deleted chat stays deleted, chats sync with the account and stay local without one.
-- Update `docs/architecture/ai.md`, `sync.md` and `server.md` where they describe the chat store.
+- **Where a chat lives:** in the library it was made in, on that device, signed in, signed out or without an account. It isn't on the user's other devices. Removing the library from the device removes its chats.
+- **Keiko's server stores no conversation:** no chat routes, no chat tables in the user's file, nothing about chats in the clean-up of stored files. The files a message refers to stay on the device, kept while a chat refers to them, as today.
+- **What syncs is what the AI proposes:** proposals are library data, as MCP's are. A proposal names the chat it came from; on a device without that chat, it says it came from a chat on another device, with nothing to open.
+- **Existing chats are dropped**, on the server and on devices, with no migration: only the owner has used Ask AI so far (agreed 2026-10-21, an exception to keeping released data). The old chat tables are removed, not read. Files stored on the server only for chats go with the next clean-up, once nothing refers to them.
+- **What goes:** the device's chat sync (queue, cursor, merging, refused changes), the server's chat routes and storage, and `ai.chat.sync` (Refresh chats), with its entry in `docs/commands/ai.md`. The chat commands keep their ids.
+- Update `docs/architecture/ai.md` (Chats, and Usage if it mentions the server), `server.md` (the chat routes, the user's file, garbage collection) and `storage.md` where they describe the chat store.
 
 ### S11. Test generators written three times
 
