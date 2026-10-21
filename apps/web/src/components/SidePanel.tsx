@@ -14,12 +14,20 @@ export interface Peek {
   hold: (event: PointerEvent) => void
   release: (event: PointerEvent) => void
   hide: () => void
+  rest: () => void
 }
 
 export function usePeek(): Peek {
   const [state, setState] = useState<'hidden' | 'shown' | 'leaving'>('hidden')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const wake = useRef<((event: globalThis.PointerEvent) => void) | null>(null)
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      if (wake.current) window.removeEventListener('pointermove', wake.current)
+    },
+    [],
+  )
   const schedule = (run: () => void, delay: number) => {
     clearTimeout(timer.current)
     timer.current = setTimeout(run, delay)
@@ -32,16 +40,29 @@ export function usePeek(): Peek {
     shown: state !== 'hidden',
     leaving: state === 'leaving',
     hold: (event) => {
-      if (event.pointerType !== 'mouse') return
+      if (event.pointerType !== 'mouse' || wake.current) return
       clearTimeout(timer.current)
       setState('shown')
     },
     release: (event) => {
-      if (event.pointerType === 'mouse') schedule(leave, UNPEEK_DELAY)
+      if (event.pointerType === 'mouse' && state === 'shown') schedule(leave, UNPEEK_DELAY)
     },
     hide: () => {
       if (state === 'hidden') clearTimeout(timer.current)
       else leave()
+    },
+    // After the panel is closed, the toggle under the pointer doesn't peek until the pointer moves off it.
+    rest: () => {
+      clearTimeout(timer.current)
+      setState('hidden')
+      if (wake.current) return
+      const listener = (event: globalThis.PointerEvent) => {
+        if (event.target instanceof Element && event.target.closest('[data-peek-toggle]')) return
+        window.removeEventListener('pointermove', listener)
+        wake.current = null
+      }
+      wake.current = listener
+      window.addEventListener('pointermove', listener)
     },
   }
 }
@@ -68,7 +89,11 @@ export function SidePanelToggle({
         'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-pane hover:text-ink-1',
         className,
       )}
-      {...(peek && { onPointerEnter: peek.hold, onPointerLeave: peek.release })}
+      {...(peek && {
+        'data-peek-toggle': '',
+        onPointerEnter: peek.hold,
+        onPointerLeave: peek.release,
+      })}
       onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
     >
       <PanelLeft className="size-4 rtl:-scale-x-100" />
