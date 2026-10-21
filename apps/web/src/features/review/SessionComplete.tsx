@@ -310,7 +310,7 @@ function ThisWeek() {
   const t = useT()
   const streak = useQuery('review.streak.get', undefined)
   const forecast = useQuery('review.forecast.get', { days: 2 })
-  const tomorrow = forecast?.[1]?.count
+  const tomorrow = forecast?.days[1]?.count
   return (
     <div className="flex min-w-[220px] flex-1 flex-col gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3">
       <span className="text-[13px] font-semibold">{t('review.thisWeek')}</span>

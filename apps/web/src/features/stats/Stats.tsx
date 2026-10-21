@@ -438,7 +438,9 @@ function useForecast(scope: Scope, days: number) {
       true,
     ),
   )
-  return forecast ? { today: forecast[0]!.count, ahead: forecast.slice(1) } : forecast
+  return forecast
+    ? { today: forecast.days[0]!.count, ahead: forecast.days.slice(1), totals: forecast.ahead }
+    : forecast
 }
 
 function ForecastTotal({ scope }: { scope: Scope }) {
@@ -446,12 +448,11 @@ function ForecastTotal({ scope }: { scope: Scope }) {
   const format = useFormat()
   const forecast = useForecast(scope, 30)
   if (!forecast) return null
-  const total = forecast.ahead.reduce((sum, day) => sum + day.count, 0)
   return (
     <>
       {t('stats.forecastTotal', {
-        total: format.number(total),
-        perDay: format.number(Math.round(total / 30)),
+        total: format.number(forecast.totals.total),
+        perDay: format.number(forecast.totals.perDay),
       })}
     </>
   )
@@ -500,17 +501,15 @@ function Forecast({ scope, days }: { scope: Scope; days: number }) {
 function TimeCard({ scope }: { scope: Scope }) {
   const t = useT()
   const format = useFormat()
-  const time = useLastAnswer(
+  const read = useLastAnswer(
     useQueryOrNull('stats.time.get', { days: 14, scope }, [useMinute()], true),
   )
-  // Days before studying started don't count.
-  const first = time?.findIndex((day) => day.minutes > 0) ?? -1
-  const average =
-    time && first >= 0
-      ? Math.round(time.reduce((sum, day) => sum + day.minutes, 0) / (time.length - first))
-      : 0
+  const time = read?.days
   return (
-    <Card title={t('stats.time14')} detail={t('stats.average', { minutes: average })}>
+    <Card
+      title={t('stats.time14')}
+      detail={t('stats.average', { minutes: read?.averageMinutes ?? 0 })}
+    >
       {time ? (
         <div className="flex flex-col gap-2">
           <BarSeries

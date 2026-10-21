@@ -451,10 +451,17 @@ const statsTimeGet = defineQuery({
         ms.set(day, (ms.get(day) ?? 0) + bucket.durationMs)
       }
     }
-    return Array.from({ length: days }, (_, i) => {
+    const rows = Array.from({ length: days }, (_, i) => {
       const date = addDays(view.today, i - days + 1)
       return { date, minutes: Math.round((ms.get(date) ?? 0) / 60_000) }
     })
+    // Days before studying started don't count.
+    const first = rows.findIndex((day) => day.minutes > 0)
+    const studied = rows.reduce((sum, day) => sum + day.minutes, 0)
+    return {
+      days: rows,
+      averageMinutes: first >= 0 ? Math.round(studied / (rows.length - first)) : 0,
+    }
   },
 })
 

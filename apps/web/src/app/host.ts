@@ -259,7 +259,7 @@ async function start() {
       call: (...args: Parameters<Bus['call']>) => bus.call(...args),
       async preview(id: string, params: unknown) {
         const preview = bus.preview as (id: string, p: unknown) => ReturnType<Bus['preview']>
-        const { changes } = await preview(id, params)
+        const { result, changes } = await preview(id, params)
         let added = 0
         let removed = 0
         for (const { table, before, after } of changes) {
@@ -269,7 +269,7 @@ async function start() {
           if (!was && is) added++
           if (was && !is) removed++
         }
-        return { cards: { added, removed } }
+        return { result, cards: { added, removed } }
       },
     },
     files: {

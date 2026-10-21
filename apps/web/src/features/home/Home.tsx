@@ -185,7 +185,7 @@ function DueToday({
   const startReview = useStartReview()
   const queue = useQuery('review.queue.get', {}, [minute], true)
   // Today's count shows beside the chart.
-  const forecast = useQuery('review.forecast.get', { days: 8 }, [minute], true)?.slice(1)
+  const forecast = useQuery('review.forecast.get', { days: 8 }, [minute], true)?.days.slice(1)
   const kinds = [
     { kind: 'review', count: queue?.review ?? 0, color: 'bg-ink-1' },
     { kind: 'learning', count: queue?.learning ?? 0, color: 'bg-amber' },

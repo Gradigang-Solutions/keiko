@@ -21,7 +21,6 @@ import { themes, type ThemeId } from '@keiko/tokens'
 import { cn } from 'cn'
 import { Check, ChevronRight, CornerDownLeft, Sparkle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useIntl } from 'react-intl'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { useStartReview } from '@/features/review'
 import { useUiAction } from '@/lib/actions'
@@ -30,6 +29,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { useSettingOptions } from '@/lib/settingOptions'
 import { usePhone } from '@/lib/phone'
 import { setPreview } from '@/lib/preview'
 import { keysOf } from '@/lib/shortcuts'
@@ -141,39 +141,19 @@ function Letters({ text, at }: { text: string; at: readonly number[] }) {
 
 function useValueLabel() {
   const t = useT()
-  const intl = useIntl()
   const format = useFormat()
+  const options: Partial<Record<string, readonly { value: string; label: string }[]>> =
+    useSettingOptions()
   return (item: CommandListItem, value: JsonValue | undefined): string => {
     const key = settingKey(item) ?? ''
     if (value === undefined || value === null) return ''
     if (typeof value === 'boolean') return value ? t('palette.on') : t('palette.off')
-    const labels: Record<string, Record<string, MessageKey>> = {
-      'appearance.theme': { system: 'settings.theme.system' },
-      'appearance.cardFont': { serif: 'settings.font.serif', sans: 'settings.font.sans' },
-      'appearance.density': {
-        comfortable: 'settings.density.comfortable',
-        compact: 'settings.density.compact',
-      },
-      'general.startScreen': {
-        home: 'screen.home',
-        decks: 'screen.decks',
-        topics: 'screen.topics',
-        lastScreen: 'settings.lastScreen',
-      },
-    }
-    if (typeof value === 'string' && labels[key]?.[value]) return t(labels[key][value]!)
+    const option = options[key]?.find((o) => o.value === value)
+    if (option) return option.label
+    if (key === 'appearance.theme' && value === 'system') return t('settings.theme.system')
     if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
       return themes[value as ThemeId].name
     }
-    if (key === 'general.language') {
-      if (value === 'system') return t('settings.system')
-      return new Intl.DisplayNames([String(value)], { type: 'language' }).of(String(value)) ?? ''
-    }
-    if (key === 'general.weekStart') {
-      const offset = { monday: 0, sunday: 6, saturday: 5 }[String(value)] ?? 0
-      return intl.formatDate(Date.UTC(2024, 0, 1 + offset), { weekday: 'long', timeZone: 'UTC' })
-    }
-    if (key === 'review.scheduler') return value === 'sm2' ? 'SM-2' : 'FSRS'
     if (isPercent(item) && typeof value === 'number') return format.percent(value)
     if (Array.isArray(value)) return value.join(' ')
     if (typeof value === 'object') return ''

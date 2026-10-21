@@ -119,10 +119,16 @@ export const reviewForecastGet = defineQuery({
       const day = availableAt <= view.now ? view.today : view.dayOf(availableAt)
       counts.set(day, (counts.get(day) ?? 0) + 1)
     }
-    return Array.from({ length: days }, (_, i) => {
+    const rows = Array.from({ length: days }, (_, i) => {
       const date = addDays(view.today, i)
       return { date, count: counts.get(date) ?? 0 }
     })
+    // Today's backlog left out.
+    const ahead = rows.slice(1).reduce((sum, day) => sum + day.count, 0)
+    return {
+      days: rows,
+      ahead: { total: ahead, perDay: days > 1 ? Math.round(ahead / (days - 1)) : 0 },
+    }
   },
 })
 

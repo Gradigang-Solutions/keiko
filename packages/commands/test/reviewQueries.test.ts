@@ -34,7 +34,7 @@ describe('review and stats queries', () => {
     await app.bus.execute('review.start', { scope: { kind: 'all' } })
     const reviewed = await studyAll(app, ['easy'])
 
-    const forecast = await app.bus.query('review.forecast.get', { days: 60 })
+    const { days: forecast } = await app.bus.query('review.forecast.get', { days: 60 })
 
     expect(forecast[0]).toMatchObject({ date: '2026-01-05' })
     expect(forecast.reduce((sum, day) => sum + day.count, 0)).toBe(3)
@@ -43,7 +43,7 @@ describe('review and stats queries', () => {
     const acids = (await app.bus.query('topic.list', {})).find(
       (t) => t.path === 'chemistry::acids',
     )!
-    const scoped = await app.bus.query('review.forecast.get', {
+    const { days: scoped } = await app.bus.query('review.forecast.get', {
       days: 60,
       scope: { topicId: acids.id },
     })
@@ -70,7 +70,7 @@ describe('review and stats queries', () => {
     // Crammed once its step was due: held until the next study day.
     await grade('good', false)
 
-    const forecast = await app.bus.query('review.forecast.get', { days: 2 })
+    const { days: forecast } = await app.bus.query('review.forecast.get', { days: 2 })
     expect(forecast.map((day) => day.count)).toEqual([0, 1])
     const card = await app.bus.query('card.get', { cardId })
     expect(card.due).toBeGreaterThan(app.clock.now())
@@ -92,8 +92,9 @@ describe('review and stats queries', () => {
     expect(await count('prop:due=1')).toBe(0)
     expect(await bus.query('review.queue.get', {})).toMatchObject({ review: 1 })
     // The buried card counts on the day its burial ends; the suspended one never.
-    const forecast = await bus.query('review.forecast.get', { days: 3 })
+    const { days: forecast, ahead } = await bus.query('review.forecast.get', { days: 3 })
     expect(forecast.map((day) => day.count)).toEqual([1, 1, 0])
+    expect(ahead).toEqual({ total: 1, perDay: 1 })
   })
 
   test('what slipped in a session counts lapses of review cards only', async () => {
@@ -319,11 +320,16 @@ describe('review and stats queries', () => {
   test('stats.time.get gives minutes studied for each recent day', async () => {
     const { bus, day1, day2 } = await twoDays()
 
-    expect(await bus.query('stats.time.get', { days: 3 })).toEqual([
+    const time = await bus.query('stats.time.get', { days: 3 })
+    expect(time.days).toEqual([
       { date: '2026-01-04', minutes: 0 },
       { date: '2026-01-05', minutes: Math.round((day1 * 8) / 60) },
       { date: '2026-01-06', minutes: Math.round((day2 * 8) / 60) },
     ])
+    // The day before the first study doesn't count.
+    expect(time.averageMinutes).toBe(
+      Math.round((Math.round((day1 * 8) / 60) + Math.round((day2 * 8) / 60)) / 2),
+    )
   })
 
   test('stats.byDeck.get reports each deck’s cards, its subdecks’ included', async () => {

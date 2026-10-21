@@ -345,7 +345,7 @@ export async function trendDigest(
       : '- No earlier period to compare (all time).',
     `- Retention goal ${percent(goal)}; mature cards ${summary.mature}; streak ${summary.streak} days.`,
     `- By ${bucket} (start: retention on review cards, reviews, minutes): ${trend.map((row) => `${row.start}: ${percent(row.retention)}, ${row.reviews}, ${row.minutes}`).join('; ')}.`,
-    `- Due in the next 14 days (today first, a backlog included): ${forecast.map((day) => day.count).join(', ')}.`,
+    `- Due in the next 14 days (today first, a backlog included): ${forecast.days.map((day) => day.count).join(', ')}.`,
   ]
   const settingsOf = (deckId: string) => {
     const settings = view.settingsOf(deckId)

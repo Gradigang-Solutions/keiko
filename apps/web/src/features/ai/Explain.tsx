@@ -1,3 +1,4 @@
+import type { StoredMessage } from '@keiko/commands'
 import { Drawer, DrawerContent, DrawerTitle } from '@keiko/ui-web/components/drawer'
 import { cn } from 'cn'
 import { ArrowUp, ArrowUpRight, ChevronRight, Plus, Sparkle, Square, X } from 'lucide-react'
@@ -8,7 +9,7 @@ import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
 import { useChatDraft } from './draft'
 import { useLiveAnswer } from './live'
-import { Timeline, type StoredMessage } from './Messages'
+import { Timeline } from './Messages'
 
 function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: string }[] {
   const found = new Map<string, string>()

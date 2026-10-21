@@ -13,13 +13,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 - `packages/commands/src/content/queries.ts` (1,173 lines) holds the card, deck, topic and search-results queries and the AI shapes, and has the deepest nesting in the package. Split it by subject; its `load()` builds a full study view and material counts for every query, even `topic.get`, so have each query read only what it needs.
 - `packages/core/src/derive/schedules.ts`: `reschedule` and `deriveSchedules` handle schedules, counts and the global, deck and topic review buckets together. Move the bucket tallying into the existing `derive/buckets.ts`.
 
-### S6. Logic in the web app that belongs in commands or queries
-
-- `features/settings/NoteTypeEditor.tsx` (around line 178) works out which cards a template change affects: the effect query beside it should return that.
-- `features/stats/Stats.tsx` computes totals and the average that leaves out days before the first study (around lines 454 and 512): move them into `stats.time.get` and the forecast query.
-- `features/ai/Messages.tsx` (`runsOf`, `toolsOf`, `repliesOf`) parses stored chats; mobile will need the same, so they belong in `packages/commands/src/ai`.
-- Setting value labels are defined twice, in `useValueLabel` (`Palette.tsx`) and the option lists in `settings/Preferences.tsx`, and already disagree (languages named by `Intl.DisplayNames` in one, `ownName` in the other). Make one table of setting options in `lib/` for both.
-
 ### S7. Duplicated helpers
 
 - Text similarity three ways: trigram Jaccard (`content/checks.ts`), letter-pair Dice and Levenshtein (`ai/digests.ts`). Pick one measure per purpose, in one place.

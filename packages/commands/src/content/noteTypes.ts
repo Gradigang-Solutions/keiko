@@ -222,12 +222,36 @@ const noteTypeUpdate = defineCommand({
       ...(colors === undefined ? {} : { colors: { ...type.colors, ...chosen } }),
       ...(autoplay === undefined ? {} : { autoplay }),
     }
+    const looks = new Set(
+      templates
+        .filter(
+          (t, i) => t.front !== type.templates[i]!.front || t.back !== type.templates[i]!.back,
+        )
+        .map((t) => t.id),
+    )
+    // A cloze type's cards all share its one template.
+    const allLook =
+      (css !== undefined && css !== type.css) || (type.kind === 'cloze' && looks.size > 0)
+    if (!(await update(ctx, type, changes))) return { restyled: 0 }
+    const restyled =
+      allLook || looks.size > 0 ? await countCards(ctx, type.id, allLook ? null : looks) : 0
     // A front that now shows a field makes cards for notes that fill it (as in Anki).
-    if ((await update(ctx, type, changes)) && !sameJson(templates, type.templates)) {
-      await addMissingCards(ctx, noteTypeId)
-    }
+    if (!sameJson(templates, type.templates)) await addMissingCards(ctx, noteTypeId)
+    return { restyled }
   },
 })
+
+/** Live cards of a note type, of these templates only when given. */
+async function countCards(ctx: CommandContext, typeId: string, slots: Set<string> | null) {
+  let count = 0
+  for (const note of await ctx.store.where('notes', 'noteTypeId', typeId)) {
+    if (note.deleted) continue
+    for (const card of await ctx.store.where('cards', 'noteId', note.id)) {
+      if (!card.deleted && (!slots || slots.has(card.slot))) count++
+    }
+  }
+  return count
+}
 
 const noteTypeDelete = defineCommand({
   id: 'noteType.delete',

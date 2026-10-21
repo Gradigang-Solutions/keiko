@@ -1,4 +1,5 @@
 import { CONVERSATION_CACHE_MS } from '@keiko/ai'
+import type { StoredMessage } from '@keiko/commands'
 import { cn } from 'cn'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -33,7 +34,7 @@ import { useLiveAnswer } from './live'
 import { usePendingCount } from './PendingChanges'
 import { DeckPanelContext } from './ProposalCard'
 import { useProposal } from './ProposalReview'
-import { Timeline, type StoredMessage } from './Messages'
+import { Timeline } from './Messages'
 
 const newChatId = () => crypto.randomUUID()
 

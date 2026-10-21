@@ -76,7 +76,9 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   const [side, setSide] = useState<Side>('front')
   const [previewSide, setPreviewSide] = useState<'front' | 'back'>('front')
   const [pane, setPane] = useState<'edit' | 'preview'>('edit')
-  const [effect, setEffect] = useState<{ added: number; removed: number } | { error: string }>()
+  const [effect, setEffect] = useState<
+    { added: number; removed: number; restyled: number } | { error: string }
+  >()
   const [saving, setSaving] = useState(false)
   const [dialog, setDialog] = useState<
     | { kind: 'rename' | 'duplicate' | 'delete' | 'addCard' | 'addField' }
@@ -120,8 +122,8 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     let live = true
     const timer = setTimeout(() => {
       device
-        .previewCards('noteType.update', changes)
-        .then((counts) => live && setEffect(counts))
+        .preview('noteType.update', changes)
+        .then(({ result, cards }) => live && setEffect({ ...cards, restyled: result.restyled }))
         .catch((error: unknown) => {
           if (live) setEffect({ error: error instanceof Error ? error.message : String(error) })
         })
@@ -165,21 +167,16 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     }
   }
 
-  const changedCards =
-    type.kind === 'cloze'
-      ? (type.cards['cloze'] ?? 0)
-      : changes?.css !== undefined
-        ? Object.values(type.cards).reduce((sum, count) => sum + count, 0)
-        : type.templates
-            .filter((template) => changes?.templates.some((c) => c.template === template.name))
-            .reduce((sum, template) => sum + (type.cards[template.id] ?? 0), 0)
   const effectText =
     effect === undefined
       ? t('noteTypes.checking')
       : 'error' in effect
         ? effect.error
         : [
-            t('noteTypes.effectLook', { count: changedCards, shown: format.number(changedCards) }),
+            t('noteTypes.effectLook', {
+              count: effect.restyled,
+              shown: format.number(effect.restyled),
+            }),
             effect.added > 0
               ? t('noteTypes.effectAdds', {
                   count: effect.added,

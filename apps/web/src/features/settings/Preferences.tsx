@@ -1,5 +1,4 @@
 import { settingSpecs } from '@keiko/commands'
-import { interfaceLanguages } from '@keiko/core'
 import {
   Select,
   SelectContent,
@@ -12,9 +11,9 @@ import { darkThemeIds, lightThemeIds, type ThemeId } from '@keiko/tokens'
 import { cn } from 'cn'
 import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useIntl } from 'react-intl'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { useSettingOptions } from '@/lib/settingOptions'
 import { useChosenThemes } from '@/theme/theme'
 import { Group, SettingsPage, useSetting } from './rows'
 import { ThemeSelect } from './ThemeSelect'
@@ -22,11 +21,6 @@ import { Row, Segmented } from '@/components/SettingRow'
 import { Field, listOf, numberOf } from '@/components/StudyField'
 import { settingDefault } from '@/lib/read'
 import { useRun } from '@/lib/errors'
-
-function ownName(language: string): string {
-  const name = new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language
-  return name.charAt(0).toLocaleUpperCase(language) + name.slice(1)
-}
 
 const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
 
@@ -61,15 +55,12 @@ export function Choice<V extends string>({
 
 export function GeneralSettings() {
   const t = useT()
-  const intl = useIntl()
+  const options = useSettingOptions()
   const [language, setLanguage] = useSetting('general.language')
   const [weekStart, setWeekStart] = useSetting('general.weekStart')
   const [dayStart, setDayStart] = useSetting('general.dayStart')
   const [startScreen, setStartScreen] = useSetting('general.startScreen')
   const [resume, setResume] = useSetting('general.resumeSession')
-  // 2024-01-01 was a Monday.
-  const dayName = (offset: number) =>
-    intl.formatDate(Date.UTC(2024, 0, 1 + offset), { weekday: 'long', timeZone: 'UTC' })
   return (
     <SettingsPage title={t('settings.general')}>
       <Group title={t('settings.group.language')}>
@@ -82,10 +73,7 @@ export function GeneralSettings() {
             id="setting-language"
             value={language}
             onChange={setLanguage}
-            options={[
-              { value: 'system', label: t('settings.system') },
-              ...interfaceLanguages.map((l) => ({ value: l, label: ownName(l) })),
-            ]}
+            options={options['general.language']}
           />
         </Row>
         <Row
@@ -97,11 +85,7 @@ export function GeneralSettings() {
             id="setting-week"
             value={weekStart}
             onChange={setWeekStart}
-            options={[
-              { value: 'monday', label: dayName(0) },
-              { value: 'sunday', label: dayName(6) },
-              { value: 'saturday', label: dayName(5) },
-            ]}
+            options={options['general.weekStart']}
           />
         </Row>
         <Row
@@ -130,12 +114,7 @@ export function GeneralSettings() {
             id="setting-start"
             value={startScreen}
             onChange={setStartScreen}
-            options={[
-              { value: 'home', label: t('screen.home') },
-              { value: 'decks', label: t('screen.decks') },
-              { value: 'topics', label: t('screen.topics') },
-              { value: 'lastScreen', label: t('settings.lastScreen') },
-            ]}
+            options={options['general.startScreen']}
           />
         </Row>
         <Row
@@ -194,6 +173,7 @@ function RetentionSlider() {
 
 export function ReviewSettings() {
   const t = useT()
+  const options = useSettingOptions()
   const [scheduler, setScheduler] = useSetting('review.scheduler')
   const [steps, setSteps] = useSetting('review.learningSteps')
   const [maxInterval, setMaxInterval] = useSetting('review.maxInterval')
@@ -209,10 +189,7 @@ export function ReviewSettings() {
             label={t('settings.scheduler')}
             value={scheduler}
             onChange={setScheduler}
-            options={[
-              { value: 'fsrs', label: 'FSRS' },
-              { value: 'sm2', label: 'SM-2' },
-            ]}
+            options={options['review.scheduler']}
           />
         </Row>
         <Row
@@ -370,6 +347,7 @@ function ThemePicker() {
 
 export function AppearanceSettings() {
   const t = useT()
+  const options = useSettingOptions()
   const [size, setSize] = useSetting('appearance.cardTextSize')
   const [font, setFont] = useSetting('appearance.cardFont')
   const [density, setDensity] = useSetting('appearance.density')
@@ -410,10 +388,7 @@ export function AppearanceSettings() {
             label={t('settings.cardFont')}
             value={font}
             onChange={setFont}
-            options={[
-              { value: 'serif', label: t('settings.font.serif') },
-              { value: 'sans', label: t('settings.font.sans') },
-            ]}
+            options={options['appearance.cardFont']}
           />
         </Row>
       </Group>
@@ -423,10 +398,7 @@ export function AppearanceSettings() {
             label={t('settings.density')}
             value={density}
             onChange={setDensity}
-            options={[
-              { value: 'comfortable', label: t('settings.density.comfortable') },
-              { value: 'compact', label: t('settings.density.compact') },
-            ]}
+            options={options['appearance.density']}
           />
         </Row>
         <Row

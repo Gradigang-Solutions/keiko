@@ -24,6 +24,14 @@ export { importedDeckName } from './import/commands.ts'
 export { agentTools, mcpTools, toolName, type McpTool } from './ai/tools.ts'
 export { explanationOf } from './ai/explain.ts'
 export { QUICK_REPLIES } from './ai/chat.ts'
+export {
+  chatReplies,
+  chatRuns,
+  chatTools,
+  type ChatRun,
+  type StoredMessage,
+  type ToolView,
+} from './ai/timeline.ts'
 export { createAnswers, type AnswerEnd, type AnswerEvent, type LiveAnswer } from './ai/answers.ts'
 export {
   attachmentTypes,

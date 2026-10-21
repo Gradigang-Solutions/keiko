@@ -16,7 +16,7 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   const run = useRun()
   const phone = usePhone()
   const forecast = useQuery('review.forecast.get', { days: 8 })
-  const days = forecast?.slice(1)
+  const days = forecast?.days.slice(1)
   const wait = nextDueAt === null ? null : nextDueAt - Date.now()
   return (
     <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">

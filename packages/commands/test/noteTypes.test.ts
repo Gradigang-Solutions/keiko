@@ -84,6 +84,36 @@ describe('note type', () => {
     expect(await colors(copy.noteTypeId)).toEqual({ paper: true, text: false, drawings: false })
   })
 
+  test('noteType.update says how many cards change look: a template’s, or all with the styling', async () => {
+    const app = createTestApp()
+    const { deckId } = await app.bus.execute('deck.create', { name: 'Words', color: 'blue' })
+    const { noteTypeId } = await app.bus.execute('noteType.create', {
+      name: 'Words',
+      from: 'basic',
+    })
+    await app.bus.execute('noteType.template.add', {
+      noteTypeId,
+      name: 'Reverse',
+      front: '{{Back}}',
+      back: '{{Front}}',
+    })
+    for (const word of ['chat', 'chien'])
+      await app.bus.execute('note.create', {
+        deckId,
+        noteTypeId,
+        fields: { Front: word, Back: word },
+        tags: [],
+      })
+
+    const reverse = { noteTypeId, templates: [{ template: 'Reverse', front: '<b>{{Back}}</b>' }] }
+    expect((await app.bus.preview('noteType.update', reverse)).result).toEqual({ restyled: 2 })
+    expect(
+      await app.bus.execute('noteType.update', { noteTypeId, css: '.card { color: red }' }),
+    ).toEqual({
+      restyled: 4,
+    })
+  })
+
   test('a note type can keep its sounds from playing on their own, undoably; a copy keeps it', async () => {
     const app = createTestApp()
     const { noteTypeId } = await app.bus.execute('noteType.create', {
