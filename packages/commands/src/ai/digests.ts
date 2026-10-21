@@ -22,7 +22,6 @@ import {
   noteTypeOf,
   requireTopic,
 } from '../content/lookup.ts'
-import { topicUnusedList } from '../content/queries.ts'
 import type { CommandContext, QueryContext, StatsRange } from '../define.ts'
 import {
   AGAIN_BLOCK,
@@ -324,7 +323,7 @@ export async function weakSpotsDigest(
   const materials = (await q.store.all('materials')).filter((row) => !row.deleted)
   lines.push('', 'Their topics:')
   for (const row of topics.slice(0, 20)) {
-    const own = materials.filter((material) => material.topicId === row.id)
+    const own = materials.filter((material) => row.rowIds.includes(material.topicId))
     lines.push(
       `- ${row.path} (id ${row.id}): ${row.summary ? 'has a summary' : 'no summary'}; ${own.length === 0 ? 'no material' : `material: ${own.map((m) => `“${m.title}” (${m.kind}, id ${m.id})`).join(', ')}`}`,
     )
@@ -481,7 +480,8 @@ const LISTED_TOPICS = 1000
 /**
  * The topics as Clean up my tags starts from: each with its cards (its own, and with its
  * subtopics'), its material and summary; the likely duplicates, found by name (one name but for
- * accents, separators or plural; or a letter or two apart under one parent); the unused.
+ * accents, separators or plural; or a letter or two apart under one parent); those no card is
+ * tagged with (kept by what's in them).
  */
 export async function tagsDigest(q: QueryContext): Promise<string> {
   const topics = (await liveTopics(q.store)).toSorted((a, b) => a.path.localeCompare(b.path))
@@ -495,9 +495,15 @@ export async function tagsDigest(q: QueryContext): Promise<string> {
     }
     for (const path of reached) within.set(path, (within.get(path) ?? 0) + 1)
   }
+  // Material in any of a topic's rows is its.
+  const topicOf = new Map(
+    topics.flatMap((topic) => topic.rowIds.map((id) => [id, topic.id] as const)),
+  )
   const material = new Map<string, number>()
-  for (const row of await q.store.all('materials'))
-    if (!row.deleted) material.set(row.topicId, (material.get(row.topicId) ?? 0) + 1)
+  for (const row of await q.store.all('materials')) {
+    const topicId = topicOf.get(row.topicId)
+    if (!row.deleted && topicId) material.set(topicId, (material.get(topicId) ?? 0) + 1)
+  }
 
   const lines = [
     `Digest of the user's ${topics.length} topics, computed by Keiko (path, id, its own cards / with its subtopics', material, summary):`,
@@ -540,12 +546,14 @@ export async function tagsDigest(q: QueryContext): Promise<string> {
     )
   for (const [a, b] of near) lines.push(`- nearly the same name: ${a} · ${b}`)
 
-  const unused = await topicUnusedList.run(undefined, q)
+  // A topic no card is tagged with stays only for what's in it (material, a summary, a title, a
+  // pin); one with nothing goes by itself.
+  const cardless = topics.filter((topic) => !topic.tagged)
   lines.push(
     '',
-    unused.length === 0
-      ? 'Unused topics (no cards, material, subtopics or summary): none.'
-      : `Unused topics (no cards, material, subtopics or summary): ${unused.map((topic) => topic.path).join(', ')}`,
+    cardless.length === 0
+      ? 'Topics no card is tagged with (kept for their material, summary, title or pin): none.'
+      : `Topics no card is tagged with (kept for their material, summary, title or pin): ${cardless.map((topic) => topic.path).join(', ')}`,
   )
   return lines.join('\n')
 }

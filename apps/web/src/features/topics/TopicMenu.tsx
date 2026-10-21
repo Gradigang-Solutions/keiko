@@ -10,7 +10,6 @@ import {
   AlertDialogTitle,
 } from '@keiko/ui-web/components/alert-dialog'
 import { Button } from '@keiko/ui-web/components/button'
-import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -336,7 +335,10 @@ function MergeTopicDialog({
   )
 }
 
-/** Delete the topic, its subtopics and their material; its cards keep the tag unless asked. */
+/**
+ * Delete the topic, its subtopics and their material. A topic is its cards' tag, so they lose it:
+ * the dialog says how many.
+ */
 function DeleteTopicDialog({
   topic,
   open,
@@ -348,10 +350,6 @@ function DeleteTopicDialog({
 }) {
   const t = useT()
   const { bus } = useDevice()
-  const [untag, setUntag] = useState(false)
-  useEffect(() => {
-    if (open) setUntag(false)
-  }, [open])
   // Its cards (subtopics' included), read when the dialog opens.
   const cards = useQuery('topic.get', open ? { topicId: topic.id } : null)?.cards ?? 0
   return (
@@ -359,25 +357,18 @@ function DeleteTopicDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('topic.deleteTitle', { topic: topic.path })}</AlertDialogTitle>
-          <AlertDialogDescription>{t('topic.deleteBody')}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {cards > 0 && `${t('topic.deleteCards', { count: cards })} `}
+            {t('topic.deleteBody')}
+          </AlertDialogDescription>
         </AlertDialogHeader>
-        {cards > 0 && (
-          <label className="flex items-center gap-2.5 text-[13.5px]">
-            <Checkbox checked={untag} onCheckedChange={(on) => setUntag(on === true)} />
-            {t('topic.deleteUntag', { count: cards })}
-          </label>
-        )}
         <AlertDialogFooter>
           <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
           <AlertDialogAction
             className="bg-red text-on-red hover:bg-red/90"
             onClick={() =>
               void bus
-                .execute(
-                  'topic.delete',
-                  { topicId: topic.id, untagNotes: untag },
-                  { confirmed: true },
-                )
+                .execute('topic.delete', { topicId: topic.id }, { confirmed: true })
                 .then(() => bus.execute('nav.topics.open'))
                 .catch((error: unknown) => reportFailure(t, error))
             }

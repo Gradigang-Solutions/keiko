@@ -28,6 +28,7 @@ import {
   liveDecks,
   newId,
   topicAt,
+  unusedTopics,
 } from '../content/lookup.ts'
 import { settingsChanges } from '../content/decks.ts'
 import { keepMedia } from '../content/media.ts'
@@ -889,21 +890,9 @@ async function removeUnused(ctx: CommandContext, row: ImportRow) {
     if (!type || type.deleted || notes.some((note) => note.noteTypeId === id)) continue
     await markDeleted(ctx.store, 'noteTypes', type)
   }
-  // Topics deepest first: one no note is tagged with (at or under it), with no subtopic or material.
-  const topics = (
-    await Promise.all(row.created.topics.map((id) => ctx.store.get('topics', id)))
-  ).flatMap((topic) => (topic && !topic.deleted ? [topic] : []))
-  const materials = (await ctx.store.all('materials')).filter((m) => !m.deleted)
-  for (const topic of topics.toSorted((a, b) => b.path.length - a.path.length)) {
-    const within = (tag: string) => tag === topic.path || tag.startsWith(`${topic.path}::`)
-    const live = await topicAt(ctx.store, topic.path)
-    const children = (await ctx.store.all('topics')).some(
-      (other) => !other.deleted && other.path.startsWith(`${topic.path}::`),
-    )
-    if (!live || children || materials.some((m) => m.topicId === topic.id)) continue
-    if (notes.some((note) => note.tags.some(within))) continue
-    await deleteTopic(ctx, live)
-  }
+  // The topic rows it made that make no topic now (no note carries them, nothing is in them).
+  const topics = (await ctx.store.getMany('topics', row.created.topics)).flatMap((t) => t ?? [])
+  for (const topic of await unusedTopics(ctx.store, topics)) await deleteTopic(ctx, topic)
   for (const media of await ctx.store.where('media', 'importId', row.id)) {
     if (!media.deleted) await markDeleted(ctx.store, 'media', media)
   }

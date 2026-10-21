@@ -21,7 +21,7 @@ import {
   readReviewKinds,
   sessionProgress,
 } from '@keiko/core'
-import { deckSubtree, liveCards, liveDecks } from '../content/lookup.ts'
+import { deckSubtree, liveCards, liveDecks, requireTopic } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import { searchCards } from '../content/search.ts'
 import { CommandError } from '../errors.ts'
@@ -328,8 +328,7 @@ export async function customCards(
   scope: ReviewScope,
 ): Promise<CardRow[]> {
   if (scope.kind === 'topic') {
-    const topic = await synced.get('topics', scope.topicId)
-    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
+    const topic = await requireTopic(synced, scope.topicId)
     return view.cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
   }
   if (scope.kind === 'search') {

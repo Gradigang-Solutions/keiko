@@ -581,13 +581,7 @@ export const es: Catalog = {
   'topics.filter': 'Filtrar temas…',
   'topics.none': 'Aún no hay temas',
   'topics.noMatch': 'Ningún tema coincide',
-  'topics.unused':
-    '{count, plural, one {# tema no tiene} other {# temas no tienen}} tarjetas ni material',
   'unused.open': 'Quitar…',
-  'topics.unusedTitle': '¿Quitar los temas sin usar?',
-  'topics.unusedBody':
-    'No tienen tarjetas, ni material, ni título, descripción, resumen o fijado tuyo. Desmarca los que quieras conservar. Deshacer los recupera.',
-  'topics.unusedRemove': '{count, plural, one {Quitar # tema} other {Quitar # temas}}',
   'topics.expand': 'Mostrar subtemas',
   'topics.collapse': 'Ocultar subtemas',
   'topics.hasMaterial': 'tiene material',
@@ -630,8 +624,8 @@ export const es: Catalog = {
   'topic.delete': 'Eliminar',
   'topic.deleteTitle': '¿Eliminar {topic}?',
   'topic.deleteBody': 'Sus subtemas y su material también se eliminan. Deshacer los recupera.',
-  'topic.deleteUntag':
-    'Quitar también la etiqueta de {count, plural, one {su tarjeta} other {sus # tarjetas}}',
+  'topic.deleteCards':
+    '{count, plural, one {Su tarjeta pierde la etiqueta.} other {Sus # tarjetas pierden la etiqueta.}}',
   'topic.subtopicCount': '{count, plural, one {# subtema} other {# subtemas}}',
   'topic.updated': 'actualizado {when}',
   'topic.masteryWeek': '{change} esta semana',

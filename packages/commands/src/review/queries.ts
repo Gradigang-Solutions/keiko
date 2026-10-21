@@ -21,7 +21,7 @@ import {
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
-import { deckSubtree, entityId, noCard } from '../content/lookup.ts'
+import { deckSubtree, entityId, noCard, requireTopic, topicsIndex } from '../content/lookup.ts'
 import {
   defineQuery,
   type CommandInfo,
@@ -91,9 +91,7 @@ export const reviewForecastGet = defineQuery({
     }
     let topicPath: string | null = null
     if (scope?.topicId) {
-      const topic = await ctx.store.get('topics', scope.topicId)
-      if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
-      topicPath = topic.path
+      topicPath = (await requireTopic(ctx.store, scope.topicId)).path
     }
     const end = studyDayStart(
       addDays(view.today, days),
@@ -354,8 +352,9 @@ async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readon
     for (const tag of card?.tags ?? []) lapses.set(tag, (lapses.get(tag) ?? 0) + 1)
   }
   const slipped: { topicId: string; path: string; lapses: number }[] = []
+  const { byPath } = await topicsIndex(ctx.store)
   for (const [path, count] of lapses) {
-    const [topic] = (await ctx.store.where('topics', 'path', path)).filter((t) => !t.deleted)
+    const topic = byPath.get(path)
     if (topic) slipped.push({ topicId: topic.id, path, lapses: count })
   }
   return slipped.toSorted((a, b) => b.lapses - a.lapses || a.path.localeCompare(b.path)).slice(0, 5)

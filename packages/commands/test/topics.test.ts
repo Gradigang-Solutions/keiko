@@ -214,8 +214,36 @@ describe('topic', () => {
       'chemistry',
       'chemistry::acids',
       'history',
-      'physics',
     ])
+  })
+
+  test('a topic is there while a note carries its tag or it holds something of the user’s', async () => {
+    const { bus, ids } = await seededApp()
+    const paths = async () => (await bus.query('topic.list', {})).map((topic) => topic.path)
+    await bus.execute('topic.material.add', {
+      topicId: ids.topics.cell,
+      kind: 'note',
+      markdown: 'Membranes',
+    })
+
+    // Its material keeps the cell without cards; acids, with nothing in it, goes with its tag.
+    await bus.execute('note.tags.update', {
+      noteIds: [ids.notes.cloze, ids.notes.acid],
+      remove: ['biology::cell', 'chemistry::acids'],
+    })
+    expect(await paths()).toEqual(['biology', 'biology::cell', 'biology::krebs-cycle'])
+    // Tagged again, it's back as it was.
+    await bus.execute('note.tags.update', { noteIds: [ids.notes.acid], add: ['chemistry::acids'] })
+    expect(await bus.query('topic.get', { topicId: ids.topics.acids })).toMatchObject({ cards: 2 })
+
+    // Deleting a topic untags its cards and removes its material: it's gone until tagged again.
+    await bus.execute('topic.delete', { topicId: ids.topics.cell }, { confirmed: true })
+    expect(await paths()).not.toContain('biology::cell')
+    await bus.execute('note.tags.update', { noteIds: [ids.notes.cloze], add: ['biology::cell'] })
+    expect(await bus.query('topic.get', { topicId: ids.topics.cell })).toMatchObject({
+      cards: 2,
+      materials: { note: 0 },
+    })
   })
 
   test('topic.pin pins a topic', async () => {

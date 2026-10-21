@@ -366,6 +366,8 @@ describe('review and stats queries', () => {
 
     // A deleted card's reviews still count, under the tags it had.
     const acids = rows.find((row) => row.path === 'chemistry::acids')!
+    // Its only card goes: its title keeps the topic.
+    await bus.execute('topic.update', { topicId: ids.topics.acids, title: 'Acids' })
     await bus.execute('card.delete', { cardIds: ids.cards.acid }, { confirmed: true })
     const after = await bus.query('stats.byTopic.get', { range: '1m', sort: 'name' })
     expect(after.find((row) => row.path === 'chemistry::acids')).toMatchObject({

@@ -575,13 +575,7 @@ export const en = {
   'topics.filter': 'Filter topics…',
   'topics.none': 'No topics yet',
   'topics.noMatch': 'No topics match',
-  'topics.unused':
-    '{count, plural, one {# topic has} other {# topics have}} no cards and no material',
   'unused.open': 'Remove…',
-  'topics.unusedTitle': 'Remove unused topics?',
-  'topics.unusedBody':
-    'These have no cards, no material, and no title, description, summary or pin of yours. Untick any you want to keep. Undo brings them back.',
-  'topics.unusedRemove': '{count, plural, one {Remove # topic} other {Remove # topics}}',
   'topics.expand': 'Show subtopics',
   'topics.collapse': 'Hide subtopics',
   'topics.hasMaterial': 'has material',
@@ -624,8 +618,8 @@ export const en = {
   'topic.delete': 'Delete',
   'topic.deleteTitle': 'Delete {topic}?',
   'topic.deleteBody': 'Its subtopics and their material are deleted too. Undo brings them back.',
-  'topic.deleteUntag':
-    'Also remove the tag from {count, plural, one {its card} other {its # cards}}',
+  'topic.deleteCards':
+    '{count, plural, one {Its card loses the tag.} other {Its # cards lose the tag.}}',
   'topic.subtopicCount': '{count, plural, one {# subtopic} other {# subtopics}}',
   'topic.updated': 'updated {when}',
   'topic.masteryWeek': '{change} this week',

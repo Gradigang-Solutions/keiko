@@ -593,14 +593,7 @@ export const ru: Catalog = {
   'topics.filter': 'Фильтр тем…',
   'topics.none': 'Пока нет тем',
   'topics.noMatch': 'Нет подходящих тем',
-  'topics.unused':
-    '{count, plural, one {# тема без карточек} few {# темы без карточек} many {# тем без карточек} other {# темы без карточек}} и материалов',
   'unused.open': 'Удалить…',
-  'topics.unusedTitle': 'Удалить неиспользуемые темы?',
-  'topics.unusedBody':
-    'У них нет карточек, материалов, а также вашего названия, описания, конспекта или закрепления. Снимите отметку с тех, что хотите оставить. Отмена вернёт их.',
-  'topics.unusedRemove':
-    '{count, plural, one {Удалить # тему} few {Удалить # темы} many {Удалить # тем} other {Удалить # темы}}',
   'topics.expand': 'Показать подтемы',
   'topics.collapse': 'Скрыть подтемы',
   'topics.hasMaterial': 'есть материалы',
@@ -645,8 +638,8 @@ export const ru: Catalog = {
   'topic.delete': 'Удалить',
   'topic.deleteTitle': 'Удалить {topic}?',
   'topic.deleteBody': 'Её подтемы и их материалы тоже удаляются. Отмена вернёт их.',
-  'topic.deleteUntag':
-    'Также снять тег с {count, plural, one {её # карточки} few {её # карточек} many {её # карточек} other {её # карточки}}',
+  'topic.deleteCards':
+    '{count, plural, one {С её # карточки снимается тег.} few {С её # карточек снимается тег.} many {С её # карточек снимается тег.} other {С её # карточки снимается тег.}}',
   'topic.subtopicCount':
     '{count, plural, one {# подтема} few {# подтемы} many {# подтем} other {# подтемы}}',
   'topic.updated': 'обновлено {when}',

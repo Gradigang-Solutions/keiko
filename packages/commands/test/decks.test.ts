@@ -129,7 +129,7 @@ describe('deck', () => {
     const app = await seededApp()
     const { bus, ids } = app
     await bus.execute('topic.update', { topicId: ids.topics.cell, title: 'The cell' })
-    await bus.execute('topic.create', { path: 'physics' })
+    await bus.execute('topic.create', { path: 'physics', title: 'Physics' })
     const paths = async () => (await bus.query('topic.paths.list')).map((topic) => topic.path)
 
     await bus.execute(

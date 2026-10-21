@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { entityId, newId, requireTopic, unlessDeleted } from './lookup.ts'
+import { materialTopicId } from './topics.ts'
 
 export async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
   const material = await ctx.store.get('materials', id)
@@ -60,12 +61,12 @@ export const materialAdd = defineCommand({
   async execute({ topicId, kind, title, blobId, url, markdown, materialId: requested }, ctx) {
     const existing = requested ? await ctx.store.get('materials', requested) : undefined
     if (existing && !existing.deleted) return { materialId: existing.id }
-    await requireTopic(ctx.store, topicId)
+    const topic = await requireTopic(ctx.store, topicId)
     const materialId = requested ?? ctx.ids.next()
     await ctx.store.put('materials', {
       id: materialId,
       deleted: false,
-      topicId,
+      topicId: await materialTopicId(ctx, topic),
       kind,
       title: title ?? (kind === 'link' && url ? url : defaultTitles[kind]),
       blobId: blobId ?? null,
@@ -121,9 +122,9 @@ export const materialMove = defineCommand({
   ai: 'propose',
   async execute({ materialId, topicId }, ctx) {
     const material = await requireMaterial(ctx, materialId)
-    await requireTopic(ctx.store, topicId)
-    if (material.topicId === topicId) return
-    await ctx.store.put('materials', { ...material, topicId })
+    const topic = await requireTopic(ctx.store, topicId)
+    if (topic.rowIds.includes(material.topicId)) return
+    await ctx.store.put('materials', { ...material, topicId: await materialTopicId(ctx, topic) })
   },
 })
 

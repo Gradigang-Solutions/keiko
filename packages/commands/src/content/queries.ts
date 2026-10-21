@@ -17,7 +17,7 @@ import {
   type DeckRow,
   type DeckSettings,
   type StudyView,
-  type TopicRow,
+  type Topic,
   builtInNoteTypes,
   type NoteType,
   newPositions,
@@ -34,9 +34,10 @@ import {
   deckSubtree,
   entityId,
   liveDecks,
-  liveTopics,
   noCard,
+  requireTopic,
   noteTypeOf,
+  topicsIndex,
   unusedTopics,
 } from './lookup.ts'
 import { cardContents } from './render.ts'
@@ -47,7 +48,7 @@ type MaterialCounts = Record<MaterialKind, number>
 interface Content {
   cards: readonly CardRow[]
   decks: ReadonlyMap<string, DeckRow>
-  topics: TopicRow[]
+  topics: Topic[]
   view: StudyView
   /** Live material per topic id, by kind. */
   materials: ReadonlyMap<string, MaterialCounts>
@@ -60,12 +61,13 @@ interface Content {
 /** Every card and what's shown of them, with their schedules: no reviews. */
 async function load(ctx: QueryContext): Promise<Content> {
   const view = await studyView(ctx, { allCards: true })
+  const { topics, byId } = await topicsIndex(ctx.store)
   return {
     cards: view.cards,
     decks: view.decks,
-    topics: await liveTopics(ctx.store),
+    topics,
     view,
-    materials: await materialCounts(ctx),
+    materials: await materialCounts(ctx, byId),
     contentOf: cardContents(ctx.store, view.decks),
     positionOf: lazyPositions(view.cards),
   }
@@ -77,14 +79,18 @@ function lazyPositions(cards: readonly CardRow[]) {
   return (cardId: string) => (positions ??= newPositions(cards)).get(cardId) ?? null
 }
 
-/** Live material per topic id, by kind. */
-async function materialCounts(ctx: QueryContext): Promise<Map<string, MaterialCounts>> {
+/** Live material per topic id (material in any of a topic's rows is its), by kind. */
+async function materialCounts(
+  ctx: QueryContext,
+  topicsById: ReadonlyMap<string, Topic>,
+): Promise<Map<string, MaterialCounts>> {
   const materials = new Map<string, MaterialCounts>()
   for (const m of await ctx.store.all('materials')) {
     if (m.deleted) continue
-    const counts = materials.get(m.topicId) ?? { document: 0, note: 0, link: 0, image: 0 }
+    const topicId = topicsById.get(m.topicId)?.id ?? m.topicId
+    const counts = materials.get(topicId) ?? { document: 0, note: 0, link: 0, image: 0 }
     counts[m.kind] += 1
-    materials.set(m.topicId, counts)
+    materials.set(topicId, counts)
   }
   return materials
 }
@@ -730,11 +736,11 @@ export const topicTreeGet = defineQuery({
   title: 'Topic tree',
   schema: z.object({ rootId: entityId.optional() }),
   async run({ rootId }, ctx) {
-    const topics = await liveTopics(ctx.store)
-    const materials = await materialCounts(ctx)
+    const { topics, byId } = await topicsIndex(ctx.store)
+    const materials = await materialCounts(ctx, byId)
     const { figures } = await topicFigures(ctx)
     const byPath = [...topics].toSorted((a, b) => a.path.localeCompare(b.path))
-    const node = (topic: TopicRow): TopicNode => ({
+    const node = (topic: Topic): TopicNode => ({
       id: topic.id,
       path: topic.path,
       name: topicName(topic.path),
@@ -752,7 +758,7 @@ export const topicTreeGet = defineQuery({
         .map(node),
     })
     if (rootId) {
-      const root = topics.find((t) => t.id === rootId)
+      const root = byId.get(rootId)
       if (!root) throw new CommandError('notFound', `No topic ${rootId}`)
       return [node(root)]
     }
@@ -762,8 +768,8 @@ export const topicTreeGet = defineQuery({
 
 /** The live topics (a deck's only, with `deckId`), their material by kind and their figures. */
 async function topicsIn(ctx: QueryContext, deckId: string | undefined) {
-  const topics = await liveTopics(ctx.store)
-  const materials = await materialCounts(ctx)
+  const { topics, byId } = await topicsIndex(ctx.store)
+  const materials = await materialCounts(ctx, byId)
   const { figures, deckTopics } = await topicFigures(ctx)
   // The topics the deck's cards reach, its subdecks' included (as `deck.get` counts them).
   let inDeck: Set<string> | null = null
@@ -879,8 +885,8 @@ export const topicGet = defineQuery({
   schema: z.object({ topicId: entityId }),
   async run({ topicId }, ctx) {
     const content = await load(ctx)
-    const topic = content.topics.find((t) => t.id === topicId)
-    if (!topic) throw new CommandError('notFound', `No topic ${topicId}`)
+    // Any of its rows' ids names it; so does a topic made with nothing in it yet.
+    const topic = await requireTopic(ctx.store, topicId)
     const cards = cardsTaggedWithin(content.cards, topic.path)
     const perDeck = new Map<string, number>()
     for (const card of cards) perDeck.set(card.deckId, (perDeck.get(card.deckId) ?? 0) + 1)
@@ -910,6 +916,7 @@ export const topicGet = defineQuery({
       masteryWeekAgo: await masteryAt(ctx, content.view, cards, content.view.now - 7 * DAY_MS),
       /** When it last changed (ms): it or a subtopic. */
       updatedAt: Math.max(
+        topic.updatedAt,
         ...content.topics
           .filter((t) => t.path === topic.path || t.path.startsWith(`${topic.path}::`))
           .map((t) => t.updatedAt),
@@ -1023,16 +1030,19 @@ export const searchResultsGet = defineQuery({
     })
 
     // Material: notes' text and every material's title (PDF text comes with an index, later).
-    const paths = new Map(content.topics.map((topic) => [topic.id, topic.path]))
+    // By any of a topic's rows' ids: material in any of them is its.
+    const topicOf = new Map(
+      content.topics.flatMap((topic) => topic.rowIds.map((id) => [id, topic] as const)),
+    )
     const materialMatched = (await ctx.store.all('materials')).filter(
-      (m) => !m.deleted && paths.has(m.topicId) && hit(m.title, m.markdown),
+      (m) => !m.deleted && topicOf.has(m.topicId) && hit(m.title, m.markdown),
     )
     const material = (show('topics') ? materialMatched.slice(0, limit) : []).map((m) => ({
       id: m.id,
       kind: m.kind,
       title: m.title,
-      topicId: m.topicId,
-      topicPath: paths.get(m.topicId)!,
+      topicId: topicOf.get(m.topicId)!.id,
+      topicPath: topicOf.get(m.topicId)!.path,
       excerpt: m.markdown && hit(m.markdown) ? excerptAround(m.markdown, needle) : null,
     }))
 
@@ -1193,19 +1203,22 @@ export const topicPathsList = defineQuery({
   title: 'Topic paths',
   ai: 'never',
   async run(_params, ctx) {
-    return (await liveTopics(ctx.store))
+    return (await topicsIndex(ctx.store)).topics
       .map(({ id, path, title, pinned }) => ({ id, path, title, pinned }))
       .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
   },
 })
 
-/** The topics nothing holds any more (`unusedTopics`), by path: what "Remove unused topics" offers. */
+/**
+ * The topic rows that make no topic (`unusedTopics`): made with nothing in them, or left so when
+ * their notes were untagged. No topic list shows them; `topic.unused.delete` tidies them away.
+ */
 export const topicUnusedList = defineQuery({
   id: 'topic.unused.list',
   title: 'Unused topics',
   ai: 'run',
   async run(_params, ctx) {
-    return (await unusedTopics(ctx.store, await liveTopics(ctx.store)))
+    return (await unusedTopics(ctx.store, await ctx.store.all('topics')))
       .map(({ id, path }) => ({ id, path }))
       .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
   },

@@ -267,7 +267,7 @@ export const noteTagsUpdate = defineCommand({
       message: 'first goes with query',
     })
     .describe(
-      "Tags are topics (a::b nests b under a): adding a tag no note has yet creates its topic, which the reply names (createdTopicIds); removing a topic's last use leaves the topic, without cards.",
+      "Tags are topics (a::b nests b under a): adding a tag no note has yet creates its topic, which the reply names (createdTopicIds); removing a topic's last use removes the topic, unless it keeps material, a summary, a title or a pin.",
     ),
   writes: true,
   ai: 'propose',

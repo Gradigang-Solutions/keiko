@@ -4,10 +4,12 @@ import {
   parseHlc,
   tableKinds,
   tableNames,
+  topicPathsOf,
   type Store,
   type TableName,
 } from '@keiko/core'
 import type { TestSyncServer } from '@keiko/data'
+import * as fc from 'fast-check'
 import { createTestApp, restart, type TestApp } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
 import { DAY, HOUR, grade } from '../study.ts'
@@ -48,6 +50,10 @@ const upload = (app: TestApp) =>
   app.bus.execute('sync.remote.overwrite', { confirmation: 'overwrite' }, { confirmed: true })
 const download = (app: TestApp) =>
   app.bus.execute('sync.local.discard', { confirmation: 'discard' }, { confirmed: true })
+
+/** A device's topics: id and path. */
+const topicsOf = async (app: TestApp) =>
+  (await app.bus.query('topic.list', {})).map(({ id, path }) => ({ id, path }))
 
 /** The sync tests, against a server from `backend` (in memory, users' files, or over HTTP). */
 export function syncSuite(backend: SyncSuiteBackend) {
@@ -130,6 +136,60 @@ export function syncSuite(backend: SyncSuiteBackend) {
         })
         expect(await app.store.get('topics', ids.topics.acids)).toMatchObject({ deleted: true })
       }
+    })
+
+    test('a topic deleted on one device and tagged on another: the same topics in any order, the tag making them', async () => {
+      type Step = { device: 'mac' | 'phone'; action: 'delete' | 'tag' | 'untag' | 'sync' }
+      const step = fc.record({
+        device: fc.constantFrom('mac' as const, 'phone' as const),
+        action: fc.constantFrom(
+          'delete' as const,
+          'tag' as const,
+          'untag' as const,
+          'sync' as const,
+        ),
+      })
+      await fc.assert(
+        fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 8 }), async (steps: Step[]) => {
+          const { mac, phone, ids } = await twoDevices()
+          const devices = { mac, phone }
+          const fought = 'biology::cell'
+          for (const { device, action } of steps) {
+            const app = devices[device]
+            for (const each of [mac, phone]) each.clock.advance(60_000)
+            if (action === 'sync') await app.bus.execute('sync.run')
+            else if (action === 'delete') {
+              await app.bus.execute(
+                'topic.delete',
+                { topicId: ids.topics.cell },
+                { confirmed: true },
+              )
+            } else {
+              await app.bus.execute('note.tags.update', {
+                noteIds: [ids.notes.acid],
+                [action === 'tag' ? 'add' : 'remove']: [fought],
+              })
+            }
+          }
+          for (const app of [mac, phone, mac]) await app.bus.execute('sync.run')
+
+          const expected = await topicsOf(mac)
+          expect(await topicsOf(phone)).toEqual(expected)
+          // The topics are the paths the live notes' tags reach, each under one id.
+          const notes = (await mac.store.all('notes')).filter((note) => !note.deleted)
+          expect(expected.map((topic) => topic.path)).toEqual(
+            topicPathsOf(notes.flatMap((note) => note.tags)),
+          )
+          // Tagged again, it's back on both, under the id it had.
+          await phone.bus.execute('note.tags.update', { noteIds: [ids.notes.acid], add: [fought] })
+          for (const app of [phone, mac]) {
+            await app.bus.execute('sync.run')
+            const cell = (await topicsOf(app)).find((topic) => topic.path === fought)
+            expect(cell?.id).toBe(ids.topics.cell)
+          }
+        }),
+        { numRuns: 40 },
+      )
     })
 
     test('reviews of a card on two devices both count, and its schedule replays both', async () => {
@@ -401,7 +461,7 @@ export function syncSuite(backend: SyncSuiteBackend) {
     test('a topic or deck made on two devices under one name is one once they sync', async () => {
       const { mac, phone } = await twoDevices()
       for (const app of [mac, phone]) {
-        await app.bus.execute('topic.create', { path: 'physics::optics' })
+        await app.bus.execute('topic.create', { path: 'physics::optics', title: 'Optics' })
         await app.bus.execute('deck.create', { name: 'Physics', color: 'blue' })
       }
 

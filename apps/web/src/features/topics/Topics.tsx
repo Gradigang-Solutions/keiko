@@ -36,7 +36,6 @@ import { usePhone } from '@/lib/phone'
 import { useLastAnswer, useMinute, useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { TopicTree, type TreeNode } from './TopicTree'
-import { UnusedTopics } from './UnusedTopics'
 import { MasteryBar, TopicDot } from '@/components/Topic'
 
 type TopicRow = NonNullable<ReturnType<typeof useTopicRows>>[number]
@@ -112,7 +111,6 @@ export function Topics({ deckId }: { deckId?: string }) {
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-7 pt-8 pb-7">
       <Header counts={counts} />
-      <UnusedTopics />
       <div className="flex flex-wrap items-center gap-3">
         <FilterTabs counts={counts} filter={filter} />
         {deckId && <DeckChip deckId={deckId} />}
@@ -573,7 +571,6 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
         />
       </label>
       <FilterTabs counts={counts} filter={filter} />
-      <UnusedTopics />
       {needle ? (
         <PhoneList
           rows={matches.map((topic) => ({

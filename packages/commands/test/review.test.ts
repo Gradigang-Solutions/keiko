@@ -306,7 +306,7 @@ describe('review', () => {
   test('Review’s undo takes back the session’s steps only, then hides the answer', async () => {
     const app = await seededApp()
     // A change made before the session, elsewhere.
-    await app.bus.execute('topic.create', { path: 'physics' })
+    await app.bus.execute('topic.create', { path: 'physics', title: 'Physics' })
     const { sessionId } = (await app.bus.execute('review.start', { scope: { kind: 'all' } })) as {
       sessionId: string
     }
