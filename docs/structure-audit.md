@@ -56,10 +56,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 - `useCardPages` and `allCardIds` in `features/browse/cards.ts` repeat the paging loop of `usePages` (`lib/read.ts`); `useAiQuery` in `settings/Ai.tsx` is a third data hook beside `useQueries` and `useAsync`.
 - Colour maths twice: `packages/tokens/src/palette.ts` (mix, luminance, contrast) and `packages/markdown/src/colors.ts`, whose parser can't read `hsl()` or most named colours (so imported Anki styles in those formats aren't themed). Use `colord` (with its a11y and mix plugins) for both.
 
-### S8. The sync wire format is typed twice
-
-The zod schemas are in `apps/server/src/sync/routes.ts`; the matching interfaces are hand-written in `packages/data/src/sync/types.ts`, bridged with `as unknown as` casts. Move the schemas into `packages/data` and derive the types from them.
-
 ### S12. Exports nothing else uses
 
 About 85 exports in `commands` and `core` are used only in their own file (for example `csvValue`, `csvRow`, `deleteNote`, `valuesById`, `requireMaterial`, `parseTemplate`, `isEmptyField`, `SM2_DEFAULTS`, `sessionCards`, several schemas in `schemas/content.ts`, row types in `tables.ts`), and `ui-web`'s `badge.tsx` and `separator.tsx` are unused. Add **knip** to `pnpm lint` and clear what it reports.

@@ -1,12 +1,13 @@
 import {
   createSyncService,
-  type SyncServer,
+  pullQuery,
+  pushRequest,
+  uploadRequest,
   type SyncServiceOptions,
   type SyncStorage,
 } from '@keiko/data'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { z } from 'zod'
 import { createRateLimit } from '../rateLimit.ts'
 import { createLiveChannel, type LiveChannel } from './live.ts'
 
@@ -25,33 +26,6 @@ export interface SyncRoutesOptions extends Omit<SyncServiceOptions, 'onChanged'>
   /** Defaults to 1200: a first sync pulls page after page. */
   syncPerMinute?: number
 }
-
-// Rows are checked here only for what the rules read; the rules check each row against its table.
-const row = z.object({
-  table: z.string().min(1),
-  id: z.string().min(1),
-  hlc: z.string().min(1),
-  row: z.json().nullable(),
-})
-const pull = z.object({
-  after: z.coerce.number().int().min(0),
-  generation: z.string().min(1).optional(),
-  graves: z.enum(['0', '1']).optional(),
-})
-const push = z.object({
-  generation: z.string().min(1).nullable(),
-  after: z.number().int().min(0),
-  rows: z.array(row),
-})
-const upload = z.object({
-  uploadId: z.string().min(1),
-  part: z.number().int().min(0),
-  last: z.boolean(),
-  rows: z.array(row),
-})
-
-type PushRequest = Parameters<SyncServer['push']>[0]
-type UploadRequest = Parameters<SyncServer['upload']>[0]
 
 /** An idle event stream's ping, so proxies keep it open. */
 const PING_MS = 25_000
@@ -92,22 +66,22 @@ export function syncRoutes(options: SyncRoutesOptions) {
     service.forUser(c.get('userId'), c.get('sessionId'))
 
   app.get('/sync/pull', async (c) => {
-    const query = pull.safeParse(c.req.query())
+    const query = pullQuery.safeParse(c.req.query())
     if (!query.success) return c.json({ error: 'Invalid pull' }, 400)
     const { after, generation, graves } = query.data
     return c.json(await forCaller(c).pull(after, generation ?? null, { graves: graves !== '0' }))
   })
 
   app.post('/sync/push', async (c) => {
-    const body = push.safeParse(await c.req.json().catch(() => null))
+    const body = pushRequest.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid push' }, 400)
-    return c.json(await forCaller(c).push(body.data as unknown as PushRequest))
+    return c.json(await forCaller(c).push(body.data))
   })
 
   app.post('/sync/upload', async (c) => {
-    const body = upload.safeParse(await c.req.json().catch(() => null))
+    const body = uploadRequest.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid upload' }, 400)
-    return c.json(await forCaller(c).upload(body.data as unknown as UploadRequest))
+    return c.json(await forCaller(c).upload(body.data))
   })
 
   app.get('/sync/status', async (c) => c.json(await service.status(c.get('userId'))))
