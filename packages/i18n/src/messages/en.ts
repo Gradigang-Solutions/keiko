@@ -1402,7 +1402,7 @@ export const en = {
   'import.notKeptFiltered': 'Filtered decks: their cards go back to their own decks.',
   'import.notKeptRollover': 'Anki’s day rollover: Keiko keeps your day start.',
   'import.dueWarning':
-    'Your progress comes with you. Keiko recomputes each card’s schedule from its history, so due dates can move a little; you’ll see how much at the end.',
+    'Your progress comes with you. Keiko recomputes each card’s schedule from its history, so due dates can move a little.',
   'import.chooseDecks': 'Choose decks',
   'import.merges': 'merges into your {deck} deck',
   'import.back': 'Back',

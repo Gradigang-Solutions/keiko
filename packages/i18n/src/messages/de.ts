@@ -1113,7 +1113,7 @@ export const de: Catalog = {
   'import.notKeptFiltered': 'Gefilterte Stapel: ihre Karten gehen in ihre eigenen Stapel zurück.',
   'import.notKeptRollover': 'Ankis Tageswechsel: Keiko behält deinen Tagesbeginn.',
   'import.dueWarning':
-    'Dein Fortschritt kommt mit. Keiko berechnet den Plan jeder Karte aus ihrem Verlauf neu, daher können sich Fälligkeiten etwas verschieben; wie stark, siehst du am Ende.',
+    'Dein Fortschritt kommt mit. Keiko berechnet den Plan jeder Karte aus ihrem Verlauf neu, daher können sich Fälligkeiten etwas verschieben.',
   'import.chooseDecks': 'Stapel wählen',
   'import.merges': 'geht in deinen Stapel {deck} ein',
   'import.back': 'Zurück',

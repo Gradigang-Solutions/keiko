@@ -56,12 +56,12 @@ Related: [sync.md](sync.md) (how devices exchange rows) · [../commands/README.m
 - Undo is the bus's, per device. Each undoable run keeps the rows it changed, before and after. **Undo writes the before-images back; redo writes the after-images**, each as a new run with a new HLC, so an undo syncs like any edit.
 - An undo (or a redo) first checks that the step's synced rows still hold what it left them as. If one was changed since (an edit another device made, brought by a sync; a run that leaves no step), nothing is written: writing the rows back would overwrite that newer change. The step leaves the history, and the undo says so.
 - A run that changed nothing (an idempotent repeat) leaves no undo step. The history (100 steps) is kept in the library's meta, so it outlives a reload; replacing the library (Download, a library file) clears it, and so does `deck.purge`, which nothing may bring back.
-- Each step records when it was made. An undo asked for (⌘Z, the palette, a toast) takes back only a step made in the last 10 minutes; an older one is out of mind, so the undo leaves it and says what it is and when it was made. It is undone when it's named (`app.undo` with its run id), from Settings → History, which lists the history. A screen's own scoped Undo (Review's) only reaches that screen's steps and isn't held back.
+- Each step records when it was made. An undo asked for (⌘Z, the palette, a toast) takes back only a step made in the last 10 minutes; an older one is out of mind, so the undo leaves it and says what it is and when it was made. It is undone only when it's named (`app.undo` with its run id); no screen lists the history yet. A screen's own scoped Undo (Review's) only reaches that screen's steps and isn't held back.
 
 ## 6. Versioning
 
 - Row shapes are a storage API: add tables and optional fields; don't change the meaning of existing ones. A field this app doesn't know (a newer app's, at any depth of a row) round-trips untouched: it's kept as it came, and a write here changes the fields this app knows and keeps it, so an older device never erases it. A row this app can't read (a newer app's table, a new value of a known field such as an enum, a known field of the wrong shape) stops sync with "Update Keiko to sync", and nothing else.
-- The device's database records its layout; a database of another layout is refused. Before release there are no migrations: a breaking change opens a new database, and the library comes back from the server or a library file.
+- The device's database records its layout. A database of an older layout is upgraded in place, never replaced; one of a newer layout is refused. Since release (2026-10-18) every change to stored data comes with a migration or a reader for the old shape, so nothing is lost.
 
 ## 7. Rebuilds
 

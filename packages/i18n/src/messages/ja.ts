@@ -1072,7 +1072,7 @@ export const ja: Catalog = {
   'import.notKeptFiltered': 'フィルターデッキ: カードは元のデッキに戻ります。',
   'import.notKeptRollover': 'Ankiの日付の切り替え時刻: Keikoはあなたの一日の始まりを使います。',
   'import.dueWarning':
-    '学習の進み具合は引き継がれます。Keikoは各カードの予定を履歴から計算し直すため、期限が少しずれることがあります。どのくらいかは最後に表示します。',
+    '学習の進み具合は引き継がれます。Keikoは各カードの予定を履歴から計算し直すため、期限が少しずれることがあります。',
   'import.chooseDecks': 'デッキを選ぶ',
   'import.merges': '既存の{deck}デッキに統合されます',
   'import.back': '戻る',

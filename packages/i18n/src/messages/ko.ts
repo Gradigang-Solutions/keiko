@@ -1059,7 +1059,7 @@ export const ko: Catalog = {
   'import.notKeptFiltered': '필터 덱: 카드는 원래 덱으로 돌아가요.',
   'import.notKeptRollover': 'Anki의 날짜 바뀌는 시각: Keiko는 내 하루 시작 시각을 써요.',
   'import.dueWarning':
-    '학습 진도는 그대로 옮겨져요. Keiko는 각 카드의 일정을 기록에서 다시 계산하므로 예정일이 조금 바뀔 수 있어요. 얼마나 바뀌는지는 마지막에 보여 줘요.',
+    '학습 진도는 그대로 옮겨져요. Keiko는 각 카드의 일정을 기록에서 다시 계산하므로 예정일이 조금 바뀔 수 있어요.',
   'import.chooseDecks': '덱 고르기',
   'import.merges': '내 {deck} 덱에 합쳐져요',
   'import.back': '뒤로',

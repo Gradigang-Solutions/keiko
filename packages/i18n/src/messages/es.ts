@@ -1107,7 +1107,7 @@ export const es: Catalog = {
   'import.notKeptFiltered': 'Mazos filtrados: sus tarjetas vuelven a sus propios mazos.',
   'import.notKeptRollover': 'El cambio de día de Anki: Keiko mantiene tu hora de inicio del día.',
   'import.dueWarning':
-    'Tu progreso viene contigo. Keiko recalcula la planificación de cada tarjeta desde su historial, así que los vencimientos pueden moverse un poco; verás cuánto al final.',
+    'Tu progreso viene contigo. Keiko recalcula la planificación de cada tarjeta desde su historial, así que los vencimientos pueden moverse un poco.',
   'import.chooseDecks': 'Elegir mazos',
   'import.merges': 'se une a tu mazo {deck}',
   'import.back': 'Atrás',

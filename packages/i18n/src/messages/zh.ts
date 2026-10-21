@@ -1026,7 +1026,7 @@ export const zh: Catalog = {
   'import.notKeptFiltered': '筛选卡组：其中的卡片回到各自原来的卡组。',
   'import.notKeptRollover': 'Anki 的换日时间：Keiko 沿用你的一天起始时间。',
   'import.dueWarning':
-    '你的进度会一起带过来。Keiko 会根据每张卡片的历史重新计算排程，因此到期日可能稍有变动；最后会显示变动有多大。',
+    '你的进度会一起带过来。Keiko 会根据每张卡片的历史重新计算排程，因此到期日可能稍有变动。',
   'import.chooseDecks': '选择卡组',
   'import.merges': '并入你的 {deck} 卡组',
   'import.back': '返回',

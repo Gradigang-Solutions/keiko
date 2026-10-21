@@ -1111,7 +1111,7 @@ export const it: Catalog = {
   'import.notKeptRollover':
     'Il cambio di giorno di Anki: Keiko mantiene il tuo inizio della giornata.',
   'import.dueWarning':
-    'I tuoi progressi vengono con te. Keiko ricalcola la pianificazione di ogni scheda dalla sua cronologia, quindi le scadenze possono spostarsi un po’; alla fine vedrai di quanto.',
+    'I tuoi progressi vengono con te. Keiko ricalcola la pianificazione di ogni scheda dalla sua cronologia, quindi le scadenze possono spostarsi un po’.',
   'import.chooseDecks': 'Scegli i mazzi',
   'import.merges': 'confluisce nel tuo mazzo {deck}',
   'import.back': 'Indietro',

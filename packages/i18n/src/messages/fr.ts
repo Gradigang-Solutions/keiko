@@ -1116,7 +1116,7 @@ export const fr: Catalog = {
   'import.notKeptFiltered': 'Decks filtrés : leurs cartes retournent dans leurs propres decks.',
   'import.notKeptRollover': 'Le changement de jour d’Anki : Keiko garde votre début de journée.',
   'import.dueWarning':
-    'Votre progression vous suit. Keiko recalcule le planning de chaque carte à partir de son historique, donc les échéances peuvent bouger un peu ; vous verrez de combien à la fin.',
+    'Votre progression vous suit. Keiko recalcule le planning de chaque carte à partir de son historique, donc les échéances peuvent bouger un peu.',
   'import.chooseDecks': 'Choisir les decks',
   'import.merges': 'rejoint votre deck {deck}',
   'import.back': 'Retour',

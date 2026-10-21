@@ -1094,7 +1094,7 @@ export const ar: Catalog = {
   'import.notKeptFiltered': 'الرزم المصفّاة: تعود بطاقاتها إلى رزمها الأصلية.',
   'import.notKeptRollover': 'بداية اليوم في Anki: يحتفظ Keiko ببداية يومك.',
   'import.dueWarning':
-    'يأتي تقدّمك معك. يعيد Keiko حساب جدول كل بطاقة من سجلها، لذا قد تتحرك المواعيد قليلًا؛ سترى بكم في النهاية.',
+    'يأتي تقدّمك معك. يعيد Keiko حساب جدول كل بطاقة من سجلها، لذا قد تتحرك المواعيد قليلًا.',
   'import.chooseDecks': 'اختر الرزم',
   'import.merges': 'تندمج في رزمتك {deck}',
   'import.back': 'رجوع',
