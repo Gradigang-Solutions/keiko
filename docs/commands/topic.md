@@ -2,7 +2,7 @@
 
 A topic is a tag. Tags nest with `::` (`biology::krebs-cycle::yield`). A topic can have a title, a summary note and reference material (documents, notes, links, images) shared by every card that uses the tag.
 
-Topics are derived from the rows (data.md §2): a topic exists while a live note carries its path or one under it, or while it holds something of the user's (live material, or a title, description, summary or pin), and so do the topics above it. A topic row holds those details; it doesn't make a topic by itself. Anki's status tags (`leech`, `marked`) are never topics.
+Topics are derived from the rows ([Derived tables](../architecture/data.md#2-derived-tables)): a topic exists while a live note carries its path or one under it, or while it holds something of the user's (live material, or a title, description, summary or pin), and so do the topics above it. A topic row holds those details; it doesn't make a topic by itself. Anki's status tags (`leech`, `marked`) are never topics.
 
 ## topic
 

@@ -1,6 +1,6 @@
 # note · noteType
 
-A **note** holds the content: field values and tags (topics). Its **note type** decides its fields and its cards: one card per card template whose front shows something, or one per cloze number for a cloze note type (`architecture/import.md` §2). Cards keep their deck, schedule, flag and suspension; their topics are their note's.
+A **note** holds the content: field values and tags (topics). Its **note type** decides its fields and its cards: one card per card template whose front shows something, or one per cloze number for a cloze note type ([Keiko's model grows to hold it](../architecture/import.md#2-keikos-model-grows-to-hold-it)). Cards keep their deck, schedule, flag and suspension; their topics are their note's.
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
