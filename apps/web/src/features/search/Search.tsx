@@ -1,26 +1,10 @@
 import { STRUGGLING_LAPSES } from '@keiko/core'
 import { CommandKeys } from '@/components/CommandKeys'
 import { searchFilters, type QueryMap, type SearchFilter } from '@keiko/commands'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from '@keiko/ui-web/lib/utils'
-import {
-  AlignLeft,
-  CornerDownLeft,
-  FileText,
-  Hash,
-  Link2,
-  Plus,
-  Search as SearchIcon,
-  Sparkle,
-  SquarePlay,
-} from 'lucide-react'
+import { CornerDownLeft, Hash, Plus, Search as SearchIcon, Sparkle, SquarePlay } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
@@ -33,6 +17,17 @@ import { masteryTone } from '@/components/Topic'
 import { questionOf } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
 import { useRun } from '@/lib/errors'
+import { PhoneTextButton } from '@/components/buttons/PhoneTextButton'
+import { IconTile } from '@/components/controls/IconTile'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { KeyHint } from '@/components/launcher/KeyHint'
+import { KeyHints } from '@/components/launcher/KeyHints'
+import { LauncherBar } from '@/components/launcher/LauncherBar'
+import { LauncherDialog } from '@/components/launcher/LauncherDialog'
+import { LauncherHeading } from '@/components/launcher/LauncherHeading'
+import { LauncherInput } from '@/components/launcher/LauncherInput'
+import { LauncherOption } from '@/components/launcher/LauncherOption'
+import { MaterialIcon } from '@/components/topics/MaterialIcon'
 
 type Results = QueryMap['search.results.get']['result']
 
@@ -188,8 +183,7 @@ export function SearchDialog() {
       out.push({
         key: `m${item.id}`,
         group: 'material',
-        icon:
-          item.kind === 'note' ? <AlignLeft /> : item.kind === 'link' ? <Link2 /> : <FileText />,
+        icon: <MaterialIcon kind={item.kind} />,
         title: <Highlight text={item.title} needle={words} />,
         detail: (
           <>
@@ -328,194 +322,155 @@ export function SearchDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && setOpen(false)}>
-      <DialogContent
-        showCloseButton={false}
-        className={cn(
-          'flex flex-col gap-0 overflow-hidden p-0',
-          phone
-            ? 'inset-0 h-dvh max-w-none translate-0 rounded-none border-0 pt-safe'
-            : 'top-24 max-h-[min(720px,calc(100dvh-8rem))] translate-y-0 sm:max-w-[660px]',
-        )}
-      >
-        <DialogTitle className="sr-only">{t('search.title')}</DialogTitle>
-        <DialogDescription className="sr-only">{t('shell.searchPlaceholder')}</DialogDescription>
-        <div
-          className={cn(
-            'flex shrink-0 items-center gap-3 px-5',
-            phone ? 'h-14' : 'h-[58px] border-b border-line-soft',
-          )}
-        >
-          <SearchIcon className="size-5 text-ink-4" />
-          <input
-            autoFocus
-            dir="auto"
-            value={query}
-            placeholder={t('shell.searchPlaceholder')}
-            aria-label={t('search.title')}
-            className={cn(
-              'min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-4',
-              phone ? 'text-reading' : 'text-reading',
-            )}
-            onChange={(event) => {
-              openWhenCurrent.current = false
-              setQuery(event.target.value)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setActive((i) => Math.min(rows.length - 1, i + 1))
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setActive((i) => Math.max(0, i - 1))
-              } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault()
-                askAboutQuery()
-              } else if (event.key === 'Enter') {
-                event.preventDefault()
-                openResult()
-              } else if (event.key === 'Tab') {
-                event.preventDefault()
-                setFilter(
-                  (was) => searchFilters[(searchFilters.indexOf(was) + 1) % searchFilters.length]!,
-                )
-              }
-            }}
-          />
-          {phone ? (
-            <button
-              type="button"
-              className="text-lead text-brand-text"
-              onClick={() => setOpen(false)}
-            >
-              {t('dialog.cancel')}
-            </button>
-          ) : (
-            <Kbd>Esc</Kbd>
-          )}
-        </div>
-        {needle && (
-          <div
-            className={cn(
-              'flex shrink-0 gap-1.5 px-4 py-2.5',
-              !phone && 'border-b border-line-soft',
-            )}
-          >
-            {searchFilters.map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={filter === f}
-                className={cn(
-                  'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-ui text-ink-3',
-                  filter === f ? 'bg-pane font-medium text-ink-1' : 'hover:bg-pane/60',
-                  phone && filter === f && 'bg-brand text-on-brand',
-                )}
-                onClick={() => setFilter(f)}
-              >
-                {t(`search.filter.${f}`)}
-                {counts[f] !== undefined && (
-                  <span className="font-mono text-micro opacity-70">
-                    {format.number(counts[f])}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-        <div
-          ref={list}
-          role="listbox"
+    <LauncherDialog
+      open={open}
+      onClose={() => setOpen(false)}
+      phone={phone}
+      title={t('search.title')}
+      description={t('shell.searchPlaceholder')}
+      width="search"
+    >
+      <LauncherBar compact={phone}>
+        <SearchIcon className="size-5 text-ink-4" />
+        <LauncherInput
+          value={query}
+          placeholder={t('shell.searchPlaceholder')}
           aria-label={t('search.title')}
-          className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+          onChange={(event) => {
+            openWhenCurrent.current = false
+            setQuery(event.target.value)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault()
+              setActive((i) => Math.min(rows.length - 1, i + 1))
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault()
+              setActive((i) => Math.max(0, i - 1))
+            } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault()
+              askAboutQuery()
+            } else if (event.key === 'Enter') {
+              event.preventDefault()
+              openResult()
+            } else if (event.key === 'Tab') {
+              event.preventDefault()
+              setFilter(
+                (was) => searchFilters[(searchFilters.indexOf(was) + 1) % searchFilters.length]!,
+              )
+            }
+          }}
+        />
+        {phone ? (
+          <PhoneTextButton onClick={() => setOpen(false)}>{t('dialog.cancel')}</PhoneTextButton>
+        ) : (
+          <Kbd>Esc</Kbd>
+        )}
+      </LauncherBar>
+      {needle && (
+        <div
+          className={cn('flex shrink-0 gap-1.5 px-4 py-2.5', !phone && 'border-b border-line-soft')}
         >
-          {rows.map((row, i) => {
-            const heading = i === 0 || rows[i - 1]!.group !== row.group
-            return (
-              <div key={row.key}>
-                {heading && (
-                  <div className="px-3 pt-3.5 pb-1.5 text-caption font-medium tracking-caps text-ink-4 uppercase">
-                    {titles[row.group]}
-                  </div>
-                )}
-                <div
-                  role="option"
-                  aria-selected={i === active}
-                  data-active={i === active ? '' : undefined}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2',
-                    i === active && 'bg-brand-soft',
-                  )}
-                  onMouseMove={() => setActive(i)}
-                  onClick={row.open}
-                >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3 [&_svg]:size-4">
-                    {row.icon}
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span
-                      dir="auto"
-                      className={cn(
-                        'truncate text-body text-ink-1',
-                        row.mono && 'font-mono text-body',
-                      )}
-                    >
-                      {row.title}
-                    </span>
-                    {row.detail && (
-                      <span dir="auto" className="truncate text-ui text-ink-4">
-                        {row.detail}
-                      </span>
-                    )}
-                  </span>
-                  {row.end}
-                  {i === active && !phone && (
-                    <span className="flex items-center gap-1.5 text-meta text-ink-3">
-                      {t('search.open')}
-                      <Kbd>
-                        <CornerDownLeft className="size-3" />
-                      </Kbd>
-                    </span>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-          {needle && results && rows.length === 0 && (
-            <p className="px-3 py-10 text-center text-body text-ink-4">
-              {t('search.nothing', { query: settled.trim() })}
-            </p>
-          )}
-          {!needle && rows.length === 0 && (
-            <p className="px-3 py-10 text-center text-body text-ink-4">{t('search.hint')}</p>
-          )}
+          {searchFilters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              className={cn(
+                'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-ui text-ink-3',
+                filter === f ? 'bg-pane font-medium text-ink-1' : 'hover:bg-pane/60',
+                phone && filter === f && 'bg-brand text-on-brand',
+              )}
+              onClick={() => setFilter(f)}
+            >
+              {t(`search.filter.${f}`)}
+              {counts[f] !== undefined && (
+                <span className="font-mono text-micro opacity-70">{format.number(counts[f])}</span>
+              )}
+            </button>
+          ))}
         </div>
-        {!phone && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft bg-pane/50 px-4 py-2.5 text-meta text-ink-3">
-            <span className="flex items-center gap-1.5">
-              <Kbd>↑</Kbd>
-              <Kbd>↓</Kbd>
-              {t('search.navigate')}
-            </span>
-            <span className="flex items-center gap-1.5">
+      )}
+      <div
+        ref={list}
+        role="listbox"
+        aria-label={t('search.title')}
+        className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+      >
+        {rows.map((row, i) => {
+          const heading = i === 0 || rows[i - 1]!.group !== row.group
+          return (
+            <div key={row.key}>
+              {heading && <LauncherHeading>{titles[row.group]}</LauncherHeading>}
+              <LauncherOption active={i === active} onHover={() => setActive(i)} onClick={row.open}>
+                <IconTile icon={row.icon} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span
+                    dir="auto"
+                    className={cn(
+                      'truncate text-body text-ink-1',
+                      row.mono && 'font-mono text-body',
+                    )}
+                  >
+                    {row.title}
+                  </span>
+                  {row.detail && (
+                    <span dir="auto" className="truncate text-ui text-ink-4">
+                      {row.detail}
+                    </span>
+                  )}
+                </span>
+                {row.end}
+                {i === active && !phone && (
+                  <span className="flex items-center gap-1.5 text-meta text-ink-3">
+                    {t('search.open')}
+                    <Kbd>
+                      <CornerDownLeft className="size-3" />
+                    </Kbd>
+                  </span>
+                )}
+              </LauncherOption>
+            </div>
+          )
+        })}
+        {needle && results && rows.length === 0 && (
+          <EmptyNote space="roomy" className="px-3">
+            {t('search.nothing', { query: settled.trim() })}
+          </EmptyNote>
+        )}
+        {!needle && rows.length === 0 && (
+          <EmptyNote space="roomy" className="px-3">
+            {t('search.hint')}
+          </EmptyNote>
+        )}
+      </div>
+      {!phone && (
+        <KeyHints>
+          <KeyHint
+            keys={
+              <>
+                <Kbd>↑</Kbd>
+                <Kbd>↓</Kbd>
+              </>
+            }
+          >
+            {t('search.navigate')}
+          </KeyHint>
+          <KeyHint
+            keys={
               <Kbd>
                 <CornerDownLeft className="size-3" />
               </Kbd>
-              {t('search.open')}
-            </span>
-            {askAi && (
-              <span className="flex items-center gap-1.5">
-                <Shortcut keys="Mod+Enter" />
-                {t('search.askAiHint')}
-              </span>
-            )}
-            <span className="ms-auto flex items-center gap-1.5">
-              <Kbd>Tab</Kbd>
-              {t('search.switchFilter')}
-            </span>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+            }
+          >
+            {t('search.open')}
+          </KeyHint>
+          {askAi && <KeyHint keys={<Shortcut keys="Mod+Enter" />}>{t('search.askAiHint')}</KeyHint>}
+          <KeyHint keys={<Kbd>Tab</Kbd>} end>
+            {t('search.switchFilter')}
+          </KeyHint>
+        </KeyHints>
+      )}
+    </LauncherDialog>
   )
 }

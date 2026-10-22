@@ -1,17 +1,8 @@
 import type { CommandMap, DeckNode } from '@keiko/commands'
 import { flagColors, type CustomPreset, type FlagColor } from '@keiko/core'
-import { Button } from '@keiko/ui-web/components/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Label } from '@keiko/ui-web/components/label'
-import { RadioGroup, RadioGroupItem } from '@keiko/ui-web/components/radio-group'
+import { RadioGroup } from '@keiko/ui-web/components/radio-group'
 import {
   Select,
   SelectContent,
@@ -25,6 +16,11 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { useStartReview } from '@/features/review'
 import { flagDots } from '@/components/flags'
+import { ColorDot } from '@/components/controls/ColorDot'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { FormField } from '@/components/forms/FormField'
+import { OptionText } from '@/components/forms/OptionText'
+import { RadioOption } from '@/components/forms/RadioOption'
 
 type ScopeKind = 'all' | 'deck' | 'topic' | 'search'
 type PresetKind = CustomPreset['kind']
@@ -87,144 +83,118 @@ export function CustomSessionDialog({
   ]
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
-        <DialogHeader>
-          <DialogTitle>{t('custom.title')}</DialogTitle>
-          <DialogDescription>{t('custom.body')}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-5"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void start()
-          }}
-        >
-          <div className="flex flex-col gap-2">
-            <Label>{t('custom.scope')}</Label>
-            <div className="flex flex-wrap gap-2">
-              <Select value={scopeKind} onValueChange={(value) => setScopeKind(value as ScopeKind)}>
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(['all', 'deck', 'topic', 'search'] as const).map((kind) => (
-                    <SelectItem key={kind} value={kind}>
-                      {t(`custom.scope.${kind}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {scopeKind === 'deck' && (
-                <Select value={deckId} onValueChange={setDeckId}>
-                  <SelectTrigger className="min-w-0 flex-1">
-                    <SelectValue placeholder={t('custom.chooseDeck')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {flatten(decks ?? []).map((deck) => (
-                      <SelectItem key={deck.id} value={deck.id}>
-                        <span dir="auto">{deck.path}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              {scopeKind === 'topic' && (
-                <Select value={topicId} onValueChange={setTopicId}>
-                  <SelectTrigger className="min-w-0 flex-1">
-                    <SelectValue placeholder={t('custom.chooseTopic')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(topics ?? []).map((topic) => (
-                      <SelectItem key={topic.id} value={topic.id}>
-                        <span dir="auto" className="font-mono">
-                          {topic.path}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              {scopeKind === 'search' && (
-                <Input
-                  dir="auto"
-                  className="min-w-0 flex-1 font-mono"
-                  value={query}
-                  placeholder={t('custom.searchPlaceholder')}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label>{t('custom.preset')}</Label>
-            <RadioGroup value={preset} onValueChange={(value) => setPreset(value as PresetKind)}>
-              {presets.map(({ kind, hint }) => (
-                <label key={kind} className="flex cursor-pointer items-start gap-2.5">
-                  <RadioGroupItem value={kind} className="mt-0.5" />
-                  <span className="flex flex-col">
-                    <span className="text-body font-medium">{t(`custom.preset.${kind}`)}</span>
-                    <span className="text-ui text-ink-4">{hint}</span>
-                  </span>
-                </label>
+    <FormDialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={t('custom.title')}
+      description={t('custom.body')}
+      gap="4"
+      submitLabel={t('custom.start')}
+      submitDisabled={!scope}
+      onSubmit={() => void start()}
+    >
+      <FormField label={t('custom.scope')} gap="2">
+        <div className="flex flex-wrap gap-2">
+          <Select value={scopeKind} onValueChange={(value) => setScopeKind(value as ScopeKind)}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(['all', 'deck', 'topic', 'search'] as const).map((kind) => (
+                <SelectItem key={kind} value={kind}>
+                  {t(`custom.scope.${kind}`)}
+                </SelectItem>
               ))}
-            </RadioGroup>
-            {(preset === 'forgotten' || preset === 'ahead' || preset === 'previewNew') && (
-              <div className="flex items-center gap-2 ps-6">
-                <Label htmlFor="custom-days">{t('custom.days')}</Label>
-                <Input
-                  id="custom-days"
-                  type="number"
-                  min={1}
-                  max={365}
-                  className="w-20"
-                  value={days}
-                  onChange={(event) => setDays(Number(event.target.value))}
-                />
-              </div>
-            )}
-            {preset === 'flag' && (
-              <div className="flex items-center gap-2 ps-6">
-                <Label>{t('custom.flag')}</Label>
-                <Select value={flag} onValueChange={(value) => setFlag(value as FlagColor)}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {flagColors.map((color) => (
-                      <SelectItem key={color} value={color}>
-                        <span
-                          className="size-2.5 rounded-full"
-                          style={{ background: flagDots[color] }}
-                        />
-                        {t(`flag.${color}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            </SelectContent>
+          </Select>
+          {scopeKind === 'deck' && (
+            <Select value={deckId} onValueChange={setDeckId}>
+              <SelectTrigger className="min-w-0 flex-1">
+                <SelectValue placeholder={t('custom.chooseDeck')} />
+              </SelectTrigger>
+              <SelectContent>
+                {flatten(decks ?? []).map((deck) => (
+                  <SelectItem key={deck.id} value={deck.id}>
+                    <span dir="auto">{deck.path}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {scopeKind === 'topic' && (
+            <Select value={topicId} onValueChange={setTopicId}>
+              <SelectTrigger className="min-w-0 flex-1">
+                <SelectValue placeholder={t('custom.chooseTopic')} />
+              </SelectTrigger>
+              <SelectContent>
+                {(topics ?? []).map((topic) => (
+                  <SelectItem key={topic.id} value={topic.id}>
+                    <span dir="auto" className="font-mono">
+                      {topic.path}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {scopeKind === 'search' && (
+            <Input
+              dir="auto"
+              className="min-w-0 flex-1 font-mono"
+              value={query}
+              placeholder={t('custom.searchPlaceholder')}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          )}
+        </div>
+      </FormField>
+
+      <FormField label={t('custom.preset')} gap="2">
+        <RadioGroup value={preset} onValueChange={(value) => setPreset(value as PresetKind)}>
+          {presets.map(({ kind, hint }) => (
+            <RadioOption key={kind} value={kind} className="items-start">
+              <OptionText title={t(`custom.preset.${kind}`)} body={hint} />
+            </RadioOption>
+          ))}
+        </RadioGroup>
+        {(preset === 'forgotten' || preset === 'ahead' || preset === 'previewNew') && (
+          <div className="flex items-center gap-2 ps-6">
+            <Label htmlFor="custom-days">{t('custom.days')}</Label>
+            <Input
+              id="custom-days"
+              type="number"
+              min={1}
+              max={365}
+              className="w-20"
+              value={days}
+              onChange={(event) => setDays(Number(event.target.value))}
+            />
           </div>
+        )}
+        {preset === 'flag' && (
+          <div className="flex items-center gap-2 ps-6">
+            <Label>{t('custom.flag')}</Label>
+            <Select value={flag} onValueChange={(value) => setFlag(value as FlagColor)}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {flagColors.map((color) => (
+                  <SelectItem key={color} value={color}>
+                    <ColorDot color={flagDots[color]} />
+                    {t(`flag.${color}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </FormField>
 
-          <label className="flex cursor-pointer items-start gap-3">
-            <Switch checked={reschedule} onCheckedChange={setReschedule} className="mt-0.5" />
-            <span className="flex flex-col">
-              <span className="text-body font-medium">{t('custom.reschedule')}</span>
-              <span className="text-ui text-ink-4">{t('custom.rescheduleHint')}</span>
-            </span>
-          </label>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t('custom.cancel')}
-            </Button>
-            <Button type="submit" disabled={!scope}>
-              {t('custom.start')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <label className="flex cursor-pointer items-start gap-3">
+        <Switch checked={reschedule} onCheckedChange={setReschedule} className="mt-0.5" />
+        <OptionText title={t('custom.reschedule')} body={t('custom.rescheduleHint')} />
+      </label>
+    </FormDialog>
   )
 }

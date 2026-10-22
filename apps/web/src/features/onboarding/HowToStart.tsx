@@ -9,6 +9,10 @@ import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
 import { type SyncController, useSyncView } from '@/features/sync'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
+import { TextLink } from '@/components/buttons/TextLink'
+import { IconTile } from '@/components/controls/IconTile'
+import { OptionText } from '@/components/forms/OptionText'
+import { PageHeader } from '@/components/page/PageHeader'
 import { Frame } from './Frame'
 
 /**
@@ -120,12 +124,7 @@ export function HowToStart() {
   ]
   return (
     <Frame step={2} steps={2}>
-      <div className="flex flex-col gap-2">
-        <h1 className="font-serif text-display leading-tight tracking-display">
-          {t('onboarding.title')}
-        </h1>
-        <p className="font-serif text-reading text-ink-3">{t('onboarding.body')}</p>
-      </div>
+      <PageHeader size="display" title={t('onboarding.title')} lead={t('onboarding.body')} />
       <div role="radiogroup" aria-label={t('onboarding.title')} className="flex flex-col gap-3">
         {options.map((option) => (
           <button
@@ -141,19 +140,14 @@ export function HowToStart() {
             )}
             onClick={() => setChoice(option.value)}
           >
-            <span
-              className={cn(
-                'flex size-10 shrink-0 items-center justify-center rounded-lg',
-                choice === option.value ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
-              )}
-            >
-              {option.icon}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="text-lead font-semibold">{option.title}</span>
-              <span className="text-body text-ink-3">{option.body}</span>
+            <IconTile
+              icon={option.icon}
+              size="lg"
+              tone={choice === option.value ? 'brand' : 'muted'}
+            />
+            <OptionText size="md" title={option.title} body={option.body} className="flex-1">
               {option.hint && <span className="font-mono text-meta text-ink-4">{option.hint}</span>}
-            </span>
+            </OptionText>
             <span
               className={cn(
                 'mt-1 size-4 shrink-0 rounded-full border',
@@ -164,13 +158,9 @@ export function HowToStart() {
         ))}
       </div>
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-8">
-        <button
-          type="button"
-          className="text-body text-ink-3 hover:text-ink-1"
-          onClick={() => run('onboarding.skip')}
-        >
+        <TextLink tone="muted" onClick={() => run('onboarding.skip')}>
           {t('onboarding.skip')}
-        </button>
+        </TextLink>
         {choice === 'import' || choice === 'library' ? (
           <Button
             className="ms-auto"

@@ -1,6 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 import { useT } from '@/lib/language'
+import { LogoMark } from '@/components/page/LogoMark'
 
 export function Frame({
   step,
@@ -15,12 +16,7 @@ export function Frame({
   return (
     <div className="flex min-h-dvh flex-col bg-paper bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_60%)] px-4 pt-safe-frame pb-8 sm:px-8">
       <header className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex size-8 items-center justify-center rounded-md bg-brand font-logo text-lg leading-none font-semibold text-on-brand"
-        >
-          稽
-        </span>
+        <LogoMark />
         <span className="font-serif text-title">Keiko</span>
         <span className="ms-auto flex items-center gap-2 text-ui text-ink-4">
           {Array.from({ length: steps }, (_, i) => (
