@@ -1,8 +1,9 @@
-// Fails on Tailwind classes tied to left or right, and on text sizes written in px instead of a
-// type role (`text-meta`, `text-ui`…). A class that must stay is allowed with `direction-ok: <reason>`
+// Fails on Tailwind classes tied to left or right, on text sizes written in px instead of a type
+// role (`text-meta`, `text-ui`…), and on a relative import that leaves its feature (another feature
+// is reached through its index.ts). A class that must stay is allowed with `direction-ok: <reason>`
 // or `type-ok: <reason>` on its line or the line above.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
 const dirs = ['apps/web/src', 'packages/ui-web/src'].map((dir) => join(root, dir))
@@ -20,10 +21,21 @@ function* files(dir: string): Generator<string> {
   }
 }
 
+const features = join(root, 'apps/web/src/features')
 const problems: string[] = []
 const sizes: string[] = []
+const leaving: string[] = []
 for (const file of [...dirs].flatMap((dir) => [...files(dir)])) {
-  const lines = readFileSync(file, 'utf8').split('\n')
+  const source = readFileSync(file, 'utf8')
+  if (file.startsWith(features + sep)) {
+    const own = join(features, relative(features, file).split(sep)[0]!)
+    for (const [, path] of source.matchAll(/from\s+'(\.{1,2}\/[^']*)'/g)) {
+      if (!resolve(dirname(file), path!).startsWith(own + sep)) {
+        leaving.push(`${relative(root, file)}: ${path}`)
+      }
+    }
+  }
+  const lines = source.split('\n')
   lines.forEach((line, i) => {
     const allowed = (mark: string) => line.includes(mark) || lines[i - 1]?.includes(mark)
     if (/^\s*(\/\/|\/?\*)/.test(line)) return
@@ -50,6 +62,14 @@ if (sizes.length > 0) {
   console.error(
     `Text sizes in px (use a type role: text-meta, text-ui, text-body…):\n${sizes
       .map((size) => `  ${size}`)
+      .join('\n')}`,
+  )
+  process.exit(1)
+}
+if (leaving.length > 0) {
+  console.error(
+    `Relative imports that leave their feature (import @/features/<name>):\n${leaving
+      .map((line) => `  ${line}`)
       .join('\n')}`,
   )
   process.exit(1)
