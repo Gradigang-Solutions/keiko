@@ -11,12 +11,12 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { pathOf } from '@/lib/routes'
-import { AiLogSettings, AiSettings } from './Ai'
+import { AiLog, AiSettings } from '@/features/ai'
 import { ImportExportSettings } from './ImportExport'
 import { NoteTypeEditor } from './NoteTypeEditor'
 import { NoteTypeSettings } from './NoteTypes'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
-import { SettingsMenu } from './rows'
+import { SettingsMenu, SettingsPage } from './rows'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
 import { useSetting } from '@/components/settings/useSetting'
 import { ShortcutSettings } from './Shortcuts'
@@ -36,11 +36,19 @@ const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey 
   { section: 'data', title: 'settings.data' },
 ]
 
-const pages: Record<SettingsSection, () => ReactNode> = {
+const pages: Record<SettingsSection, (t: ReturnType<typeof useT>) => ReactNode> = {
   general: () => <GeneralSettings />,
   review: () => <ReviewSettings />,
-  ai: () => <AiSettings />,
-  aiLog: () => <AiLogSettings />,
+  ai: (t) => (
+    <SettingsPage title={t('settings.ai')}>
+      <AiSettings />
+    </SettingsPage>
+  ),
+  aiLog: (t) => (
+    <SettingsPage title={t('settings.aiLog')} wide>
+      <AiLog />
+    </SettingsPage>
+  ),
   appearance: () => <AppearanceSettings />,
   noteTypes: () => <NoteTypeSettings />,
   shortcuts: () => <ShortcutSettings />,
@@ -76,7 +84,7 @@ export function Settings({
       <Page layout="phone" gap="tight" top="bar">
         <PhoneBar back={back} />
         <PageHeader title={t(title)} />
-        {pages[section]()}
+        {pages[section](t)}
       </Page>
     )
   }
@@ -107,7 +115,7 @@ export function Settings({
   )
   return (
     <Page layout="wide" className={cn(fullWidth && 'max-w-none')}>
-      <SettingsMenu.Provider value={menu}>{noteType ?? pages[current]()}</SettingsMenu.Provider>
+      <SettingsMenu.Provider value={menu}>{noteType ?? pages[current](t)}</SettingsMenu.Provider>
     </Page>
   )
 }

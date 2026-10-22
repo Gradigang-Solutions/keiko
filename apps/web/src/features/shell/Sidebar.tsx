@@ -2,7 +2,6 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import {
   BarChart3,
   Home,
-  Inbox,
   Layers,
   PanelLeft,
   Play,
@@ -24,7 +23,7 @@ import { NavItem } from '@/components/nav/NavItem'
 import { LogoMark } from '@/components/page/LogoMark'
 import { TopicContextMenu } from '@/features/topics'
 import { TopicDot } from '@/components/Topic'
-import { usePendingCount } from '@/features/ai'
+import { PendingNavItem } from '@/features/ai'
 import { useUiAction } from '@/lib/actions'
 import { saveView, useView } from '@/lib/views'
 import { useRun } from '@/lib/errors'
@@ -70,7 +69,6 @@ export function Sidebar() {
   const format = useFormat()
   const due = useDueToday()
   // One line in every language: a short label, the full one in its tooltip.
-  const pendingChanges = usePendingCount()
   const aiOn = useAiEnabled()
   const shownItems = items.filter((item) => aiOn || item.command !== 'nav.ai.open')
   const startReview = useStartReview()
@@ -165,18 +163,7 @@ export function Sidebar() {
       )}
 
       <NavGroup rail={rail} end>
-        {pendingChanges > 0 && (
-          <NavItem
-            run={() => run('ui.pendingChanges.open')}
-            icon={<Inbox />}
-            rail={rail}
-            label={t('ask.pending')}
-            title={t('ask.pending')}
-            count={format.number(pendingChanges)}
-          >
-            <span className="min-w-0 truncate text-start">{t('shell.pending')}</span>
-          </NavItem>
-        )}
+        <PendingNavItem rail={rail} />
         <NavItem
           href="/settings"
           run={go('nav.settings.open')}

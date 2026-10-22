@@ -11,6 +11,7 @@ import { useKeyboard } from '@/lib/shortcuts'
 import { useStartScreen } from './startScreen'
 import { pathOf } from '@/lib/routes'
 import { BrowsePage } from '@/pages/BrowsePage'
+import { ChatPage } from '@/pages/ChatPage'
 import { Decks } from '@/features/decks'
 import { MaterialScreen } from '@/features/material'
 import { Home } from '@/features/home'
@@ -27,7 +28,6 @@ import { Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
 import { PhoneBarProvider } from '@/components/PhoneBar'
 import { TopicPage, Topics } from '@/features/topics'
-import { AskAi } from '@/features/ai'
 
 // One tree at every width, so turning a phone keeps the screen and what's on it.
 function Shell() {
@@ -155,15 +155,8 @@ const tree = root.addChildren([
       component: BrowsePage,
     }),
     createRoute({ getParentRoute: () => shell, path: '/stats', component: Stats }),
-    createRoute({ getParentRoute: () => shell, path: '/ai', component: () => <AskAi /> }),
-    createRoute({
-      getParentRoute: () => shell,
-      path: '/ai/$chatId',
-      component: function ChatRoute() {
-        const { chatId } = useParams({ strict: false }) as { chatId: string }
-        return <AskAi chatId={chatId} />
-      },
-    }),
+    createRoute({ getParentRoute: () => shell, path: '/ai', component: ChatPage }),
+    createRoute({ getParentRoute: () => shell, path: '/ai/$chatId', component: ChatPage }),
     settings.addChildren([settingsSection]),
     createRoute({
       getParentRoute: () => shell,
