@@ -18,7 +18,7 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, entityId, liveDecks, liveTopics } from '../content/lookup.ts'
-import { dueInDays } from '../content/queries.ts'
+import { dueInDays } from '../content/cardQueries.ts'
 import { cardContents } from '../content/render.ts'
 import {
   defineQuery,

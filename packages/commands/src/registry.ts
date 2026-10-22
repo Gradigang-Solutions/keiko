@@ -7,15 +7,18 @@ import * as aiGenerators from './ai/generators.ts'
 import * as app from './app/commands.ts'
 import * as appQueries from './app/queries.ts'
 import * as commandQueries from './command/queries.ts'
+import * as cardQueries from './content/cardQueries.ts'
 import * as cards from './content/cards.ts'
+import * as deckQueries from './content/deckQueries.ts'
 import * as decks from './content/decks.ts'
 import * as material from './content/material.ts'
 import * as materialQueries from './content/materialQueries.ts'
 import * as media from './content/media.ts'
-import * as noteTypes from './content/noteTypes.ts'
 import * as notes from './content/notes.ts'
+import * as noteTypes from './content/noteTypes.ts'
 import * as presets from './content/presets.ts'
-import * as contentQueries from './content/queries.ts'
+import * as searchQueries from './content/searchQueries.ts'
+import * as topicQueries from './content/topicQueries.ts'
 import * as topics from './content/topics.ts'
 import type {
   AnyCommand,
@@ -108,7 +111,10 @@ const definedQueries = [
   ...settingsQueries.queries,
   ...presets.queries,
   ...noteTypes.queries,
-  ...contentQueries.queries,
+  ...cardQueries.queries,
+  ...deckQueries.queries,
+  ...topicQueries.queries,
+  ...searchQueries.queries,
   ...reviewQueries.queries,
   ...stats.queries,
   ...materialQueries.queries,

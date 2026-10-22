@@ -1,4 +1,4 @@
-import { queryTerm, STRUGGLING_LAPSES, TOPIC_SEPARATOR, topicName } from '@keiko/core'
+import { queryTerm, STRUGGLING_LAPSES, topicName } from '@keiko/core'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -9,18 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from '@keiko/ui-web/components/drawer'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ChevronRight, Hash, Info, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
+import { AlignLeft, Info, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
@@ -48,15 +41,15 @@ import {
 } from './Material'
 import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
-import { MasteryBar, masteryTone, TopicDot } from '@/components/Topic'
+import { masteryTone, TopicDot } from '@/components/Topic'
 import { DropZone } from '@/components/DropZone'
-import { PhoneBar } from '@/components/PhoneBar'
 import { questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
 import { DeckTile } from '@/components/DeckTile'
 import { BarSeries } from '@/components/Series'
+import { PhoneTopic } from './PhoneTopic'
 
-type Topic = NonNullable<ReturnType<typeof useTopic>>
+export type Topic = NonNullable<ReturnType<typeof useTopic>>
 
 function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
@@ -191,7 +184,7 @@ function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) 
   )
 }
 
-function TopicHeader({
+export function TopicHeader({
   topic,
   phone = false,
   meta = true,
@@ -325,7 +318,7 @@ function DetailsDialog({
   )
 }
 
-function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+export function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const format = useFormat()
   const scope = { topicId: topic.id }
@@ -444,7 +437,7 @@ function MasteryStates({ states }: { states: Topic['states'] }) {
   )
 }
 
-function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const { bus } = useDevice()
   const [draft, setDraft] = useState<string | null>(null)
@@ -825,143 +818,6 @@ function RailCard({
       </div>
       {children}
     </section>
-  )
-}
-
-function PhoneTopic({ topic }: { topic: Topic }) {
-  const t = useT()
-  const run = useRun()
-  const items = useMaterial(topic.id)
-  const topics = useQuery('topic.list', { sort: 'name' })
-  const [tree, setTree] = useState(false)
-  const parentPath = topic.path.includes(TOPIC_SEPARATOR)
-    ? topic.path.slice(0, topic.path.lastIndexOf(TOPIC_SEPARATOR))
-    : null
-  const parent = parentPath ? topics?.find((other) => other.path === parentPath) : undefined
-  const add = useAddMaterial()
-  const browse = useRef<HTMLInputElement>(null)
-  return (
-    <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-      <PhoneBar
-        back={{
-          label: parent ? topicName(parent.path) : t('screen.topics'),
-          onBack: () =>
-            parent ? run('nav.topic.open', { topicId: parent.id }) : run('nav.topics.open'),
-        }}
-      />
-      <TopicHeader
-        topic={topic}
-        phone
-        actions={
-          <>
-            <button
-              type="button"
-              aria-label={t('topic.showTree')}
-              className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
-              onClick={() => setTree(true)}
-            >
-              <Hash className="size-4.5" />
-            </button>
-            <TopicMenu topic={topic} />
-          </>
-        }
-      />
-      <StatsStrip topic={topic} phone />
-      {topic.subtopics.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-            {t('topic.subtopics')}
-          </h2>
-          <ul className="overflow-hidden rounded-xl border border-line bg-surface">
-            {topic.subtopics.map((sub) => (
-              <li key={sub.id} className="border-b border-line-soft last:border-0">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-3 px-4 py-3 text-start"
-                  onClick={() => run('nav.topic.open', { topicId: sub.id })}
-                >
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span dir="auto" className="truncate font-mono text-[14px]">
-                      {topicName(sub.path)}
-                    </span>
-                    <span className="text-[12.5px] text-ink-4">
-                      {[
-                        t('home.cards', { count: sub.cards }),
-                        ...(sub.hasMaterial ? [t('topics.hasMaterial')] : []),
-                      ].join(' · ')}
-                    </span>
-                  </span>
-                  <MasteryBar mastery={sub.mastery} className="w-[96px]" />
-                  <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Summary topic={topic} phone />
-      <Section
-        title={t('topic.material')}
-        action={
-          <Button variant="outline" size="sm" onClick={() => browse.current?.click()}>
-            <Upload />
-            {t('topic.upload')}
-            <input
-              ref={browse}
-              type="file"
-              multiple
-              accept={MATERIAL_TYPES}
-              className="hidden"
-              onChange={(event) => {
-                void add.addFiles(topic.id, [...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
-          </Button>
-        }
-      >
-        {items && items.filter((m) => m.kind !== 'link').length > 0 && (
-          <div className="flex flex-col gap-2">
-            <DocumentCards
-              items={items.filter((m) => m.kind === 'document' || m.kind === 'note')}
-            />
-            <div className="flex flex-wrap gap-2">
-              {items
-                .filter((m) => m.kind === 'image')
-                .map((item) => (
-                  <ImageFigure key={item.id} item={item} />
-                ))}
-            </div>
-          </div>
-        )}
-        {items && items.some((m) => m.kind === 'link') && (
-          <LinkRows items={items.filter((m) => m.kind === 'link')} />
-        )}
-        <AddLinkForm onAdd={(url) => add.addLink(topic.id, url)} />
-      </Section>
-      <button
-        type="button"
-        className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 text-[14px]"
-        onClick={() => run('nav.browse.open', { query: queryTerm('tag', topic.path) })}
-      >
-        {t('home.cards', { count: topic.cards })}
-        <span className="flex items-center gap-1 text-brand-text">
-          {t('topic.openInBrowse')}
-          <ChevronRight className="size-4 rtl:-scale-x-100" />
-        </span>
-      </button>
-      <Drawer open={tree} onOpenChange={setTree}>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>{t('screen.topics')}</DrawerTitle>
-            <DrawerDescription className="sr-only">{t('topic.showTree')}</DrawerDescription>
-          </DrawerHeader>
-          <div className="min-h-0 overflow-y-auto px-4 pb-2">
-            <TopicTree currentId={topic.id} onOpen={() => setTree(false)} />
-          </div>
-        </DrawerContent>
-      </Drawer>
-    </div>
   )
 }
 

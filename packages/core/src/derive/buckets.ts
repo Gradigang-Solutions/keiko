@@ -1,5 +1,12 @@
 import { reviewKind, type ReviewData, type ReviewKind } from '../schemas/review.ts'
-import type { ReadTables, ReviewBucketRow, ReviewRow, Row, WriteTables } from '../tables.ts'
+import type {
+  ReadTables,
+  ReviewBucketRow,
+  ReviewRow,
+  Row,
+  ScheduleRow,
+  WriteTables,
+} from '../tables.ts'
 
 export type Counted = Pick<ReviewData, 'at' | 'rating' | 'durationMs'> & {
   cardId: string
@@ -39,7 +46,7 @@ export const counted = (review: ReviewRow, kind: ReviewKind): Counted => ({
 // 15 minutes, so every UTC offset (+5:30, +5:45) lands on a bucket boundary.
 export const BUCKET_MS = 15 * 60 * 1000
 
-export const bucketStart = (at: number) => Math.floor(at / BUCKET_MS) * BUCKET_MS
+const bucketStart = (at: number) => Math.floor(at / BUCKET_MS) * BUCKET_MS
 
 // A bucket back to zero goes: the same whether a review came and went or never came.
 export function tallied<R extends ReviewBucketRow>(
@@ -59,7 +66,7 @@ export function tallied<R extends ReviewBucketRow>(
   return { ...row, reviews, durationMs: row.durationMs + sign * review.durationMs, counts }
 }
 
-export async function tallyAll<
+async function tallyAll<
   T extends 'reviewBuckets' | 'deckBuckets' | 'topicBuckets',
   R extends Counted,
 >(
@@ -85,13 +92,13 @@ export async function tallyAll<
   await tables.putMany(table, [...touched.values()])
 }
 
-export function globalBucketKey(at: number) {
+function globalBucketKey(at: number) {
   const start = bucketStart(at)
   const id = String(start)
   return { id, blank: { id, start, reviews: 0, durationMs: 0, counts: {} } }
 }
 
-export async function changeBuckets<T extends 'reviewBuckets' | 'deckBuckets' | 'topicBuckets'>(
+async function changeBuckets<T extends 'reviewBuckets' | 'deckBuckets' | 'topicBuckets'>(
   tables: WriteTables,
   table: T,
   keyed: readonly {
@@ -126,3 +133,145 @@ export const changeGlobalBuckets = (
     'reviewBuckets',
     changes.map(({ review, sign }) => ({ key: globalBucketKey(review.at), review, sign })),
   )
+
+type Sign = 1 | -1
+
+function deckBucketKey(deckId: string, at: number) {
+  const start = bucketStart(at)
+  const id = `${deckId}:${start}`
+  return { id, blank: { id, deckId, start, reviews: 0, durationMs: 0, counts: {} } }
+}
+
+function topicBucketKey(path: string, at: number) {
+  const start = bucketStart(at)
+  const id = `${start}:${path}`
+  return { id, blank: { id, path, start, reviews: 0, durationMs: 0, counts: {} } }
+}
+
+/** Where a card's reviews are tallied besides the global buckets. */
+export type Place = Pick<ScheduleRow, 'deckId' | 'topics'>
+
+interface DeckChange {
+  deckId: string
+  review: Counted
+  sign: Sign
+}
+
+interface TopicChange {
+  paths: readonly string[]
+  review: Counted
+  sign: Sign
+}
+
+const changeTopicBuckets = (tables: WriteTables, changes: readonly TopicChange[]) =>
+  changeBuckets(
+    tables,
+    'topicBuckets',
+    changes.flatMap(({ paths, review, sign }) =>
+      paths.map((path) => ({ key: topicBucketKey(path, review.at), review, sign })),
+    ),
+  )
+
+const changeDeckBuckets = (tables: WriteTables, changes: readonly DeckChange[]) =>
+  changeBuckets(
+    tables,
+    'deckBuckets',
+    changes.map(({ deckId, review, sign }) => ({
+      key: deckBucketKey(deckId, review.at),
+      review,
+      sign,
+    })),
+  )
+
+export const samePaths = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((path, i) => path === b[i])
+
+function topicMoves(
+  from: readonly string[],
+  to: readonly string[],
+  reviews: readonly Counted[],
+): TopicChange[] {
+  const gone = from.filter((path) => !to.includes(path))
+  const came = to.filter((path) => !from.includes(path))
+  return reviews.flatMap((review) => [
+    { paths: gone, review, sign: -1 as const },
+    { paths: came, review, sign: 1 as const },
+  ])
+}
+
+/** The reviews' history moves between topics, as a card's tags changed. */
+export const retopicBuckets = (
+  tables: WriteTables,
+  moved: readonly { from: readonly string[]; to: readonly string[]; reviews: readonly Counted[] }[],
+) =>
+  changeTopicBuckets(
+    tables,
+    moved.flatMap(({ from, to, reviews }) => topicMoves(from, to, reviews)),
+  )
+
+export async function bucketHistory(
+  tables: WriteTables,
+  where: Place,
+  reviews: readonly Counted[],
+  sign: Sign,
+) {
+  await changeDeckBuckets(
+    tables,
+    reviews.map((review) => ({ deckId: where.deckId, review, sign })),
+  )
+  await changeTopicBuckets(
+    tables,
+    reviews.map((review) => ({ paths: where.topics, review, sign })),
+  )
+}
+
+/** Gathers the bucket changes of reviews whose kind, deck or topics changed, written at once. */
+export function bucketMoves() {
+  let topics: TopicChange[] = []
+  let decks: DeckChange[] = []
+  let global: { review: Counted; sign: Sign }[] = []
+  return {
+    // A card new to the schedules has no buckets to move between, except for its kind.
+    move(from: Counted, to: Counted, was: Place | undefined, is: Place) {
+      const rekinded = from.kind !== to.kind
+      if (rekinded) global.push({ review: from, sign: -1 }, { review: to, sign: 1 })
+      if (!was) return
+      if (was.deckId !== is.deckId || rekinded) {
+        decks.push({ deckId: was.deckId, review: from, sign: -1 })
+        decks.push({ deckId: is.deckId, review: to, sign: 1 })
+      }
+      if (rekinded) {
+        topics.push({ paths: was.topics, review: from, sign: -1 })
+        topics.push({ paths: is.topics, review: to, sign: 1 })
+      } else if (!samePaths(was.topics, is.topics)) {
+        topics.push(...topicMoves(was.topics, is.topics, [from]))
+      }
+    },
+    async write(tables: WriteTables) {
+      await changeTopicBuckets(tables, topics)
+      await changeDeckBuckets(tables, decks)
+      await changeGlobalBuckets(tables, global)
+      topics = []
+      decks = []
+      global = []
+    },
+  }
+}
+
+export const tallyGlobal = (tables: WriteTables, reviews: readonly Counted[]) =>
+  tallyAll(tables, 'reviewBuckets', reviews, (review) => [globalBucketKey(review.at)])
+
+/** Adds the reviews to the deck and topic buckets of their card's place; none without one. */
+export async function tallyPlaces(
+  tables: WriteTables,
+  reviews: readonly Counted[],
+  placeOf: (cardId: string) => Place | undefined,
+) {
+  await tallyAll(tables, 'deckBuckets', reviews, (review) => {
+    const place = placeOf(review.cardId)
+    return place ? [deckBucketKey(place.deckId, review.at)] : []
+  })
+  await tallyAll(tables, 'topicBuckets', reviews, (review) =>
+    (placeOf(review.cardId)?.topics ?? []).map((path) => topicBucketKey(path, review.at)),
+  )
+}

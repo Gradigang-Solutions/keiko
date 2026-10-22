@@ -4,15 +4,6 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 ## Structure
 
-### S4. Oversized components and query files
-
-- `Palette()` in `apps/web/src/features/palette/Palette.tsx` is one function of about 600 lines: move its state and keys into a hook or reducer.
-- `DocumentViewer()` (`features/material/DocumentViewer.tsx`) is about 470 lines in one function.
-- `features/browse/Browse.tsx` (989 lines): split into the table, the phone list, the docked editor and the filters.
-- `TopicPage.tsx` is already split into small components; only `PhoneTopic` should move to its own file.
-- `packages/commands/src/content/queries.ts` (1,173 lines) holds the card, deck, topic and search-results queries and the AI shapes, and has the deepest nesting in the package. Split it by subject; its `load()` builds a full study view and material counts for every query, even `topic.get`, so have each query read only what it needs.
-- `packages/core/src/derive/schedules.ts`: `reschedule` and `deriveSchedules` handle schedules, counts and the global, deck and topic review buckets together. Move the bucket tallying into the existing `derive/buckets.ts`.
-
 ### S12. Exports nothing else uses
 
 About 85 exports in `commands` and `core` are used only in their own file (for example `csvValue`, `csvRow`, `deleteNote`, `valuesById`, `requireMaterial`, `parseTemplate`, `isEmptyField`, `SM2_DEFAULTS`, `sessionCards`, several schemas in `schemas/content.ts`, row types in `tables.ts`), and `ui-web`'s `badge.tsx` and `separator.tsx` are unused. Add **knip** to `pnpm lint` and clear what it reports.

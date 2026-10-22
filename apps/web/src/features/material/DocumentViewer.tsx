@@ -1,4 +1,3 @@
-import { Button } from '@keiko/ui-web/components/button'
 import {
   Drawer,
   DrawerContent,
@@ -6,46 +5,22 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@keiko/ui-web/components/drawer'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@keiko/ui-web/components/dropdown-menu'
-import { Kbd } from '@keiko/ui-web/components/kbd'
-import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from 'cn'
-import {
-  ArrowLeft,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  FileText,
-  Highlighter,
-  ListTree,
-  Minus,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Sparkle,
-  X,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQuery, useSettingValue } from '@/lib/read'
+import { useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { ExplainPanel, Explanation } from '@/features/ai'
 import { TopicTreePanel, useSidePanel } from '@/features/topics'
-import { SidePanelToggle } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
-import { openPdf, pageText, textItems } from './pdf'
+import { SearchBar, useDocumentSearch } from './DocumentSearch'
+import { DocumentToolbar } from './DocumentToolbar'
+import { DraftCards, HighlightList, SelectionMenu, useHighlights } from './Highlights'
+import { openPdf } from './pdf'
 import { PdfPage, type PageMark, type PageSelection, type PdfPageHandle } from './PdfPage'
 
 export interface ViewedDocument {
@@ -55,57 +30,85 @@ export interface ViewedDocument {
   blobId: string
 }
 
-type Highlight = NonNullable<ReturnType<typeof useHighlights>>[number]
-
-const useHighlights = (materialId: string) => useQuery('doc.highlight.list', { materialId })
-
 const PAGE_WIDTH = 600
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
 
-interface Match {
-  page: number
-  start: number
-  end: number
-}
-
-export function DocumentViewer({ document: doc }: { document: ViewedDocument }) {
-  const t = useT()
-  const run = useRun()
-  const format = useFormat()
-  const phone = usePhone()
-  const { bus, files } = useDevice()
-  const panel = useSidePanel()
-  const zoom = useView('doc.zoom')
-  const highlights = useHighlights(doc.id)
+function useOpenedPdf(blobId: string) {
+  const { files } = useDevice()
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null)
   const [missing, setMissing] = useState(false)
-  const [page, setPage] = useState(1)
-  const [selection, setSelection] = useState<(PageSelection & { x: number; y: number }) | null>(
-    null,
-  )
-  const [active, setActive] = useState<string | null>(null)
-  const [explaining, setExplaining] = useState<string | null>(null)
-  const ai = useSettingValue('ai.enabled') === true
-  const [listOpen, setListOpen] = useState(false)
-  const [panelOpen, setPanelOpen] = useState(true)
-  const [search, setSearch] = useState<{ text: string; matches: Match[]; at: number } | null>(null)
-  const [surfaceWidth, setSurfaceWidth] = useState(0)
-  const pageRef = useRef<PdfPageHandle>(null)
-  const surface = useRef<HTMLDivElement>(null)
-  const searchInput = useRef<HTMLInputElement>(null)
-  const pages = pdf?.numPages ?? 0
-
   useEffect(() => {
     let live = true
     setPdf(null)
     setMissing(false)
-    openPdf(doc.blobId, files.get)
+    openPdf(blobId, files.get)
       .then((opened) => live && setPdf(opened))
       .catch(() => live && setMissing(true))
     return () => {
       live = false
     }
-  }, [doc.blobId, files])
+  }, [blobId, files])
+  return { pdf, missing }
+}
+
+/** The text selected on the page, placed over the surface for its menu. */
+function useSelection(
+  pageRef: RefObject<PdfPageHandle | null>,
+  surface: RefObject<HTMLDivElement | null>,
+) {
+  const [selection, setSelection] = useState<(PageSelection & { x: number; y: number }) | null>(
+    null,
+  )
+  const selected = () => pageRef.current?.selection(window.getSelection()) ?? null
+  useEffect(() => {
+    const onUp = () =>
+      requestAnimationFrame(() => {
+        const current = selected()
+        const box = surface.current?.getBoundingClientRect()
+        const range = window.getSelection()?.rangeCount
+          ? window.getSelection()!.getRangeAt(0)
+          : null
+        if (!current || !box || !range) {
+          setSelection(null)
+          return
+        }
+        const rect = range.getBoundingClientRect()
+        setSelection({
+          ...current,
+          x: rect.left + rect.width / 2 - box.left + (surface.current?.scrollLeft ?? 0),
+          y: rect.top - box.top + (surface.current?.scrollTop ?? 0),
+        })
+      })
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('keyup', onUp)
+    return () => {
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('keyup', onUp)
+    }
+  })
+  return { selection, setSelection, selected }
+}
+
+export function DocumentViewer({ document: doc }: { document: ViewedDocument }) {
+  const t = useT()
+  const run = useRun()
+  const phone = usePhone()
+  const { bus, files } = useDevice()
+  const panel = useSidePanel()
+  const zoom = useView('doc.zoom')
+  const highlights = useHighlights(doc.id)
+  const { pdf, missing } = useOpenedPdf(doc.blobId)
+  const [page, setPage] = useState(1)
+  const [active, setActive] = useState<string | null>(null)
+  const [explaining, setExplaining] = useState<string | null>(null)
+  const ai = useSettingValue('ai.enabled') === true
+  const [listOpen, setListOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(true)
+  const [surfaceWidth, setSurfaceWidth] = useState(0)
+  const pageRef = useRef<PdfPageHandle>(null)
+  const surface = useRef<HTMLDivElement>(null)
+  const { selection, setSelection, selected } = useSelection(pageRef, surface)
+  const pages = pdf?.numPages ?? 0
 
   useEffect(() => {
     if (pages > 0 && page > pages) setPage(pages)
@@ -129,15 +132,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     const next = step > 0 ? ZOOMS.find((z) => z > zoom) : ZOOMS.findLast((z) => z < zoom)
     if (next !== undefined) saveView('doc.zoom', next)
   }
-  useUiAction('doc.search.set', ({ open }) => {
-    if (open === false) {
-      setSearch(null)
-      return
-    }
-    setSearch((current) => current ?? { text: '', matches: [], at: 0 })
-    requestAnimationFrame(() => searchInput.current?.select())
-  })
-
   const highlight = async (from: PageSelection): Promise<string | null> => {
     try {
       const { highlightId } = await bus.execute('doc.highlight.create', {
@@ -170,7 +164,6 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     setSelection(null)
     run('ai.selection.explain', { materialId: doc.id, text: from.text, page, chatId })
   }
-  const selected = () => pageRef.current?.selection(window.getSelection()) ?? null
 
   useScreenKeys(
     'documentViewer',
@@ -190,79 +183,8 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     },
   )
 
-  useEffect(() => {
-    const onUp = () =>
-      requestAnimationFrame(() => {
-        const current = selected()
-        const box = surface.current?.getBoundingClientRect()
-        const range = window.getSelection()?.rangeCount
-          ? window.getSelection()!.getRangeAt(0)
-          : null
-        if (!current || !box || !range) {
-          setSelection(null)
-          return
-        }
-        const rect = range.getBoundingClientRect()
-        setSelection({
-          ...current,
-          x: rect.left + rect.width / 2 - box.left + (surface.current?.scrollLeft ?? 0),
-          y: rect.top - box.top + (surface.current?.scrollTop ?? 0),
-        })
-      })
-    document.addEventListener('pointerup', onUp)
-    document.addEventListener('keyup', onUp)
-    return () => {
-      document.removeEventListener('pointerup', onUp)
-      document.removeEventListener('keyup', onUp)
-    }
-  })
-
-  // Read once a search opens: typing doesn't start it over.
-  const [texts, setTexts] = useState<string[] | null>(null)
-  const searching = search !== null
-  useEffect(() => {
-    if (!searching || texts || !pdf) return
-    let live = true
-    void (async () => {
-      const all: string[] = []
-      for (let n = 1; n <= pdf.numPages; n++) {
-        const content = await (await pdf.getPage(n)).getTextContent()
-        all.push(pageText(textItems(content)))
-      }
-      if (live) setTexts(all)
-    })()
-    return () => {
-      live = false
-    }
-  }, [searching, texts, pdf])
-  const runSearch = (text: string) => {
-    const needle = text.trim().toLowerCase()
-    const matches: Match[] = []
-    if (needle && texts) {
-      texts.forEach((onPage, i) => {
-        const haystack = onPage.toLowerCase()
-        for (let at = haystack.indexOf(needle); at >= 0; at = haystack.indexOf(needle, at + 1))
-          matches.push({ page: i + 1, start: at, end: at + needle.length })
-      })
-    }
-    const at = Math.max(
-      0,
-      matches.findIndex((match) => match.page >= page),
-    )
-    setSearch({ text, matches, at })
-    if (matches[at]) go(matches[at].page)
-  }
-  const typed = search?.text
-  useEffect(() => {
-    if (texts && typed) runSearch(typed)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only when the texts arrive
-  }, [texts])
-  const stepMatch = (step: 1 | -1) => {
-    if (!search || search.matches.length === 0) return
-    const at = (search.at + step + search.matches.length) % search.matches.length
-    setSearch({ ...search, at })
-    go(search.matches[at]!.page)
-  }
+  const finding = useDocumentSearch(pdf, page, go)
+  const { search } = finding
 
   const marks = useMemo<PageMark[]>(() => {
     const own = (highlights ?? [])
@@ -309,131 +231,18 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
     <div className="flex min-h-0 flex-1">
       {!phone && <TopicTreePanel currentId={doc.topicId} panel={panel} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div
-          className={cn(
-            'flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-3 sm:px-4',
-            !phone && !panel.open && 'sm:ps-2',
-          )}
-        >
-          {!phone && !panel.open && (
-            <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />
-          )}
-          <button
-            type="button"
-            className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-ink-3 hover:bg-pane max-sm:text-brand-text"
-            onClick={() => run('nav.topic.open', { topicId: doc.topicId })}
-          >
-            <ArrowLeft className="size-4 rtl:-scale-x-100" />
-            {t('screen.topic')}
-          </button>
-          {!phone && (
-            <span className="flex min-w-0 items-center gap-2 border-s border-line-soft ps-3">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-red/10 text-red">
-                <FileText className="size-3.5" />
-              </span>
-              <span dir="auto" className="truncate text-[13.5px] font-medium">
-                {doc.title}
-              </span>
-            </span>
-          )}
-          {phone && (
-            <span className="min-w-0 flex-1 truncate text-center text-[14px] font-medium">
-              {t('doc.pageShort', { page })}
-            </span>
-          )}
-          <div className="ms-auto flex items-center gap-1">
-            {!phone && (
-              <>
-                <IconButton
-                  label={t('doc.previousPage')}
-                  disabled={page <= 1}
-                  onClick={() => go(page - 1)}
-                >
-                  <ChevronLeft className="rtl:-scale-x-100" />
-                </IconButton>
-                <PageField page={page} pages={pages} onGo={go} />
-                <IconButton
-                  label={t('doc.nextPage')}
-                  disabled={pages === 0 || page >= pages}
-                  onClick={() => go(page + 1)}
-                >
-                  <ChevronRight className="rtl:-scale-x-100" />
-                </IconButton>
-                <span className="mx-1 h-5 border-s border-line-soft" />
-                <IconButton label={t('doc.zoomOut')} onClick={() => zoomBy(-1)}>
-                  <Minus />
-                </IconButton>
-                <span className="w-11 text-center font-mono text-[12px]">
-                  {format.percent(zoom)}
-                </span>
-                <IconButton label={t('doc.zoomIn')} onClick={() => zoomBy(1)}>
-                  <Plus />
-                </IconButton>
-              </>
-            )}
-            <IconButton label={t('doc.search')} onClick={() => run('ui.doc.search.set')}>
-              <Search />
-            </IconButton>
-            {phone ? (
-              <IconButton label={t('doc.highlights')} onClick={toggleHighlights}>
-                <ListTree />
-              </IconButton>
-            ) : (
-              <>
-                <IconButton label={t('doc.openOriginal')} onClick={openOriginal}>
-                  <ExternalLink />
-                </IconButton>
-                <IconButton label={t('doc.highlights')} onClick={toggleHighlights}>
-                  <ListTree />
-                </IconButton>
-              </>
-            )}
-          </div>
-        </div>
-        {search && (
-          <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-            <Search className="size-4 text-ink-4" />
-            <input
-              ref={searchInput}
-              dir="auto"
-              autoFocus
-              value={search.text}
-              placeholder={t('doc.searchPlaceholder')}
-              className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink-4"
-              onChange={(event) => runSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  stepMatch(event.shiftKey ? -1 : 1)
-                } else if (event.key === 'Escape') {
-                  run('ui.doc.search.set', { open: false })
-                }
-              }}
-            />
-            <span className="font-mono text-[12px] text-ink-4">
-              {search.text.trim()
-                ? texts
-                  ? t('doc.matches', {
-                      at: search.matches.length ? search.at + 1 : 0,
-                      count: search.matches.length,
-                    })
-                  : '…'
-                : ''}
-            </span>
-            <IconButton label={t('doc.previousMatch')} onClick={() => stepMatch(-1)}>
-              <ChevronLeft className="rtl:-scale-x-100" />
-            </IconButton>
-            <IconButton label={t('doc.nextMatch')} onClick={() => stepMatch(1)}>
-              <ChevronRight className="rtl:-scale-x-100" />
-            </IconButton>
-            <IconButton
-              label={t('doc.closeSearch')}
-              onClick={() => run('ui.doc.search.set', { open: false })}
-            >
-              <X />
-            </IconButton>
-          </div>
-        )}
+        <DocumentToolbar
+          doc={doc}
+          page={page}
+          pages={pages}
+          zoom={zoom}
+          panel={panel}
+          go={go}
+          zoomBy={zoomBy}
+          toggleHighlights={toggleHighlights}
+          openOriginal={openOriginal}
+        />
+        {search && <SearchBar {...finding} search={search} />}
         <div className="relative flex min-h-0 flex-1">
           <div
             ref={surface}
@@ -519,286 +328,5 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
         </Drawer>
       )}
     </div>
-  )
-}
-
-function DraftCards({ materialId }: { materialId: string }) {
-  const t = useT()
-  const { bus } = useDevice()
-  const run = useRun()
-  const [busy, setBusy] = useState(false)
-  const draft = () => {
-    setBusy(true)
-    const note = toast.loading(t('doc.drafting'))
-    bus
-      .execute('ai.card.draftFromHighlights', { materialId })
-      .then((result) =>
-        result.proposalId
-          ? toast.success(t('doc.draftedCards'), {
-              id: note,
-              action: {
-                label: t('doc.reviewDrafted'),
-                onClick: () => run('ui.pendingChanges.open'),
-              },
-            })
-          : toast(t('doc.draftedNone'), { id: note }),
-      )
-      .catch((error: unknown) => {
-        toast.dismiss(note)
-        reportFailure(t, error)
-      })
-      .finally(() => setBusy(false))
-  }
-  return (
-    <div className="border-t border-line-soft px-4 py-3">
-      <Button variant="outline" size="sm" className="w-full" disabled={busy} onClick={draft}>
-        <Sparkle className="text-brand-text" />
-        <span className={cn(busy && 'ai-shimmer')}>{t('doc.draftCards')}</span>
-      </Button>
-    </div>
-  )
-}
-
-function IconButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1 disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4"
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  )
-}
-
-function PageField({
-  page,
-  pages,
-  onGo,
-}: {
-  page: number
-  pages: number
-  onGo: (page: number) => void
-}) {
-  const t = useT()
-  const [text, setText] = useState(String(page))
-  useEffect(() => setText(String(page)), [page])
-  return (
-    <form
-      className="flex items-center gap-1.5 text-[13px] text-ink-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const n = Number(text)
-        if (Number.isInteger(n)) onGo(n)
-        else setText(String(page))
-      }}
-    >
-      <input
-        inputMode="numeric"
-        aria-label={t('doc.page')}
-        value={text}
-        className="h-8 w-11 rounded-md border border-line bg-surface text-center font-mono text-[12.5px] outline-none focus:border-brand/60"
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => setText(String(page))}
-      />
-      <span className="font-mono text-[12.5px]">/ {pages || '–'}</span>
-    </form>
-  )
-}
-
-function SelectionMenu({
-  x,
-  y,
-  phone,
-  onHighlight,
-  onMakeCard,
-  onExplain,
-}: {
-  x: number
-  y: number
-  phone: boolean
-  onHighlight: () => void
-  onMakeCard: () => void
-  onExplain?: () => void
-}) {
-  const t = useT()
-  return (
-    <div
-      role="toolbar"
-      aria-label={t('doc.selection')}
-      className={cn(
-        'absolute z-10 flex -translate-x-1/2 -translate-y-full gap-0.5 rounded-lg p-1 shadow-lg',
-        phone ? 'bg-ink-1 text-paper' : 'border border-line bg-surface',
-      )}
-      style={{ left: x, top: y - 8 }}
-      // Keeps the selection while a button is pressed.
-      onPointerDown={(event) => event.preventDefault()}
-      onPointerUp={(event) => event.stopPropagation()}
-    >
-      <button
-        type="button"
-        className={cn(
-          'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]',
-          phone ? 'hover:bg-white/10' : 'hover:bg-pane',
-        )}
-        onClick={onHighlight}
-      >
-        <span className="size-2.5 rounded-[3px] bg-[rgb(250_210_80)]" />
-        {t('doc.highlight')}
-        {!phone && <Kbd>H</Kbd>}
-      </button>
-      <button
-        type="button"
-        className={cn(
-          'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]',
-          phone ? 'hover:bg-white/10' : 'hover:bg-pane',
-        )}
-        onClick={onMakeCard}
-      >
-        <Plus className="size-3.5" />
-        {t('doc.makeCard')}
-      </button>
-      {onExplain && (
-        <button
-          type="button"
-          className={cn(
-            'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]',
-            phone ? 'hover:bg-white/10' : 'hover:bg-pane',
-          )}
-          onClick={onExplain}
-        >
-          <Sparkle className={cn('size-3.5', !phone && 'text-brand-text')} />
-          {t('doc.explain')}
-        </button>
-      )}
-    </div>
-  )
-}
-
-function HighlightList({
-  highlights,
-  active,
-  onShow,
-  onMakeCard,
-}: {
-  highlights: readonly Highlight[]
-  active: string | null
-  onShow: (highlight: Highlight) => void
-  onMakeCard: (highlight: Highlight) => void
-}) {
-  const t = useT()
-  const { bus } = useDevice()
-  const run = useRun()
-  const [editing, setEditing] = useState<{ id: string; note: string } | null>(null)
-  if (highlights.length === 0) {
-    return (
-      <p className="flex items-start gap-2 px-4 py-6 text-[13px] text-ink-4">
-        <Highlighter className="mt-0.5 size-4 shrink-0" />
-        {t('doc.noHighlights')}
-      </p>
-    )
-  }
-  return (
-    <ul>
-      {highlights.map((h) => (
-        <li
-          key={h.id}
-          className={cn('border-b border-line-soft px-4 py-3', h.id === active && 'bg-pane/70')}
-        >
-          <div className="flex items-start gap-2">
-            <button
-              type="button"
-              dir="auto"
-              className="min-w-0 flex-1 border-s-[3px] border-[rgb(250_210_80)] ps-3 text-start font-serif text-[15px] leading-[1.45] text-ink-1"
-              onClick={() => onShow(h)}
-            >
-              {h.text}
-            </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={t('doc.highlightActions')}
-                  className="flex size-7 shrink-0 items-center justify-center rounded-md text-ink-4 hover:bg-pane"
-                >
-                  <MoreHorizontal className="size-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setEditing({ id: h.id, note: h.note ?? '' })}>
-                  {h.note ? t('doc.editNote') : t('doc.addNote')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onMakeCard(h)}>
-                  {t('doc.makeCard')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-red"
-                  onSelect={() => run('doc.highlight.delete', { highlightId: h.id })}
-                >
-                  {t('doc.removeHighlight')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          {editing?.id === h.id ? (
-            <form
-              className="mt-2 flex flex-col gap-2 ps-[15px]"
-              onSubmit={(event) => {
-                event.preventDefault()
-                bus
-                  .execute('doc.highlight.update', { highlightId: h.id, note: editing.note })
-                  .then(() => setEditing(null))
-                  .catch((error: unknown) => reportFailure(t, error))
-              }}
-            >
-              <textarea
-                dir="auto"
-                autoFocus
-                rows={2}
-                value={editing.note}
-                className="rounded-md border border-line bg-surface px-2 py-1.5 text-[13px] outline-none focus:border-brand/60"
-                onChange={(event) => setEditing({ id: h.id, note: event.target.value })}
-              />
-              <div className="flex justify-end gap-2">
-                <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
-                  {t('dialog.cancel')}
-                </Button>
-                <Button type="submit" size="sm">
-                  {t('editor.save')}
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 ps-[15px] text-[12px] text-ink-4">
-              <span>{t('doc.pageShort', { page: h.page })}</span>
-              {h.note && (
-                <span dir="auto" className="text-ink-3">
-                  · {h.note}
-                </span>
-              )}
-              {h.cardIds.length > 0 && (
-                <span className="flex items-center gap-1 text-green">
-                  <Check className="size-3" />
-                  {t('doc.cardMade')}
-                </span>
-              )}
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
   )
 }
