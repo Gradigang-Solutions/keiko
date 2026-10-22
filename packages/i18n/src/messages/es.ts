@@ -12,7 +12,6 @@ export const es: Catalog = {
   'screen.stats': 'Estadísticas',
   'screen.settings': 'Ajustes',
   'screen.notFound': 'No encontrado',
-  'screen.comingWith': 'Esta pantalla llega con {step}.',
   'shell.primaryNav': 'Principal',
   'shell.collapseSidebar': 'Contraer la barra lateral',
   'shell.expandSidebar': 'Expandir la barra lateral',

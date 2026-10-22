@@ -12,7 +12,6 @@ export const zh: Catalog = {
   'screen.stats': '统计',
   'screen.settings': '设置',
   'screen.notFound': '未找到',
-  'screen.comingWith': '此页面将在 {step} 中推出。',
   'shell.primaryNav': '主导航',
   'shell.collapseSidebar': '收起侧边栏',
   'shell.expandSidebar': '展开侧边栏',

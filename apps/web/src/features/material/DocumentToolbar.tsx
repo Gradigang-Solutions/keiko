@@ -10,7 +10,8 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
 import { SidePanelToggle } from '@/components/SidePanel'
 import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -79,6 +80,7 @@ export function DocumentToolbar({
         {!phone && (
           <>
             <IconButton
+              inkOnHover
               label={t('doc.previousPage')}
               disabled={page <= 1}
               onClick={() => go(page - 1)}
@@ -87,6 +89,7 @@ export function DocumentToolbar({
             </IconButton>
             <PageField page={page} pages={pages} onGo={go} />
             <IconButton
+              inkOnHover
               label={t('doc.nextPage')}
               disabled={pages === 0 || page >= pages}
               onClick={() => go(page + 1)}
@@ -94,59 +97,34 @@ export function DocumentToolbar({
               <ChevronRight className="rtl:-scale-x-100" />
             </IconButton>
             <span className="mx-1 h-5 border-s border-line-soft" />
-            <IconButton label={t('doc.zoomOut')} onClick={() => zoomBy(-1)}>
+            <IconButton inkOnHover label={t('doc.zoomOut')} onClick={() => zoomBy(-1)}>
               <Minus />
             </IconButton>
             <span className="w-11 text-center font-mono text-meta">{format.percent(zoom)}</span>
-            <IconButton label={t('doc.zoomIn')} onClick={() => zoomBy(1)}>
+            <IconButton inkOnHover label={t('doc.zoomIn')} onClick={() => zoomBy(1)}>
               <Plus />
             </IconButton>
           </>
         )}
-        <IconButton label={t('doc.search')} onClick={() => run('ui.doc.search.set')}>
+        <IconButton inkOnHover label={t('doc.search')} onClick={() => run('ui.doc.search.set')}>
           <Search />
         </IconButton>
         {phone ? (
-          <IconButton label={t('doc.highlights')} onClick={toggleHighlights}>
+          <IconButton inkOnHover label={t('doc.highlights')} onClick={toggleHighlights}>
             <ListTree />
           </IconButton>
         ) : (
           <>
-            <IconButton label={t('doc.openOriginal')} onClick={openOriginal}>
+            <IconButton inkOnHover label={t('doc.openOriginal')} onClick={openOriginal}>
               <ExternalLink />
             </IconButton>
-            <IconButton label={t('doc.highlights')} onClick={toggleHighlights}>
+            <IconButton inkOnHover label={t('doc.highlights')} onClick={toggleHighlights}>
               <ListTree />
             </IconButton>
           </>
         )}
       </div>
     </div>
-  )
-}
-
-export function IconButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  children: ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1 disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-4"
-      onClick={onClick}
-    >
-      {children}
-    </button>
   )
 }
 

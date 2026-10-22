@@ -12,7 +12,6 @@ export const ko: Catalog = {
   'screen.stats': '통계',
   'screen.settings': '설정',
   'screen.notFound': '찾을 수 없음',
-  'screen.comingWith': '이 화면은 {step}에서 제공됩니다.',
   'shell.primaryNav': '주 메뉴',
   'shell.collapseSidebar': '사이드바 접기',
   'shell.expandSidebar': '사이드바 펼치기',

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { IconButton } from './DocumentToolbar'
+import { IconButton } from '@/components/buttons/IconButton'
 import { pageText, textItems } from './pdf'
 
 interface Match {
@@ -124,13 +124,14 @@ export function SearchBar({
             : '…'
           : ''}
       </span>
-      <IconButton label={t('doc.previousMatch')} onClick={() => step(-1)}>
+      <IconButton inkOnHover label={t('doc.previousMatch')} onClick={() => step(-1)}>
         <ChevronLeft className="rtl:-scale-x-100" />
       </IconButton>
-      <IconButton label={t('doc.nextMatch')} onClick={() => step(1)}>
+      <IconButton inkOnHover label={t('doc.nextMatch')} onClick={() => step(1)}>
         <ChevronRight className="rtl:-scale-x-100" />
       </IconButton>
       <IconButton
+        inkOnHover
         label={t('doc.closeSearch')}
         onClick={() => run('ui.doc.search.set', { open: false })}
       >

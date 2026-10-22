@@ -12,7 +12,6 @@ export const ja: Catalog = {
   'screen.stats': '統計',
   'screen.settings': '設定',
   'screen.notFound': '見つかりません',
-  'screen.comingWith': 'この画面は {step} で追加されます。',
   'shell.primaryNav': 'メイン',
   'shell.collapseSidebar': 'サイドバーを折りたたむ',
   'shell.expandSidebar': 'サイドバーを展開',

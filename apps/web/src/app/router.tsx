@@ -21,7 +21,7 @@ import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
-import { Placeholder } from '@/components/Placeholder'
+import { NotFound } from '@/components/page/NotFound'
 import { Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
 import { PhoneBarProvider } from '@/components/PhoneBar'
@@ -185,7 +185,7 @@ const tree = root.addChildren([
 export function createAppRouter() {
   return createRouter({
     routeTree: tree,
-    defaultNotFoundComponent: () => <Placeholder title="screen.notFound" />,
+    defaultNotFoundComponent: () => <NotFound title="screen.notFound" />,
   })
 }
 

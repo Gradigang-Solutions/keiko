@@ -8,7 +8,7 @@ import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
-import { Placeholder } from '@/components/Placeholder'
+import { NotFound } from '@/components/page/NotFound'
 import { PhoneBar } from '@/components/PhoneBar'
 import { DocumentViewer } from './DocumentViewer'
 import { useFileUrl } from '@/lib/media'
@@ -16,7 +16,7 @@ import { useFileUrl } from '@/lib/media'
 export function MaterialScreen({ materialId }: { materialId: string }) {
   const material = useQueryOrNull('topic.material.get', { materialId, text: false })
   if (material === undefined) return null
-  if (material === null) return <Placeholder title="screen.notFound" />
+  if (material === null) return <NotFound title="screen.notFound" />
   if (material.kind === 'document' && material.blobId) {
     return (
       <DocumentViewer

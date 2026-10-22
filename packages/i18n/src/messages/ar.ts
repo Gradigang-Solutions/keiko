@@ -12,7 +12,6 @@ export const ar: Catalog = {
   'screen.stats': 'الإحصاءات',
   'screen.settings': 'الإعدادات',
   'screen.notFound': 'غير موجود',
-  'screen.comingWith': 'تأتي هذه الشاشة مع {step}.',
   'shell.primaryNav': 'التنقل الرئيسي',
   'shell.collapseSidebar': 'اطوِ الشريط الجانبي',
   'shell.expandSidebar': 'وسّع الشريط الجانبي',

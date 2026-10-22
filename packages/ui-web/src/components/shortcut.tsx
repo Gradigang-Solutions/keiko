@@ -1,6 +1,6 @@
 import { ArrowBigUp, ChevronUp, Command, Option } from 'lucide-react'
 import { useDirection } from '@keiko/ui-web/components/direction'
-import { Kbd } from '@keiko/ui-web/components/kbd'
+import { Kbd, type KbdTone } from '@keiko/ui-web/components/kbd'
 import { cn } from '../lib/utils'
 
 export const isApple =
@@ -39,13 +39,22 @@ export function physicalKeys(keys: string, direction: 'ltr' | 'rtl'): string {
   )
 }
 
-export function Shortcut({ keys, className }: { keys: string; className?: string }) {
+export function Shortcut({
+  keys,
+  tone,
+  className,
+}: {
+  keys: string
+  tone?: KbdTone
+  className?: string
+}) {
   const parts = physicalKeys(keys, useDirection() ?? 'ltr').split('+')
   return (
     // Key combinations read left to right in every language, as phone numbers do.
     <Kbd
       dir="ltr"
       aria-label={parts.map((p) => spoken[p] ?? p).join(' ')}
+      {...(tone ? { tone } : {})}
       className={cn(className)}
     >
       {parts.map((part, i) => (
