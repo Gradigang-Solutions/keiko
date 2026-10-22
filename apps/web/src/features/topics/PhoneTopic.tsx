@@ -133,6 +133,7 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
         <LinkRow
           label={t('home.cards', { count: topic.cards })}
           value={t('topic.openInBrowse')}
+          valueTone="link"
           command={['nav.browse.open', { query: queryTerm('tag', topic.path) }]}
         />
       </Panel>

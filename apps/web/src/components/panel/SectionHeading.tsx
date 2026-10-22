@@ -1,6 +1,5 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
-import { usePhone } from '@/lib/phone'
 
 const headings = {
   title: 'text-lead font-semibold tracking-heading',
@@ -10,7 +9,7 @@ const headings = {
 
 export type SectionHeadingLook = keyof typeof headings
 
-/** A section's heading line. `title` turns into the phone's small caps label by itself. */
+/** A section's heading line. Settings show `label` on phone in place of `title`. */
 export function SectionHeading({
   title,
   caption,
@@ -28,13 +27,13 @@ export function SectionHeading({
   tone?: 'danger' | undefined
   end?: ReactNode
 }) {
-  const phone = usePhone()
-  const look = heading === 'title' && phone ? 'label' : heading
   const Tag = heading === 'small' ? 'h3' : 'h2'
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex items-center gap-2">
-        <Tag className={cn(headings[look], tone === 'danger' && look !== 'label' && 'text-red')}>
+        <Tag
+          className={cn(headings[heading], tone === 'danger' && heading !== 'label' && 'text-red')}
+        >
           {title}
         </Tag>
         {count !== undefined && <span className="text-ui text-ink-4">{count}</span>}

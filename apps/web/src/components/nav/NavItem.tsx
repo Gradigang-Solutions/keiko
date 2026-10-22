@@ -4,7 +4,7 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import type { MouseEvent, ReactElement, ReactNode } from 'react'
 import { CountBadge } from './CountBadge'
 
-export function RailTip({
+function RailTip({
   rail,
   label,
   children,

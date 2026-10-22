@@ -604,7 +604,7 @@ function TopicCards({ topic }: { topic: Topic }) {
                       ? '–'
                       : format.inDays(card.dueInDays)}
                   </td>
-                  <NumberCell edge warn={card.lapses >= STRUGGLING_LAPSES}>
+                  <NumberCell edge warn={card.lapses >= STRUGGLING_LAPSES} className="text-ink-3">
                     {format.number(card.lapses)}
                   </NumberCell>
                 </ListRow>

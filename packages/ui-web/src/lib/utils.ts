@@ -4,6 +4,9 @@ import { createCn } from 'cn/config'
 // Merges class lists knowing Keiko's token names: unconfigured, `text-ui` reads as a colour and is
 // dropped beside `text-ink-3`.
 export const cn: CnFunction = createCn({
+  // Tailwind 4 keeps an explicit `leading-*` over a text size's own line height, so a size
+  // doesn't drop it.
+  override: { conflictingClassGroups: { 'font-size': [] } },
   extend: {
     classGroups: {
       'font-size': [

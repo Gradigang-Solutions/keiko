@@ -1,6 +1,6 @@
 import type { DeckColor } from '@keiko/core'
 
-export function initials(name: string): string {
+function initials(name: string): string {
   const words = name.split(/[\s·:/_-]+/u).filter(Boolean)
   const letters = words.length > 1 ? words.map((w) => [...w][0]!) : [...(words[0] ?? '')]
   // One character for scripts with no case, where one already says a lot (漢, 한).

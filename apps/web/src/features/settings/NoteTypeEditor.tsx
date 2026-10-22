@@ -540,7 +540,11 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       {(!phone || pane === 'edit') && (
         <PanelColumn basis={520} gap={8}>
           {phone ? (
-            <Section title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')}>
+            <Section
+              title={t('noteTypes.cards')}
+              caption={t('noteTypes.cardsCaption')}
+              heading={phone ? 'label' : 'title'}
+            >
               {cardsBox}
             </Section>
           ) : (
@@ -575,7 +579,11 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       {phone ? (
         columns
       ) : (
-        <Section title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')}>
+        <Section
+          title={t('noteTypes.cards')}
+          caption={t('noteTypes.cardsCaption')}
+          heading={phone ? 'label' : 'title'}
+        >
           {columns}
         </Section>
       )}

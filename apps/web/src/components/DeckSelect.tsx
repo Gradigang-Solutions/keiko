@@ -15,9 +15,6 @@ export function useDeckOptions(
   return flatDecks<DeckNode>(decks).map(({ id, path, color }) => ({ id, path, color }))
 }
 
-/** Radix's select values can't be empty. */
-export const NONE = '__none__'
-
 export function DeckSelect({
   id,
   value,

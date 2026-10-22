@@ -10,7 +10,11 @@ export type CommandCall = {
     : readonly [K, CommandMap[K]['params']]
 }[CommandId]
 
-const values = { count: 'font-mono text-ui text-ink-4', plain: 'text-body text-ink-3' }
+const values = {
+  count: 'font-mono text-ui text-ink-4',
+  plain: 'text-body text-ink-3',
+  link: 'text-body text-brand-text',
+}
 
 /** A phone row that opens another screen. */
 export function LinkRow({

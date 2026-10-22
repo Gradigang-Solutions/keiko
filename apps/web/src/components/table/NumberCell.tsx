@@ -21,8 +21,8 @@ export function NumberCell({
         'py-2.5 text-end font-mono text-meta',
         edge ? 'px-5' : 'px-3',
         nowrap && 'whitespace-nowrap',
-        warn && 'text-amber',
         className,
+        warn && 'text-amber',
       )}
     >
       {children}
