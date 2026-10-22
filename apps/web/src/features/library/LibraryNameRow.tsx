@@ -4,7 +4,7 @@ import { Row } from '@/components/SettingRow'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
-import { libraryLabel } from '@/lib/libraries'
+import { libraryLabel } from '@/lib/account/library'
 import { reloadLibrary, useOpenLibrary } from '@/lib/account/openLibrary'
 import { usePhone } from '@/lib/screen/usePhone'
 

@@ -1,13 +1,5 @@
-import type { Route, UiService } from '@keiko/commands'
-import {
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
-  useParams,
-} from '@tanstack/react-router'
+import { createRootRoute, createRoute, Outlet, useParams } from '@tanstack/react-router'
 import { useKeyboard } from '@/lib/keys/useKeyboard'
-import { pathOf } from '@/lib/screen/pathOf'
 import { BrowsePage } from '@/pages/BrowsePage'
 import { CaughtUpPage } from '@/pages/CaughtUpPage'
 import { ChatPage } from '@/pages/ChatPage'
@@ -20,10 +12,10 @@ import { TopicPage } from '@/pages/TopicPage'
 import { TopicsPage } from '@/pages/TopicsPage'
 import { HomePage } from '@/pages/HomePage'
 import { MorePage } from '@/pages/MorePage'
-import { Shell } from './shell/Shell'
-import { Surfaces } from './surfaces'
-import { NotFound } from '@/components/page/NotFound'
 import { StatsPage } from '@/pages/StatsPage'
+import { Shell } from '../shell/Shell'
+import { Surfaces } from '../Surfaces'
+import { browseSearch, caughtUpSearch, topicsSearch } from './searchParams'
 
 const root = createRootRoute({
   component: () => (
@@ -47,8 +39,7 @@ const reviewLayout = createRoute({
 const caughtUp = createRoute({
   getParentRoute: () => reviewLayout,
   path: '/review/caught-up',
-  validateSearch: (search: Record<string, unknown>): { next?: number } =>
-    Number.isFinite(Number(search['next'])) ? { next: Number(search['next']) } : {},
+  validateSearch: caughtUpSearch,
   component: CaughtUpPage,
 })
 const review = createRoute({
@@ -80,7 +71,7 @@ const settingsSection = createRoute({
   component: () => null,
 })
 
-const tree = root.addChildren([
+export const routeTree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: HomePage }),
     createRoute({ getParentRoute: () => shell, path: '/more', component: MorePage }),
@@ -88,8 +79,7 @@ const tree = root.addChildren([
     createRoute({
       getParentRoute: () => shell,
       path: '/topics',
-      validateSearch: (search: Record<string, unknown>): { deck?: string } =>
-        typeof search['deck'] === 'string' ? { deck: search['deck'] } : {},
+      validateSearch: topicsSearch,
       component: TopicsPage,
     }),
     createRoute({
@@ -111,8 +101,7 @@ const tree = root.addChildren([
     createRoute({
       getParentRoute: () => shell,
       path: '/browse',
-      validateSearch: (search: Record<string, unknown>): { q?: string } =>
-        typeof search['q'] === 'string' ? { q: search['q'] } : {},
+      validateSearch: browseSearch,
       component: BrowsePage,
     }),
     createRoute({ getParentRoute: () => shell, path: '/stats', component: StatsPage }),
@@ -130,22 +119,3 @@ const tree = root.addChildren([
   ]),
   reviewLayout.addChildren([caughtUp, review]),
 ])
-
-export function createAppRouter() {
-  return createRouter({
-    routeTree: tree,
-    defaultNotFoundComponent: () => <NotFound title="screen.notFound" />,
-  })
-}
-
-export type AppRouter = ReturnType<typeof createAppRouter>
-
-export function routerUi(router: AppRouter): Pick<UiService, 'navigate' | 'canGoBack' | 'back'> {
-  return {
-    navigate(route: Route) {
-      void router.navigate({ href: pathOf(route) })
-    },
-    canGoBack: () => router.history.canGoBack(),
-    back: () => router.history.back(),
-  }
-}

@@ -1,5 +1,5 @@
 import type { useDevice } from '@/lib/device/DeviceContext'
-import type { Profile } from '@/lib/libraries'
+import type { Profile } from '@/lib/account/library'
 
 /** Saves the profile to the account, then keeps it with this library for offline use. */
 export async function saveProfile(

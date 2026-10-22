@@ -1,6 +1,6 @@
-import type { WebDevice } from '@/app/device'
+import type { WebDevice } from '@/lib/device/types'
 import { deviceSessions, makeActive } from '@/lib/account/auth/sessions'
-import type { Library } from '@/lib/libraries'
+import type { Library } from '@/lib/account/library'
 import { reloadIntoSplash } from '@/lib/screen/splash'
 import { setLeaving, SWITCHED_OFFLINE } from './leaving'
 

@@ -3,7 +3,7 @@ import type { FieldFormat, NoteTypeColors } from '@keiko/core'
 import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { useMemo, useState } from 'react'
 import { useT } from '@/lib/i18n/useT'
-import { useMedia } from '@/lib/media'
+import { useMedia } from '@/lib/files/useMedia'
 import { useImageKinds } from '../images'
 import { useSoundButtons } from '../sound'
 

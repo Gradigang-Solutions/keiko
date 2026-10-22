@@ -1,0 +1,101 @@
+import { createAnswers } from '@keiko/commands'
+import { createDevice, prepareStore } from '@keiko/commands/device'
+import { createUuidV7Ids, picturePath } from '@keiko/core'
+import { createHttpAccountService, createHttpSyncServer } from '@keiko/data'
+import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
+import { openOpfsSqlite } from '@keiko/store-sqlite/web'
+import { authService } from '@/lib/account/auth/signOut'
+import { afterRuns } from './afterRuns'
+import { deviceApi } from './deviceApi'
+import { openDeviceFiles } from './files/deviceFiles'
+import { callPage, post, ui } from './pageCalls'
+import { deleteLibrary } from './registry/deleteLibrary'
+import { libraryDatabases } from './registry/libraryDatabases'
+import { openRegistry } from './registry/openRegistry'
+import { runCalls } from './runCalls'
+import { ankiService } from './services/anki'
+import { openDeviceAi } from './services/deviceAi'
+import { exportService } from './services/exports'
+import { libraryFileService } from './services/libraryFile'
+
+const now = () => Date.now()
+
+export async function openWorkerDevice() {
+  const registry = openRegistry(await openOpfsSqlite('/registry.sqlite'))
+  const { deviceId, open: library } = registry
+  for (const libraryId of registry.removing) await deleteLibrary(registry, libraryId)
+  const names = libraryDatabases(library)
+  const store = openSqliteStore(await openOpfsSqlite(names.store))
+  const { lastHlc, undoHistory } = await prepareStore(store, {
+    onProgress: (progress) => post({ type: 'startProgress', progress }),
+  })
+  // The worker's requests carry the session cookie; each names the library's account.
+  const api = {
+    url: '/api',
+    headers: (): Record<string, string> =>
+      library.accountId ? { 'x-keiko-account': library.accountId } : {},
+  }
+  const server = createHttpSyncServer(api)
+  const files = await openDeviceFiles(names.files, await openOpfsSqlite(names.filesDb), api)
+  const exports = exportService(files)
+  const libraryFiles = libraryFileService(store, files, exports, library)
+  const aiDatabase = await openOpfsSqlite(names.ai)
+  const chats = openSqliteChats(aiDatabase)
+  const answers = createAnswers()
+  const { bus } = createDevice({
+    store,
+    server,
+    deviceId,
+    ids: createUuidV7Ids({ now }),
+    runIds: createUuidV7Ids({ now }),
+    syncIds: createUuidV7Ids({ now }),
+    now,
+    timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ...(lastHlc ? { lastHlc } : {}),
+    undoHistory,
+    services: {
+      ui,
+      auth: authService,
+      account: {
+        ...createHttpAccountService(api),
+        // Shown through the server's public picture address, which redirects to a signed download.
+        async pictureUrl(userId, hash) {
+          await files.upload([hash])
+          return new URL(`${api.url}${picturePath(userId, hash)}`, location.origin).href
+        },
+      },
+      blobs: {
+        ...files.blobs,
+        async bytes(hash) {
+          const blob = await files.get(hash)
+          return blob ? new Uint8Array(await blob.arrayBuffer()) : null
+        },
+      },
+      // Read on the page, which has pdf.js and the window it needs.
+      documents: { pages: (blobId) => callPage(['documents', 'pages'], [blobId]) as never },
+      anki: ankiService(files),
+      exports,
+      libraryFiles,
+      ai: openDeviceAi(aiDatabase),
+      chats,
+      answers,
+      languages: () => navigator.languages,
+    },
+    sync: {
+      files,
+      // Pushed as it goes: the worker is busy applying, so a status read would wait till the end.
+      onProgress: (progress) => post({ type: 'event', topic: 'sync', payload: progress }),
+      backup: (reason) => libraryFiles.keepVersion(reason),
+    },
+  })
+  if (library.startOffline) {
+    await bus.execute('account.useOffline')
+    await registry.started(library.id)
+  }
+  afterRuns({ bus, store, files, chats, answers })
+  const calls = runCalls(
+    bus,
+    deviceApi({ bus, store, server, files, exports, libraryFiles, registry }),
+  )
+  return { info: { deviceId, library }, ...calls }
+}

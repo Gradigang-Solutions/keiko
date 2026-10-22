@@ -10,9 +10,10 @@ import {
 } from '@keiko/store-sqlite'
 import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { blobSource } from '@keiko/anki/browser'
-import type { WebExports } from './anki'
-import type { DeviceFiles } from './files'
-import { libraryDatabases, type Library } from './libraries'
+import type { Library } from '@/lib/account/library'
+import type { DeviceFiles } from '../files/deviceFiles'
+import { libraryDatabases } from '../registry/libraryDatabases'
+import type { WebExports } from './exports'
 
 const KEPT_VERSIONS = 3
 const VERSIONS = 'deviceBackups'

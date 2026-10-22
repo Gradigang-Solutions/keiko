@@ -1,37 +1,7 @@
 import { createUuidV7Ids } from '@keiko/core'
 import type { SqliteDriver } from '@keiko/store-sqlite'
-
-// Named by a random id, not by account: a library made without an account becomes an account's
-// when attached, without renaming anything.
-export interface Library {
-  id: string
-  accountId: string | null
-  createdAt: number
-  openedAt: number
-  profile: Profile | null
-  name?: string | null
-  startOffline?: boolean
-}
-
-export function libraryLabel(library: Library, unnamed: string): string {
-  if (library.accountId !== null) return library.profile?.name || unnamed
-  return library.name || library.profile?.name || unnamed
-}
-
-export interface Profile {
-  name: string
-  email: string | null
-  image: string | null
-}
-
-export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
-  // Named apart from the event-log database earlier versions kept, which is left alone.
-  store: `/library-${library.id}-rows.sqlite`,
-  backup: (id: string) => `/library-${library.id}-backup-${id}.sqlite`,
-  ai: `/library-${library.id}-ai.sqlite`,
-  filesDb: `/library-${library.id}-files.sqlite`,
-  files: `files-${library.id}`,
-})
+import type { Library, Profile } from '@/lib/account/library'
+import { registryDb } from './registryDb'
 
 const ids = createUuidV7Ids()
 
@@ -55,60 +25,25 @@ export interface Registry {
   removed(libraryId: string): Promise<void>
 }
 
-const parse = (row: Record<string, unknown> | undefined) =>
-  row ? (JSON.parse(row['body'] as string) as Library) : undefined
-
-export function openRegistry(db: SqliteDriver): Registry {
-  db.exec('CREATE TABLE IF NOT EXISTS system (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
-  db.exec(
-    'CREATE TABLE IF NOT EXISTS libraries (id TEXT PRIMARY KEY, accountId TEXT, openedAt INTEGER NOT NULL, body TEXT NOT NULL)',
-  )
-  db.exec('CREATE INDEX IF NOT EXISTS libraries_account ON libraries (accountId)')
-  db.exec('CREATE TABLE IF NOT EXISTS removing (id TEXT PRIMARY KEY)')
-  const systemValue = (key: string) =>
-    db.prepare('SELECT value FROM system WHERE key = ?').get(key)?.['value'] as string | undefined
-  const setSystem = (key: string, value: string) =>
-    db.prepare('INSERT OR REPLACE INTO system (key, value) VALUES (?, ?)').run(key, value)
-  const get = (libraryId: string) =>
-    parse(db.prepare('SELECT body FROM libraries WHERE id = ?').get(libraryId))
-  const forAccount = (accountId: string) =>
-    parse(db.prepare('SELECT body FROM libraries WHERE accountId = ? LIMIT 1').get(accountId))
-  const put = (library: Library) =>
-    db
-      .prepare(
-        'INSERT OR REPLACE INTO libraries (id, accountId, openedAt, body) VALUES (?, ?, ?, ?)',
-      )
-      .run(library.id, library.accountId, library.openedAt, JSON.stringify(library))
-  const atomically = <T>(work: () => T): T => {
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const result = work()
-      db.exec('COMMIT')
-      return result
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
-  }
+export function openRegistry(database: SqliteDriver): Registry {
+  const db = registryDb(database)
+  const { get, forAccount, put, atomically } = db
 
   const { deviceId, open } = atomically(() => {
-    let device = systemValue('deviceId')
+    let device = db.systemValue('deviceId')
     if (!device) {
       device = ids.next()
-      setSystem('deviceId', device)
+      db.setSystem('deviceId', device)
     }
     // Falls back to the one opened last, so a library on disk is never passed over for an empty one.
-    const openId = systemValue('open')
-    const last = parse(
-      db.prepare('SELECT body FROM libraries ORDER BY openedAt DESC LIMIT 1').get(),
-    )
-    let library = (openId ? get(openId) : undefined) ?? last
+    const openId = db.systemValue('open')
+    let library = (openId ? get(openId) : undefined) ?? db.lastOpened()
     const now = Date.now()
     library = library
       ? { ...library, openedAt: now }
       : { id: ids.next(), accountId: null, createdAt: now, openedAt: now, profile: null }
     put(library)
-    setSystem('open', library.id)
+    db.setSystem('open', library.id)
     return { deviceId: device, open: library }
   })
 
@@ -116,11 +51,7 @@ export function openRegistry(db: SqliteDriver): Registry {
     deviceId,
     open,
     get: async (libraryId) => get(libraryId),
-    list: async () =>
-      db
-        .prepare('SELECT body FROM libraries ORDER BY openedAt DESC')
-        .all()
-        .map((row) => parse(row)!),
+    list: async () => db.list(),
     async setProfile(accountId, profile) {
       const library = forAccount(accountId)
       if (library) put({ ...library, profile })
@@ -158,7 +89,7 @@ export function openRegistry(db: SqliteDriver): Registry {
     },
     async switchTo(libraryId) {
       if (!get(libraryId)) throw new Error(`No library ${libraryId} on this device`)
-      setSystem('open', libraryId)
+      db.setSystem('open', libraryId)
     },
     async create(name) {
       const library: Library = {
@@ -196,19 +127,11 @@ export function openRegistry(db: SqliteDriver): Registry {
       })
     },
     async remove(libraryId) {
-      atomically(() => {
-        db.prepare('DELETE FROM libraries WHERE id = ?').run(libraryId)
-        db.prepare('INSERT OR IGNORE INTO removing (id) VALUES (?)').run(libraryId)
-        if (systemValue('open') === libraryId)
-          db.prepare("DELETE FROM system WHERE key = 'open'").run()
-      })
+      atomically(() => db.remove(libraryId))
     },
-    removing: db
-      .prepare('SELECT id FROM removing')
-      .all()
-      .map((row) => row['id'] as string),
+    removing: db.removing(),
     async removed(libraryId) {
-      db.prepare('DELETE FROM removing WHERE id = ?').run(libraryId)
+      db.removed(libraryId)
     },
   }
 }

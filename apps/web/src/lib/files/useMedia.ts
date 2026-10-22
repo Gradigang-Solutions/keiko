@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/device/DeviceContext'
-import { typedBlob } from './files'
+import { typedBlob } from './typedBlob'
 
 const urls = new Map<string, string>()
 const pending = new Set<string>()

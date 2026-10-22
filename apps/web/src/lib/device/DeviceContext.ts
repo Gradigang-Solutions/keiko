@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { WebDevice } from '@/app/device'
+import type { WebDevice } from '@/lib/device/types'
 
 export const DeviceContext = createContext<WebDevice | null>(null)
 

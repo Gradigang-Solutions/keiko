@@ -4,7 +4,7 @@ A read of the apps and packages for structural problems, duplicated logic and ha
 
 ## Optional
 
-- Comlink for messaging between the page and the worker (`app/host.ts`, `app/device.ts`, `lib/remote.ts`), only when that code is next changed. It needs a transfer handler for `CommandError` and the abort path; keep the change batching and the de-duplication of identical queries.
+- Comlink for messaging between the page and the worker (`app/worker/`, `app/device/`, `app/worker/protocol/`), only when that code is next changed. It needs a transfer handler for `CommandError` and the abort path; keep the change batching and the de-duplication of identical queries.
 
 ## Looked at and kept as they are
 

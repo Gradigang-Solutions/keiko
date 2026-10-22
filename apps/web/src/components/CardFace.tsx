@@ -3,7 +3,7 @@ import { fieldToHtml, renderHtml, themeColors as fitColors, type ColorFit } from
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useMemo, useState } from 'react'
 import { useT } from '@/lib/i18n/useT'
-import { useMedia } from '@/lib/media'
+import { useMedia } from '@/lib/files/useMedia'
 import { useQuery } from '@/lib/read/useQuery'
 import { useTheme } from '@/theme/theme'
 import { useImageKinds } from './images'

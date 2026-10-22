@@ -1,5 +1,5 @@
 import { CommandError, type SignedInAccount } from '@keiko/commands'
-import type { WebDevice } from '@/app/device'
+import type { WebDevice } from '@/lib/device/types'
 import { currentAccount } from '@/lib/account/auth/sessions'
 import { signInSettled } from '@/lib/account/auth/startSignIn'
 import { reloadLibrary } from './openLibrary'

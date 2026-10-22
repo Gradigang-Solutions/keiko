@@ -1,6 +1,5 @@
 import type { AsksPage, PagedQueryId, QueryId, QueryMap } from '@keiko/commands'
-import type { DeviceChange } from '@/app/device'
-import type { ReadSource } from '@/lib/remote'
+import type { DeviceChange, ReadSource } from '@/lib/device/types'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { readEnded, readStarted } from './readsSettle'
