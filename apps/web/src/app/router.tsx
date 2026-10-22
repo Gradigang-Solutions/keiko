@@ -1,4 +1,4 @@
-import { settingsSections, type Route, type SettingsSection, type UiService } from '@keiko/commands'
+import type { Route, UiService } from '@keiko/commands'
 import {
   createRootRoute,
   createRoute,
@@ -15,6 +15,8 @@ import { ChatPage } from '@/pages/ChatPage'
 import { DecksPage } from '@/pages/DecksPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { MaterialPage } from '@/pages/MaterialPage'
+import { NoteTypePage } from '@/pages/NoteTypePage'
+import { SettingsPage } from '@/pages/SettingsPage'
 import { TopicPage } from '@/pages/TopicPage'
 import { TopicsPage } from '@/pages/TopicsPage'
 import { Home } from '@/features/home'
@@ -26,7 +28,6 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { Surfaces } from './surfaces'
 import { FullScreen } from '@/components/page/FullScreen'
 import { NotFound } from '@/components/page/NotFound'
-import { Settings } from '@/features/settings'
 import { StatsPage } from '@/pages/StatsPage'
 import { PhoneBarProvider } from '@/components/PhoneBar'
 
@@ -101,18 +102,7 @@ const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', compone
 const settings = createRoute({
   getParentRoute: () => shell,
   path: '/settings',
-  component: function SettingsRoute() {
-    const { section } = useParams({ strict: false }) as { section?: string }
-    return (
-      <Settings
-        section={
-          section && (settingsSections as readonly string[]).includes(section)
-            ? (section as SettingsSection)
-            : null
-        }
-      />
-    )
-  },
+  component: SettingsPage,
 })
 const settingsSection = createRoute({
   getParentRoute: () => settings,
@@ -164,7 +154,7 @@ const tree = root.addChildren([
       path: '/settings/noteTypes/$noteTypeId',
       component: function NoteTypeRoute() {
         const { noteTypeId } = useParams({ strict: false }) as { noteTypeId: string }
-        return <Settings section="noteTypes" noteTypeId={noteTypeId} />
+        return <NoteTypePage key={noteTypeId} />
       },
     }),
   ]),

@@ -2,24 +2,20 @@ import { CommandError, type CommandListItem } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { Button } from '@keiko/ui-web/components/button'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { isApple, Shortcut } from '@keiko/ui-web/components/shortcut'
-import { Info, Pencil, RotateCcw } from 'lucide-react'
+import { isApple } from '@keiko/ui-web/components/shortcut'
+import { Info, RotateCcw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
+import { ShortcutRow } from './ShortcutRow'
 import { useKeyRecorder } from '@/lib/keys/useKeyRecorder'
 import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
-import { SettingsPage } from './rows'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { IconButton } from '@/components/buttons/IconButton'
-import { Pill } from '@/components/controls/Pill'
 import { Notice } from '@/components/feedback/Notice'
 import { FilterField } from '@/components/forms/FilterField'
-import { FormError } from '@/components/forms/FormError'
-import { ItemRow } from '@/components/rows/ItemRow'
 
 const scopes: { scope: string; title: MessageKey }[] = [
   { scope: 'global', title: 'shortcuts.global' },
@@ -32,6 +28,7 @@ const scopes: { scope: string; title: MessageKey }[] = [
   { scope: 'askAi', title: 'screen.ai' },
 ]
 
+/** The shortcuts section: each command with keys, grouped by where it works, and a filter. */
 export function ShortcutSettings() {
   const t = useT()
   const { bus } = useDevice()
@@ -86,7 +83,7 @@ export function ShortcutSettings() {
       (command.keysScope ?? 'global') === 'global' && /^Mod\+\d$/.test(command.keys ?? ''),
   )
   return (
-    <SettingsPage title={t('settings.shortcuts')}>
+    <>
       {inTab && tabKeys && (
         <Notice icon={<Info />}>
           {t('shortcuts.inTab', {
@@ -119,52 +116,22 @@ export function ShortcutSettings() {
         return (
           <SettingsGroup key={scope} title={t(title)}>
             {rows.map((command) => (
-              <ItemRow
+              <ShortcutRow
                 key={command.id}
-                density="compact"
+                command={command}
                 title={titleOf(command)}
-                badge={
-                  read.custom.has(command.id) && <Pill tone="brand">{t('shortcuts.custom')}</Pill>
-                }
-                meta={refusal?.commandId === command.id && <FormError>{refusal.message}</FormError>}
-                end={
-                  <span className="flex items-center gap-1.5">
-                    {recording === command.id ? (
-                      <span className="rounded-md border border-dashed border-brand px-2 py-0.5 text-meta text-brand-text">
-                        {t('shortcuts.pressKeys')}
-                      </span>
-                    ) : (
-                      <Shortcut keys={command.keys!} />
-                    )}
-                    {read.custom.has(command.id) && (
-                      <IconButton
-                        label={t('shortcuts.reset', { command: titleOf(command) })}
-                        size="sm"
-                        inkOnHover
-                        onClick={() => run('shortcut.reset', { commandId: command.id })}
-                      >
-                        <RotateCcw className="size-3.5" />
-                      </IconButton>
-                    )}
-                    <IconButton
-                      label={t('shortcuts.record', { command: titleOf(command) })}
-                      size="sm"
-                      inkOnHover
-                      pressed={recording === command.id}
-                      onClick={() => {
-                        setRefusal(null)
-                        setRecording(recording === command.id ? null : command.id)
-                      }}
-                    >
-                      <Pencil className="size-3.5" />
-                    </IconButton>
-                  </span>
-                }
+                custom={read.custom.has(command.id)}
+                recording={recording === command.id}
+                refusal={refusal?.commandId === command.id ? refusal.message : undefined}
+                onRecord={() => {
+                  setRefusal(null)
+                  setRecording(recording === command.id ? null : command.id)
+                }}
               />
             ))}
           </SettingsGroup>
         )
       })}
-    </SettingsPage>
+    </>
   )
 }
