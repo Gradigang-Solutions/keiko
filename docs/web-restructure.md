@@ -2,6 +2,8 @@
 
 Design for restructuring `apps/web/src` in three stacked PRs. It comes from an inventory of every file, one report per slice of the app, plus one on tokens. Line counts are from commit `8517681c`; paths are relative to `apps/web/src` unless they start with `packages/` or `docs/`.
 
+> **Final layout (PR d).** After the three PRs below, a fourth reshaped `apps/web/src` into `shared/` (`ui/`, `hooks/`, `lib/`; what several pages or features use) → `features/` (each domain's shared pieces) → `pages/<page>/` (each page with the pieces only it uses) → `app/`, with `theme/` beside them, and the same `components/`, `hooks/`, `lib/` split in shared, features and pages. CLAUDE.md's "Web app layout" describes it; the trees below are the earlier plan.
+
 ## 1. Summary
 
 Today the web app has 201 files and 32,931 lines. 62 files are over 200 lines; the four largest are the topic page (852), the note type editor (843), the proposal review (764) and the stats screen (762). The same markup is written by hand again and again: the white bordered panel 51 times, the uppercase label 31 times, the divided list row 31 times. Text sizes are written as `text-[13px]` and the like 735 times, in 27 different sizes.

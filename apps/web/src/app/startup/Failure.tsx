@@ -1,5 +1,5 @@
-import { messageOf } from '@/lib/device/errors'
-import { useT } from '@/lib/i18n/useT'
+import { messageOf } from '@/shared/lib/device/errors'
+import { useT } from '@/shared/hooks/i18n/useT'
 
 export function Failure({ error }: { error: unknown }) {
   const t = useT()

@@ -1,1 +1,1 @@
-export { SearchDialog } from './SearchDialog'
+export { SearchDialog } from './components/SearchDialog'

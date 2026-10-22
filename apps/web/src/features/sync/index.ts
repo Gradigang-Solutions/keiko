@@ -1,2 +1,2 @@
-export { SyncScreens } from './SyncScreens'
-export { SyncSettings } from './settings/SyncSettings'
+export { SyncScreens } from './components/SyncScreens'
+export { useDrastic } from './hooks/useDrastic'

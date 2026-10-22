@@ -1,10 +1,10 @@
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useState } from 'react'
-import { isAnotherLibrary } from '@/lib/account/finishSignIn'
-import { finishUnderway, resumeSession } from '@/lib/account/resume'
-import type { WebDevice } from '@/lib/device/types'
-import { useT } from '@/lib/i18n/useT'
-import { createSyncController } from '@/lib/sync/controller'
+import { isAnotherLibrary } from '@/shared/lib/account/finishSignIn'
+import { finishUnderway, resumeSession } from '@/shared/lib/account/resume'
+import type { WebDevice } from '@/shared/lib/device/types'
+import { useT } from '@/shared/hooks/i18n/useT'
+import { createSyncController } from '@/shared/lib/sync/controller'
 
 export function useAccountSync(device: WebDevice) {
   const t = useT()

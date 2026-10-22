@@ -1,2 +1,1 @@
-export { LibraryDangerZone } from './LibraryDangerZone'
-export { LibraryNameRow } from './LibraryNameRow'
+export { LibraryNameRow } from './components/LibraryNameRow'

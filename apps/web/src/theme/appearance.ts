@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { usePreview } from '@/lib/settings/preview'
-import { useSettingValue } from '@/lib/read/useSettingValue'
+import { usePreview } from '@/shared/lib/preview'
+import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 
 // The card text size is a step from −2 to +3, 10% each.
 export function useAppearanceFromSettings() {

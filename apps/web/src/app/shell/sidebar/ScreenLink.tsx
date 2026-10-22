@@ -1,7 +1,7 @@
 import { useLocation } from '@tanstack/react-router'
-import { NavItem } from '@/components/nav/NavItem'
-import { useRun } from '@/lib/device/errors'
-import { useT } from '@/lib/i18n/useT'
+import { NavItem } from '@/shared/ui/nav/NavItem'
+import { useRun } from '@/shared/lib/device/errors'
+import { useT } from '@/shared/hooks/i18n/useT'
 import { isWithin, type Screen } from '../screens'
 
 export function ScreenLink({ screen, rail }: { screen: Screen; rail: boolean }) {

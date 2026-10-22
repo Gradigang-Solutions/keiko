@@ -21,95 +21,63 @@
   },
   "overrides": [
     {
-      "files": ["**/apps/web/src/features/**"],
+      "files": ["**/apps/web/src/shared/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
-            "patterns": [
-              {
-                "group": ["@/features/*/**"],
-                "message": "Only a feature's index.ts: import @/features/<name>."
-              },
-              {
-                "group": ["@/app", "@/app/**"],
-                "allowTypeImports": true,
-                "message": "Features don't import app/ (startup and wiring)."
-              },
-              {
-                "group": ["@/pages", "@/pages/**"],
-                "allowTypeImports": true,
-                "message": "Only app/ places pages."
-              }
-            ],
             "paths": [
               {
                 "name": "cn",
                 "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
               }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["**/apps/web/src/components/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["@/features", "@/features/**", "@/app", "@/app/**"],
-                "allowTypeImports": true,
-                "message": "components never import features or app/."
-              },
-              {
-                "group": ["@/pages", "@/pages/**"],
-                "allowTypeImports": true,
-                "message": "Only app/ places pages."
-              }
             ],
-            "paths": [
-              {
-                "name": "cn",
-                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["**/apps/web/src/lib/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
             "patterns": [
               {
                 "group": [
                   "@/features",
                   "@/features/**",
+                  "@/pages",
+                  "@/pages/**",
                   "@/app",
-                  "@/app/**",
-                  "@/components/**",
-                  "@/theme",
-                  "@/theme/**"
+                  "@/app/**"
                 ],
                 "allowTypeImports": true,
-                "message": "lib comes first: no features, app/, components or theme."
-              },
-              {
-                "group": ["@/pages", "@/pages/**"],
-                "allowTypeImports": true,
-                "message": "Only app/ places pages."
+                "message": "shared/ comes first: no features, pages or app/."
               }
-            ],
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/shared/lib/**", "**/apps/web/src/shared/hooks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
             "paths": [
               {
                 "name": "cn",
                 "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/**",
+                  "@/pages",
+                  "@/pages/**",
+                  "@/app",
+                  "@/app/**",
+                  "@/shared/ui",
+                  "@/shared/ui/**",
+                  "@/theme",
+                  "@/theme/**"
+                ],
+                "allowTypeImports": true,
+                "message": "shared/lib and shared/hooks draw nothing: no ui, theme, features, pages or app/."
               }
             ]
           }
@@ -122,22 +90,26 @@
         "no-restricted-imports": [
           "error",
           {
-            "patterns": [
-              {
-                "group": ["@/features", "@/features/**", "@/app", "@/app/**", "@/components/**"],
-                "allowTypeImports": true,
-                "message": "theme holds no UI: no features, app/ or components."
-              },
-              {
-                "group": ["@/pages", "@/pages/**"],
-                "allowTypeImports": true,
-                "message": "Only app/ places pages."
-              }
-            ],
             "paths": [
               {
                 "name": "cn",
                 "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/**",
+                  "@/pages",
+                  "@/pages/**",
+                  "@/app",
+                  "@/app/**",
+                  "@/shared/ui",
+                  "@/shared/ui/**"
+                ],
+                "allowTypeImports": true,
+                "message": "theme holds no UI: no shared/ui, features, pages or app/."
               }
             ]
           }
@@ -145,21 +117,31 @@
       }
     },
     {
-      "files": ["**/apps/web/src/app/**"],
+      "files": ["**/apps/web/src/features/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
-            "patterns": [
-              {
-                "group": ["@/features/*/**"],
-                "message": "Only a feature's index.ts: import @/features/<name>."
-              }
-            ],
             "paths": [
               {
                 "name": "cn",
                 "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features/*/**"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
+              },
+              {
+                "group": ["@/pages", "@/pages/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages; a page folder never reaches another."
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "allowTypeImports": true,
+                "message": "Nothing below app/ imports it (startup and wiring)."
               }
             ]
           }
@@ -180,15 +162,69 @@
             ],
             "patterns": [
               {
+                "group": ["@/features/*/**"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
+              },
+              {
+                "group": ["@/pages", "@/pages/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages; a page folder never reaches another."
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "allowTypeImports": true,
+                "message": "Nothing below app/ imports it (startup and wiring)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/pages/*/*Page.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
                 "group": [
                   "@/**",
-                  "!@/components/**",
+                  "!@/shared/ui/**",
                   "!@/features/*",
-                  "!@/lib/screen/usePhone",
-                  "!@/lib/i18n/useT"
+                  "!@/shared/hooks/usePhone",
+                  "!@/shared/hooks/i18n/useT"
                 ],
-                "message": "A page only arranges: structural components, feature indexes, usePhone and useT."
+                "message": "A page file only arranges: its own folder's pieces, shared/ui, feature indexes, usePhone and useT."
               },
+              {
+                "group": ["@/features/*/**"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/app/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
               {
                 "group": ["@/features/*/**"],
                 "message": "Only a feature's index.ts: import @/features/<name>."

@@ -1,7 +1,7 @@
 import { createUuidV7Ids } from '@keiko/core'
 import type { SqliteDriver } from '@keiko/store-sqlite'
-import type { Library } from '@/lib/account/library'
-import type { PageRegistry } from '@/lib/device/types'
+import type { Library } from '@/shared/lib/account/library'
+import type { PageRegistry } from '@/shared/lib/device/types'
 import { registryDb } from './registryDb'
 
 const ids = createUuidV7Ids()

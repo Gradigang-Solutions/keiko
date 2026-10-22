@@ -1,8 +1,8 @@
 import { cssVariables, themeOf, themes, type ThemeId, type ThemeMode } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { usePreview } from '@/lib/settings/preview'
-import { rememberedTheme, rememberSplash } from '@/lib/screen/splash'
-import { useSettingValue } from '@/lib/read/useSettingValue'
+import { usePreview } from '@/shared/lib/preview'
+import { rememberedTheme, rememberSplash } from '@/shared/lib/screen/splash'
+import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 

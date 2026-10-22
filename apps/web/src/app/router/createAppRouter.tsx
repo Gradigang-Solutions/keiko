@@ -1,7 +1,7 @@
 import type { Route, UiService } from '@keiko/commands'
 import { createRouter } from '@tanstack/react-router'
-import { pathOf } from '@/lib/screen/pathOf'
-import { NotFound } from '@/components/page/NotFound'
+import { pathOf } from '@/shared/lib/screen/pathOf'
+import { NotFound } from '@/shared/ui/page/NotFound'
 import { routeTree } from './routes'
 
 export function createAppRouter() {

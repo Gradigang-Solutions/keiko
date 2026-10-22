@@ -1,5 +1,5 @@
 import { Toaster } from '@keiko/ui-web/components/sonner'
-import { usePhone } from '@/lib/screen/usePhone'
+import { usePhone } from '@/shared/hooks/usePhone'
 import { useTheme } from '@/theme/theme'
 import { NameStepDialog, RecoveryKeyDialog } from '@/features/account'
 import { ActivityCue } from './ActivityCue'

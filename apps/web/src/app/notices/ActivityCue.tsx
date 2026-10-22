@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useT } from '@/lib/i18n/useT'
-import { useLongChanges } from '@/components/dialogs/longChange/useLongChanges'
+import { useT } from '@/shared/hooks/i18n/useT'
+import { useLongChanges } from '@/shared/hooks/useLongChanges'
 import { useSlowActivity } from './useSlowActivity'
 
 export function ActivityCue() {

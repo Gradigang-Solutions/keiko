@@ -10,7 +10,7 @@ import {
 } from '@keiko/store-sqlite'
 import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { blobSource } from '@keiko/anki/browser'
-import type { Library } from '@/lib/account/library'
+import type { Library } from '@/shared/lib/account/library'
 import type { DeviceFiles } from '../files/deviceFiles'
 import { libraryDatabases } from '../registry/libraryDatabases'
 import type { WebExports } from './exports'

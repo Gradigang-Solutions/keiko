@@ -1,5 +1,5 @@
 import type { UiService } from '@keiko/commands'
-import type { PageFiles } from '@/lib/device/types'
+import type { PageFiles } from '@/shared/lib/device/types'
 import { documentService } from '@/features/material'
 import { sendError } from '../worker/protocol/errors'
 import type { PageCall, ToWorker } from '../worker/protocol/messages'
