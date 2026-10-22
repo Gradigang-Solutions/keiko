@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useUiAction } from '@/lib/device/uiActions'
+import { useUiAction } from '@/shared/lib/device/uiActions'
 import { NewTopicDialog } from '@/features/topics'
 import { CardEditorDialog, NewCardDialog, type NewCardRequest } from '@/features/cards'
 import { AccountSurfaces } from '@/features/account'

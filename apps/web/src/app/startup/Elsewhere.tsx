@@ -1,5 +1,5 @@
 import { Button } from '@keiko/ui-web/components/button'
-import { useT } from '@/lib/i18n/useT'
+import { useT } from '@/shared/hooks/i18n/useT'
 import { takeOver } from './tabLock'
 
 export function Elsewhere() {

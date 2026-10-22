@@ -1,6 +1,6 @@
 import { type Activity, commands, type Progress } from '@keiko/commands'
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/device/DeviceContext'
+import { useDevice } from '@/shared/lib/device/DeviceContext'
 
 const CUE_AFTER_MS = 300
 

@@ -1,4 +1,4 @@
-import type { Library } from '@/lib/account/library'
+import type { Library } from '@/shared/lib/account/library'
 
 export const libraryDatabases = (library: Pick<Library, 'id'>) => ({
   // Named apart from the event-log database earlier versions kept, which is left alone.

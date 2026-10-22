@@ -1,7 +1,7 @@
 import { PanelLeft } from 'lucide-react'
-import { LogoMark } from '@/components/page/LogoMark'
-import { useRun } from '@/lib/device/errors'
-import { useT } from '@/lib/i18n/useT'
+import { LogoMark } from '@/shared/ui/page/LogoMark'
+import { useRun } from '@/shared/lib/device/errors'
+import { useT } from '@/shared/hooks/i18n/useT'
 
 export function SidebarHeader({ expanded }: { expanded: boolean }) {
   const t = useT()

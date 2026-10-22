@@ -101,46 +101,45 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 
 - Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from `@keiko/ui-web/lib/utils`, which knows Keiko's token names (lint rejects the `cn` package itself).
 - Follow `docs/design/design-system.md`. Sizes come from its tokens, named in `packages/ui-web/src/styles/globals.css`: text takes a type role (`text-meta`, `text-ui`, `text-body`…), never a px size (`pnpm lint` checks); a value that repeats becomes a token, and off-grid spacing uses Tailwind's quarter steps (`gap-4.5`).
-- Repeated markup is a structural component in `apps/web/src/components/` (`Page`, `Panel`, `Section`, `ListRow`, `IconButton`, `Metric`…): use it before writing a panel, a row, a title or an empty line by hand. Each option is a fixed class list, at most three per prop; `className` is only for placement.
+- Repeated markup is a structural component in `apps/web/src/shared/ui/` (`Page`, `Panel`, `Section`, `ListRow`, `IconButton`, `Metric`…): use it before writing a panel, a row, a title or an empty line by hand. Each option is a fixed class list, at most three per prop; `className` is only for placement.
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
 - Every interface string comes from `packages/i18n` (`useT`), in all launch languages, never written in a component; English is complete, others fall back per message (`docs/architecture/i18n.md`).
-- A screen runs a command with `useRun()` (`lib/device/errors.ts`), which tells the user when it fails; a chained or awaited call reports with `reportFailure`. Never only log a failed action.
+- A screen runs a command with `useRun()` (`shared/lib/device/errors.ts`), which tells the user when it fails; a chained or awaited call reports with `reportFailure`. Never only log a failed action.
 - The layout mirrors right to left: use start/end classes (`ms-`, `pe-`, `start-`, `text-start`), never left/right ones (`pnpm lint` checks); show the user's own content with `dir="auto"`.
 
 ## Web app layout
 
-`apps/web/src` has six folders, each importing only from the ones before it: `lib/` → `theme/` → `components/` → `features/` → `pages/` → `app/`.
+`apps/web/src` has four folders, each importing only from the ones before it: `shared/` → `features/` → `pages/` → `app/`; `theme/` (the theme, appearance and fonts) sits beside them.
 
-- `lib/`: code over the device with no UI (`useDevice`, `useQuery`, `useT`, formatting, views, files, auth).
-- `theme/`: the theme, appearance and fonts.
-- `components/`: structural components and app pieces shared by several features, grouped by area (`page/`, `panel/`, `rows/`, `dialogs/`…); shadcn's primitives stay in `packages/ui-web`.
-- `features/<domain>/`: one folder per domain, by the data a piece shows and acts on, not by screen: `review`, `decks`, `topics`, `material`, `cards`, `noteTypes`, `stats`, `ai`, `account`, `sync`, `importExport`, `library`, `settings`, `onboarding`, `search`, `palette`.
-- `pages/`: one page per route, `<Name>Page.tsx`; App also renders `SignInPage`, `ConnectPage` and `OnboardingPage` outside the router.
-- `app/`: startup and wiring (boot, device, router, surfaces) and the app shell (`app/shell/`: sidebar, tab bar, phone top bar).
+- `shared/`: what several pages or features use. `ui/` draws (structural components and shared pieces, grouped by area: `page/`, `panel/`, `rows/`, `dialogs/`…; shadcn's primitives stay in `packages/ui-web`), `hooks/` reads (`useQuery`, `useT`, `usePhone`, `useDevice`…), `lib/` holds plain code (sync, account, views, types). `lib/` and `hooks/` never import `ui/`.
+- `features/<domain>/`: what several pages (or the app) use from one domain, by the data it shows and acts on: `review`, `decks`, `topics`, `material`, `cards`, `noteTypes`, `stats`, `ai`, `account`, `sync`, `importExport`, `library`, `onboarding`, `search`, `palette`.
+- `pages/<page>/`: one folder per route, with its `<Name>Page.tsx` and the pieces only that page uses; App also renders `signIn`, `connect` and `onboarding` outside the router.
+- `app/`: startup and wiring (startup, running, router, notices, device, worker) and the app shell (`app/shell/`).
+
+Each of `shared/`, a feature and a page folder splits by kind: `components/` (`ui/` in shared) for what draws, `hooks/` for hooks used by several files, `lib/` for plain functions and types; inside a kind, by area once it passes about 8 files.
 
 Pages:
 
-- A page only arranges: it reads route params and search (`useParams`, `useSearch({ strict: false })`), picks the phone or wide arrangement with `usePhone`, and places feature pieces and structural components.
-- A page never calls `useQuery`, `useQueries`, `usePages`, `useRun`, `useDevice` or the bus; to run a command it hands the command id to a piece that runs it (`LinkRow command`). It calls a feature hook only for a decision the arrangement depends on (`useLibraryEmpty`, `useTopic`, `useReviewSession`…), and may keep arrangement state with `useState`.
-- Inside the app a page imports only structural components (`@/components/…`), feature indexes, `usePhone` and `useT` (lint checks). Pieces a page places apart that share screen state outside the store get a provider from their feature (`BrowseProvider`, `NoteTypeDraft`, `StatsFilterProvider`).
-- Features, components, lib and theme never import pages.
+- The page file only arranges: it reads route params and search (`useParams`, `useSearch({ strict: false })`), picks the phone or wide arrangement with `usePhone`, and places its folder's pieces, feature pieces and structural components. It never calls `useQuery`, `useRun`, `useDevice` or the bus, and may keep arrangement state with `useState`. Lint lets it import only its own folder, `shared/ui`, feature indexes, `usePhone` and `useT`.
+- The page's `components/` and `hooks/` read their own data and run their commands, like a feature's. Pieces placed apart that share screen state outside the store get a provider (`BrowseProvider`, `NoteTypeDraft`, `StatsFilterProvider`).
+- A page folder never imports another page's; a piece two pages need goes to a feature or `shared/`. Nothing below `app/` imports a page.
 
 Features:
 
-- A component draws; its data reading and derived figures go in a hook. A feature piece reads its own data and runs its commands with `useRun`, so a page places it without passing data in.
-- `index.ts` at the feature's root exports what pages and other features use; nothing else in it is reached from outside. Features import each other only through `@/features/<name>`, in one direction, with no cycles; inside a feature imports are relative (`node scripts/check-direction.ts` fails one that leaves it).
-- A piece two features need goes to `components/` (markup) or `lib/` (logic); a domain piece two screens of one feature share stays in the feature.
+- A component draws; its data reading and derived figures go in a hook. A piece reads its own data and runs its commands with `useRun`, so whoever places it passes no data in.
+- `index.ts` at the feature's root exports what pages and other features use; nothing else in it is reached from outside. Features import each other only through `@/features/<name>`, in one direction, with no cycles.
+- Inside a feature or a page folder imports are relative; `node scripts/check-direction.ts` fails one that leaves it.
 
 Files and folders:
 
-- A page is 80 lines at most. Any other file aims for 60–150 lines, 200 at most; `pnpm lint` fails a longer page, or a longer file in `lib/`, `components/`, `features/` or `app/`, unless its first line says `size-ok: <reason>`.
-- One exported component per file, named like the file. A hook or a small part (under about 30 lines) with one user sits in that user's file, below it; a pure helper under about 20 lines with one user too. A hook gets its own file when two or more files use it, when a page calls it, or when it is over about 60 lines.
-- A file with one user lives next to that user. A subfolder holds at least 3 files; a folder splits into subfolders by area once it passes about 8 (`cards/browse`, `ai/chat`).
+- A page file is 80 lines at most. Any other file aims for 60–150 lines, 200 at most; `pnpm lint` fails a longer one unless its first line says `size-ok: <reason>`.
+- One exported component per file, named like the file. A hook or a small part (under about 30 lines) with one user sits in that user's file, below it; a pure helper under about 20 lines with one user too. A hook gets its own file in `hooks/` when two or more files use it, when a page calls it, or when it is over about 60 lines.
+- A file with one user lives next to that user: a piece only one page uses lives in that page's folder. A subfolder holds at least 3 files.
 - Folder names are camelCase (`noteTypes`, `importExport`). Components are `PascalCase.tsx`, hooks `useX.ts`, plain modules camelCase `.ts`; a hook or module that returns JSX is `.tsx`.
 
-Imports across folders use the `@/` alias (`@/lib/read/useQuery`, `@/features/decks`), within a folder relative ones. `pnpm lint` checks these rules (`no-restricted-imports` in `packages/config/oxlint.json`). Plain logic the server or MCP also needs goes to a package (`core`, `commands`, `markdown`), not `lib/`.
+Imports across folders use the `@/` alias (`@/shared/hooks/read/useQuery`, `@/features/decks`), within a folder relative ones. `pnpm lint` checks these rules (`no-restricted-imports` in `packages/config/oxlint.json`). Plain logic the server or MCP also needs goes to a package (`core`, `commands`, `markdown`), not `shared/`.
 
 ## Docs
 

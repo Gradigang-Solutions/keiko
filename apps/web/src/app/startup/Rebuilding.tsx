@@ -1,7 +1,7 @@
 import type { RebuildProgress } from '@keiko/core'
 import { useEffect, useState } from 'react'
-import { useT } from '@/lib/i18n/useT'
-import { rememberSplash, spinnerDelay } from '@/lib/screen/splash'
+import { useT } from '@/shared/hooks/i18n/useT'
+import { rememberSplash, spinnerDelay } from '@/shared/lib/screen/splash'
 
 // The same as the page's first frame, so nothing moves as one replaces the other.
 export function Rebuilding({ progress }: { progress: RebuildProgress | null }) {

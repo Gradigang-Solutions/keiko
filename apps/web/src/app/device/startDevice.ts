@@ -1,6 +1,6 @@
 import type { UiService } from '@keiko/commands'
 import type { RebuildProgress } from '@keiko/core'
-import type { WebDevice } from '@/lib/device/types'
+import type { WebDevice } from '@/shared/lib/device/types'
 import { receiveError } from '../worker/protocol/errors'
 import type { DeviceInfo, FromWorker, ToWorker } from '../worker/protocol/messages'
 import { deviceBus } from './deviceBus'

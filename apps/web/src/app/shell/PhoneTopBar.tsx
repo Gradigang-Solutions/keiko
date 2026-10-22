@@ -1,10 +1,10 @@
 import { Plus, Search } from 'lucide-react'
-import { IconButton } from '@/components/buttons/IconButton'
-import { BackLink } from '@/components/page/BackLink'
-import { usePhoneBar } from '@/components/phoneBar/phoneBarContext'
-import { useT } from '@/lib/i18n/useT'
+import { IconButton } from '@/shared/ui/buttons/IconButton'
+import { BackLink } from '@/shared/ui/page/BackLink'
+import { usePhoneBar } from '@/shared/lib/phoneBarContext'
+import { useT } from '@/shared/hooks/i18n/useT'
 import { AccountStatus } from '@/features/account'
-import { useRun } from '@/lib/device/errors'
+import { useRun } from '@/shared/lib/device/errors'
 
 export function PhoneTopBar() {
   const { back, actions } = usePhoneBar()

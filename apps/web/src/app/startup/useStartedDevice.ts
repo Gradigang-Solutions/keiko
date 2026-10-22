@@ -1,6 +1,6 @@
 import type { RebuildProgress } from '@keiko/core'
 import { useEffect, useState } from 'react'
-import type { WebDevice } from '@/lib/device/types'
+import type { WebDevice } from '@/shared/lib/device/types'
 import { onStartProgress, starting } from './boot'
 import { OpenElsewhere } from './tabLock'
 

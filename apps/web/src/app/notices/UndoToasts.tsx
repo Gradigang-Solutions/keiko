@@ -1,11 +1,11 @@
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect } from 'react'
-import { useDevice } from '@/lib/device/DeviceContext'
-import { useRun } from '@/lib/device/errors'
-import { useFormat } from '@/lib/i18n/useFormat'
-import { useT } from '@/lib/i18n/useT'
-import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
-import { onUndoNotice } from '@/lib/device/undoNotice'
+import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useRun } from '@/shared/lib/device/errors'
+import { useFormat } from '@/shared/hooks/i18n/useFormat'
+import { useT } from '@/shared/hooks/i18n/useT'
+import { useCommandTitle } from '@/shared/hooks/i18n/useCommandTitle'
+import { onUndoNotice } from '@/shared/lib/device/undoNotice'
 
 export function UndoToasts() {
   const t = useT()

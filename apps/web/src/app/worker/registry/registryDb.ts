@@ -1,4 +1,4 @@
-import type { Library } from '@/lib/account/library'
+import type { Library } from '@/shared/lib/account/library'
 import type { SqliteDriver } from '@keiko/store-sqlite'
 
 const parse = (row: Record<string, unknown> | undefined) =>

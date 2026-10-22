@@ -1,0 +1,30 @@
+import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
+import { Panel } from '@/shared/ui/panel/Panel'
+import { TopicRow } from '@/shared/ui/topics/TopicRow'
+
+export interface TopicRowEntry {
+  id: string
+  name: string
+  dot?: string
+  detail: string
+  mastery: number
+  onOpen: () => void
+}
+
+export function TopicRows({ rows, empty }: { rows: TopicRowEntry[]; empty: string }) {
+  if (rows.length === 0) return <EmptyNote>{empty}</EmptyNote>
+  return (
+    <Panel as="ul" clip="hidden">
+      {rows.map((row) => (
+        <TopicRow
+          key={row.id}
+          name={row.name}
+          detail={row.detail}
+          {...(row.dot ? { dot: row.dot } : {})}
+          mastery={row.mastery}
+          onOpen={row.onOpen}
+        />
+      ))}
+    </Panel>
+  )
+}

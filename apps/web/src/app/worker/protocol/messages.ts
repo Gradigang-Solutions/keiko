@@ -1,5 +1,5 @@
 import type { RebuildProgress } from '@keiko/core'
-import type { ReadSource } from '@/lib/device/types'
+import type { ReadSource } from '@/shared/lib/device/types'
 import type { SentError } from './errors'
 
 export interface Call {

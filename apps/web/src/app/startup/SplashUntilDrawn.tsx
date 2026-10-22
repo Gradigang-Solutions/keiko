@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { whenReadsSettle } from '@/lib/read/readsSettle'
+import { whenReadsSettle } from '@/shared/lib/readsSettle'
 import { Rebuilding } from './Rebuilding'
 
 const SETTLE_MS = 1500

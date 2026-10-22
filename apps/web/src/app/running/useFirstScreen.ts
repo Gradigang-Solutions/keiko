@@ -1,6 +1,6 @@
-import type { WebDevice } from '@/lib/device/types'
-import { useAccount } from '@/lib/account/useAccount'
-import type { SyncController } from '@/lib/sync/controller'
+import type { WebDevice } from '@/shared/lib/device/types'
+import { useAccount } from '@/shared/hooks/useAccount'
+import type { SyncController } from '@/shared/lib/sync/controller'
 import { useNeedsOnboarding } from '@/features/onboarding'
 
 type FirstScreen = 'opening' | 'signIn' | 'onboarding' | 'app'

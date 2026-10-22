@@ -1,12 +1,12 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useLocation } from '@tanstack/react-router'
-import { CountBadge } from '@/components/nav/CountBadge'
-import { useFormat } from '@/lib/i18n/useFormat'
-import { useT } from '@/lib/i18n/useT'
+import { CountBadge } from '@/shared/ui/nav/CountBadge'
+import { useFormat } from '@/shared/hooks/i18n/useFormat'
+import { useT } from '@/shared/hooks/i18n/useT'
 import { usePendingCount } from '@/features/ai'
 import { useDueToday } from '@/features/review'
-import { useRun } from '@/lib/device/errors'
-import { useAiEnabled } from '@/lib/ai/useAiEnabled'
+import { useRun } from '@/shared/lib/device/errors'
+import { useAiEnabled } from '@/shared/hooks/ai/useAiEnabled'
 import { isCurrentTab, tabScreens } from './screens'
 
 export function TabBar() {
