@@ -12,7 +12,6 @@ function findDeck<T extends DeckTree>(tree: T, deckId: string): T[number] | unde
   return undefined
 }
 
-/** The deck and every deck under it; the deck alone when the tree doesn't hold it. */
 function subtreeIds(tree: DeckTree, deckId: string): Set<string> {
   const under = new Set<string>()
   const add = (deck: DeckTree[number]) => {

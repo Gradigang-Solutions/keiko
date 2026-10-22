@@ -5,7 +5,6 @@ import { UserCharts } from './UserCharts'
 
 type UserEntry = Extract<ChatEntry, { role: 'user' }>
 
-/** Your message, with the items and files it carried. */
 export function UserBubble({ entry }: { entry: UserEntry }) {
   const said = useSaid()
   const files = entry.parts.flatMap((part) =>

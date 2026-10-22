@@ -39,13 +39,11 @@ export function typedValue(
   return raw
 }
 
-/** A setting's options whose label holds the filter. */
 export const choicesOf = (item: CommandListItem | null, filter: string, label: ValueLabel) =>
   (item?.options ?? []).filter((value) =>
     label(item!, value).toLowerCase().includes(filter.trim().toLowerCase()),
   )
 
-/** The option to highlight first: the current value, else none before typing, else the first. */
 export function firstChoice(item: CommandListItem | null, filter: string, label: ValueLabel) {
   const at = choicesOf(item, filter, label).findIndex((value) => sameValue(value, item?.value))
   return at >= 0 ? at : item && !filter.trim() ? -1 : 0

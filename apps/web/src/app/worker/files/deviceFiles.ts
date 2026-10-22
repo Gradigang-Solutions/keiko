@@ -19,7 +19,6 @@ async function referenced(reads: ReadTables) {
 
 export interface DeviceFiles {
   put(file: Blob): Promise<string>
-  /** Not copied into a blob and out again. */
   putBytes(bytes: Uint8Array<ArrayBuffer>): Promise<string>
   putMany(files: readonly Uint8Array<ArrayBuffer>[]): Promise<string[]>
   get(hash: string): Promise<Blob | null>

@@ -35,7 +35,6 @@ export function openRegistry(database: SqliteDriver): Registry {
       device = ids.next()
       db.setSystem('deviceId', device)
     }
-    // Falls back to the one opened last, so a library on disk is never passed over for an empty one.
     const openId = db.systemValue('open')
     let library = (openId ? get(openId) : undefined) ?? db.lastOpened()
     const now = Date.now()

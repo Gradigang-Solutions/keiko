@@ -3,7 +3,6 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 
-/** AI is off, or has no provider, with a way to its settings; `screen` centres it on the screen. */
 export function AiUnavailable({ off = true, screen = false }: { off?: boolean; screen?: boolean }) {
   const t = useT()
   const run = useRun()

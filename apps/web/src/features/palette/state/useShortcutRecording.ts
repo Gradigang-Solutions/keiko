@@ -5,7 +5,6 @@ import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useKeyRecorder } from '@/lib/keys/useKeyRecorder'
 
-/** Records the next keys as the shortcut of the command being recorded, or resets it. */
 export function useShortcutRecording(
   recording: CommandListItem | null,
   open: boolean,

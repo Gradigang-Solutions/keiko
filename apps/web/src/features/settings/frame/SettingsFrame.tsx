@@ -5,10 +5,6 @@ import { Page } from '@/components/page/Page'
 import { PageHeader } from '@/components/page/PageHeader'
 import { sectionTitle } from './sections'
 
-/**
- * A settings section on a wide screen: its title, the menu beside the reading column. Without a
- * menu the section takes the full width (the AI log).
- */
 export function SettingsFrame({
   section,
   menu,
@@ -29,7 +25,6 @@ export function SettingsFrame({
         </div>
       </Page>
     )
-  // Level with the first group on every page, and in view as the page scrolls.
   return (
     <Page layout="wide">
       <div className="flex flex-col gap-7">

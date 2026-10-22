@@ -10,7 +10,6 @@ import { MoveDialog } from './MoveDialog'
 import { RepositionDialog } from './RepositionDialog'
 import { RetagDialog } from './RetagDialog'
 
-/** The bulk dialog open on the selected cards. */
 export function BulkDialogs({ bar }: { bar: BulkBar }) {
   const t = useT()
   const { bus } = useDevice()

@@ -4,7 +4,6 @@ import { useQuery, useQueryOrNull } from '@/lib/read/useQuery'
 import { saveView, useView } from '@/lib/screen/views'
 import { StatsFilterContext } from './useStatsFilter'
 
-/** The range, scope and retention goal every Stats piece reads. */
 export function StatsFilterProvider({ children }: { children: ReactNode }) {
   const range = useView('stats.range')
   const scope = useView('stats.scope')

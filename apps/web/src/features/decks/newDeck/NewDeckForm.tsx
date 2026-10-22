@@ -18,7 +18,6 @@ import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 import { DeckColorPicker } from './DeckColorPicker'
 import { StartChoice } from './StartChoice'
 
-/** The new deck: name, colour, parent, empty or built with AI, and what it inherits. */
 export function NewDeckForm({
   parentId: initial,
   onClose,

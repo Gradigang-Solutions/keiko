@@ -18,7 +18,6 @@ export function holdTab(): Promise<boolean> {
         if (!lock) return resolve(false)
         held = true
         resolve(true)
-        // Held until the page goes, or another tab takes it.
         return new Promise<void>(() => {})
       })
       .catch(() => {

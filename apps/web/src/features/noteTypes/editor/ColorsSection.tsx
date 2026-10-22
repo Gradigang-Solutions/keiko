@@ -7,7 +7,6 @@ import { useNoteTypeDraft } from '../NoteTypeDraft'
 
 const keys = ['paper', 'text', 'drawings'] as const
 
-/** Whether the type's cards take the theme's paper, text and drawing colours. */
 export function ColorsSection() {
   const t = useT()
   const run = useRun()

@@ -11,7 +11,6 @@ import { ItemRow } from '@/components/rows/ItemRow'
 
 export type NoteTypeListRow = QueryMap['noteType.list']['result'][number]
 
-/** One note type: a built-in one offers Duplicate, the user's own opens its editor. */
 export function NoteTypeRow({
   type,
   onDuplicate,

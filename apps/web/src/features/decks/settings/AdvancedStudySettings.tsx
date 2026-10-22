@@ -6,7 +6,6 @@ import { listOf, numberOf } from '@/components/forms/parse'
 import { StudySettingRow } from './StudySettingRow'
 import type { Own, SetStudySetting, StudyKey } from './settingsDraft'
 
-/** Steps, the longest interval, and FSRS's weights or SM-2's factors. */
 export function AdvancedStudySettings({
   effective,
   own,

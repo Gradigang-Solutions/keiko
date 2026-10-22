@@ -18,7 +18,6 @@ import { Pill } from '@/components/controls/Pill'
 import { useT } from '@/lib/i18n/useT'
 import { modelTrigger, type ModelEffortState } from './useModelEffort'
 
-/** Model and effort on wide: the models, with the levels in a submenu. */
 export function ModelMenu({ state, label }: { state: ModelEffortState; label: ReactNode }) {
   const t = useT()
   const { models, current, levels, shown, levelName } = state

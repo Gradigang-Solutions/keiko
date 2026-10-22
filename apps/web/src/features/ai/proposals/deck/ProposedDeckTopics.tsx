@@ -8,7 +8,6 @@ import { ItemList } from '../items/ItemList'
 import type { DeckImpact, Impact } from '../types'
 import { topicOf } from './deckItems'
 
-/** The deck's topics, new or existing, with what each gets. */
 export function ProposedDeckTopics({
   proposal,
   impact,

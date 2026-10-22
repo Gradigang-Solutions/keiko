@@ -4,7 +4,6 @@ import { useQuery } from '@/lib/read/useQuery'
 import { saveView, useView } from '@/lib/screen/views'
 import { ancestorsOf, findInTree, rowsOf } from './treeNodes'
 
-/** The tree's rows: the saved open nodes, plus the current topic's ancestors unless closed here. */
 export function useTopicTree(currentId: string | null) {
   const tree = useQuery('topic.tree.get', {})
   const saved = useView('topicTree.open')

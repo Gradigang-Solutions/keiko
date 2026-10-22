@@ -18,7 +18,6 @@ export type Analysis =
   | { kind: 'lapses' }
   | { kind: 'tags' }
 
-/** A chat with its live answer and unsent text, and what can be done in it. */
 export function useConversation(chatId: string, isNew: boolean) {
   const t = useT()
   const format = useFormat()

@@ -5,7 +5,6 @@ import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useT } from '@/lib/i18n/useT'
 
-/** The address an app uses to reach this account, with copy. */
 export function McpAddressGroup({
   endpoint,
   failed,

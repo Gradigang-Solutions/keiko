@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 
-/** Framed, it is its own panel; unframed, it sits in a padded panel and reaches its edges. */
 export function DataTable({
   minWidth,
   framed = true,

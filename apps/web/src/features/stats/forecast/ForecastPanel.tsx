@@ -9,7 +9,6 @@ import { Pending } from '@/components/panel/Pending'
 import { useStatsFilter } from '../filter/useStatsFilter'
 import { useForecast } from './useForecast'
 
-/** The reviews due ahead; today's backlog is a line above the chart, so it doesn't set the scale. */
 export function ForecastPanel({ days }: { days: 14 | 30 }) {
   const t = useT()
   const format = useFormat()

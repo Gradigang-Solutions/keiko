@@ -19,7 +19,6 @@ import { useStudyActions, type Showing } from './useStudyActions'
 
 const reviewIds = createUuidV7Ids()
 
-/** The review screen while a card is shown. */
 export function Studying({ current }: { current: Current }) {
   const t = useT()
   const run = useRun()

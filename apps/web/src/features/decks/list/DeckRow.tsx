@@ -12,7 +12,6 @@ import { StudyDeckButton } from '../cells/StudyDeckButton'
 import { useDeckToday } from '../useDeckToday'
 import { COLUMNS, PHONE_COLUMNS } from './deckRows'
 
-/** One deck in the Decks screen's tree, with today's counts. */
 export function DeckRow({
   deck,
   depth,

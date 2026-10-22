@@ -10,7 +10,6 @@ const pickTitles: Partial<Record<string, MessageKey>> = {
   'review.start': 'palette.studyDeck',
 }
 
-/** The palette's command rows for the typed text, with the recent commands first. */
 export function usePaletteRows(
   commands: readonly CommandListItem[] | undefined,
   text: string,

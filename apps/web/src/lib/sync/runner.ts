@@ -8,7 +8,6 @@ import type { ViewStore } from './view'
 
 const MERGE_CHOSEN = 'attachMerge'
 
-/** Runs one sync at a time and tells the view how it went. */
 export function createSyncRunner(
   device: WebDevice,
   store: ViewStore,

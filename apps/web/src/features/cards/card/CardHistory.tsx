@@ -14,7 +14,6 @@ interface Hovered {
   align: 'start' | 'center' | 'end'
 }
 
-/** A mark per review, reset and due date change, labelled on hover. */
 export function CardHistory({ cardId }: { cardId: string }) {
   const t = useT()
   const format = useFormat()

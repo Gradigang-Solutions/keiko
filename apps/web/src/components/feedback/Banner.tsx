@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 const tones = { plain: 'border-line bg-surface', brand: 'border-brand/30 bg-brand-soft' }
 
-/** A notice bar: a title over a line, its buttons at the end. */
 export function Banner({
   tone = 'plain',
   title,

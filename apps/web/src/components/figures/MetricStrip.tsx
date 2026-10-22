@@ -13,7 +13,6 @@ const grids = {
   5: 'grid grid-cols-5',
 }
 
-/** Without `columns` the figures wrap, each at least 150 px wide. */
 export function MetricStrip({
   columns,
   padding = 'normal',

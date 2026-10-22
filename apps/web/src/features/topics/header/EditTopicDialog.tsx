@@ -7,7 +7,6 @@ import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 import { useTopicEdits } from '../useTopicEdits'
 
-/** Edits the display title and description; an empty one clears it. */
 export function EditTopicDialog({
   topic,
   open,

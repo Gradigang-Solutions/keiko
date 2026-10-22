@@ -19,7 +19,6 @@ export interface MenuAction {
   run: () => void
 }
 
-/** The main action, the other libraries on this device, adding an account and settings. */
 export function AccountMenu({
   variant,
   primary,

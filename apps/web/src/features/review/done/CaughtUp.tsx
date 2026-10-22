@@ -7,7 +7,6 @@ import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { DoneScreen } from './DoneScreen'
 
-/** Nothing due: when the next card is, and the coming week. */
 export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   const t = useT()
   const format = useFormat()

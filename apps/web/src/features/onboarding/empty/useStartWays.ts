@@ -14,7 +14,6 @@ interface StartWay {
   main?: boolean
 }
 
-/** The ways to start an empty library, and the opener the `.keiko` way needs placed. */
 export function useStartWays() {
   const t = useT()
   const { bus } = useDevice()

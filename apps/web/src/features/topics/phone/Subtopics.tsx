@@ -7,7 +7,6 @@ import { metaLine } from '@/lib/i18n/metaLine'
 import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 
-/** A topic's subtopics on phone. */
 export function Subtopics({ topic }: { topic: Topic }) {
   const t = useT()
   const run = useRun()

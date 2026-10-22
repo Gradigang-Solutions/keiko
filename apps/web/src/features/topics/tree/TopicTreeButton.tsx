@@ -11,7 +11,6 @@ import { IconButton } from '@/components/buttons/IconButton'
 import { useT } from '@/lib/i18n/useT'
 import { TopicTree } from './TopicTree'
 
-/** On phone: a button that shows the topic tree in a drawer. */
 export function TopicTreeButton({ currentId }: { currentId: string }) {
   const t = useT()
   const [open, setOpen] = useState(false)

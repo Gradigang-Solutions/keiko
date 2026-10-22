@@ -6,7 +6,6 @@ import { usePhone } from '@/lib/screen/usePhone'
 import { SheetBar } from '@/components/dialogs/modal/SheetBar'
 import { HeaderBar } from '@/components/page/HeaderBar'
 
-/** The sheet bar on phone; on wide, the header with `header`, the preview switch and `controls`. */
 export function CardEditorHeader({
   header,
   controls,

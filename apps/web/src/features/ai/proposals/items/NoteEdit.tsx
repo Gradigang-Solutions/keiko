@@ -5,7 +5,6 @@ import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 
-/** Edit a proposed note's fields before it's applied. */
 export function NoteEdit({
   proposal,
   item,

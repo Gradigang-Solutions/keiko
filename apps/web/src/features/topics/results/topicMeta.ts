@@ -25,7 +25,6 @@ export const sortTopics = ({ by, descending }: { by: TopicOrder; descending: boo
 
 export const valuesDescend = (sort: Sort) => largestFirst[sort.by] !== Boolean(sort.descending)
 
-/** A topic's cards, decks and due line. */
 export function useMetaLine() {
   const t = useT()
   return (topic: { cards: number; decks: number; due: number }) =>

@@ -4,7 +4,6 @@ import { Section } from '@/components/panel/Section'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 import { DetailRow } from './DetailRow'
 
-/** The note types of a deck's notes; a built-in one doesn't open. */
 export function DeckNoteTypes({
   noteTypes,
   phone,

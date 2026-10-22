@@ -9,7 +9,6 @@ export interface NewCardRequest {
   highlightId?: string | undefined
 }
 
-/** The New card dialog, open while there's a request. */
 export function NewCardDialog({
   request,
   onClose,

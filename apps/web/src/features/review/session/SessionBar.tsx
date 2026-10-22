@@ -9,7 +9,6 @@ import { IconButton } from '@/components/buttons/IconButton'
 import { Pill } from '@/components/controls/Pill'
 import type { PanelKind } from './useReviewPanel'
 
-/** The bar on top of the review and its end screens; the panel toggles show while studying. */
 export function SessionBar({
   exitLabel,
   onExit,

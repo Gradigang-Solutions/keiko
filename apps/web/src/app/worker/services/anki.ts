@@ -4,7 +4,6 @@ import { blobSource, sqliteWasmOpener } from '@keiko/anki/browser'
 import { loadSqliteWasm } from '@keiko/store-sqlite/web'
 import type { DeviceFiles } from '../files/deviceFiles'
 
-// The worker's one SQLite module, which its stores use too.
 const openSqlite = sqliteWasmOpener(loadSqliteWasm)
 
 export function ankiService(files: DeviceFiles): AnkiService {
@@ -23,7 +22,6 @@ export function ankiService(files: DeviceFiles): AnkiService {
       }
       return pkg
     },
-    // Their own buffers (read from the package): stored as they are, not copied.
     storeMedia: (media) => files.putMany(media as Uint8Array<ArrayBuffer>[]),
     async release(blobId) {
       const pkg = opened.get(blobId)

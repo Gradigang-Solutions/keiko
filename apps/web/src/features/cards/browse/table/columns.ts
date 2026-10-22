@@ -17,7 +17,6 @@ const ROW_CHROME = 32 + 40
 const GAP = 12
 const dropOrder: readonly BrowseColumn[] = ['position', 'interval', 'deck', 'lapses', 'tags', 'due']
 
-/** The columns that fit in `width`, dropping the least useful first. */
 export function fitting(columns: readonly BrowseColumn[], width: number): BrowseColumn[] {
   const kept = new Set(columns)
   const needed = () =>

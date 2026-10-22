@@ -11,7 +11,6 @@ import { gradeColors } from '@/components/figures/gradeColors'
 
 const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
 
-/** Show answer (on wide; a phone taps the card), then the four grades with their intervals. */
 export function AnswerBar({
   cardId,
   sessionId,

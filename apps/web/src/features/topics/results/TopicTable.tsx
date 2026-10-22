@@ -15,7 +15,6 @@ import { useView } from '@/lib/screen/views'
 import type { ListedTopic } from '../list/useTopicList'
 import { firstSort, sortTopics, valuesDescend } from './topicMeta'
 
-/** The topics as a table; a column header sorts by it, again to reverse. */
 export function TopicTable({ topics }: { topics: readonly ListedTopic[] }) {
   const t = useT()
   const format = useFormat()

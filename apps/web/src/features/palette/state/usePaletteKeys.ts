@@ -6,10 +6,6 @@ import type { Row } from '../commands/rankRows'
 import { settingKey } from '../values/values'
 import type { PaletteCore, usePaletteActions } from './usePaletteActions'
 
-/**
- * The input's keys: the launcher's arrows, Enter and Mod+Enter, then the forward arrow to open a
- * row's options and the backward arrow or Backspace on empty text to go back.
- */
 export function usePaletteKeys(
   core: PaletteCore,
   actions: ReturnType<typeof usePaletteActions>,

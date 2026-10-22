@@ -31,7 +31,6 @@ function shown(value: JsonValue | null, t?: (key: MessageKey) => string): string
   return String(value)
 }
 
-/** A change's headline: the note's first line, or what it does. */
 export function useHeadline() {
   const t = useT()
   const commandTitle = useCommandTitle()
@@ -88,7 +87,6 @@ export function useHeadline() {
   }
 }
 
-/** What else a change does or leaves alone. */
 export function useDetail() {
   const t = useT()
   return (item: ItemImpact): string | null => {

@@ -8,10 +8,6 @@ import {
 
 const STEP = 16
 
-/**
- * A panel's width, set by dragging the separator on its `edge` or with the arrow keys on it. The
- * panel overlays what's beside it: the width is its own, nothing reflows to make room.
- */
 export function useResize({
   width,
   min,
@@ -22,7 +18,6 @@ export function useResize({
 }: {
   width: number
   min: number
-  /** The share of the window it may take, and an upper bound in pixels. */
   max: { share: number; cap?: number }
   edge: 'start' | 'end'
   label: string

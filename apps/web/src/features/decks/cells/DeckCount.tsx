@@ -7,7 +7,6 @@ const tones = {
   due: 'font-medium text-ink-1',
 }
 
-/** One of a deck's new, learning and due counts, dimmed at zero and blank while it loads. */
 export function DeckCount({
   value,
   kind,

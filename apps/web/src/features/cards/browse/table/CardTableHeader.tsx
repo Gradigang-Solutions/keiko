@@ -8,7 +8,6 @@ import { ColumnHead } from '@/components/table/ColumnHead'
 import { useBrowse } from '../state/useBrowse'
 import { orderOf } from './columns'
 
-/** Select all, and a sort button per column. */
 export function CardTableHeader({
   columns,
   template,

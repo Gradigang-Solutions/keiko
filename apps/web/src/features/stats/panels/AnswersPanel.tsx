@@ -11,7 +11,6 @@ import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { useStatsFilter } from '../filter/useStatsFilter'
 
-/** Each grade's share of the answers, in the grade's colour. */
 export function AnswersPanel() {
   const t = useT()
   const format = useFormat()

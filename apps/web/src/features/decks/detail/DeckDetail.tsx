@@ -22,7 +22,6 @@ import { DeckHeader } from './DeckHeader'
 import { DeckNoteTypes } from './DeckNoteTypes'
 import { DeckTopics } from './DeckTopics'
 
-/** A deck: today's figures, Study and Browse, its topics and note types, its preset and settings. A panel, or on phone a screen. */
 export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }) {
   const t = useT()
   const format = useFormat()

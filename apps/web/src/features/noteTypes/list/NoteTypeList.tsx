@@ -14,7 +14,6 @@ import { NewNoteTypeDialog } from '../NewNoteTypeDialog'
 import { NoteTypeRow, type NoteTypeListRow } from './NoteTypeRow'
 import { UnusedNotice } from './UnusedNotice'
 
-/** The note types settings section: the filter and New, the user's types and the built-in ones. */
 export function NoteTypeList() {
   const t = useT()
   const phone = usePhone()

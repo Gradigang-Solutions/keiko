@@ -13,7 +13,6 @@ import { useScrollActive } from '@/components/launcher/useScrollActive'
 import type { Found } from './rows/row'
 import { useSearchRows } from './rows/useSearchRows'
 
-/** The search dialog's state: open, query, filter, the rows and the active one, and its keys. */
 export function useSearch() {
   const t = useT()
   const format = useFormat()
@@ -30,7 +29,6 @@ export function useSearch() {
   const fresh = useQuery('search.results.get', open && needle ? { query: settled, filter } : null, [
     minute,
   ])
-  // The last results stay while another loads, so the list doesn't empty for a moment.
   const [kept, setKept] = useState<Found>()
   if (fresh && kept?.results !== fresh) setKept({ results: fresh, filter, needle })
   const found = useMemo(
@@ -63,7 +61,6 @@ export function useSearch() {
   useEffect(() => setActive(0), [rows.length, needle, filter])
   useScrollActive(list, active)
 
-  // What's shown now, so Enter acts on it.
   const current =
     query.trim().toLowerCase() === needle &&
     (needle ? fresh !== undefined : topics !== undefined && decks !== undefined)

@@ -14,7 +14,6 @@ export const draftOf = (type: NoteType): Draft => ({
   css: type.css,
 })
 
-/** The `noteType.update` params that would save the draft. */
 export const changesOf = (type: NoteType, draft: Draft) => ({
   noteTypeId: type.id,
   ...(draft.css === type.css ? {} : { css: draft.css }),
@@ -28,7 +27,6 @@ export const changesOf = (type: NoteType, draft: Draft) => ({
 
 export type DraftChanges = ReturnType<typeof changesOf>
 
-/** The note type as the draft would make it, for the preview. */
 export const editedType = <T extends NoteType>(type: T, edited: Draft): T => ({
   ...type,
   css: edited.css,
@@ -38,7 +36,6 @@ export const editedType = <T extends NoteType>(type: T, edited: Draft): T => ({
   })),
 })
 
-/** The draft with one side of one card (or the styling) changed. */
 export const withEdit = (base: Draft, side: Side, templateId: string, next: string): Draft => {
   if (side === 'styling') return { ...base, css: next }
   const face = { ...base.templates[templateId]!, [side]: next }

@@ -14,7 +14,6 @@ export interface ContextOption {
   item: Pointer
 }
 
-/** What a search finds, as items to attach; with nothing typed, the latest session. */
 export function useContextOptions(query: string): ContextOption[] | undefined {
   const t = useT()
   const format = useFormat()

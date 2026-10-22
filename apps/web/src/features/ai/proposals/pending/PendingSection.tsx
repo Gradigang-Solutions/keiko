@@ -10,7 +10,6 @@ import { ProposalActions } from '../ProposalActions'
 import type { Impact } from '../types'
 import { useProposalCount } from '../useProposal'
 
-/** One pending proposal: where it came from and when, its changes, apply and discard. */
 export function PendingSection({
   proposal,
   impact,

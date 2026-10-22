@@ -30,7 +30,6 @@ const settingsPages: ReadonlySet<string> = new Set<SettingsSection>([
   'connectedApps',
 ])
 
-/** The palette's state and keys: the command list, or a setting's options, value or shortcut. */
 export function usePalette() {
   const t = useT()
   const askAi = useAskAi()
@@ -132,7 +131,6 @@ export function usePalette() {
 
 export type PaletteState = ReturnType<typeof usePalette>
 
-/** A setting value as the palette shows it: its option's label, a theme's name, on or off. */
 function useValueLabel() {
   const t = useT()
   const format = useFormat()

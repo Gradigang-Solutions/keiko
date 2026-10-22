@@ -6,7 +6,6 @@ import { useTopicList } from '../list/useTopicList'
 import { TopicCard } from './TopicCard'
 import { TopicTable } from './TopicTable'
 
-/** The topics as a grid or a table, then Show more. */
 export function TopicResults({ deckId }: { deckId?: string | undefined }) {
   const t = useT()
   const topics = useTopicList(deckId)

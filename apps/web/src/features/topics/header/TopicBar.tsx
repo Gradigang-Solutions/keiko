@@ -6,7 +6,6 @@ import type { TreePanel } from '../tree/useTopicTreePanel'
 import type { Topic } from '../useTopic'
 import { TopicMeta } from './TopicMeta'
 
-/** The sticky bar over a topic on wide screens, with the tree's toggle while it's closed. */
 export function TopicBar({ topic, panel }: { topic: Topic; panel: TreePanel }) {
   const t = useT()
   return (

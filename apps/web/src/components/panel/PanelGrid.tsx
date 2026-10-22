@@ -8,7 +8,6 @@ const columns = {
 }
 const gaps = { 3: 'gap-3', 4: 'gap-4', 5: 'gap-5' }
 
-/** Panels in equal columns; with `at`, one column below that width. */
 export function PanelGrid({
   cols,
   at,

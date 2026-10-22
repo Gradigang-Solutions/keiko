@@ -10,7 +10,6 @@ import { PaletteBar } from './PaletteBar'
 import { PaletteBody } from './PaletteBody'
 import { usePalette } from './state/usePalette'
 
-/** The command palette: the bar, the list, and the key hints on wide screens. */
 export function Palette() {
   const t = useT()
   const phone = usePhone()

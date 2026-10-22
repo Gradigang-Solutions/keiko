@@ -13,7 +13,6 @@ const EFFECT_DELAY = 400
 
 type Effect = { added: number; removed: number; restyled: number } | { error: string }
 
-/** Not saved, what saving would change, Discard and Save. */
 export function SaveBar() {
   const t = useT()
   const format = useFormat()

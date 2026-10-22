@@ -13,7 +13,6 @@ import { useQueries } from '@/lib/read/useQueries'
 import { CommandLogToggle } from '../CommandLogToggle'
 import { PendingSection } from './PendingSection'
 
-/** The pending changes dialog: every proposal not yet applied or discarded. */
 export function PendingChanges() {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -60,7 +59,6 @@ export function PendingChanges() {
   )
 }
 
-/** Each pending proposal with its impact and the title of the chat it came from. */
 function usePendingProposals(open: boolean) {
   return useQueries(
     async (ask) => {

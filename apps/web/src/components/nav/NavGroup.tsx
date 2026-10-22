@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 
-/** On the rail, a group's label becomes a hairline; `end` pushes the group to the bottom. */
 export function NavGroup({
   rail,
   label,

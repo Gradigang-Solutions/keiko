@@ -7,7 +7,6 @@ import { Section } from '@/components/panel/Section'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 import { DetailRow } from './DetailRow'
 
-/** A deck's top topics, with the mastery of those that match a known topic. */
 export function DeckTopics({
   deck,
   phone,

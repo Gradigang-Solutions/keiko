@@ -8,7 +8,6 @@ import { ProposalCard } from '../proposals/ProposalCard'
 import { Pieces } from './Pieces'
 import { piecesOf, type Piece } from './answerPieces'
 
-/** One answer: its pieces, status lines and proposals in order, with the AI mark. */
 export function AnswerRun({
   messages,
   live,
@@ -22,11 +21,9 @@ export function AnswerRun({
   onReply,
 }: {
   messages: readonly StoredMessage[]
-  /** The answer under way, when it adds to this run. */
   live: readonly Piece[] | null
   working: boolean
   lastStatusId: string | null
-  /** Where each proposal shows: the message that last added to it. */
   proposalAt: ReadonlyMap<string, string>
   onContinue: () => void
   compact?: boolean | undefined

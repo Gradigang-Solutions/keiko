@@ -15,7 +15,6 @@ import { useQuery } from '@/lib/read/useQuery'
 import { PendingMaterials } from './PendingMaterials'
 import { TopicParentSelect } from './TopicParentSelect'
 
-/** Creates the topic, adds the picked files and links to it, then opens it. */
 export function NewTopicForm({
   parentId: initial,
   onClose,

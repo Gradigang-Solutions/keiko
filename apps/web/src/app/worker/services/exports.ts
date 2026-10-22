@@ -4,7 +4,6 @@ import { sqliteWasmCreator } from '@keiko/anki/browser'
 import { loadSqliteWasm } from '@keiko/store-sqlite/web'
 import type { DeviceFiles } from '../files/deviceFiles'
 
-// The worker's one SQLite module, which its stores use too.
 const createSqlite = sqliteWasmCreator(loadSqliteWasm)
 
 export type WebExports = ExportService & {

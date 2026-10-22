@@ -3,7 +3,6 @@ import { RequiredDialog } from '@/components/dialogs/RequiredDialog'
 import { useT } from '@/lib/i18n/useT'
 import { useDrastic } from './useDrastic'
 
-/** The account's library was replaced: Download it, or Upload this one. */
 export function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void }) {
   const t = useT()
   const drastic = useDrastic(onClose)

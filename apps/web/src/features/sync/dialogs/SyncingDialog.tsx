@@ -21,7 +21,6 @@ const OVERLAY_DELAY = 300
 /** A library coming down, not a few changes. */
 const OVERLAY_ROWS = 1000
 
-/** A big sync's progress, or one the user watches. */
 export function SyncingDialog({
   progress,
   watching,

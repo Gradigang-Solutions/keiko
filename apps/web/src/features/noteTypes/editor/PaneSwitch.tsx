@@ -3,7 +3,6 @@ import { Segmented } from '@/components/controls/Segmented'
 
 export type NoteTypePane = 'edit' | 'preview'
 
-/** Edit or Preview, on phone where the two don't fit side by side. */
 export function PaneSwitch({
   pane,
   onPane,

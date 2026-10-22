@@ -6,7 +6,6 @@ import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useServiceQuery } from '@/lib/read/useServiceQuery'
 
-/** Use your own AI through MCP instead, with this account's endpoint. */
 export function McpInstead() {
   const t = useT()
   const run = useRun()

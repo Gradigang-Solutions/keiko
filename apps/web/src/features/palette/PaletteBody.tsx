@@ -8,7 +8,6 @@ import { PaletteRow } from './PaletteRow'
 import type { PaletteState } from './state/usePalette'
 import { OptionChoices } from './values/OptionChoices'
 
-/** The palette's list: recording a shortcut, typing a value, picking a target, options or commands. */
 export function PaletteBody({ palette }: { palette: PaletteState }) {
   const t = useT()
   const { text, active, setActive, options, typing, picking, recording, titleOf, valueLabel } =

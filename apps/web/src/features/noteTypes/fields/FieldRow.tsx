@@ -8,7 +8,6 @@ import { fieldUses } from './fieldUses'
 
 const DRAG_TYPE = 'text/x-keiko-field'
 
-/** One field: where it shows, rename and remove; dragged onto another to move it there. */
 export function FieldRow({
   field,
   index,

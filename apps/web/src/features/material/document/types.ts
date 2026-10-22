@@ -20,5 +20,4 @@ export interface PageSelection {
   text: string
 }
 
-/** A selection placed over the surface, where its menu shows. */
 export type PlacedSelection = PageSelection & { x: number; y: number }

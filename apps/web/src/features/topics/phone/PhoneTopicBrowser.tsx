@@ -14,7 +14,6 @@ import type { TreeNode } from '../tree/treeNodes'
 import { TopicLevel } from './TopicLevel'
 import { TopicRows } from './TopicRows'
 
-/** Topics on phone: a search with its matches, or recent topics and the tree a level at a time. */
 export function PhoneTopicBrowser({ deckId }: { deckId?: string | undefined }) {
   const t = useT()
   const run = useRun()

@@ -7,7 +7,6 @@ import {
 } from '@keiko/ui-web/components/select'
 import { cn } from '@keiko/ui-web/lib/utils'
 
-/** A small select at the end of a settings row. */
 export function Choice<V extends string>({
   id,
   value,

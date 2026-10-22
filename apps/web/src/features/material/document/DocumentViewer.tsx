@@ -21,7 +21,6 @@ import { useDocumentSearch } from './useDocumentSearch'
 import { usePageView } from './usePageView'
 import { useSelection } from './useSelection'
 
-/** A PDF with its highlights. On wide, `tree` sits before it and `treeToggle` in its toolbar. */
 export function DocumentViewer({
   document: doc,
   tree,

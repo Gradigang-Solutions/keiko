@@ -12,7 +12,6 @@ export type OpenDialog = 'rename' | 'merge' | 'delete' | null
 
 type ItemProps = { onSelect: () => void; className?: string; children: ReactNode }
 
-/** The items the … menu and the right-click menu share, drawn with either menu's parts. */
 export function TopicMenuItems({
   topic,
   Item,

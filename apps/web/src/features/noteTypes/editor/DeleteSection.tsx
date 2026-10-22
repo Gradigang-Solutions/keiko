@@ -9,7 +9,6 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 
-/** Delete the note type, once no note uses it. */
 export function DeleteSection() {
   const t = useT()
   const format = useFormat()

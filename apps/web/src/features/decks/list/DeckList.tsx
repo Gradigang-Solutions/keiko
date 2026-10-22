@@ -15,7 +15,6 @@ import { Panel } from '@/components/panel/Panel'
 import { DeckTable } from './DeckTable'
 import { deckRows } from './deckRows'
 
-/** The Decks screen's list: a filter, then the deck tree with today's counts. Arrows move the selection. */
 export function DeckList({ selected }: { selected: string | null }) {
   const t = useT()
   const phone = usePhone()

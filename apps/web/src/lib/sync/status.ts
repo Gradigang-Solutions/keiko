@@ -48,7 +48,6 @@ const countOf = (
   number: (value: number) => string,
 ) => (total ? ` · ${t('syncing.count', { done: number(done), total: number(total) })}` : '')
 
-/** The step a sync is at, with how far it is when that's known. */
 export const progressLine = (
   progress: SyncProgress,
   t: T,

@@ -5,7 +5,6 @@ import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useRecentTopics } from './useRecentTopics'
 
-/** Home's recent topics on phone: cards scrolling sideways, each bar coloured by mastery. */
 export function RecentTopicCards() {
   const t = useT()
   const run = useRun()

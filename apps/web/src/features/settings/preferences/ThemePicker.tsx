@@ -9,7 +9,6 @@ import { SettingRow } from '@/components/settings/SettingRow'
 import { SearchSelect } from '@/components/forms/select/SearchSelect'
 import { useSetting } from '@/components/settings/useSetting'
 
-/** Light, dark or the system's, and the theme for each; a highlighted theme previews live. */
 export function ThemePicker() {
   const t = useT()
   const run = useRun()
@@ -18,7 +17,6 @@ export function ThemePicker() {
   const [dark, setDark] = useSetting('appearance.darkTheme')
   const chosen = useChosenThemes()
   const matching = theme === 'system'
-  // The highlighted theme shows whatever the system's mode.
   const preview = (id: ThemeId | null) =>
     id
       ? run('ui.settingPreview.set', { key: 'appearance.theme', value: id })

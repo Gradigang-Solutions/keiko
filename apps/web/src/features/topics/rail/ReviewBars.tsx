@@ -6,7 +6,6 @@ import { useT } from '@/lib/i18n/useT'
 import { useMinute } from '@/lib/read/useMinute'
 import { useQueryOrNull } from '@/lib/read/useQuery'
 
-/** Reviews of the topic each day over the last 30, the last week in the brand colour. */
 export function ReviewBars({ topicId }: { topicId: string }) {
   const t = useT()
   const format = useFormat()

@@ -9,7 +9,6 @@ import { useStatsFilter } from '../filter/useStatsFilter'
 
 const PHONE_WEAKEST = 6
 
-/** The phone's short list of the least mastered topics. */
 export function WeakestTopics() {
   const t = useT()
   const run = useRun()

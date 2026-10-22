@@ -11,7 +11,6 @@ import { MasteryStates } from './MasteryStates'
 
 type Cell = { label: string; value: ReactNode; detail: ReactNode; wide?: boolean }
 
-/** The topic's figures: a strip on wide screens, cards scrolling sideways on phone. */
 export function TopicStats({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const cells = useCells(topic, phone)
   if (phone) {

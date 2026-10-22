@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { HTMLAttributes } from 'react'
 
-/** A row in a panel, with a soft line under it and none under the last. */
 export function ListRow({
   as: Tag = 'div',
   className,

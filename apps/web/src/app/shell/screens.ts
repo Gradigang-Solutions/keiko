@@ -22,7 +22,6 @@ export const tabScreens = [
   { command: 'nav.home.open', label: 'screen.home', icon: Home, path: '/' },
   { command: 'nav.decks.open', label: 'screen.decks', icon: Layers, path: '/decks' },
   { command: 'nav.topics.open', label: 'screen.topics', icon: Tags, path: '/topics' },
-  // Short: "Ask AI" runs long in most languages.
   { command: 'nav.ai.open', label: 'shell.tabAi', icon: Sparkles, path: '/ai' },
   { command: 'nav.more.open', label: 'shell.more', icon: Menu, path: '/more' },
 ] as const

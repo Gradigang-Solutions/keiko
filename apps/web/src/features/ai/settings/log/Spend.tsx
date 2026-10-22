@@ -18,7 +18,6 @@ export interface SpendCost {
   unpriced: number
 }
 
-/** Fixed colours, never reassigned by rank or by filter. */
 const parts = [
   { key: 'input', label: 'settings.costInput', color: 'var(--series-1)' },
   { key: 'write', label: 'settings.costWrite', color: 'var(--series-2)' },

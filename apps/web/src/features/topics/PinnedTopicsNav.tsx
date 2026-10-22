@@ -8,7 +8,6 @@ import { useQueries } from '@/lib/read/useQueries'
 import { pathOf } from '@/lib/screen/pathOf'
 import { TopicContextMenu } from './menu/TopicContextMenu'
 
-/** The sidebar's pinned topics, each with the topic's right-click menu; nothing when none is pinned. */
 export function PinnedTopicsNav({ rail }: { rail: boolean }) {
   const t = useT()
   const run = useRun()

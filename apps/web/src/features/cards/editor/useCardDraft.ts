@@ -28,7 +28,6 @@ const sameDraft = (a: Draft, b: Draft) =>
   Object.keys(editedFields(b, a)).length === 0 &&
   sameTags(a.tags, b.tags)
 
-/** The card's note being edited: saved on Save, and when the editor leaves the card. */
 export function useCardDraft(cardId: string) {
   const t = useT()
   const { bus } = useDevice()
@@ -98,7 +97,6 @@ export function useCardDraft(cardId: string) {
       if (current) setDraft(change(current))
     },
     discard: () => setDraft(null),
-    /** Drops the changes without saving them on leaving. */
     cancel: () => {
       setDraft(null)
       pending.current = null

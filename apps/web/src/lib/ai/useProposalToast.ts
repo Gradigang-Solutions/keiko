@@ -8,11 +8,9 @@ interface ProposalMessages {
   working: MessageKey
   proposed: MessageKey
   none: MessageKey
-  /** The proposed toast's button to Pending changes. */
   review?: MessageKey
 }
 
-/** A toast while the AI works, which turns into "proposed" or "nothing to change". */
 export function useProposalToast() {
   const t = useT()
   const run = useRun()

@@ -26,7 +26,6 @@ export interface SyncView {
   }
 }
 
-/** What the screens show of sync, and who listens to it. */
 export function createViewStore() {
   let view: SyncView = {
     state: 'idle',

@@ -18,7 +18,6 @@ export const topicSorts = {
   mastery: 'weakest',
 } as const
 
-/** Retention in a table row, amber below the goal. */
 export function RetentionCell({ retention, goal }: { retention: number | null; goal: number }) {
   const format = useFormat()
   return (

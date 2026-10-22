@@ -21,7 +21,6 @@ import { Swatch } from '../cells/Swatch'
 import { DeleteDeckDialog } from './DeleteDeckDialog'
 import { MoveDeckDialog } from './MoveDeckDialog'
 
-/** A deck's menu: rename, colour, move and delete. */
 export function DeckMenu({
   deck,
 }: {

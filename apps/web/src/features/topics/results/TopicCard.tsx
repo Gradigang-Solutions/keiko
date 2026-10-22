@@ -12,7 +12,6 @@ import { useT } from '@/lib/i18n/useT'
 import type { ListedTopic } from '../list/useTopicList'
 import { useMetaLine } from './topicMeta'
 
-/** One grid tile: path, title, summary and material counts, mastery and the meta line. */
 export function TopicCard({ topic }: { topic: ListedTopic }) {
   const t = useT()
   const run = useRun()

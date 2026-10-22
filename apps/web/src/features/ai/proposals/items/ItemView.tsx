@@ -13,7 +13,6 @@ import { ItemHeader } from './ItemHeader'
 import { NoteEdit } from './NoteEdit'
 import { NoteTags } from './NoteTags'
 
-/** One change: a proposed note's fields, or what it does and the cards and notes it touches. */
 export function ItemView({
   proposal,
   item,

@@ -7,7 +7,6 @@ import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import type { DeckImpact } from '../types'
 
-/** The proposed deck's name and parent, renamed or moved before it's created. */
 export function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
   const run = useRun()

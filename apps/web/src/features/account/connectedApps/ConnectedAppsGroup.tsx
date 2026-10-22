@@ -15,7 +15,6 @@ import { useMinute } from '@/lib/read/useMinute'
 
 type Connection = QueryMap['connection.list']['result']['connections'][number]
 
-/** The apps connected to this account, each with disconnect. */
 export function ConnectedAppsGroup({
   connections,
   onChange,

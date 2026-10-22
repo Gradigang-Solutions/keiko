@@ -16,7 +16,6 @@ import { DraftCards } from './DraftCards'
 import { HighlightItem } from './HighlightItem'
 import { useHighlights, type Highlight } from './useHighlights'
 
-/** The highlights panel on wide, the drawer on phone. */
 export function Highlights({
   materialId,
   open,

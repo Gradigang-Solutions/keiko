@@ -2,7 +2,6 @@ import { useSettingOptions, type SettingOptions } from '@/lib/settings/useSettin
 import { Segmented } from '../controls/Segmented'
 import { useSetting } from './useSetting'
 
-/** A segmented control bound to a setting with two or three named choices. */
 export function SettingSegmented<K extends keyof SettingOptions>({
   setting,
   label,

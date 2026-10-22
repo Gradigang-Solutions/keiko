@@ -15,7 +15,6 @@ import { useT } from '@/lib/i18n/useT'
 import { useMinute } from '@/lib/read/useMinute'
 import { useServiceQuery } from '@/lib/read/useServiceQuery'
 
-/** The account's devices, this one marked, the others with remove. */
 export function DevicesGroup() {
   const t = useT()
   const format = useFormat()

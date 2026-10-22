@@ -12,7 +12,6 @@ import { Panel } from '@/components/panel/Panel'
 
 const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
 
-/** Retention against the goal, cards learned, the streak, and how the answers split. */
 export function SessionSummary({
   summary,
 }: {

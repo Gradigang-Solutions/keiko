@@ -6,7 +6,6 @@ import { PhoneTextButton } from '@/components/buttons/PhoneTextButton'
 import { LauncherBar } from '@/components/launcher/LauncherBar'
 import { LauncherInput } from '@/components/launcher/LauncherInput'
 
-/** The search input, with Cancel on phone and an Esc hint on wide screens. */
 export function SearchBar({
   query,
   onType,

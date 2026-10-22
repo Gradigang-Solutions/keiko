@@ -17,7 +17,6 @@ const kinds = [
   },
 ] as const
 
-/** The model each kind of AI work uses. */
 export function ModelsGroup({
   models,
   onChange,

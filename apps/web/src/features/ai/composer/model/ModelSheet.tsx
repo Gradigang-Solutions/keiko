@@ -19,7 +19,6 @@ const row =
   'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start text-lead text-ink-1 active:bg-pane'
 const tick = <Check className="mt-0.5 size-4 shrink-0 text-brand-text" />
 
-/** Model and effort on phone: the levels replace the models in the sheet, as a submenu would leave the screen. */
 export function ModelSheet({ state, label }: { state: ModelEffortState; label: ReactNode }) {
   const t = useT()
   const [levelsShown, setLevelsShown] = useState(false)

@@ -13,7 +13,6 @@ const wroteSynced = (record: RunRecord) =>
   !record.effects.includes('sync') &&
   record.tables.some((table) => isSynced(table))
 
-/** What starts a sync: the app shown again, coming online, the timer, this device's writes. */
 export function startTriggers(
   device: WebDevice,
   store: ViewStore,

@@ -7,7 +7,6 @@ import { NoteTypeSelect } from './NoteTypeSelect'
 import { TopicsInput } from './TopicsInput'
 import type { Draft } from './useCardDraft'
 
-/** The note's type, fields and topics, and the card's deck. */
 export function CardFields({
   noteType,
   draft,

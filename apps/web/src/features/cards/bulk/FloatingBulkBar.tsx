@@ -11,7 +11,6 @@ import { MoreActionsMenu } from './MoreActionsMenu'
 import { useBulkActions } from './useBulkActions'
 import { useBulkBar } from './useBulkBar'
 
-/** The bar floating over the table while cards are selected. */
 export function FloatingBulkBar() {
   const { selected } = useBrowse()
   return selected.size > 0 && <Bar />

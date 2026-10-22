@@ -13,7 +13,6 @@ import { NameDialog } from '@/components/dialogs/NameDialog'
 import { NullableSelect } from '@/components/forms/select/NullableSelect'
 import { PresetDialog } from './PresetDialog'
 
-/** A deck's preset: the select, then edit, rename, delete and new. */
 export function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string | null }) {
   const t = useT()
   const { bus } = useDevice()

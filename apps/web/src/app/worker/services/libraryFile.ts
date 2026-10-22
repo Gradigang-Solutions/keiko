@@ -43,7 +43,6 @@ export function libraryFileService(
   exports: WebExports,
   library: Pick<Library, 'id'>,
 ): LibraryFileService & {
-  /** In memory, never in the library's files, until opened. */
   pick(file: Blob): string
   drop(id: string): void
   keepVersion(reason: ReplaceReason): Promise<string>

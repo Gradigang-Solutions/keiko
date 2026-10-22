@@ -10,7 +10,6 @@ import { ResizeHandle } from '@/components/sidePanel/ResizeHandle'
 import { CardEditor } from '../editor/CardEditor'
 import { useBrowse } from './state/useBrowse'
 
-/** The editor docked beside the table, for the active card. */
 export function DockedEditor() {
   const t = useT()
   const format = useFormat()

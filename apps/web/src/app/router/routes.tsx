@@ -59,7 +59,6 @@ const decks = createRoute({
 })
 const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', component: () => null })
 
-// A child route: changing section keeps the screen.
 const settings = createRoute({
   getParentRoute: () => shell,
   path: '/settings',

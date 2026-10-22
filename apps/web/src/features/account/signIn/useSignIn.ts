@@ -13,7 +13,6 @@ import { useSync } from '@/lib/sync/context'
 import { askName } from '../profile/NameStepDialog'
 import { showRecoveryKey } from '../recoveryKey'
 
-/** Every way to sign in, and what follows: this library, another one, the recovery key. */
 export function useSignIn(onDone?: () => void) {
   const t = useT()
   const device = useDevice()

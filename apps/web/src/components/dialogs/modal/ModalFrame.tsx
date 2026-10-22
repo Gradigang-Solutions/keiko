@@ -37,7 +37,6 @@ export function ModalFrame({
   phoneLayout: 'full' | 'sheet'
   form: string
   action: string
-  /** Else the form inside says, with `useModalReady`. */
   canSubmit?: boolean
   onCancel: () => void
   children: ReactNode

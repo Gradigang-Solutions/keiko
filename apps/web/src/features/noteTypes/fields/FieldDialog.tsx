@@ -7,7 +7,6 @@ import { useT } from '@/lib/i18n/useT'
 export type FieldDialogKind =
   { kind: 'addField' } | { kind: 'renameField' | 'removeField'; field: string }
 
-/** Add a field to the note type, rename one, or remove one. */
 export function FieldDialog({
   noteTypeId,
   dialog,

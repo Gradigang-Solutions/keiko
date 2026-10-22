@@ -11,7 +11,6 @@ import { Timeline } from '../timeline/Timeline'
 import { FollowUpField } from './FollowUpField'
 import { FollowUps } from './FollowUps'
 
-/** An explanation: its answer and sources, follow-ups, and a way on to the chat. */
 export function Explanation({
   chatId,
   empty,

@@ -20,7 +20,6 @@ const columns: { label: MessageKey; className: string }[] = [
   { label: 'settings.logCost', className: 'px-4 text-end' },
 ]
 
-/** The log's groups of requests, each opened in place; open ones stay open across pages. */
 export function LogTable({ groups }: { groups: readonly LogGroup[] | undefined }) {
   const t = useT()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())

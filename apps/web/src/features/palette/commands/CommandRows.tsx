@@ -8,7 +8,6 @@ import type { PaletteState } from '../state/usePalette'
 import { settingKey } from '../values/values'
 import { groupTitles } from './groups'
 
-/** The commands, under their group headings before typing, with the matched letters marked. */
 export function CommandRows({ palette }: { palette: PaletteState }) {
   const t = useT()
   const phone = usePhone()

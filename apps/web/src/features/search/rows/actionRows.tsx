@@ -3,7 +3,6 @@ import { Plus, Sparkle } from 'lucide-react'
 import { CommandKeys } from '@/components/controls/CommandKeys'
 import type { Found, Row, RowContext } from './row'
 
-/** With every kind shown: a new card in the first topic found, and asking the AI. */
 export function actionRows(
   { results, filter }: Found,
   query: string,

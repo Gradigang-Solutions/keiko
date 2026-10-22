@@ -27,7 +27,6 @@ function RailTip({
 const plainClick = (event: MouseEvent) =>
   !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0
 
-/** A sidebar row: a real link when it has `href` (new tab, copy address), else a button. */
 export function NavItem(props: {
   href?: string
   run: () => void

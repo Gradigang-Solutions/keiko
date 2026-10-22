@@ -15,7 +15,6 @@ import type { Impact } from '../types'
 import { useToggle } from '../useProposal'
 import { isCard } from './deckItems'
 
-/** The proposed cards, all or only the unchecked ones. */
 export function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact }) {
   const t = useT()
   const [only, setOnly] = useState<'all' | 'unchecked'>('all')

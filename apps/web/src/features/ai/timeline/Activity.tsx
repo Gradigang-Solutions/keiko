@@ -10,7 +10,6 @@ import { useT } from '@/lib/i18n/useT'
 import { ActivityRow } from './ActivityRow'
 import { tallyOf, type Piece } from './answerPieces'
 
-/** A run of tool calls and searches, folded under a tally of what they did. */
 export function Activity({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
   const t = useT()
   const tally = tallyOf(pieces)

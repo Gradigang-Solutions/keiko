@@ -5,7 +5,6 @@ import { TypedConfirm } from '@/components/dialogs/TypedConfirm'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 
-/** The typed confirmation before Download (discard) or Upload (overwrite), and the run. */
 export function useDrastic(onDone: () => void) {
   const t = useT()
   const { bus } = useDevice()

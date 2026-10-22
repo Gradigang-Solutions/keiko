@@ -2,7 +2,6 @@ import type { MessageKey } from '@keiko/i18n'
 import { useCallback } from 'react'
 import { useT } from './useT'
 
-/** A command's title in the interface's language, else `fallback` (its English title or id). */
 export function useCommandTitle() {
   const t = useT()
   return useCallback(

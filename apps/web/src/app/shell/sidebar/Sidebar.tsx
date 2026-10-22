@@ -22,7 +22,6 @@ export function Sidebar() {
   const aiOn = useAiEnabled()
   const [home, ...others] = sidebarScreens.filter((screen) => aiOn || screen.path !== '/ai')
 
-  // On the rail the pinned label and the account keep their heights: no row moves on collapse.
   return (
     <nav
       aria-label={t('shell.primaryNav')}

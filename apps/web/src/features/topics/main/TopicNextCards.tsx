@@ -16,7 +16,6 @@ import { useQuery } from '@/lib/read/useQuery'
 
 const LISTED = 5
 
-/** The topic's next cards by due date, then a link to the rest in Browse. */
 export function TopicNextCards({ topic }: { topic: { path: string } }) {
   const t = useT()
   const format = useFormat()

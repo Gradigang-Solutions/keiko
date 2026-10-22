@@ -16,7 +16,6 @@ const zones = () => {
   return ['UTC', ...known.filter((zone) => zone !== 'UTC')]
 }
 
-/** The time zone apps read dates in; this device's comes first. */
 export function TimeZoneRow() {
   const t = useT()
   const [value, setValue] = useSetting('connectedApps.timeZone')

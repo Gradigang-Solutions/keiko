@@ -7,7 +7,6 @@ import { useQuery } from '@/lib/read/useQuery'
 import { PageHeader } from '@/components/page/PageHeader'
 import { Pending } from '@/components/panel/Pending'
 
-/** Home's head: the date, a greeting by the time of day, and what's due across how many decks. */
 export function Greeting() {
   const t = useT()
   const format = useFormat()

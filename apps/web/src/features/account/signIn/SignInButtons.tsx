@@ -6,7 +6,6 @@ import { providers as loadProviders, type Provider } from '@/lib/account/auth/au
 import { useT } from '@/lib/i18n/useT'
 import { providerNames, providerStyle } from './providers'
 
-/** The passkey button, then one per provider the server offers. `compact` for a small dialog. */
 export function SignInButtons({
   busy,
   compact = false,

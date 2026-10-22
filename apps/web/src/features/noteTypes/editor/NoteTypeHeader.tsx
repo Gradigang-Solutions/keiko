@@ -13,7 +13,6 @@ import { PageHeader } from '@/components/page/PageHeader'
 import { NewNoteTypeDialog } from '../NewNoteTypeDialog'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 
-/** Back to the list, the type's name and notes count, Rename and Duplicate. */
 export function NoteTypeHeader() {
   const t = useT()
   const phone = usePhone()

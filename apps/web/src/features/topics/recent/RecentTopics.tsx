@@ -12,7 +12,6 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
 import { useRecentTopics } from './useRecentTopics'
 
-/** Home's recent topics on wide screens: each with its mastery, materials and cards. */
 export function RecentTopics() {
   const t = useT()
   const format = useFormat()

@@ -8,7 +8,6 @@ import { Pill } from '@/components/controls/Pill'
 import { FormError } from '@/components/forms/FormError'
 import { ItemRow } from '@/components/rows/ItemRow'
 
-/** One command and its keys: record new ones, or reset keys the user changed. */
 export function ShortcutRow({
   command,
   title,

@@ -9,7 +9,6 @@ import { useNoteTypeDraft } from '../NoteTypeDraft'
 export type TemplateDialogKind =
   { kind: 'addCard' } | { kind: 'renameCard' | 'removeCard'; templateId: string }
 
-/** Add a card to the note type, rename one, or remove one. */
 export function TemplateDialog({
   dialog,
   onClose,

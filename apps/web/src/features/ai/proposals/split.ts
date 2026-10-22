@@ -1,6 +1,5 @@
 import type { Impact, SplitRole } from './types'
 
-/** A note split shows the rewritten note first, then its parts, then the other changes. */
 export function splitOf(impact: Impact): {
   role: (itemId: string) => SplitRole | undefined
   order: <T extends { itemId: string }>(items: readonly T[]) => T[]

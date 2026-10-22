@@ -9,7 +9,6 @@ const looks = {
   },
 }
 
-/** The bordered strip on top of a list panel, its controls at the end. */
 export function PanelHeader({
   title,
   count,

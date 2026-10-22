@@ -9,7 +9,6 @@ import { clampDays, sessionPreset, sessionScope } from './customSession'
 import { ScopePicker, type ScopeFields } from './ScopePicker'
 import { SessionPresetPicker, type PresetFields } from './SessionPresetPicker'
 
-/** Anki's Custom Study: a scope, which of its cards, and whether answers reschedule them. */
 export function CustomSessionDialog({
   open,
   onOpenChange,

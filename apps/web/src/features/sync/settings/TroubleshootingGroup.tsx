@@ -7,7 +7,6 @@ import { useSync } from '@/lib/sync/context'
 import { useSyncView } from '@/lib/sync/view'
 import { useDrastic } from '../dialogs/useDrastic'
 
-/** Download or Upload the whole library by hand. */
 export function TroubleshootingGroup() {
   const t = useT()
   const sync = useSync()

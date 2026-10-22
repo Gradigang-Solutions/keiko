@@ -13,7 +13,6 @@ import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 import { useTopicEdits } from '../useTopicEdits'
 
-/** The summary: its editor while editing, the text (clamped on phone until "read full") or a note. */
 export function TopicSummary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const edits = useTopicEdits()

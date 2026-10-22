@@ -27,7 +27,6 @@ interface DraftState {
   chooseSide: (side: Side) => void
   previewSide: 'front' | 'back'
   setPreviewSide: (side: 'front' | 'back') => void
-  /** The code of the side being edited. */
   value: string
   edit: (next: string) => void
   discard: () => void
@@ -38,7 +37,6 @@ interface DraftState {
 
 const DraftContext = createContext<DraftState | null>(null)
 
-/** The note type being edited and its unsaved template changes, for the pieces inside. */
 export function NoteTypeDraft({
   noteTypeId,
   children,

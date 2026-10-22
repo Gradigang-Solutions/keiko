@@ -12,7 +12,6 @@ export interface LibraryOpener {
   open: (file: File) => Promise<void>
 }
 
-/** Opens a `.keiko` file in place of this library; `OpeningLibrary` draws its input and progress. */
 export function useOpenLibraryFile(onOpened?: () => void): {
   choose: () => void
   opener: LibraryOpener

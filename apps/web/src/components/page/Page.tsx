@@ -28,7 +28,6 @@ const looks = {
   },
 }
 
-/** A screen's column. `top="bar"` sits under the phone's top bar. */
 export function Page({
   width = 'content',
   layout = 'responsive',

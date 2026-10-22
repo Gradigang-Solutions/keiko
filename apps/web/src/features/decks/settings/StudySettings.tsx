@@ -20,7 +20,6 @@ import { AdvancedStudySettings } from './AdvancedStudySettings'
 import { StudySettingRow } from './StudySettingRow'
 import type { Own, SetStudySetting } from './settingsDraft'
 
-/** A deck's or preset's study settings: limits, scheduler, retention and order, then the advanced ones. */
 export function StudySettings({
   effective,
   own,

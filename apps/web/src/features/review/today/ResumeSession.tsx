@@ -8,7 +8,6 @@ import { useQuery } from '@/lib/read/useQuery'
 import { Banner } from '@/components/feedback/Banner'
 import { reviewPath } from '../useStartReview'
 
-/** Offers to go back to a session left open, when the setting asks for it. */
 export function ResumeSession() {
   const t = useT()
   const run = useRun()

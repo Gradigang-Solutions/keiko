@@ -4,7 +4,6 @@ import { ModelMenu } from './ModelMenu'
 import { ModelSheet } from './ModelSheet'
 import { useModelEffort } from './useModelEffort'
 
-/** The chat's model and effort: a sheet on phone, a menu on wide. */
 export function ModelEffort() {
   const t = useT()
   const phone = usePhone()

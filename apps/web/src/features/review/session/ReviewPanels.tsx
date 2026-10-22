@@ -6,7 +6,6 @@ import { ExplainPanel, Explanation } from '@/features/ai'
 import { CardMaterialPanel } from '@/features/material'
 import type { PanelKind } from './useReviewPanel'
 
-/** The open side panel, for the card it is about. */
 export function ReviewPanels({
   open,
   cardId,

@@ -17,7 +17,6 @@ import { ColumnHead } from '@/components/table/ColumnHead'
 import { TODAY_COLUMNS, TodayDeckRow } from './TodayDeckRow'
 import { useTodayDecks } from './useTodayDecks'
 
-/** Home's Decks panel: the top-level decks with today's counts, in the order saved on this device. */
 export function TodayDeckTable() {
   const t = useT()
   const format = useFormat()

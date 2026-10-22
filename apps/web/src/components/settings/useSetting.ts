@@ -11,7 +11,6 @@ import { useLongChanges } from '../dialogs/longChange/useLongChanges'
 
 type SettingParams<K extends SettingKey> = CommandMap[`settings.${K}.set`]['params']
 
-/** A setting's value, and a setter that runs its command (with progress when it's long). */
 export function useSetting<K extends SettingKey>(
   key: K,
 ): [SettingValue<K> | undefined, (value: SettingParams<K>['value']) => void] {

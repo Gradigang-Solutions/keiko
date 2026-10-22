@@ -8,7 +8,6 @@ import { Page } from '@/components/page/Page'
 import { PageHeader } from '@/components/page/PageHeader'
 import { sectionBack, sectionTitle } from './sections'
 
-/** A settings section on phone: the back bar, its title, then its body. */
 export function PhoneSettingsSection({
   section,
   children,

@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 
-/** `edge` is the row's first or last cell, padded to the table's edge. */
 export function NumberCell({
   edge = false,
   nowrap = false,

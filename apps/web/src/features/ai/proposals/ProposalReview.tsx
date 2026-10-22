@@ -16,7 +16,6 @@ import { ProposalActions } from './ProposalActions'
 import { ProposalPill } from './ProposalPill'
 import { useProposal, useProposalCount } from './useProposal'
 
-/** A proposal's changes in full, in a dialog, to keep or leave out each one and apply. */
 export function ProposalReview({
   proposalId,
   chatTitle,

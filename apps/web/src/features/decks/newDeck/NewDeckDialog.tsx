@@ -3,7 +3,6 @@ import { useT } from '@/lib/i18n/useT'
 import { ModalFrame } from '@/components/dialogs/modal/ModalFrame'
 import { NewDeckForm } from './NewDeckForm'
 
-/** The New deck dialog, open while there is a request. */
 export function NewDeckDialog({
   request,
   onClose,

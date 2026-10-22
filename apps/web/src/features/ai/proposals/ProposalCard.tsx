@@ -19,7 +19,6 @@ import { useProposal, useProposalCount, useToggle } from './useProposal'
 
 const SHOWN = 3
 
-/** A proposal in a chat message: its first changes, review, apply and discard. */
 export function ProposalCard({ proposalId }: { proposalId: string }) {
   const t = useT()
   const phone = usePhone()

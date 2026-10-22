@@ -17,7 +17,6 @@ import { WeekForecast } from '@/features/stats'
 import { CustomSessionDialog } from '../custom/CustomSessionDialog'
 import { useStartReview } from '../useStartReview'
 
-/** Today's queue by kind, Start and Custom session, and on wide the week ahead. */
 export function DueToday() {
   const t = useT()
   const format = useFormat()

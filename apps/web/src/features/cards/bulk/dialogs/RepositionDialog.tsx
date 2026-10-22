@@ -7,7 +7,6 @@ import { useView } from '@/lib/screen/views'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { RadioOption } from '@/components/forms/RadioOption'
 
-/** Puts the selected new cards in the order shown, or shuffled. */
 export function RepositionDialog({
   cardIds,
   open,

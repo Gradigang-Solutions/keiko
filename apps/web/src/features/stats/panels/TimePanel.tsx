@@ -9,7 +9,6 @@ import { PanelTitle } from '@/components/panel/PanelTitle'
 import { Pending } from '@/components/panel/Pending'
 import { useStatsFilter } from '../filter/useStatsFilter'
 
-/** Minutes studied over the last 14 days. */
 export function TimePanel() {
   const t = useT()
   const format = useFormat()

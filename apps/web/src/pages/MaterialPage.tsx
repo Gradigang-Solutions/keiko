@@ -16,7 +16,6 @@ import { TopicTreePanel, useTopicTreePanel } from '@/features/topics'
 import { useT } from '@/lib/i18n/useT'
 import { usePhone } from '@/lib/screen/usePhone'
 
-/** A PDF in the viewer, anything else as a reading page. */
 export function MaterialPage() {
   const { materialId } = useParams({ strict: false }) as { materialId: string }
   const item = useMaterialItem(materialId)

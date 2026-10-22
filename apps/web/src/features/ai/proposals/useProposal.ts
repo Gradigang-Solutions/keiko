@@ -4,7 +4,6 @@ import { useT } from '@/lib/i18n/useT'
 import { useQueries } from '@/lib/read/useQueries'
 import type { DeckImpact, Impact } from './types'
 
-/** A proposal with what it would change; null when it's gone. */
 export function useProposal(
   proposalId: string | null,
 ): { proposal: ProposalRow; impact: Impact } | null | undefined {
@@ -18,7 +17,6 @@ export function useProposal(
   )
 }
 
-/** How much a proposal changes: a deck's summary, its cards, or its changes. */
 export function useProposalCount() {
   const t = useT()
   const deck = useDeckSummary()
@@ -40,7 +38,6 @@ export function useDeckSummary() {
     })
 }
 
-/** Keeps a change in the proposal, or leaves it out. */
 export function useToggle(proposalId: string) {
   const run = useRun()
   return (item: { itemId: string; status: ProposalItem['status'] }) =>

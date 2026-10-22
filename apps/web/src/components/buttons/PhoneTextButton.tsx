@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ComponentProps } from 'react'
 
-/** The plain brand text button of a phone bar: Cancel, Save, Done. */
 export function PhoneTextButton({
   strong = false,
   className,

@@ -14,7 +14,6 @@ const shared: Styles = {
   },
 }
 
-/** A code editor's look on the app's surfaces: mono, see-through, the accent selection. */
 export function codeTheme(own: Styles) {
   const styles: Styles = { ...shared }
   for (const [selector, style] of Object.entries(own)) {

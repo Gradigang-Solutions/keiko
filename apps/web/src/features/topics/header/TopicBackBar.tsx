@@ -4,7 +4,6 @@ import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useQuery } from '@/lib/read/useQuery'
 
-/** On phone: back to the parent topic, or to Topics from a top-level one. */
 export function TopicBackBar({ topic }: { topic: { path: string } }) {
   const t = useT()
   const run = useRun()

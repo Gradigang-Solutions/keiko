@@ -22,7 +22,6 @@ export interface PresetFields {
   flag: FlagColor
 }
 
-/** Which cards: the preset radios with their hints, then the days or the flag it needs. */
 export function SessionPresetPicker({
   value,
   onChange,

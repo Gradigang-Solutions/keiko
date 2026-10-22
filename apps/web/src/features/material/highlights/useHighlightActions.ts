@@ -6,7 +6,6 @@ import type { PageSelection } from '../document/types'
 
 export type HighlightActions = ReturnType<typeof useHighlightActions>
 
-/** Highlight a selection, make a card from it, or ask the AI to explain it. */
 export function useHighlightActions(materialId: string, page: number, clearSelection: () => void) {
   const t = useT()
   const run = useRun()

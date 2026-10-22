@@ -12,8 +12,6 @@ export function useFirstScreen(
 ): { screen: FirstScreen; splash: boolean } {
   // null: no row yet (a device that never signed in); undefined: not read yet.
   const { account, signedIn, known } = useAccount()
-  // A library made without an account starts on onboarding; an account's never does (signed out,
-  // it shows "Sign in to sync").
   const choosing = known && device.library.accountId === null && !signedIn && !account?.offline
   const onboarding = useNeedsOnboarding(sync, resumed, account?.userId ?? null)
   const screen: FirstScreen =

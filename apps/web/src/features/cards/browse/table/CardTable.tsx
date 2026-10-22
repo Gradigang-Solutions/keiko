@@ -9,7 +9,6 @@ import { fitting, gridTemplate } from './columns'
 
 const ROW = 44
 
-/** The cards as a table, with the chosen columns that fit its width. */
 export function CardTable() {
   const { cards, columns, selected, toggle, shown, setActive, editor, editorOpen, loadMore } =
     useBrowse()

@@ -15,7 +15,6 @@ import { saveView, useView } from '@/lib/screen/views'
 import { firstSort, menuOrders, sortTopics } from '../results/topicMeta'
 import { TopicFilterTabs } from './TopicFilterTabs'
 
-/** The filter, the deck the list is limited to, the grid's order and grid or table. */
 export function TopicsToolbar({ deckId }: { deckId?: string | undefined }) {
   const view = useView('topics.view')
   return (

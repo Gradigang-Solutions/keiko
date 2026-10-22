@@ -4,7 +4,6 @@ import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { PhoneTextButton } from '@/components/buttons/PhoneTextButton'
 import { useBrowse } from './state/useBrowse'
 
-/** The phone's bar while selecting: Select all, the count, Done. */
 export function SelectionBar() {
   const t = useT()
   const run = useRun()

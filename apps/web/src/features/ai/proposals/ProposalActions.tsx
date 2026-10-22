@@ -8,7 +8,6 @@ import { useT } from '@/lib/i18n/useT'
 import { DeckActions } from './deck/DeckActions'
 import type { Impact } from './types'
 
-/** Apply or discard a pending proposal; a deck's own actions for a proposed deck. */
 export function ProposalActions({
   proposal,
   impact,

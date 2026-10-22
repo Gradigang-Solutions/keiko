@@ -16,7 +16,6 @@ import { ModelsGroup } from './ModelsGroup'
 import { ProviderRow } from './ProviderRow'
 import { useAiService } from './useAiService'
 
-/** The AI settings section: on or off, providers, models, behaviour and usage. */
 export function AiSettings() {
   const t = useT()
   const format = useFormat()

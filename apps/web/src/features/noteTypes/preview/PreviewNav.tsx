@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { useT } from '@/lib/i18n/useT'
 import { CardPicker, type PreviewListCard } from './CardPicker'
 
-/** The card picker, then previous, next and shuffle through the type's cards. */
 export function PreviewNav({
   base,
   current,

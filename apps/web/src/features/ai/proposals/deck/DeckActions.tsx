@@ -5,7 +5,6 @@ import { reportFailure, useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import type { DeckImpact } from '../types'
 
-/** Create or discard a proposed deck; open it once created. */
 export function DeckActions({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
   const run = useRun()

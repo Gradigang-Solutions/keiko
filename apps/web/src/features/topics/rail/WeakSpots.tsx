@@ -11,7 +11,6 @@ import { useMinute } from '@/lib/read/useMinute'
 import { useQueryOrNull } from '@/lib/read/useQuery'
 import type { Topic } from '../useTopic'
 
-/** The topic's three most-lapsed cards, with "ask why" when AI is on. */
 export function WeakSpots({ topic }: { topic: Topic }) {
   const t = useT()
   const run = useRun()

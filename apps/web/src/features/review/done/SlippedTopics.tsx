@@ -7,7 +7,6 @@ import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 
-/** Topics with cards forgotten this session. */
 export function SlippedTopics({
   slipped,
 }: {

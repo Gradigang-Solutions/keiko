@@ -68,7 +68,6 @@ function useStartScreen() {
   useEffect(() => {
     if (started) return
     started = true
-    // Only a start on Home's address: a link to a screen (a review) opens that screen.
     if (launchedOn !== '/' || pathname !== '/') return
     void bus.query('settings.get', { section: 'general' }).then((general) => {
       const choice = general['general.startScreen'] as SettingValue<'general.startScreen'>

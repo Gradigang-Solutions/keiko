@@ -3,7 +3,6 @@ import { ColumnHead } from '@/components/table/ColumnHead'
 import { DeckRow } from './DeckRow'
 import { COLUMNS, type DeckRowItem, PHONE_COLUMNS } from './deckRows'
 
-/** The Decks screen's column head and rows. */
 export function DeckTable({
   rows,
   selected,

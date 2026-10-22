@@ -5,7 +5,6 @@ import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 
-/** Whether the type's cards play their audio as the setting says, or never. */
 export function AutoplaySection() {
   const t = useT()
   const run = useRun()

@@ -7,7 +7,6 @@ import { usePages } from '@/lib/read/usePages'
 import { AiMark } from '../AiMark'
 import type { Analysis } from './useConversation'
 
-/** The empty chat: an intro and suggestions, or a task chat's own welcome. */
 export function Welcome({
   task,
   onDeck,

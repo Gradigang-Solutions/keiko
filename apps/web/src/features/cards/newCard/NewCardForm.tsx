@@ -15,7 +15,6 @@ import { TopicsInput } from '../editor/TopicsInput'
 import type { NewCardRequest } from './NewCardDialog'
 import { useNewCardForm } from './useNewCardForm'
 
-/** Deck, note type, fields and topics of a new note, and whether to keep the form open. */
 export function NewCardForm({
   request,
   onClose,

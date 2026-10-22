@@ -15,7 +15,6 @@ const icons: Record<Pointer['kind'], ReactNode> = {
   cards: <Rows3 />,
 }
 
-/** Search the library for an item to attach to the chat. */
 export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const phone = usePhone()

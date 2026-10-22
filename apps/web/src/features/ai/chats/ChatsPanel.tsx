@@ -4,7 +4,6 @@ import { useT } from '@/lib/i18n/useT'
 import { saveView, useView } from '@/lib/screen/views'
 import { ChatList } from './ChatList'
 
-/** The chat list as a side panel beside the conversation. */
 export function ChatsPanel({ currentId }: { currentId: string | null }) {
   const t = useT()
   const open = useView('ai.chatList')

@@ -34,7 +34,6 @@ export function DocumentToolbar({
   page: number
   pages: number
   zoom: number
-  /** Shown at the start while the topic tree is closed. */
   treeToggle?: ReactNode | undefined
   go: (page: number) => void
   zoomBy: (step: 1 | -1) => void

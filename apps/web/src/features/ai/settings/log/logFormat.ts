@@ -23,13 +23,11 @@ export const featureLabels: Record<LoggedRequest['feature'], MessageKey> = {
 
 export const modelName = (id: string) => modelOf(id)?.short ?? modelOf(id)?.name ?? id
 
-/** The share of input read from the cache; output is never cached. */
 export const cacheHit = (
   format: ReturnType<typeof useFormat>,
   { input, cached }: { input: number; cached: number },
 ) => (input > 0 ? format.percent(cached / input) : '-')
 
-/** Why a request missed the cache: the first part that changed, or the cache expired. */
 export function cacheNoteOf(
   t: ReturnType<typeof useT>,
   note: NonNullable<LogRequest['cacheNote']>,

@@ -15,7 +15,6 @@ import { useSorting } from '@/components/table/useSorting'
 import { useStatsFilter } from '../filter/useStatsFilter'
 import { deckSorts, RetentionCell, TABLE_HEIGHT } from './columns'
 
-/** Each deck's reviews, retention, time and mature share over the range. */
 export function DeckStatsTable() {
   const t = useT()
   const format = useFormat()

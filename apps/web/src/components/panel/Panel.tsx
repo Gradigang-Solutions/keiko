@@ -10,7 +10,6 @@ const tones = { plain: 'border-line bg-surface', brand: 'border-brand/30 bg-bran
 const clips = { hidden: 'overflow-hidden', x: 'overflow-x-auto' }
 const sizes = { md: 'rounded-xl', sm: 'rounded-lg' }
 
-/** The bordered box on the surface colour. A list panel is `as="ul" clip="hidden"`. */
 export function Panel({
   as: Tag = 'div',
   pad = 'none',

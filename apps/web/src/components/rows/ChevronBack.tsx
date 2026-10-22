@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronLeft } from 'lucide-react'
 
-/** Points back against the reading direction. */
 export function ChevronBack({ className }: { className?: string }) {
   return (
     <ChevronLeft

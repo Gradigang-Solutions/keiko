@@ -29,7 +29,6 @@ export async function openWorkerDevice() {
   const { lastHlc, undoHistory } = await prepareStore(store, {
     onProgress: (progress) => post({ type: 'startProgress', progress }),
   })
-  // The worker's requests carry the session cookie; each names the library's account.
   const api = {
     url: '/api',
     headers: (): Record<string, string> =>
@@ -58,7 +57,6 @@ export async function openWorkerDevice() {
       auth: authService,
       account: {
         ...createHttpAccountService(api),
-        // Shown through the server's public picture address, which redirects to a signed download.
         async pictureUrl(userId, hash) {
           await files.upload([hash])
           return new URL(`${api.url}${picturePath(userId, hash)}`, location.origin).href

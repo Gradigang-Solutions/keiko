@@ -5,10 +5,8 @@ import { api, LIMIT_MS, post, SignInError } from '@/lib/account/auth/authClient'
 
 export const CONNECT_PATH = '/connect'
 
-/** The app's request, signed by the server, as the page's query. */
 export const signedQuery = () => location.search.replace(/^\?/, '')
 
-/** The account signed in on this device, and the others it could use instead. */
 export async function signedIn(): Promise<{
   account: SignedInAccount
   others: DeviceSession[]

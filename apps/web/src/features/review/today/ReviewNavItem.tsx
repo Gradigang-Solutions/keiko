@@ -5,7 +5,6 @@ import { NavItem } from '@/components/nav/NavItem'
 import { useStartReview } from '../useStartReview'
 import { useDueToday } from './useDueToday'
 
-/** The sidebar's Review row: starts a review, with today's count. */
 export function ReviewNavItem({ rail }: { rail: boolean }) {
   const t = useT()
   const format = useFormat()

@@ -9,7 +9,6 @@ const headings = {
 
 export type SectionHeadingLook = keyof typeof headings
 
-/** A section's heading line. Settings show `label` on phone in place of `title`. */
 export function SectionHeading({
   title,
   caption,

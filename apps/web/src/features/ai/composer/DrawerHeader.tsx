@@ -3,7 +3,6 @@ import { IconButton } from '@/components/buttons/IconButton'
 import { ChevronBack } from '@/components/rows/ChevronBack'
 import { useT } from '@/lib/i18n/useT'
 
-/** A drawer's title: for screen readers alone, or shown with a way back. */
 export function DrawerHeader({ title, onBack }: { title: string; onBack?: () => void }) {
   const t = useT()
   if (!onBack) return <DrawerTitle className="sr-only">{title}</DrawerTitle>

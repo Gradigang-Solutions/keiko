@@ -14,7 +14,6 @@ import { useOpenLibraryFile } from '../useOpenLibraryFile'
 
 type Choice = 'import' | 'library' | 'empty'
 
-/** "How do you want to start": import from Anki, open a Keiko library, or start empty. */
 export function HowToStart() {
   const t = useT()
   const run = useRun()

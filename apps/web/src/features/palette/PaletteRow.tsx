@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { LauncherOption } from '@/components/launcher/LauncherOption'
 
-/** One palette row: an optional icon, the title and its detail, and what goes at the end. */
 export function PaletteRow({
   active,
   onHover,

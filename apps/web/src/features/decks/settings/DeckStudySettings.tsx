@@ -7,7 +7,6 @@ import { useLongChanges } from '@/components/dialogs/longChange/useLongChanges'
 import { StudySettings } from './StudySettings'
 import { editedSettings, type Own } from './settingsDraft'
 
-/** A deck's study settings, edited as a draft that Save applies. */
 export function DeckStudySettings({
   deckId,
   settings,

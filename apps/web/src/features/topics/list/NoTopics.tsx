@@ -9,7 +9,6 @@ import { usePhone } from '@/lib/screen/usePhone'
 
 const chain = ['biology', 'biology::krebs-cycle', 'biology::krebs-cycle::yield']
 
-/** The empty Topics screen: how tags make topics, New topic, and tagging in Browse. */
 export function NoTopics() {
   const t = useT()
   const run = useRun()

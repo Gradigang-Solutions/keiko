@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { useRun } from '@/lib/device/errors'
 import { ChevronForward } from './ChevronForward'
 
-/** A command id with its params, as `run` takes them. */
 export type CommandCall = {
   [K in CommandId]: undefined extends CommandMap[K]['params']
     ? readonly [K] | readonly [K, CommandMap[K]['params']]
@@ -16,7 +15,6 @@ const values = {
   link: 'text-body text-brand-text',
 }
 
-/** A phone row that opens another screen. */
 export function LinkRow({
   icon,
   label,

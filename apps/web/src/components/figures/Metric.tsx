@@ -21,7 +21,6 @@ const looks = {
   cell: 'flex min-w-0 flex-col items-center gap-0.5',
 }
 
-/** `cell` puts the figure over a small label; `strip` and `boxed` put the label first. */
 export function Metric({
   label,
   value,

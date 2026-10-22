@@ -20,7 +20,6 @@ function decodePictures(html: string) {
   }
 }
 
-/** Renders a card ahead of its turn, so its faces and pictures are ready when it shows. */
 export function CardPreload({ cardId }: { cardId: string }) {
   const faces = useCardFaces(cardId, reviewCardScope)
   useEffect(() => {

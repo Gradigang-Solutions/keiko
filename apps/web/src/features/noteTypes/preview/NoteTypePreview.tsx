@@ -14,7 +14,6 @@ import { PanelHeader } from '@/components/panel/PanelHeader'
 import { PreviewCard } from './PreviewCard'
 import { PreviewNav } from './PreviewNav'
 
-/** The preview panel: one of the type's cards, or a sample note when it has none. */
 export function NoteTypePreview({
   noteType,
   templateId,

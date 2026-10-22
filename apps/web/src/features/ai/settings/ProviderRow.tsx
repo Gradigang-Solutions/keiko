@@ -11,7 +11,6 @@ import { useBusy } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { usePhone } from '@/lib/screen/usePhone'
 
-/** A provider: its key's hint, test and disconnect; or a form to connect it with a key. */
 export function ProviderRow({
   provider,
   connection,

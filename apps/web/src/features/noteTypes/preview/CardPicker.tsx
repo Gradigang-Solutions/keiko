@@ -13,7 +13,6 @@ const SEARCH_DELAY = 200
 
 export type PreviewListCard = QueryMap['noteType.card.list']['result']['cards'][number]
 
-/** The card shown, opening a searchable list of the type's cards. */
 export function CardPicker({
   base,
   current,

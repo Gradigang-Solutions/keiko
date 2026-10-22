@@ -15,7 +15,6 @@ import { useT } from '@/lib/i18n/useT'
 import { useNoteTypeName } from '@/lib/i18n/useNoteTypeName'
 import { useQuery } from '@/lib/read/useQuery'
 
-/** A new note type: its name and the type it starts as a copy of. */
 export function NewNoteTypeDialog({
   from,
   onClose,

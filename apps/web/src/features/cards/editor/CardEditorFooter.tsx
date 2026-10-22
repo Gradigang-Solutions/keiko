@@ -5,7 +5,6 @@ import { usePhone } from '@/lib/screen/usePhone'
 import { CommandKeys } from '@/components/controls/CommandKeys'
 import { HeaderBar } from '@/components/page/HeaderBar'
 
-/** The unsaved hint, Discard and Save; the phone saves from its sheet bar instead. */
 export function CardEditorFooter({
   dirty,
   onDiscard,

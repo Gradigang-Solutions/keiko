@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 
-/** The text with each match of the search words marked. */
 export function Highlight({ text, needle }: { text: string; needle: string }) {
   if (!needle) return <>{text}</>
   const parts: ReactNode[] = []

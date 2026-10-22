@@ -24,7 +24,6 @@ const kinds = {
   },
 }
 
-/** The end of a session: the bar, then an icon, a big title and its line, the figures, Done on a phone. */
 export function DoneScreen({
   kind,
   label,
@@ -37,7 +36,6 @@ export function DoneScreen({
   label: string | undefined
   preview?: boolean
   onHome: () => void
-  /** Nothing below the bar until it is known. */
   head: { title: string; lead: ReactNode } | null
   children?: ReactNode
 }) {

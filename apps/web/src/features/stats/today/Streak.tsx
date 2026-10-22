@@ -7,7 +7,6 @@ import { BigNumber } from '@/components/figures/BigNumber'
 import { Panel } from '@/components/panel/Panel'
 import { Pending } from '@/components/panel/Pending'
 
-/** Home's streak: the current run of study days, the best, and this week. */
 export function Streak() {
   const t = useT()
   const format = useFormat()

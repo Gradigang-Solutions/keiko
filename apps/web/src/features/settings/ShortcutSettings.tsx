@@ -28,7 +28,6 @@ const scopes: { scope: string; title: MessageKey }[] = [
   { scope: 'askAi', title: 'screen.ai' },
 ]
 
-/** The shortcuts section: each command with keys, grouped by where it works, and a filter. */
 export function ShortcutSettings() {
   const t = useT()
   const { bus } = useDevice()

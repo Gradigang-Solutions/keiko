@@ -6,7 +6,6 @@ import { useBusy } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useSync } from '@/lib/sync/context'
 
-/** Signing in with changes here: merge them into the account's library, or use the account's. */
 export function AttachDialog({ count, onClose }: { count: number; onClose: () => void }) {
   const t = useT()
   const { bus } = useDevice()

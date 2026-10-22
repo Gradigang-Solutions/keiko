@@ -18,7 +18,6 @@ export interface ScopeFields {
   query: string
 }
 
-/** The scope's kind, then the deck, topic or search it needs. */
 export function ScopePicker({
   value,
   onChange,

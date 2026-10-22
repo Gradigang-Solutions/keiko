@@ -17,7 +17,6 @@ import { useSorting } from '@/components/table/useSorting'
 import { useStatsFilter } from '../filter/useStatsFilter'
 import { RetentionCell, TABLE_HEIGHT, topicSorts } from './columns'
 
-/** Each topic's retention, again count and mastery over the range. */
 export function TopicStatsTable() {
   const t = useT()
   const format = useFormat()

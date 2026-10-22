@@ -14,7 +14,6 @@ import { SignInDialog } from '../signIn/SignInDialog'
 import { AccountMenu, type MenuAction } from './AccountMenu'
 import { StatusTrigger, type StatusShown, type StatusVariant } from './StatusTrigger'
 
-/** Who's signed in and how sync stands, with the account menu. */
 export function AccountStatus({ variant = 'sidebar' }: { variant?: StatusVariant }) {
   const device = useDevice()
   const [others, setOthers] = useState<Library[]>([])

@@ -10,7 +10,6 @@ import type { TodayDeck } from './useTodayDecks'
 
 export const TODAY_COLUMNS = 'minmax(0,1fr) 56px 56px 56px 120px 92px 40px'
 
-/** One deck on Home's table, with today's counts. */
 export function TodayDeckRow({ deck }: { deck: TodayDeck }) {
   const t = useT()
   const format = useFormat()

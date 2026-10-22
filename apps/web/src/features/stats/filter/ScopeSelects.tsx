@@ -6,7 +6,6 @@ import { saveView } from '@/lib/screen/views'
 import { NullableSelect } from '@/components/forms/select/NullableSelect'
 import { useStatsFilter, type StatsScope } from './useStatsFilter'
 
-/** A deck or a topic to narrow the stats to; choosing one clears the other. */
 export function ScopeSelects() {
   const t = useT()
   const { scope } = useStatsFilter()

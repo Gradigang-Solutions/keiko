@@ -9,7 +9,6 @@ import { readPages } from '@/lib/read/usePages'
 export interface BrowseSelection {
   selected: ReadonlySet<string>
   clearSelected: () => void
-  /** Phone's select mode, on before anything is selected. */
   selecting: boolean
   setSelecting: (on: boolean) => void
   toggle: (card: CardSummary) => void

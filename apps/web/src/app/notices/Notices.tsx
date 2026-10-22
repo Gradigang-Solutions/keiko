@@ -7,7 +7,6 @@ import { UndoToasts } from './UndoToasts'
 
 export function Notices() {
   const theme = useTheme()
-  // On a phone, toasts come in at the top, clear of the bottom bars.
   const phone = usePhone()
   return (
     <>

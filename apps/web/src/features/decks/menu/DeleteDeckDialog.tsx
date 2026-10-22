@@ -10,7 +10,6 @@ import { DeckSelect } from '@/components/decks/DeckSelect'
 import { RadioOption } from '@/components/forms/RadioOption'
 import { useSubtree } from '../deckTree'
 
-/** Deletes a deck with its subdecks, its cards deleted or moved; with their history, it purges. */
 export function DeleteDeckDialog({
   deck,
   open,

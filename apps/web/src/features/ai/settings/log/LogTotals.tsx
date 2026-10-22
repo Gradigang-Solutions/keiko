@@ -5,7 +5,6 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
 import { cacheHit } from './logFormat'
 
-/** The range's requests, tokens in and out, and cache hit rate. */
 export function LogTotals({ usage }: { usage: QueryMap['ai.usage.get']['result'] }) {
   const t = useT()
   const format = useFormat()

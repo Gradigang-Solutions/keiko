@@ -11,7 +11,6 @@ import { DrawerHeader } from './DrawerHeader'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
-/** The phone's tools: attach, add context, search the web. */
 export function ComposerSheet({
   search,
   onAttach,

@@ -3,7 +3,6 @@ import { usePhone } from '@/lib/screen/usePhone'
 import { Panel } from '../panel/Panel'
 import { Section } from '../panel/Section'
 
-/** A titled panel of settings rows. */
 export function SettingsGroup({
   title,
   caption,

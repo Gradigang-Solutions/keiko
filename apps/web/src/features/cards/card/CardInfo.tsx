@@ -4,7 +4,6 @@ import { useQuery } from '@/lib/read/useQuery'
 import { Section } from '@/components/panel/Section'
 import { CardHistory } from './CardHistory'
 
-/** The card's figures, and a mark per review. */
 export function CardInfo({ cardId }: { cardId: string }) {
   const t = useT()
   const format = useFormat()

@@ -4,7 +4,6 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
 import type { Results } from './rows/row'
 
-/** The kinds to show, each with how many were found. */
 export function SearchFilters({
   filter,
   onFilter,

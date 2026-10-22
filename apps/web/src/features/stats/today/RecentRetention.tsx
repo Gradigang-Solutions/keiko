@@ -11,7 +11,6 @@ import { Sparkline } from './Sparkline'
 /** The least span that fills the height, so a drift of a few tenths stays flat. */
 const SPARK_SPAN = 0.05
 
-/** Home's retention: the recent figure, its change, and its trend on wide screens. */
 export function RecentRetention() {
   const t = useT()
   const format = useFormat()

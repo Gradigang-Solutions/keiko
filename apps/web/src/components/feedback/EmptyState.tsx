@@ -14,7 +14,6 @@ const looks = {
   },
 }
 
-/** The large framed panel that stands in for a list with nothing in it. */
 export function EmptyState({
   icon,
   title,

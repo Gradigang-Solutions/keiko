@@ -9,7 +9,6 @@ import { cn } from '@keiko/ui-web/lib/utils'
 
 const widths = { search: 'sm:max-w-[660px]', palette: 'sm:max-w-review' }
 
-/** Full screen on phone, near the top on wide. `peek` fades it out to show the screen behind. */
 export function LauncherDialog({
   open,
   onClose,

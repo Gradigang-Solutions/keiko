@@ -6,10 +6,8 @@ import { CardFace } from '@/components/cards/face/CardFace'
 import type { CardFaces } from '@/components/cards/face/renderFaces'
 import { LabeledDivider } from '@/components/page/LabeledDivider'
 
-/** The scope of the review card's styles, shared with the cards rendered ahead. */
 export const reviewCardScope = 'review-card'
 
-/** The question, then once shown the divider and the answer (a whole back replaces the question). */
 export function CardSides({
   faces,
   revealed,

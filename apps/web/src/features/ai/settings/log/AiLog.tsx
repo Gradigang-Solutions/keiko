@@ -18,7 +18,6 @@ import { Spend } from './Spend'
 
 const LOG_PAGE = 20
 
-/** The AI log: a range's totals and spend, and its requests a page at a time. */
 export function AiLog() {
   const t = useT()
   const run = useRun()

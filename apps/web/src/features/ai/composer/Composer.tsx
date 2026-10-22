@@ -9,7 +9,6 @@ import { ContextChip } from '../context/ContextChip'
 import { ComposerTools } from './ComposerTools'
 import { SendButton } from './SendButton'
 
-/** The message box: its attached items, the text, the tools, send and stop. */
 export function Composer({
   chatId,
   context,
@@ -116,7 +115,6 @@ export function Composer({
   )
 }
 
-/** Files go to the device's store, then into the chat's context, one at a time. */
 function useAttach(chatId: string) {
   const t = useT()
   const device = useDevice()

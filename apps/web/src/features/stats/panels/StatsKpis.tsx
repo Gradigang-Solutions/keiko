@@ -13,7 +13,6 @@ import { useStatsFilter } from '../filter/useStatsFilter'
 
 type Kpi = { label: string; value: ReactNode; detail: string; tone?: 'good' | 'warn' }
 
-/** Five figures in a strip; on a phone four of them, two by two. */
 export function StatsKpis() {
   const phone = usePhone()
   const cells = useKpis()

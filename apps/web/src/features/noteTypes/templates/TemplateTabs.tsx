@@ -13,7 +13,6 @@ import { TextLink } from '@/components/buttons/TextLink'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { TemplateDialog, type TemplateDialogKind } from './TemplateDialog'
 
-/** The note type's cards as tabs, with Add card and the chosen card's menu. */
 export function TemplateTabs() {
   const t = useT()
   const { type, active, selectTemplate } = useNoteTypeDraft()

@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { MasteryBar } from './MasteryBar'
 import { TopicDot } from './TopicDot'
 
-/** A row of a phone topic list (`ul` in a panel); `dot` is the path whose colour it shows. */
 export function TopicRow({
   name,
   detail,

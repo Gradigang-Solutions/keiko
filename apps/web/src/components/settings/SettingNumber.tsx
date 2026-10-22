@@ -5,7 +5,6 @@ import { useSetting } from './useSetting'
 
 type NumberSetting = { [K in SettingKey]: SettingValue<K> extends number ? K : never }[SettingKey]
 
-/** A number field bound to a setting, checked by the setting's own rules as it's typed. */
 export function SettingNumber({ setting, suffix }: { setting: NumberSetting; suffix: string }) {
   const [value, set] = useSetting(setting)
   if (value === undefined) return null

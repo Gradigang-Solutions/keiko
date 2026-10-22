@@ -17,7 +17,6 @@ export interface Found {
 
 export type DocumentSearch = ReturnType<typeof useDocumentSearch>
 
-/** Find in the document: its pages' text, read once a search opens, and the match shown. */
 export function useDocumentSearch(
   pdf: PDFDocumentProxy | null,
   page: number,

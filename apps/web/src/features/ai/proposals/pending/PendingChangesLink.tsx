@@ -4,7 +4,6 @@ import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { usePendingCount } from './usePendingCount'
 
-/** The callout to Pending changes over the phone's chat list, while any wait. */
 export function PendingChangesLink() {
   const t = useT()
   const run = useRun()

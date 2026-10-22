@@ -6,7 +6,6 @@ import type { useT } from '@/lib/i18n/useT'
 
 export type Results = QueryMap['search.results.get']['result']
 
-/** The results a list shows, with the filter and words they were asked for. */
 export interface Found {
   results: Results
   filter: SearchFilter
@@ -24,7 +23,6 @@ export interface Row {
   open: () => void
 }
 
-/** What the row builders need: strings, formats, and a run that closes the dialog. */
 export interface RowContext {
   t: ReturnType<typeof useT>
   format: ReturnType<typeof useFormat>

@@ -8,7 +8,6 @@ import { DeckFields } from './DeckFields'
 import { isCard, topicOf } from './deckItems'
 import { ProposedDeckTopics } from './ProposedDeckTopics'
 
-/** A proposed deck: its name and parent, topics, cards and other changes. */
 export function DeckProposal({
   proposal,
   impact,

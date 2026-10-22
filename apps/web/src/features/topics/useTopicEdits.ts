@@ -2,7 +2,6 @@ import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 
-/** A topic's edits; `done` runs once one succeeds, and a failure shows a toast. */
 export function useTopicEdits() {
   const t = useT()
   const { bus } = useDevice()

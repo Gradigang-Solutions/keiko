@@ -6,7 +6,6 @@ import { MoreActionsMenu } from './MoreActionsMenu'
 import { useBulkActions } from './useBulkActions'
 import { useBulkBar } from './useBulkBar'
 
-/** The bottom bar on phone while cards are selected. */
 export function PhoneBulkBar() {
   const { selected } = useBrowse()
   return selected.size > 0 && <Bar />

@@ -2,7 +2,6 @@ import type { EditorMode } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useT } from '@/lib/i18n/useT'
 
-/** Write, split or preview, beside the field's label. */
 export function ModeSwitch({
   label,
   modes,

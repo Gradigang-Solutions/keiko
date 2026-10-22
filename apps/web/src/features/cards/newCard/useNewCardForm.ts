@@ -10,7 +10,6 @@ import { useDeckOptions } from '@/components/decks/useDeckOptions'
 import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 import type { NewCardRequest } from './NewCardDialog'
 
-/** The form's values, starting from the request and the deck and type used last; and its submit. */
 export function useNewCardForm(request: NewCardRequest, onClose: () => void) {
   const t = useT()
   const { bus } = useDevice()

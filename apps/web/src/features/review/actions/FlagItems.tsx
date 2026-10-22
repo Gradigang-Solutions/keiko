@@ -7,7 +7,6 @@ import { ColorDot } from '@/components/controls/ColorDot'
 /** A closed menu leaves focus on the page, so Space shows the answer instead of reopening it. */
 export const keepKeysOnCard = (event: Event) => event.preventDefault()
 
-/** The flag colours, and Unflag when the card has one. */
 export function FlagItems({
   current,
   onSet,

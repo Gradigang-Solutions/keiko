@@ -2,7 +2,6 @@ import { Button } from '@keiko/ui-web/components/button'
 import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import { useT } from '@/lib/i18n/useT'
 
-/** With `submit`, the main button submits the dialog's form; otherwise it calls `onAction`. */
 export function DialogActions({
   onCancel,
   cancel,

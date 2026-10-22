@@ -59,7 +59,6 @@ export function useChosenThemes(): { theme: ThemeId; light: ThemeId; dark: Theme
 export function useThemeFromSettings(): ThemeMode {
   const chosen = useChosenThemes()
   const id = chosen?.theme
-  // Applied once the settings are read (not with the defaults first), and again as they change.
   useEffect(() => {
     if (id === undefined) return
     applyTheme(id)

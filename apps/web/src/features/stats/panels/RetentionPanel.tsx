@@ -9,7 +9,6 @@ import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { useStatsFilter } from '../filter/useStatsFilter'
 
-/** Retention by week, or by month over all time, against the goal. */
 export function RetentionPanel() {
   const t = useT()
   const format = useFormat()

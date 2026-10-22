@@ -11,7 +11,6 @@ import { FlagMenu } from '../actions/FlagMenu'
 import { CardSides, reviewCardScope } from './CardSides'
 import { useAutoplay } from './useAutoplay'
 
-/** The scrolling stage with the card; on a phone a tap on it shows the answer. */
 export function ReviewCard({
   cardId,
   showing,

@@ -11,12 +11,10 @@ import { useState } from 'react'
 import { useLastAnswer } from './useLastAnswer'
 import { useQueries, type AnyAsk, type Ask } from './useQueries'
 
-/** A paged list's page, or the answer of a query that always pages (`card.search`). */
 type PageOf<K extends QueryId> = K extends PagedQueryId
   ? QueryMap[K]['page']
   : Extract<QueryMap[K]['result'], Paging>
 
-/** From the first page, `pageSize` rows at a time, until `wanted` are read or none are left. */
 export async function readPages<K extends QueryId, Row>(
   ask: Ask | Bus['query'],
   id: K,

@@ -9,7 +9,6 @@ import { Segmented } from '@/components/controls/Segmented'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { formatCode } from './code/formatCode'
 
-/** Front, back or styling, and Format. */
 export function TemplateToolbar() {
   const t = useT()
   const phone = usePhone()

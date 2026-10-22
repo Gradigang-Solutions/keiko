@@ -6,7 +6,6 @@ import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { FieldDialog, type FieldDialogKind } from './FieldDialog'
 import { FieldRow } from './FieldRow'
 
-/** The note type's fields, in order, and Add field. */
 export function FieldsSection() {
   const t = useT()
   const { type } = useNoteTypeDraft()

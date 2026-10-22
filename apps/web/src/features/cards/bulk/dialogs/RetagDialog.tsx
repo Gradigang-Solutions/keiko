@@ -5,7 +5,6 @@ import { useT } from '@/lib/i18n/useT'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { TopicsInput } from '../../editor/TopicsInput'
 
-/** Adds and removes topics on the selected cards' notes. */
 export function RetagDialog({
   noteIds,
   open,

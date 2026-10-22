@@ -5,7 +5,6 @@ import { DeckTile } from '@/components/decks/DeckTile'
 import { Highlight } from './Highlight'
 import type { Found, Row, RowContext } from './row'
 
-/** The cards found, "all N cards" when there are more, then the decks. */
 export function cardRows(
   { results, needle }: Found,
   query: string,

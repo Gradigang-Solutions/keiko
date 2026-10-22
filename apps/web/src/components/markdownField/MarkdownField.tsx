@@ -19,7 +19,6 @@ import { mediaIn, useAddMedia } from './useAddMedia'
 import { useFieldMode } from './useFieldMode'
 import { useFieldPreview } from './useFieldPreview'
 
-/** A card or material field's Markdown (or HTML) source, with its preview beside or instead. */
 export function MarkdownField({
   label,
   value,

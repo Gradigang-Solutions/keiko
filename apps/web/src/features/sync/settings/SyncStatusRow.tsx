@@ -11,7 +11,6 @@ import { useSync } from '@/lib/sync/context'
 import { statusLine, useSince } from '@/lib/sync/status'
 import { useSyncView } from '@/lib/sync/view'
 
-/** The last sync, what the library holds, and Sync now. */
 export function SyncStatusRow() {
   const t = useT()
   const format = useFormat()

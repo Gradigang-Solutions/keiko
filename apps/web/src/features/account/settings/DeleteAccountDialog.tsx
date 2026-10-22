@@ -24,7 +24,6 @@ import { useFreshSignIn } from '../useFreshSignIn'
 
 const word = 'delete'
 
-/** Type the word to delete the account; this library stays here, or goes with it. */
 export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT()
   const device = useDevice()
@@ -129,7 +128,6 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   )
 }
 
-/** A .keiko file of the library with its media, before it goes. */
 function useExportLibrary() {
   const t = useT()
   const device = useDevice()

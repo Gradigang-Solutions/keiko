@@ -12,7 +12,6 @@ import { ModelEffort } from './model/ModelEffort'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
-/** Attach, context, web search, model and the cold-cache hint: a sheet on phone, a row on wide. */
 export function ComposerTools({
   search,
   coldTokens,

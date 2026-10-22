@@ -11,7 +11,6 @@ const newChatId = () => crypto.randomUUID()
 export type ChatRoute =
   { status: 'waiting' } | { status: 'off' } | { status: 'ready'; chatId: string; isNew: boolean }
 
-/** Which chat the AI screen shows: the one in the address, the last one, or a new one. */
 export function useChatRoute(chatId: string | undefined): ChatRoute {
   const phone = usePhone()
   const [draftId, setDraftId] = useState(newChatId)

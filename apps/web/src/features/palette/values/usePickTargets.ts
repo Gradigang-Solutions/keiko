@@ -3,7 +3,6 @@ import { useDeckOptions } from '@/components/decks/useDeckOptions'
 import { useQuery } from '@/lib/read/useQuery'
 import { fuzzy, searchable, type Picker } from '../commands/rankRows'
 
-/** What a picker offers (decks, topics, presets or note types), filtered by the typed text. */
 export function usePickTargets(
   open: boolean,
   picker: Picker | undefined,

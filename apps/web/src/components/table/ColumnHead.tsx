@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 
-/** `columns` is the CSS grid template the list's rows share. */
 export function ColumnHead({
   columns,
   role,

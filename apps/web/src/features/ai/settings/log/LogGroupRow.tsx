@@ -7,7 +7,6 @@ import { useT } from '@/lib/i18n/useT'
 import { cacheHit, featureLabels, modelName, type LogGroup } from './logFormat'
 import { LogRequestRow } from './LogRequestRow'
 
-/** A group of requests (one chat turn, one explanation…), with its requests when open. */
 export function LogGroupRow({
   group,
   open,

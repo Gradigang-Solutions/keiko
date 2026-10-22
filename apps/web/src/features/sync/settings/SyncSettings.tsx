@@ -4,7 +4,6 @@ import { DevicesGroup } from './DevicesGroup'
 import { SyncGroup } from './SyncGroup'
 import { TroubleshootingGroup } from './TroubleshootingGroup'
 
-/** The sync section: the account, sync, devices and troubleshooting. */
 export function SyncSettings() {
   const { signedIn, known } = useAccount()
   return (

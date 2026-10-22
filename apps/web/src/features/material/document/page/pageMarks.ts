@@ -6,7 +6,6 @@ interface MarkedHighlight {
   range: { start: number; end: number }
 }
 
-/** The page's highlights, and the current search match when it's on this page. */
 export function pageMarks(
   highlights: readonly MarkedHighlight[],
   page: number,

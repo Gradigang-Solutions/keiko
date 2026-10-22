@@ -13,7 +13,6 @@ import { DeckProposal } from './DeckProposal'
 /** Opens a proposed deck in the panel; null where there's no panel (phone, Pending changes). */
 export const DeckPanelContext = createContext<((proposalId: string) => void) | null>(null)
 
-/** The proposed deck beside the chat, on wide. */
 export function DeckPanel({
   proposal,
   impact,

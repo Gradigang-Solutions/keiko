@@ -7,7 +7,6 @@ import { useMedia } from '@/lib/files/useMedia'
 import { useImageKinds } from '../cards/face/useImageKinds'
 import { useSoundButtons } from '../cards/face/useSoundButtons'
 
-/** The rendered field while the preview shows, with its sounds and images working. */
 export function useFieldPreview(
   value: string,
   mode: EditorMode,

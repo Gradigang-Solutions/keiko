@@ -7,7 +7,6 @@ import { ConnectedAppsGroup } from './ConnectedAppsGroup'
 import { McpAddressGroup } from './McpAddressGroup'
 import { TimeZoneRow } from './TimeZoneRow'
 
-/** The connected apps section: the address, the apps, and their time zone. */
 export function ConnectedAppsSettings() {
   const t = useT()
   const { signedIn, known } = useAccount()

@@ -11,7 +11,6 @@ import { SearchFilters } from './SearchFilters'
 import { SearchResults } from './SearchResults'
 import { useSearch } from './useSearch'
 
-/** The search dialog: the bar, the filters once typing, the results, and the key hints. */
 export function SearchDialog() {
   const t = useT()
   const phone = usePhone()

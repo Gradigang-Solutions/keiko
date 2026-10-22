@@ -6,7 +6,6 @@ import { useT } from '@/lib/i18n/useT'
 import { settingDefault } from '@/lib/read/useSettingValue'
 import { SyncStatusRow } from './SyncStatusRow'
 
-/** How sync stands, and its switches; they wait for an account. */
 export function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const [auto] = useSetting('sync.auto')

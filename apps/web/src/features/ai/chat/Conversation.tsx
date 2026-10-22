@@ -12,7 +12,6 @@ import { AiUnavailable } from './AiUnavailable'
 import { useConversation } from './useConversation'
 import { Welcome } from './Welcome'
 
-/** A chat: its welcome or timeline, the composer, and on wide the proposed deck beside it. */
 export function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const t = useT()
   const run = useRun()
@@ -77,7 +76,6 @@ export function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean
   )
 }
 
-/** On wide, a deck the chat just proposed opens beside it. */
 function useDeckPanel(messages: readonly StoredMessage[], phone: boolean) {
   const last = messages.findLast((message) => message.entry.role === 'proposal')?.entry ?? null
   const latest = useProposal(last?.role === 'proposal' ? last.proposalId : null)

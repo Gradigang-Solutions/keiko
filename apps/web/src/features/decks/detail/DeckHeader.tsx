@@ -6,7 +6,6 @@ import { DeckTile } from '@/components/decks/DeckTile'
 import { useDeckNode } from '../deckTree'
 import { DeckMenu } from '../menu/DeckMenu'
 
-/** The deck's tile, name, when it was made and how many subdecks it has, and its menu. */
 export function DeckHeader({
   deck,
   phone,

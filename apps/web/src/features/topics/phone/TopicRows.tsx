@@ -11,7 +11,6 @@ export interface TopicRowEntry {
   onOpen: () => void
 }
 
-/** A panel of topic rows on phone, or a note when there are none. */
 export function TopicRows({ rows, empty }: { rows: TopicRowEntry[]; empty: string }) {
   if (rows.length === 0) return <EmptyNote>{empty}</EmptyNote>
   return (

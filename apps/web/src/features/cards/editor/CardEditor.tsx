@@ -16,7 +16,6 @@ import { useCardDraft } from './useCardDraft'
 
 const SCOPE = 'editor-card'
 
-/** The card's note to edit, or the card as in review; its figures and history under it. */
 export function CardEditor({
   cardId,
   header,

@@ -12,7 +12,6 @@ import { ImageFigure } from './ImageFigure'
 import { LinkRows } from './LinkRows'
 import { useMaterial, type MaterialItem } from './useMaterial'
 
-/** The topic page's documents, links and images, each in its section. */
 export function TopicMaterials({ topicId }: { topicId: string }) {
   const t = useT()
   const items = useMaterial(topicId)

@@ -8,7 +8,6 @@ import type { HighlightActions } from '../highlights/useHighlightActions'
 import { PdfPage, type PdfPageHandle } from './page/PdfPage'
 import type { PageMark, PlacedSelection } from './types'
 
-/** The grey surface around the page, with the menu over selected text. */
 export function DocumentSurface({
   surface,
   pageRef,

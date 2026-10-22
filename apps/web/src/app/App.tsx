@@ -12,7 +12,6 @@ import { useStartedDevice } from './startup/useStartedDevice'
 export function App() {
   const { device, progress, failure } = useStartedDevice()
 
-  // Until the library opens, its language setting can't be read: the browser's languages.
   if (connecting) {
     return (
       <LanguageProvider setting="system">

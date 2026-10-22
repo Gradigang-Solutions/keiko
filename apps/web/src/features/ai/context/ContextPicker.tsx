@@ -5,7 +5,6 @@ import { useT } from '@/lib/i18n/useT'
 import { ContextSearch } from './ContextSearch'
 import type { Pointer } from './useContextOptions'
 
-/** The wide composer's popover to attach a deck, topic, material, card or session. */
 export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const [open, setOpen] = useState(false)

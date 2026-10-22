@@ -27,7 +27,6 @@ const item = (label: string, onSelect: () => void) => (
   <DropdownMenuItem onSelect={onSelect}>{label}</DropdownMenuItem>
 )
 
-/** Bury, suspend, forget, a due date, the card's info, a fix by AI, edit and undo. */
 export function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const t = useT()
   const { bus } = useDevice()

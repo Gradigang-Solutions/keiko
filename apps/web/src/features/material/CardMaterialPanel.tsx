@@ -9,7 +9,6 @@ import { useQuery } from '@/lib/read/useQuery'
 import { useRun } from '@/lib/device/errors'
 import { useMaterial, type MaterialItem } from './list/useMaterial'
 
-/** The review's material panel: each of the card's topics with its materials. */
 export function CardMaterialPanel({
   cardId,
   phone,

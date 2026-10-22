@@ -5,7 +5,6 @@ import { useSetting } from './useSetting'
 
 type OnOffSetting = { [K in SettingKey]: SettingValue<K> extends boolean ? K : never }[SettingKey]
 
-/** A switch bound to an on/off setting, showing its default until it's read. */
 export function SettingSwitch({
   setting,
   id,

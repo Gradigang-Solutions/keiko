@@ -3,7 +3,6 @@ import { useT } from '@/lib/i18n/useT'
 import { useStartReview } from '@/features/review'
 import { IconButton } from '@/components/buttons/IconButton'
 
-/** The play button at the end of a deck row; `framed` draws it as a bordered square. */
 export function StudyDeckButton({
   deck,
   framed = false,

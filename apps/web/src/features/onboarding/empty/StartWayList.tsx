@@ -5,7 +5,6 @@ import { ListRow } from '@/components/rows/ListRow'
 import { OpeningLibrary } from '../OpeningLibrary'
 import { useStartWays } from './useStartWays'
 
-/** The ways to start an empty library, as a list on phone. */
 export function StartWayList() {
   const { ways, opener } = useStartWays()
   return (

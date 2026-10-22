@@ -19,7 +19,6 @@ import {
   type ValueLabel,
 } from '../values/values'
 
-/** The palette's own state, which its actions and keys change. */
 export interface PaletteCore {
   open: boolean
   setOpen: (open: boolean) => void
@@ -40,7 +39,6 @@ export interface PaletteCore {
   close: () => void
 }
 
-/** Choosing a row, applying a value, picking a target, going back, and remembering the command. */
 export function usePaletteActions(core: PaletteCore) {
   const t = useT()
   const { bus } = useDevice()

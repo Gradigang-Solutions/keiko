@@ -9,10 +9,6 @@ import { useQuery } from '@/lib/read/useQuery'
 import { countAll, countMaterial, findInTree, withMaterial, type TreeNode } from '../tree/treeNodes'
 import { TopicRows } from './TopicRows'
 
-/**
- * One level of the tree on phone: a topic with subtopics opens a level down the trail, one
- * without opens its page. A topic whose subtopics have material stays under "With material".
- */
 export function TopicLevel({
   filter,
   trail,

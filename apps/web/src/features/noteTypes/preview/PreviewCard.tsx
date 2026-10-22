@@ -14,7 +14,6 @@ import { SAMPLE_PICTURE, sampleNote, sampleSound } from './sample'
 
 const SCOPE = 'note-type-preview'
 
-/** The card rendered in the chosen theme: a note's card, or the sample note's. */
 export function PreviewCard({
   noteType,
   templateId,

@@ -11,13 +11,11 @@ export interface BulkAction {
   label: string
   run: () => void
   tone?: string
-  /** In the "more" menu rather than on the bar. */
   more?: boolean
   /** Why it can't run now. */
   off?: string
 }
 
-/** The bar's actions, the menu's, and Delete, which each bar places at its end. */
 export function useBulkActions({ cardIds, suspended, buried, oneType, setOpen }: BulkBar) {
   const t = useT()
   const { bus } = useDevice()

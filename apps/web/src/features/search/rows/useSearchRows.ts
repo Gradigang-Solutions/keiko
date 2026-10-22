@@ -6,7 +6,6 @@ import { libraryRows } from './libraryRows'
 import { recentRows } from './recentRows'
 import type { Found, Row, RowContext } from './row'
 
-/** The rows the search list shows: recent places before typing, then what was found. */
 export function useSearchRows({
   needle,
   found,

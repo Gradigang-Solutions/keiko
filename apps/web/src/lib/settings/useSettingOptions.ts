@@ -5,7 +5,6 @@ import { useT } from '@/lib/i18n/useT'
 
 type Options<K extends SettingKey> = readonly { value: SettingValue<K> & string; label: string }[]
 
-/** The choices of the settings that offer a few, named in the interface's language. */
 export type SettingOptions = {
   [
     K in
