@@ -7,7 +7,6 @@ export interface PageLayout {
   text: string
 }
 
-/** The selection inside the text layer as offsets in the page text, or null. */
 export function selectionRange(
   layout: PageLayout,
   layer: HTMLElement,

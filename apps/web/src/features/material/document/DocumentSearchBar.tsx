@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { FilterField } from '@/components/forms/FilterField'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { DocumentSearch, Found } from './useDocumentSearch'
 
 export function DocumentSearchBar({

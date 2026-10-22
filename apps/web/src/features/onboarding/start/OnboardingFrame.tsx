@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { LogoMark } from '@/components/page/LogoMark'
 
 export function OnboardingFrame({

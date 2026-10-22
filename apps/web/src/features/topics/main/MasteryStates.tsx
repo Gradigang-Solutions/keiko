@@ -1,6 +1,6 @@
 import { StackedMeter } from '@/components/figures/StackedMeter'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 
 export function MasteryStates({ states }: { states: Topic['states'] }) {

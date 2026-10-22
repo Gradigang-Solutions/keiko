@@ -11,7 +11,6 @@ const rounds = {
   full: 'rounded-full',
 }
 
-/** `fill` is the bar's colour class (`bg-green`, a mastery tone's `bar`). */
 export function Meter({
   value,
   fill,

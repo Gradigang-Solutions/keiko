@@ -1,11 +1,10 @@
 import type { ChatEntry } from '@keiko/commands'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ContextChip } from '../context/ContextChip'
 import { UserCharts } from './UserCharts'
 
 type UserEntry = Extract<ChatEntry, { role: 'user' }>
 
-/** Your message, with the items and files it carried. */
 export function UserBubble({ entry }: { entry: UserEntry }) {
   const said = useSaid()
   const files = entry.parts.flatMap((part) =>

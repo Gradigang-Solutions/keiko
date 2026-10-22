@@ -1,10 +1,9 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { Section } from '@/components/panel/Section'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 import { DetailRow } from './DetailRow'
 
-/** The note types of a deck's notes; a built-in one doesn't open. */
 export function DeckNoteTypes({
   noteTypes,
   phone,

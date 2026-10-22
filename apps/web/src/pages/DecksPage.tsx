@@ -5,8 +5,8 @@ import { PageHeader } from '@/components/page/PageHeader'
 import { PanelColumn } from '@/components/panel/PanelColumn'
 import { PanelRow } from '@/components/panel/PanelRow'
 import { DeckDetail, DeckList, useDeckSelection } from '@/features/decks'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function DecksPage() {
   const { deckId } = useParams({ strict: false }) as { deckId?: string }

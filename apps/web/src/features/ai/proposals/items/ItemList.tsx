@@ -4,7 +4,6 @@ import { splitOf } from '../split'
 import type { Impact, ItemImpact } from '../types'
 import { ItemView } from './ItemView'
 
-/** A proposal's changes in order, a note split's first; or just the changes given, as they come. */
 export function ItemList({
   proposal,
   impact,

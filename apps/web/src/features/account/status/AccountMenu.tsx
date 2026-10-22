@@ -6,10 +6,10 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { UserCog, UserPlus, type LucideIcon } from 'lucide-react'
 import { switchAccount } from '@/lib/account/switchAccount'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { libraryLabel, type Library } from '@/lib/libraries'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { libraryLabel, type Library } from '@/lib/account/library'
 import { Avatar } from '../Avatar'
 import type { StatusVariant } from './StatusTrigger'
 
@@ -19,7 +19,6 @@ export interface MenuAction {
   run: () => void
 }
 
-/** The main action, the other libraries on this device, adding an account and settings. */
 export function AccountMenu({
   variant,
   primary,

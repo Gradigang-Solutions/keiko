@@ -52,7 +52,6 @@ export function tallyOf(pieces: readonly Piece[]) {
 
 type Shown = { kind: 'piece'; piece: Piece } | { kind: 'activity'; pieces: Piece[] }
 
-/** Two or more calls in a row fold into one activity group. */
 export function grouped(pieces: readonly Piece[]): Shown[] {
   const shown: Shown[] = []
   let run: Piece[] = []

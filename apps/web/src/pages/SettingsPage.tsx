@@ -18,7 +18,7 @@ import {
   ShortcutSettings,
 } from '@/features/settings'
 import { SyncSettings } from '@/features/sync'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 const bodies: Record<SettingsSection, () => ReactNode> = {
   general: () => <GeneralSettings />,

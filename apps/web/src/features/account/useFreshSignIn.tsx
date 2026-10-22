@@ -6,18 +6,14 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { useEffect, useState, type ReactNode } from 'react'
-import {
-  deviceSessions,
-  makeActive,
-  needsFreshSignIn,
-  signInWithPasskey,
-  signInWithProvider,
-} from '@/lib/auth'
+import { deviceSessions, makeActive } from '@/lib/account/auth/sessions'
+import { needsFreshSignIn } from '@/lib/account/auth/authClient'
+import { signInWithPasskey, signInWithProvider } from '@/lib/account/auth/startSignIn'
 import { FormError } from '@/components/forms/FormError'
-import { useDevice } from '@/lib/deviceContext'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useT } from '@/lib/i18n/useT'
 import { SignInButtons } from './signIn/SignInButtons'
-import { messageOf, useBusy } from '@/lib/errors'
+import { messageOf, useBusy } from '@/lib/device/errors'
 
 /** A provider's sign-in leaves the page: the action is then tried again by hand. */
 export function useFreshSignIn(): {

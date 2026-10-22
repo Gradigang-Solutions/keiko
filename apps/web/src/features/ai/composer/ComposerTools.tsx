@@ -3,16 +3,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/component
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Globe, Paperclip } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { ContextPicker } from '../context/ContextPicker'
 import { ComposerSheet } from './ComposerSheet'
 import { ModelEffort } from './model/ModelEffort'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
-/** Attach, context, web search, model and the cold-cache hint: a sheet on phone, a row on wide. */
 export function ComposerTools({
   search,
   coldTokens,

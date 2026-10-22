@@ -1,6 +1,6 @@
 import { RECALCULATE_ASK } from '@keiko/commands'
 import { effectivePresetSettings } from '@keiko/core'
-import { Confirm } from '@/components/Confirm'
+import { Confirm } from '@/components/dialogs/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Dialog,
@@ -13,11 +13,11 @@ import {
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { useLongChanges } from '@/components/LongChange'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { useLongChanges } from '@/components/dialogs/longChange/useLongChanges'
 import { StudySettings } from './StudySettings'
 import { editedSettings, type Own } from './settingsDraft'
 

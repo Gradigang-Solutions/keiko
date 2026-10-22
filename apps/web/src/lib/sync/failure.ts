@@ -1,6 +1,6 @@
 import { CommandError } from '@keiko/commands'
 import { SyncHttpError } from '@keiko/data'
-import { messageOf } from '@/lib/errors'
+import { messageOf } from '@/lib/device/errors'
 import type { SyncView } from './view'
 
 export const refusedAccount = (error: unknown) =>

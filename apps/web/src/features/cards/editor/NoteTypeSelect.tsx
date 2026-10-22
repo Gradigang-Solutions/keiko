@@ -5,8 +5,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { useNoteTypeName } from '@/lib/noteTypes'
-import { useQuery } from '@/lib/read'
+import { useNoteTypeName } from '@/lib/i18n/useNoteTypeName'
+import { useQuery } from '@/lib/read/useQuery'
 
 export function NoteTypeSelect({
   id,

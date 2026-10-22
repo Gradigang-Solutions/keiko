@@ -1,4 +1,3 @@
-/** A square crop from the middle, at most `size` pixels a side, for an account picture. */
 export async function squarePicture(file: Blob, size = 256): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   const side = Math.min(bitmap.width, bitmap.height)

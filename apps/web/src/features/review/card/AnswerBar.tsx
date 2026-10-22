@@ -1,16 +1,16 @@
 import type { ReviewRating } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { useQuery, useSettingValue } from '@/lib/read'
-import { CommandKeys } from '@/components/CommandKeys'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useQuery } from '@/lib/read/useQuery'
+import { useSettingValue } from '@/lib/read/useSettingValue'
+import { CommandKeys } from '@/components/controls/CommandKeys'
 import { gradeColors } from '@/components/figures/gradeColors'
 
 const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
 
-/** Show answer (on wide; a phone taps the card), then the four grades with their intervals. */
 export function AnswerBar({
   cardId,
   sessionId,

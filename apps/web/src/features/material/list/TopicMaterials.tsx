@@ -1,8 +1,8 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
-import { DropZone } from '@/components/DropZone'
+import { DropZone } from '@/components/forms/DropZone'
 import { Section } from '@/components/panel/Section'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { AddLinkForm } from '../add/AddLinkForm'
 import { MATERIAL_TYPES } from '../add/materialFiles'
 import { UploadButton } from '../add/UploadButton'
@@ -12,7 +12,6 @@ import { ImageFigure } from './ImageFigure'
 import { LinkRows } from './LinkRows'
 import { useMaterial, type MaterialItem } from './useMaterial'
 
-/** The topic page's documents, links and images, each in its section. */
 export function TopicMaterials({ topicId }: { topicId: string }) {
   const t = useT()
   const items = useMaterial(topicId)

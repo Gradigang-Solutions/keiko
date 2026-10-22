@@ -21,7 +21,6 @@ export const highlight = HighlightStyle.define([
   { tag: tags.comment, color: 'var(--ink-4)', fontStyle: 'italic' },
 ])
 
-// Long code scrolls inside the editor, keeping the Save bar and preview in reach.
 export const theme = codeTheme({
   '&': { fontSize: '12.5px', minHeight: '196px', maxHeight: 'min(480px, 60dvh)' },
   '.cm-scroller': { lineHeight: '1.75', overflow: 'auto' },

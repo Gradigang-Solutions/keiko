@@ -13,11 +13,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { BackLink } from '@/components/page/BackLink'
 import { HeaderBar } from '@/components/page/HeaderBar'
-import { useDevice } from '@/lib/deviceContext'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import type { ViewedDocument } from './types'
 
 export function DocumentToolbar({
@@ -34,7 +34,6 @@ export function DocumentToolbar({
   page: number
   pages: number
   zoom: number
-  /** Shown at the start while the topic tree is closed. */
   treeToggle?: ReactNode | undefined
   go: (page: number) => void
   zoomBy: (step: 1 | -1) => void

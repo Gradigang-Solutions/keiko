@@ -1,8 +1,8 @@
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { Confirm } from '@/components/Confirm'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { Confirm } from '@/components/dialogs/Confirm'
 import { DueDateDialog } from '../../card/DueDateDialog'
 import { NoteTypeDialog } from '../../card/NoteTypeDialog'
 import type { BulkBar } from '../useBulkBar'
@@ -10,7 +10,6 @@ import { MoveDialog } from './MoveDialog'
 import { RepositionDialog } from './RepositionDialog'
 import { RetagDialog } from './RetagDialog'
 
-/** The bulk dialog open on the selected cards. */
 export function BulkDialogs({ bar }: { bar: BulkBar }) {
   const t = useT()
   const { bus } = useDevice()

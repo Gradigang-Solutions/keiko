@@ -1,7 +1,7 @@
 import { FileArchive, Plus, Sparkle, Upload, type LucideIcon } from 'lucide-react'
-import { useDevice } from '@/lib/deviceContext'
-import { useT } from '@/lib/language'
-import { reportFailure, useRun } from '@/lib/errors'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useT } from '@/lib/i18n/useT'
+import { reportFailure, useRun } from '@/lib/device/errors'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 import { useOpenLibraryFile } from '../useOpenLibraryFile'
 
@@ -14,7 +14,6 @@ interface StartWay {
   main?: boolean
 }
 
-/** The ways to start an empty library, and the opener the `.keiko` way needs placed. */
 export function useStartWays() {
   const t = useT()
   const { bus } = useDevice()

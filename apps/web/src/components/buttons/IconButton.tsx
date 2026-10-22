@@ -5,7 +5,6 @@ const sizes = { sm: 'size-7', md: 'size-8', lg: 'size-9' }
 const shapes = { square: 'rounded-md', round: 'rounded-full' }
 const tones = { normal: 'text-ink-2', muted: 'text-ink-3' }
 
-/** A button holding only an icon; `label` names it for screen readers and its tooltip. */
 export function IconButton({
   label,
   size = 'md',

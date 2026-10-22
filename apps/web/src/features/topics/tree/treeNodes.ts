@@ -17,7 +17,6 @@ function byMastery(a: TreeNode, b: TreeNode) {
   return known(b) - known(a) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
 }
 
-/** The rows shown: open nodes' children, or every match and its parents while filtering. */
 export function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, filter: string) {
   const rows: { node: TreeNode; depth: number }[] = []
   const needle = filter.trim().toLowerCase()
@@ -34,7 +33,6 @@ export function rowsOf(nodes: readonly TreeNode[], open: ReadonlySet<string>, fi
   return rows
 }
 
-/** The ids of the nodes that hold `path`, itself included. */
 export function ancestorsOf(nodes: readonly TreeNode[], path: string): string[] {
   const ids: string[] = []
   const walk = (list: readonly TreeNode[]) => {

@@ -1,9 +1,9 @@
 import { createUuidV7Ids, type ReviewRating } from '@keiko/core'
 import { useRef, useState } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { useScreenKeys } from '@/lib/shortcuts'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { useScreenKeys } from '@/lib/keys/useScreenKeys'
 import { FullScreen } from '@/components/page/FullScreen'
 import { MoreMenu } from '../actions/MoreMenu'
 import { AnswerBar } from '../card/AnswerBar'
@@ -19,7 +19,6 @@ import { useStudyActions, type Showing } from './useStudyActions'
 
 const reviewIds = createUuidV7Ids()
 
-/** The review screen while a card is shown. */
 export function Studying({ current }: { current: Current }) {
   const t = useT()
   const run = useRun()

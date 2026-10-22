@@ -1,8 +1,8 @@
 import type { ProposalRow } from '@keiko/core'
 import { TextLink } from '@/components/buttons/TextLink'
 import { ListRow } from '@/components/rows/ListRow'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { CommandLog } from '../CommandLog'
 import { DeckProposal } from '../deck/DeckProposal'
 import { ItemList } from '../items/ItemList'
@@ -10,7 +10,6 @@ import { ProposalActions } from '../ProposalActions'
 import type { Impact } from '../types'
 import { useProposalCount } from '../useProposal'
 
-/** One pending proposal: where it came from and when, its changes, apply and discard. */
 export function PendingSection({
   proposal,
   impact,

@@ -7,13 +7,12 @@ import {
 import { cn } from '@keiko/ui-web/lib/utils'
 import { MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { IconButton } from '@/components/buttons/IconButton'
 import { TextLink } from '@/components/buttons/TextLink'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { TemplateDialog, type TemplateDialogKind } from './TemplateDialog'
 
-/** The note type's cards as tabs, with Add card and the chosen card's menu. */
 export function TemplateTabs() {
   const t = useT()
   const { type, active, selectTemplate } = useNoteTypeDraft()

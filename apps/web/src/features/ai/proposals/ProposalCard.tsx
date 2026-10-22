@@ -6,8 +6,8 @@ import { MarkdownView } from '@/components/cards/MarkdownView'
 import { Panel } from '@/components/panel/Panel'
 import { PanelHeader } from '@/components/panel/PanelHeader'
 import { ListRow } from '@/components/rows/ListRow'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { DeckPanelContext } from './deck/DeckPanel'
 import { KindTag } from './items/KindTag'
 import { ProposalActions } from './ProposalActions'
@@ -19,7 +19,6 @@ import { useProposal, useProposalCount, useToggle } from './useProposal'
 
 const SHOWN = 3
 
-/** A proposal in a chat message: its first changes, review, apply and discard. */
 export function ProposalCard({ proposalId }: { proposalId: string }) {
   const t = useT()
   const phone = usePhone()

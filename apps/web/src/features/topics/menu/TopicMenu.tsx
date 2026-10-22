@@ -8,7 +8,7 @@ import {
 import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { TopicDialogs } from './TopicDialogs'
 import { TopicMenuItems, type MenuTopic, type OpenDialog } from './TopicMenuItems'
 

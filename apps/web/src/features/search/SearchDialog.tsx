@@ -1,8 +1,8 @@
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { CornerDownLeft } from 'lucide-react'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { KeyHint } from '@/components/launcher/KeyHint'
 import { KeyHints } from '@/components/launcher/KeyHints'
 import { LauncherDialog } from '@/components/launcher/LauncherDialog'
@@ -11,7 +11,6 @@ import { SearchFilters } from './SearchFilters'
 import { SearchResults } from './SearchResults'
 import { useSearch } from './useSearch'
 
-/** The search dialog: the bar, the filters once typing, the results, and the key hints. */
 export function SearchDialog() {
   const t = useT()
   const phone = usePhone()

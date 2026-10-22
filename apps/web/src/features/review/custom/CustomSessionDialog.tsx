@@ -1,6 +1,6 @@
 import { Switch } from '@keiko/ui-web/components/switch'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { FormField } from '@/components/forms/FormField'
 import { OptionText } from '@/components/forms/OptionText'
@@ -9,7 +9,6 @@ import { clampDays, sessionPreset, sessionScope } from './customSession'
 import { ScopePicker, type ScopeFields } from './ScopePicker'
 import { SessionPresetPicker, type PresetFields } from './SessionPresetPicker'
 
-/** Anki's Custom Study: a scope, which of its cards, and whether answers reschedule them. */
 export function CustomSessionDialog({
   open,
   onOpenChange,

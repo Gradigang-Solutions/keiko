@@ -1,7 +1,6 @@
 import { useSetting } from '@/components/settings/useSetting'
 import { useServiceQuery } from '@/lib/read/useServiceQuery'
 
-/** The providers connected, the models chosen and the last 30 days' usage, read again on demand. */
 export function useAiService() {
   const [chosen] = useSetting('ai.model')
   const providers = useServiceQuery('ai.provider.list', undefined)

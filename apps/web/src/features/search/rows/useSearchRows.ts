@@ -1,13 +1,11 @@
 import { useMemo } from 'react'
-import type { QueryMap } from '@keiko/commands'
-import type { DeckNode } from '@/lib/decks'
+import type { DeckNode, QueryMap } from '@keiko/commands'
 import { actionRows } from './actionRows'
 import { cardRows } from './cardRows'
 import { libraryRows } from './libraryRows'
 import { recentRows } from './recentRows'
 import type { Found, Row, RowContext } from './row'
 
-/** The rows the search list shows: recent places before typing, then what was found. */
 export function useSearchRows({
   needle,
   found,

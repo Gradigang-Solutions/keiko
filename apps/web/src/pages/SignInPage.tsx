@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AuthFrame, OfflineLink, SignInPanel, type SignInState } from '@/features/account'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /** No "Use offline" while a ceremony runs: by its end the browser may be signed in. */
 export function SignInPage() {

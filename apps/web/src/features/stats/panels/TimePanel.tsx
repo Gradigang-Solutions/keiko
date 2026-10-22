@@ -1,13 +1,14 @@
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useLastAnswer, useMinute, useQueryOrNull } from '@/lib/read'
-import { BarSeries } from '@/components/Series'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useLastAnswer } from '@/lib/read/useLastAnswer'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueryOrNull } from '@/lib/read/useQuery'
+import { BarSeries } from '@/components/charts/BarSeries'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { Pending } from '@/components/panel/Pending'
 import { useStatsFilter } from '../filter/useStatsFilter'
 
-/** Minutes studied over the last 14 days. */
 export function TimePanel() {
   const t = useT()
   const format = useFormat()

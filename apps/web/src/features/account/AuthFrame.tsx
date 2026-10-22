@@ -2,7 +2,6 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 import { LogoMark } from '@/components/page/LogoMark'
 
-/** The sign-in and connect pages: the mark and title, a card, and what goes under it. */
 export function AuthFrame({
   title,
   lead,
@@ -12,11 +11,8 @@ export function AuthFrame({
   children,
 }: {
   title: string
-  /** The line under the title. */
   lead?: string
-  /** The web address of the app connecting. */
   site?: string | null
-  /** Room between the title's lines, for an app's name that may wrap. */
   snug?: boolean
   below?: ReactNode
   children: ReactNode

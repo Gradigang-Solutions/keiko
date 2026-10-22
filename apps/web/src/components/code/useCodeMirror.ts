@@ -4,11 +4,6 @@ import { useEffect, useRef } from 'react'
 
 const fromOutside = Annotation.define<boolean>()
 
-/**
- * A CodeMirror editor in `parent`, made again when `deps` change. What's typed goes to
- * `onChange`; a new `value` from outside replaces the text, out of the undo history unless
- * `undoOutside`.
- */
 export function useCodeMirror({
   value,
   onChange,

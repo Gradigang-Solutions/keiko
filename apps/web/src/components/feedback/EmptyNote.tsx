@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 const aligns = { center: 'justify-center text-center', start: 'text-start' }
 const spaces = { normal: 'py-6', roomy: 'py-10' }
 
-/** The muted line saying there is nothing to show. `inset` pads it to a panel's rows. */
 export function EmptyNote({
   align = 'center',
   space = 'normal',

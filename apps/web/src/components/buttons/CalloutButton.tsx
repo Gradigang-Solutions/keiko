@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { IconTile } from '@/components/controls/IconTile'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 
-/** A brand-tinted row that starts something: icon tile, title over a hint, chevron. */
 export function CalloutButton({
   icon,
   title,

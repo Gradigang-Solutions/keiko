@@ -1,14 +1,14 @@
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, useQueryOrNull } from '@/lib/read'
-import { BarSeries } from '@/components/Series'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueryOrNull } from '@/lib/read/useQuery'
+import { BarSeries } from '@/components/charts/BarSeries'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { Pending } from '@/components/panel/Pending'
 import { useStatsFilter } from '../filter/useStatsFilter'
 import { useForecast } from './useForecast'
 
-/** The reviews due ahead; today's backlog is a line above the chart, so it doesn't set the scale. */
 export function ForecastPanel({ days }: { days: 14 | 30 }) {
   const t = useT()
   const format = useFormat()

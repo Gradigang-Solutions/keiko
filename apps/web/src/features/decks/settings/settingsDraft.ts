@@ -5,7 +5,6 @@ export type StudyKey = keyof EffectiveDeckSettings
 export type Own = { [K in StudyKey]?: EffectiveDeckSettings[K] | null }
 export type SetStudySetting = (key: StudyKey, value: unknown) => void
 
-/** The draft's values that differ from the saved ones. */
 export function editedSettings(draft: Own, saved: Own) {
   return Object.fromEntries(
     Object.entries(draft).filter(

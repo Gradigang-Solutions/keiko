@@ -2,13 +2,12 @@ import { chatTools, type AnswerEnd, type StoredMessage } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { AiMark } from '../AiMark'
 import { ProposalCard } from '../proposals/ProposalCard'
 import { Pieces } from './Pieces'
 import { piecesOf, type Piece } from './answerPieces'
 
-/** One answer: its pieces, status lines and proposals in order, with the AI mark. */
 export function AnswerRun({
   messages,
   live,
@@ -22,11 +21,9 @@ export function AnswerRun({
   onReply,
 }: {
   messages: readonly StoredMessage[]
-  /** The answer under way, when it adds to this run. */
   live: readonly Piece[] | null
   working: boolean
   lastStatusId: string | null
-  /** Where each proposal shows: the message that last added to it. */
   proposalAt: ReadonlyMap<string, string>
   onContinue: () => void
   compact?: boolean | undefined

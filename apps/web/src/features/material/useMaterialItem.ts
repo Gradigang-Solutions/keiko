@@ -1,4 +1,4 @@
-import { useQueryOrNull } from '@/lib/read'
+import { useQueryOrNull } from '@/lib/read/useQuery'
 import type { ViewedDocument } from './document/types'
 
 type MaterialDetail = NonNullable<ReturnType<typeof useMaterialItem>>['material']

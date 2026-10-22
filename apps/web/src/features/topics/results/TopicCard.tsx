@@ -2,16 +2,16 @@ import { topicName } from '@keiko/core'
 import { firstPlainLine } from '@keiko/markdown'
 import { FileText } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { MasteryBar, TopicDot } from '@/components/Topic'
+import { MasteryBar } from '@/components/topics/MasteryBar'
+import { TopicDot } from '@/components/topics/TopicDot'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
 import { MaterialIcon } from '@/components/topics/MaterialIcon'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { ListedTopic } from '../list/useTopicList'
 import { useMetaLine } from './topicMeta'
 
-/** One grid tile: path, title, summary and material counts, mastery and the meta line. */
 export function TopicCard({ topic }: { topic: ListedTopic }) {
   const t = useT()
   const run = useRun()

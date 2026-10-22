@@ -2,14 +2,13 @@ import type { CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
 import { themes, type ThemeId } from '@keiko/tokens'
 import { Check } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Notice } from '@/components/feedback/Notice'
 import { LauncherHeading } from '@/components/launcher/LauncherHeading'
 import { PaletteRow } from '../PaletteRow'
 import type { PaletteState } from '../state/usePalette'
 import { sameValue, settingKey, themeKeys } from './values'
 
-/** A setting's options, each with its label and a theme's swatch, and a note while previewing. */
 export function OptionChoices({
   palette,
   options,

@@ -1,12 +1,11 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Hash } from 'lucide-react'
-import { masteryTone } from '@/components/Topic'
+import { masteryTone } from '@/components/topics/masteryTone'
 import { MaterialIcon } from '@/components/topics/MaterialIcon'
 import { metaLine } from '@/lib/i18n/metaLine'
 import { Highlight } from './Highlight'
 import type { Found, Row, RowContext } from './row'
 
-/** The topics and materials found, with the matched words marked. */
 export function libraryRows({ results, needle }: Found, { t, format, go }: RowContext): Row[] {
   const rows: Row[] = []
   for (const topic of results.topics) {

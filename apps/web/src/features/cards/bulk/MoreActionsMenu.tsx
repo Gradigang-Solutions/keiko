@@ -7,7 +7,6 @@ import {
 import type { ReactNode } from 'react'
 import type { BulkAction } from './useBulkActions'
 
-/** The bulk actions that don't fit on the bar, opened from `trigger`. */
 export function MoreActionsMenu({
   actions,
   trigger,

@@ -4,7 +4,6 @@ import { SectionHeading, type SectionHeadingLook } from './SectionHeading'
 
 const gaps = { tight: 'gap-2', normal: 'gap-3', roomy: 'gap-4' }
 
-/** A titled block: its heading line, then its content. */
 export function Section({
   title,
   caption,

@@ -1,5 +1,6 @@
-import { hasPasskeys, type ConnectingApp } from '@/lib/auth'
-import { useT } from '@/lib/language'
+import { hasPasskeys } from '@/lib/account/auth/startSignIn'
+import type { ConnectingApp } from './connecting'
+import { useT } from '@/lib/i18n/useT'
 import { SignInButtons } from '../signIn/SignInButtons'
 import type { Connect } from './useConnect'
 

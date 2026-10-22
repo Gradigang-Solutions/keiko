@@ -2,16 +2,18 @@ import type { NoteType } from '@keiko/core'
 import { cssVariables, themeOf, type ThemeMode } from '@keiko/tokens'
 import { Moon, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useT } from '@/lib/language'
-import { useMedia } from '@/lib/media'
-import { useLastAnswer, useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useMedia } from '@/lib/files/useMedia'
+import { useLastAnswer } from '@/lib/read/useLastAnswer'
+import { useQuery } from '@/lib/read/useQuery'
 import { ThemeContext, useChosenThemes } from '@/theme/theme'
-import { Face, renderFaces, type FaceSource, type Platform } from '@/components/CardFace'
+import { CardFace } from '@/components/cards/face/CardFace'
+import type { Platform } from '@/components/cards/face/platform'
+import { renderFaces, type FaceSource } from '@/components/cards/face/renderFaces'
 import { SAMPLE_PICTURE, sampleNote, sampleSound } from './sample'
 
 const SCOPE = 'note-type-preview'
 
-/** The card rendered in the chosen theme: a note's card, or the sample note's. */
 export function PreviewCard({
   noteType,
   templateId,
@@ -48,14 +50,14 @@ export function PreviewCard({
         </span>
         {faces &&
           (side === 'front' ? (
-            <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} fill />
+            <CardFace html={faces.front} scope={SCOPE} css={faces.css} platform={platform} fill />
           ) : faces.whole ? (
-            <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
+            <CardFace html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
           ) : (
             <>
-              <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
+              <CardFace html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
               <hr className="border-line" />
-              <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
+              <CardFace html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
             </>
           ))}
       </div>

@@ -1,6 +1,6 @@
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { LauncherHeading } from '@/components/launcher/LauncherHeading'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 import { PaletteRow } from '../PaletteRow'
@@ -8,7 +8,6 @@ import type { PaletteState } from '../state/usePalette'
 import { settingKey } from '../values/values'
 import { groupTitles } from './groups'
 
-/** The commands, under their group headings before typing, with the matched letters marked. */
 export function CommandRows({ palette }: { palette: PaletteState }) {
   const t = useT()
   const phone = usePhone()

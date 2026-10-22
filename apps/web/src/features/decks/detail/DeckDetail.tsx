@@ -1,12 +1,13 @@
 import { queryTerm } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Play } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, useQueryOrNull } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueryOrNull } from '@/lib/read/useQuery'
 import { useStartReview } from '@/features/review'
-import { PhoneBar } from '@/components/PhoneBar'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Metric } from '@/components/figures/Metric'
 import { MetricStrip } from '@/components/figures/MetricStrip'
@@ -21,7 +22,6 @@ import { DeckHeader } from './DeckHeader'
 import { DeckNoteTypes } from './DeckNoteTypes'
 import { DeckTopics } from './DeckTopics'
 
-/** A deck: today's figures, Study and Browse, its topics and note types, its preset and settings. A panel, or on phone a screen. */
 export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }) {
   const t = useT()
   const format = useFormat()

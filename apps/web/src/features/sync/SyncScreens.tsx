@@ -1,14 +1,13 @@
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect } from 'react'
 import { AnotherAccountDialog } from '@/features/account'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useSync } from '@/lib/sync/context'
 import { useSyncView } from '@/lib/sync/view'
 import { AttachDialog } from './dialogs/AttachDialog'
 import { ReplacedDialog } from './dialogs/ReplacedDialog'
 import { SyncingDialog } from './dialogs/SyncingDialog'
 
-/** The syncing overlay, the dialog the controller asks for, and the sync toasts. */
 export function SyncScreens() {
   const t = useT()
   const sync = useSync()

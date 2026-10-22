@@ -1,0 +1,120 @@
+import { createRootRoute, createRoute, Outlet, useParams } from '@tanstack/react-router'
+import { useKeyboard } from '@/lib/keys/useKeyboard'
+import { BrowsePage } from '@/pages/BrowsePage'
+import { CaughtUpPage } from '@/pages/CaughtUpPage'
+import { ChatPage } from '@/pages/ChatPage'
+import { DecksPage } from '@/pages/DecksPage'
+import { ReviewPage } from '@/pages/ReviewPage'
+import { MaterialPage } from '@/pages/MaterialPage'
+import { NoteTypePage } from '@/pages/NoteTypePage'
+import { SettingsPage } from '@/pages/SettingsPage'
+import { TopicPage } from '@/pages/TopicPage'
+import { TopicsPage } from '@/pages/TopicsPage'
+import { HomePage } from '@/pages/HomePage'
+import { MorePage } from '@/pages/MorePage'
+import { StatsPage } from '@/pages/StatsPage'
+import { Shell } from '../shell/Shell'
+import { Surfaces } from '../Surfaces'
+import { browseSearch, caughtUpSearch, topicsSearch } from './searchParams'
+
+const root = createRootRoute({
+  component: () => (
+    <>
+      <Outlet />
+      <Surfaces />
+    </>
+  ),
+})
+const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
+
+// The review screens are outside the shell, so their layout mounts the keyboard itself.
+const reviewLayout = createRoute({
+  getParentRoute: () => root,
+  id: 'review',
+  component: function ReviewLayout() {
+    useKeyboard()
+    return <Outlet />
+  },
+})
+const caughtUp = createRoute({
+  getParentRoute: () => reviewLayout,
+  path: '/review/caught-up',
+  validateSearch: caughtUpSearch,
+  component: CaughtUpPage,
+})
+const review = createRoute({
+  getParentRoute: () => reviewLayout,
+  path: '/review/$sessionId',
+  component: function ReviewRoute() {
+    const { sessionId } = review.useParams()
+    return <ReviewPage key={sessionId} />
+  },
+})
+
+// The deck is a child route: going between decks keeps the screen (its filter, its collapsed decks).
+const decks = createRoute({
+  getParentRoute: () => shell,
+  path: '/decks',
+  component: DecksPage,
+})
+const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', component: () => null })
+
+const settings = createRoute({
+  getParentRoute: () => shell,
+  path: '/settings',
+  component: SettingsPage,
+})
+const settingsSection = createRoute({
+  getParentRoute: () => settings,
+  path: '$section',
+  component: () => null,
+})
+
+export const routeTree = root.addChildren([
+  shell.addChildren([
+    createRoute({ getParentRoute: () => shell, path: '/', component: HomePage }),
+    createRoute({ getParentRoute: () => shell, path: '/more', component: MorePage }),
+    decks.addChildren([deck]),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/topics',
+      validateSearch: topicsSearch,
+      component: TopicsPage,
+    }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/topics/$topicId',
+      component: function TopicRoute() {
+        const { topicId } = useParams({ strict: false }) as { topicId: string }
+        return <TopicPage key={topicId} />
+      },
+    }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/materials/$materialId',
+      component: function MaterialRoute() {
+        const { materialId } = useParams({ strict: false }) as { materialId: string }
+        return <MaterialPage key={materialId} />
+      },
+    }),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/browse',
+      validateSearch: browseSearch,
+      component: BrowsePage,
+    }),
+    createRoute({ getParentRoute: () => shell, path: '/stats', component: StatsPage }),
+    createRoute({ getParentRoute: () => shell, path: '/ai', component: ChatPage }),
+    createRoute({ getParentRoute: () => shell, path: '/ai/$chatId', component: ChatPage }),
+    settings.addChildren([settingsSection]),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/settings/noteTypes/$noteTypeId',
+      component: function NoteTypeRoute() {
+        const { noteTypeId } = useParams({ strict: false }) as { noteTypeId: string }
+        return <NoteTypePage key={noteTypeId} />
+      },
+    }),
+  ]),
+  reviewLayout.addChildren([caughtUp, review]),
+])

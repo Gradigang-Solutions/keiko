@@ -9,7 +9,6 @@ const tones = {
 }
 const sizes = { meta: 'text-meta', ui: 'text-ui' }
 
-/** A text button that looks like a link; with `href` it opens that address in a new tab. */
 export function TextLink({
   tone = 'brand',
   size = 'ui',

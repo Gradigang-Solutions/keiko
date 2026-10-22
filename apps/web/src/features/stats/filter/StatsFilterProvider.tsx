@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from 'react'
-import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
-import { saveView, useView } from '@/lib/views'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery, useQueryOrNull } from '@/lib/read/useQuery'
+import { saveView, useView } from '@/lib/screen/views'
 import { StatsFilterContext } from './useStatsFilter'
 
-/** The range, scope and retention goal every Stats piece reads. */
 export function StatsFilterProvider({ children }: { children: ReactNode }) {
   const range = useView('stats.range')
   const scope = useView('stats.scope')

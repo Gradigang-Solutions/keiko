@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { DeckSelect } from '@/components/DeckSelect'
-import { useLongChanges } from '@/components/LongChange'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { DeckSelect } from '@/components/decks/DeckSelect'
+import { useLongChanges } from '@/components/dialogs/longChange/useLongChanges'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { useSubtree } from '../deckTree'
 
-/** Moves a deck under another one, or to the top level. */
 export function MoveDeckDialog({
   deck,
   open,
@@ -31,7 +30,6 @@ export function MoveDeckDialog({
       onSubmit={() =>
         void long
           .run('deck.move', { deckId: deck.id, parentId })
-          // Cancelled: nothing moved, so it stays open.
           .then((moved) => moved && onClose())
           .catch((error: unknown) => reportFailure(t, error))
       }

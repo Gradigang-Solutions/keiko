@@ -1,10 +1,9 @@
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { useQuery } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useQuery } from '@/lib/read/useQuery'
 import { Meter } from '@/components/figures/Meter'
 
-/** The shown card's deck (on wide), the progress meter, and done of total. */
 export function Progress({ cardId, done, total }: { cardId: string; done: number; total: number }) {
   const t = useT()
   const format = useFormat()

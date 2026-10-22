@@ -1,6 +1,6 @@
-import { Confirm } from '@/components/Confirm'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { Confirm } from '@/components/dialogs/Confirm'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { useTopicEdits } from '../useTopicEdits'
 import type { MenuTopic } from './TopicMenuItems'
 

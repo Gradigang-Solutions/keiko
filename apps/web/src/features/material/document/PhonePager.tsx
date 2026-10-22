@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useHighlights } from '../highlights/useHighlights'
 
 export function PhonePager({

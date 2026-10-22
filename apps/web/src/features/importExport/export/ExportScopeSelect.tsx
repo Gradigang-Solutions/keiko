@@ -7,9 +7,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { useDeckOptions } from '@/components/DeckSelect'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useDeckOptions } from '@/components/decks/useDeckOptions'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 
 export function ExportScopeSelect({
   value,

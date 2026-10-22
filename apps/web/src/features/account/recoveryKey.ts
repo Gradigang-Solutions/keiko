@@ -15,7 +15,6 @@ export const showRecoveryKey = (key: string, then?: () => void) => {
   set(key)
 }
 
-/** Hides the key and runs what was to follow it. */
 export function closeRecoveryKey() {
   set(null)
   const next = after

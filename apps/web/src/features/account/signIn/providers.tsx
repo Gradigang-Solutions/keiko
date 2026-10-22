@@ -1,4 +1,4 @@
-import type { Provider } from '@/lib/auth'
+import type { Provider } from '@/lib/account/auth/authClient'
 
 export const providerNames: Record<Provider, string> = {
   google: 'Google',

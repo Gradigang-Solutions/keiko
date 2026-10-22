@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 export interface MenuTopic {
   id: string
@@ -12,7 +12,6 @@ export type OpenDialog = 'rename' | 'merge' | 'delete' | null
 
 type ItemProps = { onSelect: () => void; className?: string; children: ReactNode }
 
-/** The items the … menu and the right-click menu share, drawn with either menu's parts. */
 export function TopicMenuItems({
   topic,
   Item,

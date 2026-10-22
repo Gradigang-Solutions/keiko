@@ -6,8 +6,8 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { CommandLog } from './CommandLog'
 import { CommandLogToggle } from './CommandLogToggle'
 import { DeckProposal } from './deck/DeckProposal'
@@ -16,7 +16,6 @@ import { ProposalActions } from './ProposalActions'
 import { ProposalPill } from './ProposalPill'
 import { useProposal, useProposalCount } from './useProposal'
 
-/** A proposal's changes in full, in a dialog, to keep or leave out each one and apply. */
 export function ProposalReview({
   proposalId,
   chatTitle,

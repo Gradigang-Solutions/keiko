@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { createContext } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { HeaderBar } from '@/components/page/HeaderBar'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ProposalPill } from '../ProposalPill'
 import type { Impact } from '../types'
 import { useDeckSummary } from '../useProposal'
@@ -13,7 +13,6 @@ import { DeckProposal } from './DeckProposal'
 /** Opens a proposed deck in the panel; null where there's no panel (phone, Pending changes). */
 export const DeckPanelContext = createContext<((proposalId: string) => void) | null>(null)
 
-/** The proposed deck beside the chat, on wide. */
 export function DeckPanel({
   proposal,
   impact,

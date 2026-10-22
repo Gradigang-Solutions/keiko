@@ -9,13 +9,12 @@ import {
 import { useState } from 'react'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { FormField } from '@/components/forms/FormField'
-import { useDevice } from '@/lib/deviceContext'
-import { useBusy } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useNoteTypeName } from '@/lib/noteTypes'
-import { useQuery } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useBusy } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useNoteTypeName } from '@/lib/i18n/useNoteTypeName'
+import { useQuery } from '@/lib/read/useQuery'
 
-/** A new note type: its name and the type it starts as a copy of. */
 export function NewNoteTypeDialog({
   from,
   onClose,

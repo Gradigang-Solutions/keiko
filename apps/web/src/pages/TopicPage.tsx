@@ -22,7 +22,7 @@ import {
   useTopicTreePanel,
   WeakSpots,
 } from '@/features/topics'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function TopicPage() {
   const { topicId } = useParams({ strict: false }) as { topicId: string }

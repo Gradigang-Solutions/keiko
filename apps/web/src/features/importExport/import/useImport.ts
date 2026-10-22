@@ -1,9 +1,9 @@
 import { runImport, type QueryMap } from '@keiko/commands'
 import { useEffect, useRef, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
-import { messageOf, reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { messageOf, reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { chooseFile, hasHandedFile, takeHandedFile } from './handedFile'
 
 export type Inspection = QueryMap['import.inspect']['result']

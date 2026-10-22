@@ -1,9 +1,8 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useChatDraft } from '../chat/useChatDraft'
 import { SendButton } from '../composer/SendButton'
 
-/** Ask a follow-up to an explanation, or stop its answer. */
 export function FollowUpField({
   chatId,
   answered,

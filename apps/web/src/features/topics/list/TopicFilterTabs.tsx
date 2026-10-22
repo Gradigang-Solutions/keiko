@@ -1,11 +1,10 @@
 import type { TopicFilter } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { saveView, useView } from '@/lib/views'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { saveView, useView } from '@/lib/screen/views'
 import { useTopicCounts } from './useTopicList'
 
-/** All, with material, without: the saved filter, each with its count on wide screens. */
 export function TopicFilterTabs({ deckId }: { deckId?: string | undefined }) {
   const t = useT()
   const format = useFormat()

@@ -2,7 +2,6 @@ import { clozeFieldNames, templateFieldNames, type NoteType } from '@keiko/core'
 
 const names = (face: string) => [...templateFieldNames(face), ...clozeFieldNames(face)]
 
-/** Each card side that shows the field, in the type's card order. */
 export function fieldUses(
   templates: NoteType['templates'],
   field: string,

@@ -1,9 +1,9 @@
 import type { BrowseColumn } from '@keiko/commands'
 import { STRUGGLING_LAPSES } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { type CardSummary, questionOf } from '@/lib/cards'
-import { useStatus } from '@/components/cardStatus'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { type CardSummary, questionOf } from '@/lib/content/questionOf'
+import { useCardStatus } from '@/components/cards/useCardStatus'
 
 export function CardCell({
   card,
@@ -15,7 +15,7 @@ export function CardCell({
   active: boolean
 }) {
   const format = useFormat()
-  const status = useStatus()
+  const status = useCardStatus()
   switch (column) {
     case 'front':
       return (

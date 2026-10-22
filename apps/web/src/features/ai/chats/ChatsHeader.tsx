@@ -1,10 +1,9 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/components/page/PageHeader'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
-/** The phone's chat list title, with New chat. */
 export function ChatsHeader() {
   const t = useT()
   const run = useRun()

@@ -2,7 +2,6 @@ import { useEffect, useState, type RefObject } from 'react'
 import type { PdfPageHandle } from './page/PdfPage'
 import type { PlacedSelection } from './types'
 
-/** The text selected on the page, placed over the surface for its menu. */
 export function useSelection(
   pageRef: RefObject<PdfPageHandle | null>,
   surface: RefObject<HTMLDivElement | null>,

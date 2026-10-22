@@ -3,9 +3,9 @@ import { Pencil, Sparkle } from 'lucide-react'
 import { useState } from 'react'
 import { MarkdownView } from '@/components/cards/MarkdownView'
 import { MarkdownField } from '@/components/markdownField/MarkdownField'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { MaterialOf } from '../useMaterialItem'
 
 export function NoteMaterial({ material }: { material: MaterialOf<'note'> }) {

@@ -2,7 +2,7 @@ import { useParams } from '@tanstack/react-router'
 import { NotFound } from '@/components/page/NotFound'
 import { Page } from '@/components/page/Page'
 import { PageHeader } from '@/components/page/PageHeader'
-import { SidePanelToggle } from '@/components/SidePanel'
+import { SidePanelToggle } from '@/components/sidePanel/SidePanelToggle'
 import {
   BackToTopic,
   DocumentViewer,
@@ -13,10 +13,9 @@ import {
   type ViewedDocument,
 } from '@/features/material'
 import { TopicTreePanel, useTopicTreePanel } from '@/features/topics'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 
-/** A PDF in the viewer, anything else as a reading page. */
 export function MaterialPage() {
   const { materialId } = useParams({ strict: false }) as { materialId: string }
   const item = useMaterialItem(materialId)

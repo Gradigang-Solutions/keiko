@@ -1,14 +1,13 @@
 import { type BrowseColumn, sortsDescending } from '@keiko/commands'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { saveView } from '@/lib/views'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { saveView } from '@/lib/screen/views'
 import { ColumnHead } from '@/components/table/ColumnHead'
 import { useBrowse } from '../state/useBrowse'
 import { orderOf } from './columns'
 
-/** Select all, and a sort button per column. */
 export function CardTableHeader({
   columns,
   template,

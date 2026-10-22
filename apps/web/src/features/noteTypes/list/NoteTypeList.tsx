@@ -1,11 +1,11 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useNoteTypeName } from '@/lib/noteTypes'
-import { usePhone } from '@/lib/phone'
-import { useQuery } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useNoteTypeName } from '@/lib/i18n/useNoteTypeName'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useQuery } from '@/lib/read/useQuery'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { FilterField } from '@/components/forms/FilterField'
 import { Panel } from '@/components/panel/Panel'
@@ -14,7 +14,6 @@ import { NewNoteTypeDialog } from '../NewNoteTypeDialog'
 import { NoteTypeRow, type NoteTypeListRow } from './NoteTypeRow'
 import { UnusedNotice } from './UnusedNotice'
 
-/** The note types settings section: the filter and New, the user's types and the built-in ones. */
 export function NoteTypeList() {
   const t = useT()
   const phone = usePhone()

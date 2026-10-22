@@ -2,8 +2,8 @@ import { FileText, Layers, Play, Rows3, Tag } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { FilterField } from '@/components/forms/FilterField'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { useSettled } from '@/lib/screen/useSettled'
 import { useContextOptions, type Pointer } from './useContextOptions'
 
@@ -15,7 +15,6 @@ const icons: Record<Pointer['kind'], ReactNode> = {
   cards: <Rows3 />,
 }
 
-/** Search the library for an item to attach to the chat. */
 export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const phone = usePhone()

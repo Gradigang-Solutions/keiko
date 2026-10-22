@@ -1,7 +1,6 @@
 import type { EditorView } from '@codemirror/view'
 import { clozeNumbersIn } from '@keiko/core'
 
-/** Wraps the selection in a cloze: the next number, or the last one again with `same`. */
 export function cloze(same: boolean) {
   return (view: EditorView) => {
     const numbers = clozeNumbersIn(view.state.doc.toString())

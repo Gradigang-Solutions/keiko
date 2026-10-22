@@ -1,13 +1,12 @@
-import { BarSeries } from '@/components/Series'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { BarSeries } from '@/components/charts/BarSeries'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { DoneScreen } from './DoneScreen'
 
-/** Nothing due: when the next card is, and the coming week. */
 export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   const t = useT()
   const format = useFormat()

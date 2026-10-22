@@ -2,13 +2,13 @@ import { CommandError, type CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
 import { toast } from '@keiko/ui-web/components/sonner'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
-import { useLongChanges } from '@/components/LongChange'
+import { useLongChanges } from '@/components/dialogs/longChange/useLongChanges'
 import { useStartReview } from '@/features/review'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { setPreview } from '@/lib/preview'
-import { saveView } from '@/lib/views'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { setPreview } from '@/lib/settings/preview'
+import { saveView } from '@/lib/screen/views'
 import type { Picker, Row } from '../commands/rankRows'
 import {
   firstChoice,
@@ -19,7 +19,6 @@ import {
   type ValueLabel,
 } from '../values/values'
 
-/** The palette's own state, which its actions and keys change. */
 export interface PaletteCore {
   open: boolean
   setOpen: (open: boolean) => void
@@ -40,7 +39,6 @@ export interface PaletteCore {
   close: () => void
 }
 
-/** Choosing a row, applying a value, picking a target, going back, and remembering the command. */
 export function usePaletteActions(core: PaletteCore) {
   const t = useT()
   const { bus } = useDevice()

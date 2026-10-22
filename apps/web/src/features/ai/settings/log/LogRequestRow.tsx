@@ -1,9 +1,8 @@
 import { Pill } from '@/components/controls/Pill'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { cacheHit, cacheNoteOf, featureLabels, modelName, type LogRequest } from './logFormat'
 
-/** One request in an open group: its time, task, outcome, cache note, tokens and cost. */
 export function LogRequestRow({ request }: { request: LogRequest }) {
   const t = useT()
   const format = useFormat()

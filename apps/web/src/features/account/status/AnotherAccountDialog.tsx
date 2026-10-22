@@ -3,12 +3,12 @@ import { ChoiceOption } from '@/components/dialogs/ChoiceOption'
 import { RequiredDialog } from '@/components/dialogs/RequiredDialog'
 import { goToActiveAccount } from '@/lib/account/finishSignIn'
 import { activateLibraryAccount } from '@/lib/account/switchAccount'
-import { currentAccount } from '@/lib/auth'
-import { useDevice } from '@/lib/deviceContext'
-import { useT } from '@/lib/language'
+import { currentAccount } from '@/lib/account/auth/sessions'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useT } from '@/lib/i18n/useT'
 import { useSync } from '@/lib/sync/context'
 import { useAccount } from '@/lib/account/useAccount'
-import { useBusy } from '@/lib/errors'
+import { useBusy } from '@/lib/device/errors'
 
 export function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
   const t = useT()

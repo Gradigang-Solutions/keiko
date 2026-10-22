@@ -9,7 +9,6 @@ import {
 
 const keep = (event: Event) => event.preventDefault()
 
-/** A dialog the user must answer: no close button, Escape and clicks outside do nothing. */
 export function RequiredDialog({
   title,
   description,

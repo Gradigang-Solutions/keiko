@@ -1,12 +1,11 @@
 import type { ProposalItem, ProposalRow } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Check, CornerDownRight, Pencil, X } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { ItemImpact, SplitRole } from '../types'
 import { useToggle } from '../useProposal'
 import { KindTag } from './KindTag'
 
-/** A change's number and kind, with edit, and keep or leave out while it's pending. */
 export function ItemHeader({
   proposal,
   item,
@@ -20,7 +19,6 @@ export function ItemHeader({
   impact: ItemImpact
   index: number
   role: SplitRole | undefined
-  /** Absent when the change can't be edited (now). */
   onEdit: (() => void) | null
 }) {
   const t = useT()

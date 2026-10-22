@@ -1,13 +1,12 @@
 import { RadioGroup } from '@keiko/ui-web/components/radio-group'
 import { useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useView } from '@/lib/views'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useView } from '@/lib/screen/views'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { RadioOption } from '@/components/forms/RadioOption'
 
-/** Puts the selected new cards in the order shown, or shuffled. */
 export function RepositionDialog({
   cardIds,
   open,

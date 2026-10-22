@@ -28,16 +28,16 @@
           {
             "patterns": [
               {
-                "group": ["@/features/*/*"],
+                "group": ["@/features/*/**"],
                 "message": "Only a feature's index.ts: import @/features/<name>."
               },
               {
-                "group": ["@/app", "@/app/*"],
+                "group": ["@/app", "@/app/**"],
                 "allowTypeImports": true,
                 "message": "Features don't import app/ (startup and wiring)."
               },
               {
-                "group": ["@/pages", "@/pages/*"],
+                "group": ["@/pages", "@/pages/**"],
                 "allowTypeImports": true,
                 "message": "Only app/ places pages."
               }
@@ -60,12 +60,12 @@
           {
             "patterns": [
               {
-                "group": ["@/features", "@/features/*", "@/app", "@/app/*"],
+                "group": ["@/features", "@/features/**", "@/app", "@/app/**"],
                 "allowTypeImports": true,
                 "message": "components never import features or app/."
               },
               {
-                "group": ["@/pages", "@/pages/*"],
+                "group": ["@/pages", "@/pages/**"],
                 "allowTypeImports": true,
                 "message": "Only app/ places pages."
               }
@@ -90,18 +90,18 @@
               {
                 "group": [
                   "@/features",
-                  "@/features/*",
+                  "@/features/**",
                   "@/app",
-                  "@/app/*",
-                  "@/components/*",
+                  "@/app/**",
+                  "@/components/**",
                   "@/theme",
-                  "@/theme/*"
+                  "@/theme/**"
                 ],
                 "allowTypeImports": true,
                 "message": "lib comes first: no features, app/, components or theme."
               },
               {
-                "group": ["@/pages", "@/pages/*"],
+                "group": ["@/pages", "@/pages/**"],
                 "allowTypeImports": true,
                 "message": "Only app/ places pages."
               }
@@ -124,12 +124,12 @@
           {
             "patterns": [
               {
-                "group": ["@/features", "@/features/*", "@/app", "@/app/*", "@/components/*"],
+                "group": ["@/features", "@/features/**", "@/app", "@/app/**", "@/components/**"],
                 "allowTypeImports": true,
                 "message": "theme holds no UI: no features, app/ or components."
               },
               {
-                "group": ["@/pages", "@/pages/*"],
+                "group": ["@/pages", "@/pages/**"],
                 "allowTypeImports": true,
                 "message": "Only app/ places pages."
               }
@@ -152,7 +152,7 @@
           {
             "patterns": [
               {
-                "group": ["@/features/*/*"],
+                "group": ["@/features/*/**"],
                 "message": "Only a feature's index.ts: import @/features/<name>."
               }
             ],
@@ -184,13 +184,13 @@
                   "@/**",
                   "!@/components/**",
                   "!@/features/*",
-                  "!@/lib/phone",
-                  "!@/lib/language"
+                  "!@/lib/screen/usePhone",
+                  "!@/lib/i18n/useT"
                 ],
                 "message": "A page only arranges: structural components, feature indexes, usePhone and useT."
               },
               {
-                "group": ["@/features/*/*"],
+                "group": ["@/features/*/**"],
                 "message": "Only a feature's index.ts: import @/features/<name>."
               }
             ]

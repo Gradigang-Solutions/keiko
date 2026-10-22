@@ -1,9 +1,9 @@
 import { STRUGGLING_LAPSES } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { questionOf } from '@/lib/cards'
-import { useStatus } from '@/components/cardStatus'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { questionOf } from '@/lib/content/questionOf'
+import { useCardStatus } from '@/components/cards/useCardStatus'
 import { useBrowse } from './state/useBrowse'
 import { useVirtualRows } from './useVirtualRows'
 
@@ -12,7 +12,7 @@ const PHONE_ROW = 76
 export function CardList() {
   const t = useT()
   const format = useFormat()
-  const status = useStatus()
+  const status = useCardStatus()
   const { cards, selected, selecting, toggle, setActive, setEditing, loadMore } = useBrowse()
   const { scroller, rows, items } = useVirtualRows({
     count: cards.length,

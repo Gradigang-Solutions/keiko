@@ -3,13 +3,12 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowRight, Hash, Plus, Table2 } from 'lucide-react'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { TopicChip } from '@/components/topics/TopicChip'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 
 const chain = ['biology', 'biology::krebs-cycle', 'biology::krebs-cycle::yield']
 
-/** The empty Topics screen: how tags make topics, New topic, and tagging in Browse. */
 export function NoTopics() {
   const t = useT()
   const run = useRun()

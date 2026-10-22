@@ -1,9 +1,8 @@
-import { useT } from '@/lib/language'
-import { Segmented } from '@/components/SettingRow'
+import { useT } from '@/lib/i18n/useT'
+import { Segmented } from '@/components/controls/Segmented'
 
 export type NoteTypePane = 'edit' | 'preview'
 
-/** Edit or Preview, on phone where the two don't fit side by side. */
 export function PaneSwitch({
   pane,
   onPane,

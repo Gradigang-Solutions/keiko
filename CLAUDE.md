@@ -106,7 +106,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
 - Every interface string comes from `packages/i18n` (`useT`), in all launch languages, never written in a component; English is complete, others fall back per message (`docs/architecture/i18n.md`).
-- A screen runs a command with `useRun()` (`lib/errors.ts`), which tells the user when it fails; a chained or awaited call reports with `reportFailure`. Never only log a failed action.
+- A screen runs a command with `useRun()` (`lib/device/errors.ts`), which tells the user when it fails; a chained or awaited call reports with `reportFailure`. Never only log a failed action.
 - The layout mirrors right to left: use start/end classes (`ms-`, `pe-`, `start-`, `text-start`), never left/right ones (`pnpm lint` checks); show the user's own content with `dir="auto"`.
 
 ## Web app layout
@@ -135,12 +135,12 @@ Features:
 
 Files and folders:
 
-- A page is 80 lines at most. Any other file aims for 60–150 lines, 200 at most; `pnpm lint` fails a longer feature file or page unless its first line says `size-ok: <reason>`.
+- A page is 80 lines at most. Any other file aims for 60–150 lines, 200 at most; `pnpm lint` fails a longer page, or a longer file in `lib/`, `components/`, `features/` or `app/`, unless its first line says `size-ok: <reason>`.
 - One exported component per file, named like the file. A hook or a small part (under about 30 lines) with one user sits in that user's file, below it; a pure helper under about 20 lines with one user too. A hook gets its own file when two or more files use it, when a page calls it, or when it is over about 60 lines.
 - A file with one user lives next to that user. A subfolder holds at least 3 files; a folder splits into subfolders by area once it passes about 8 (`cards/browse`, `ai/chat`).
 - Folder names are camelCase (`noteTypes`, `importExport`). Components are `PascalCase.tsx`, hooks `useX.ts`, plain modules camelCase `.ts`; a hook or module that returns JSX is `.tsx`.
 
-Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), within a folder relative ones. `pnpm lint` checks these rules (`no-restricted-imports` in `packages/config/oxlint.json`). Plain logic the server or MCP also needs goes to a package (`core`, `commands`, `markdown`), not `lib/`.
+Imports across folders use the `@/` alias (`@/lib/read/useQuery`, `@/features/decks`), within a folder relative ones. `pnpm lint` checks these rules (`no-restricted-imports` in `packages/config/oxlint.json`). Plain logic the server or MCP also needs goes to a package (`core`, `commands`, `markdown`), not `lib/`.
 
 ## Docs
 

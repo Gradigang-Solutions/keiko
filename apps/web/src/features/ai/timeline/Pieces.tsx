@@ -6,16 +6,14 @@ import {
 import { ChevronDown } from 'lucide-react'
 import { MarkdownView } from '@/components/cards/MarkdownView'
 import { Shimmer } from '@/components/feedback/Shimmer'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Activity } from './Activity'
 import { ActivityRow } from './ActivityRow'
 import { grouped, type Piece } from './answerPieces'
 
-/** An answer's pieces in order: text, thinking, calls (grouped), searches and sources. */
 export function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
   const t = useT()
   const shown = grouped(pieces)
-  // A thinking row of its own shimmers already.
   const end = shown.at(-1)
   const lastShown = end?.kind === 'piece' ? end.piece : null
   return (

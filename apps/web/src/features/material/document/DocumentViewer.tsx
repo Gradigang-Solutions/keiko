@@ -1,10 +1,10 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
-import { useDevice } from '@/lib/deviceContext'
-import { useRun } from '@/lib/errors'
-import { usePhone } from '@/lib/phone'
-import { useScreenKeys } from '@/lib/shortcuts'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useRun } from '@/lib/device/errors'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useScreenKeys } from '@/lib/keys/useScreenKeys'
 import { ExplainPanel, Explanation } from '@/features/ai'
 import { Highlights } from '../highlights/Highlights'
 import { useHighlightActions } from '../highlights/useHighlightActions'
@@ -21,7 +21,6 @@ import { useDocumentSearch } from './useDocumentSearch'
 import { usePageView } from './usePageView'
 import { useSelection } from './useSelection'
 
-/** A PDF with its highlights. On wide, `tree` sits before it and `treeToggle` in its toolbar. */
 export function DocumentViewer({
   document: doc,
   tree,

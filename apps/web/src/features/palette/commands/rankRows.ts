@@ -7,7 +7,6 @@ export interface Picker {
   title?: MessageKey
 }
 
-/** A command offered: run it, pick what it acts on, or record its shortcut. */
 export interface Listed {
   item: CommandListItem
   picker?: Picker
@@ -16,7 +15,6 @@ export interface Listed {
 
 export interface Row extends Listed {
   group: Group
-  /** The title's letters the typed text matched, to mark. */
   at: number[]
 }
 
@@ -46,10 +44,6 @@ const rowOf = (row: Listed, group: Group, at: number[]): Row => ({
   ...(row.shortcut ? { shortcut: true as const } : {}),
 })
 
-/**
- * Typed text ranks the commands by where their location and title match it; without text, the
- * recent commands come first, then each group in order.
- */
 export function rankRows(
   all: Listed[],
   text: string,

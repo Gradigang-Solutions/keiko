@@ -1,12 +1,11 @@
 import { withoutQueryTerm, withQueryTerm } from '@keiko/core'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useBrowse } from '../state/useBrowse'
 import { AddFilter } from './AddFilter'
 import { type Filter, filtersOf } from './filters'
 
-/** A pill per filter in the query, Add filter, the count or the query's error, then `end`. */
 export function FilterBar({ end }: { end?: ReactNode }) {
   const t = useT()
   const { query, setQuery, results } = useBrowse()

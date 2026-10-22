@@ -1,7 +1,7 @@
 import { plainLine, type JsonValue } from '@keiko/core'
 import type { MessageKey } from '@keiko/i18n'
 import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { ItemImpact } from './types'
 
 export const tagOf = (item: ItemImpact): MessageKey => {
@@ -31,7 +31,6 @@ function shown(value: JsonValue | null, t?: (key: MessageKey) => string): string
   return String(value)
 }
 
-/** A change's headline: the note's first line, or what it does. */
 export function useHeadline() {
   const t = useT()
   const commandTitle = useCommandTitle()
@@ -88,7 +87,6 @@ export function useHeadline() {
   }
 }
 
-/** What else a change does or leaves alone. */
 export function useDetail() {
   const t = useT()
   return (item: ItemImpact): string | null => {

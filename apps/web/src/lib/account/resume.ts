@@ -1,16 +1,13 @@
-import type { WebDevice } from '@/app/device'
+import type { WebDevice } from '@/lib/device/types'
 import {
   currentAccount,
   deviceSessions,
   makeActive,
-  sessionMade,
-  settleSignOut,
-  signInSettled,
-  signInUnderway,
-  signOutOwed,
   type DeviceSession,
-} from '@/lib/auth'
-import { reloadIntoSplash } from '@/lib/splash'
+} from '@/lib/account/auth/sessions'
+import { sessionMade, signInSettled, signInUnderway } from '@/lib/account/auth/startSignIn'
+import { settleSignOut, signOutOwed } from '@/lib/account/auth/signOut'
+import { reloadIntoSplash } from '@/lib/screen/splash'
 import { finishSignIn, routeSignIn } from './finishSignIn'
 import { SWITCHED_OFFLINE } from './leaving'
 

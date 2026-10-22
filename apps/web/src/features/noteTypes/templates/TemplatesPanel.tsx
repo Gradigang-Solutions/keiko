@@ -1,4 +1,4 @@
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Panel } from '@/components/panel/Panel'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { TemplateCode } from './code/TemplateCode'
@@ -6,7 +6,6 @@ import { SaveBar } from './SaveBar'
 import { TemplateTabs } from './TemplateTabs'
 import { TemplateToolbar } from './TemplateToolbar'
 
-/** The card templates: tabs, toolbar, the code, the fields to insert and the save bar. */
 export function TemplatesPanel() {
   const t = useT()
   const { type, active, side, value, edit, code } = useNoteTypeDraft()

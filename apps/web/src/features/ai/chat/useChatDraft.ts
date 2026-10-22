@@ -1,8 +1,7 @@
-import { saveView, useView } from '@/lib/views'
+import { saveView, useView } from '@/lib/screen/views'
 
 export const NEW_CHAT_DRAFT = 'new'
 
-/** The unsent text, per chat. */
 export function useChatDraft(key: string): [string, (text: string) => void] {
   const drafts = useView('ai.drafts')
   const set = (text: string) => {

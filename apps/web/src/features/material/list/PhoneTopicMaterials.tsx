@@ -1,5 +1,5 @@
 import { Section } from '@/components/panel/Section'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { AddLinkForm } from '../add/AddLinkForm'
 import { UploadButton } from '../add/UploadButton'
 import { useAddMaterial } from '../add/useAddMaterial'
@@ -8,7 +8,6 @@ import { ImageFigure } from './ImageFigure'
 import { LinkRows } from './LinkRows'
 import { useMaterial } from './useMaterial'
 
-/** The topic's material on phone: one section, links last, then a field to add one. */
 export function PhoneTopicMaterials({ topicId }: { topicId: string }) {
   const t = useT()
   const items = useMaterial(topicId)

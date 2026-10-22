@@ -1,13 +1,12 @@
 import { DEFAULT_DECK_COLOR, type DeckColor, type ProposalRow } from '@keiko/core'
 import { Input } from '@keiko/ui-web/components/input'
 import { useEffect, useState } from 'react'
-import { DeckSelect } from '@/components/DeckSelect'
+import { DeckSelect } from '@/components/decks/DeckSelect'
 import { FormField } from '@/components/forms/FormField'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { DeckImpact } from '../types'
 
-/** The proposed deck's name and parent, renamed or moved before it's created. */
 export function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
   const t = useT()
   const run = useRun()

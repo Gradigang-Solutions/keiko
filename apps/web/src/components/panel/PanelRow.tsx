@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 const gaps = { 4: 'gap-4', 6: 'gap-6' }
 
-/** Panels side by side, wrapping under each other when the row is too narrow. */
 export function PanelRow({
   align,
   gap = 4,

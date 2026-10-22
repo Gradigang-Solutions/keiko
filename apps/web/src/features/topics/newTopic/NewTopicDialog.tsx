@@ -1,8 +1,7 @@
-import { ModalFrame } from '@/components/ModalFrame'
-import { useT } from '@/lib/language'
+import { ModalFrame } from '@/components/dialogs/modal/ModalFrame'
+import { useT } from '@/lib/i18n/useT'
 import { NewTopicForm } from './NewTopicForm'
 
-/** The New topic dialog, open while there is a request. */
 export function NewTopicDialog({
   request,
   onClose,

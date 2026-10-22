@@ -2,9 +2,9 @@ import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, CheckCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { useScreenKeys } from '@/lib/shortcuts'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useScreenKeys } from '@/lib/keys/useScreenKeys'
 import { FullScreen } from '@/components/page/FullScreen'
 import { PageHeader } from '@/components/page/PageHeader'
 import { SessionBar } from '../session/SessionBar'
@@ -24,7 +24,6 @@ const kinds = {
   },
 }
 
-/** The end of a session: the bar, then an icon, a big title and its line, the figures, Done on a phone. */
 export function DoneScreen({
   kind,
   label,
@@ -37,7 +36,6 @@ export function DoneScreen({
   label: string | undefined
   preview?: boolean
   onHome: () => void
-  /** Nothing below the bar until it is known. */
   head: { title: string; lead: ReactNode } | null
   children?: ReactNode
 }) {

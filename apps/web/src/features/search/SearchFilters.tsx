@@ -1,10 +1,9 @@
 import { searchFilters, type SearchFilter } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import type { Results } from './rows/row'
 
-/** The kinds to show, each with how many were found. */
 export function SearchFilters({
   filter,
   onFilter,

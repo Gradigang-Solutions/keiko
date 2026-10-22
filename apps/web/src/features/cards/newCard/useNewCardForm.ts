@@ -1,15 +1,15 @@
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useBusy } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQueries, useQuery } from '@/lib/read'
-import { saveView, useView } from '@/lib/views'
-import { useDeckOptions } from '@/components/DeckSelect'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useBusy } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQueries } from '@/lib/read/useQueries'
+import { useQuery } from '@/lib/read/useQuery'
+import { saveView, useView } from '@/lib/screen/views'
+import { useDeckOptions } from '@/components/decks/useDeckOptions'
 import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 import type { NewCardRequest } from './NewCardDialog'
 
-/** The form's values, starting from the request and the deck and type used last; and its submit. */
 export function useNewCardForm(request: NewCardRequest, onClose: () => void) {
   const t = useT()
   const { bus } = useDevice()

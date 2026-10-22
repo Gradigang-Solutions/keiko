@@ -1,13 +1,12 @@
 import { colorsOf, type NoteType } from '@keiko/core'
-import { useT } from '@/lib/language'
-import { DeckSelect } from '@/components/DeckSelect'
+import { useT } from '@/lib/i18n/useT'
+import { DeckSelect } from '@/components/decks/DeckSelect'
 import { FormField } from '@/components/forms/FormField'
 import { MarkdownField } from '@/components/markdownField/MarkdownField'
 import { NoteTypeSelect } from './NoteTypeSelect'
 import { TopicsInput } from './TopicsInput'
 import type { Draft } from './useCardDraft'
 
-/** The note's type, fields and topics, and the card's deck. */
 export function CardFields({
   noteType,
   draft,

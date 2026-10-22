@@ -2,7 +2,7 @@ import { addDays, daysBetween, weekday } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { TooltipBox } from '@/components/charts/TooltipBox'
 
 /** Fixed steps, so a busy day reads the same in any range. */

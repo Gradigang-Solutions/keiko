@@ -1,14 +1,13 @@
 import type { SettingsSection } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { PhoneBar } from '@/components/PhoneBar'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { Page } from '@/components/page/Page'
 import { PageHeader } from '@/components/page/PageHeader'
 import { sectionBack, sectionTitle } from './sections'
 
-/** A settings section on phone: the back bar, its title, then its body. */
 export function PhoneSettingsSection({
   section,
   children,

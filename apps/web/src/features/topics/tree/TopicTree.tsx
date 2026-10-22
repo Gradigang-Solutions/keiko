@@ -2,7 +2,7 @@ import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { FilterField } from '@/components/forms/FilterField'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { TopicTreeRow } from './TopicTreeRow'
 import { useTopicTree } from './useTopicTree'
 

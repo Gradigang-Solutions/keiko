@@ -1,12 +1,12 @@
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, useQuery } from '@/lib/read'
-import { WeekStrip } from '@/components/WeekStrip'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery } from '@/lib/read/useQuery'
+import { WeekStrip } from '@/components/charts/WeekStrip'
 import { BigNumber } from '@/components/figures/BigNumber'
 import { Panel } from '@/components/panel/Panel'
 import { Pending } from '@/components/panel/Pending'
 
-/** Home's streak: the current run of study days, the best, and this week. */
 export function Streak() {
   const t = useT()
   const format = useFormat()

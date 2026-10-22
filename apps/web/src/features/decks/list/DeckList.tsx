@@ -1,12 +1,13 @@
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Upload } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { useMinute, useQuery } from '@/lib/read'
-import { useScreenKeys } from '@/lib/shortcuts'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery } from '@/lib/read/useQuery'
+import { useScreenKeys } from '@/lib/keys/useScreenKeys'
 import { useStartReview } from '@/features/review'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { FilterField } from '@/components/forms/FilterField'
@@ -14,7 +15,6 @@ import { Panel } from '@/components/panel/Panel'
 import { DeckTable } from './DeckTable'
 import { deckRows } from './deckRows'
 
-/** The Decks screen's list: a filter, then the deck tree with today's counts. Arrows move the selection. */
 export function DeckList({ selected }: { selected: string | null }) {
   const t = useT()
   const phone = usePhone()

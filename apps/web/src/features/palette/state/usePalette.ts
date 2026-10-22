@@ -2,15 +2,15 @@ import type { CommandListItem, SettingsSection } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
 import { themes, type ThemeId } from '@keiko/tokens'
 import { useRef, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { useAskAi } from '@/lib/askAi'
-import { useFormat } from '@/lib/format'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useAskAi } from '@/lib/ai/useAskAi'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
-import { useT } from '@/lib/language'
-import { setPreview } from '@/lib/preview'
-import { useQuery } from '@/lib/read'
-import { useSettingOptions } from '@/lib/settingOptions'
-import { useView } from '@/lib/views'
+import { useT } from '@/lib/i18n/useT'
+import { setPreview } from '@/lib/settings/preview'
+import { useQuery } from '@/lib/read/useQuery'
+import { useSettingOptions } from '@/lib/settings/useSettingOptions'
+import { useView } from '@/lib/screen/views'
 import { useScrollActive } from '@/components/launcher/useScrollActive'
 import type { Picker } from '../commands/rankRows'
 import { usePaletteRows } from '../commands/usePaletteRows'
@@ -30,7 +30,6 @@ const settingsPages: ReadonlySet<string> = new Set<SettingsSection>([
   'connectedApps',
 ])
 
-/** The palette's state and keys: the command list, or a setting's options, value or shortcut. */
 export function usePalette() {
   const t = useT()
   const askAi = useAskAi()
@@ -132,7 +131,6 @@ export function usePalette() {
 
 export type PaletteState = ReturnType<typeof usePalette>
 
-/** A setting value as the palette shows it: its option's label, a theme's name, on or off. */
 function useValueLabel() {
   const t = useT()
   const format = useFormat()

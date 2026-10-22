@@ -1,6 +1,6 @@
-import { usePeek, type Peek } from '@/components/SidePanel'
-import { useUiAction } from '@/lib/actions'
-import { saveView, useView } from '@/lib/views'
+import { usePeek, type Peek } from '@/components/sidePanel/usePeek'
+import { useUiAction } from '@/lib/device/uiActions'
+import { saveView, useView } from '@/lib/screen/views'
 
 export interface TreePanel {
   open: boolean
@@ -8,7 +8,6 @@ export interface TreePanel {
   peek: Peek
 }
 
-/** Whether the topic tree's side panel is open, its width and its peek; `ui.sidePanel.set` toggles it. */
 export function useTopicTreePanel(): TreePanel {
   const open = useView('topic.sidePanel')
   const width = useView('topic.sidePanelWidth')

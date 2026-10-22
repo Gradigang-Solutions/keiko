@@ -1,8 +1,8 @@
 import { Plus } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { PageHeader } from '@/components/page/PageHeader'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 export function PhoneTopicsHeader() {
   const t = useT()

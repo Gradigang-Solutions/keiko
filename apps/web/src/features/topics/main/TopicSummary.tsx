@@ -8,12 +8,11 @@ import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { MarkdownField } from '@/components/markdownField/MarkdownField'
 import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
-import { useAskAi } from '@/lib/askAi'
-import { useT } from '@/lib/language'
+import { useAskAi } from '@/lib/ai/useAskAi'
+import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 import { useTopicEdits } from '../useTopicEdits'
 
-/** The summary: its editor while editing, the text (clamped on phone until "read full") or a note. */
 export function TopicSummary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const edits = useTopicEdits()

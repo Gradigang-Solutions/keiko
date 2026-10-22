@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useRef, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
+import { useUiAction } from '@/lib/device/uiActions'
 import { pageText, textItems } from './page/pdf'
 
 interface Match {
@@ -17,7 +17,6 @@ export interface Found {
 
 export type DocumentSearch = ReturnType<typeof useDocumentSearch>
 
-/** Find in the document: its pages' text, read once a search opens, and the match shown. */
 export function useDocumentSearch(
   pdf: PDFDocumentProxy | null,
   page: number,

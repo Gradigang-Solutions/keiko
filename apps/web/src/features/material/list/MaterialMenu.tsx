@@ -10,9 +10,9 @@ import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { FormDialog } from '@/components/dialogs/FormDialog'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { MaterialItem } from './useMaterial'
 
 export function MaterialMenu({ item }: { item: MaterialItem }) {

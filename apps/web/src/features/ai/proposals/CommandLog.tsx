@@ -1,9 +1,8 @@
 import type { ProposalRow } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { CommandCall } from './CommandCall'
 
-/** The commands a proposal runs, in order. */
 export function CommandLog({ proposal }: { proposal: ProposalRow }) {
   const t = useT()
   return (

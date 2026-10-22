@@ -1,9 +1,9 @@
 import type { StoredMessage } from '@keiko/commands'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PhoneBar } from '@/components/PhoneBar'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { Composer } from '../composer/Composer'
 import { DeckPanel, DeckPanelContext } from '../proposals/deck/DeckPanel'
 import { useProposal } from '../proposals/useProposal'
@@ -12,7 +12,6 @@ import { AiUnavailable } from './AiUnavailable'
 import { useConversation } from './useConversation'
 import { Welcome } from './Welcome'
 
-/** A chat: its welcome or timeline, the composer, and on wide the proposed deck beside it. */
 export function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const t = useT()
   const run = useRun()
@@ -77,7 +76,6 @@ export function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean
   )
 }
 
-/** On wide, a deck the chat just proposed opens beside it. */
 function useDeckPanel(messages: readonly StoredMessage[], phone: boolean) {
   const last = messages.findLast((message) => message.entry.role === 'proposal')?.entry ?? null
   const latest = useProposal(last?.role === 'proposal' ? last.proposalId : null)

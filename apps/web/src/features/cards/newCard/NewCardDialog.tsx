@@ -1,5 +1,5 @@
-import { useT } from '@/lib/language'
-import { ModalFrame } from '@/components/ModalFrame'
+import { useT } from '@/lib/i18n/useT'
+import { ModalFrame } from '@/components/dialogs/modal/ModalFrame'
 import { NewCardForm } from './NewCardForm'
 
 export interface NewCardRequest {
@@ -9,7 +9,6 @@ export interface NewCardRequest {
   highlightId?: string | undefined
 }
 
-/** The New card dialog, open while there's a request. */
 export function NewCardDialog({
   request,
   onClose,

@@ -1,5 +1,5 @@
-import { useT } from '@/lib/language'
-import { Row } from '@/components/SettingRow'
+import { useT } from '@/lib/i18n/useT'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingSegmented } from '@/components/settings/SettingSegmented'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
@@ -15,7 +15,7 @@ export function AppearanceSettings() {
         <ThemePicker />
       </SettingsGroup>
       <SettingsGroup title={t('settings.group.reading')} caption={t('settings.group.readingBody')}>
-        <Row label={t('settings.cardTextSize')} htmlFor="setting-size" stacked>
+        <SettingRow label={t('settings.cardTextSize')} htmlFor="setting-size" stacked>
           <div className="flex w-full flex-col gap-3">
             <div className="flex items-center gap-3">
               <span aria-hidden className="font-serif text-ui text-ink-3">
@@ -39,22 +39,22 @@ export function AppearanceSettings() {
               {t('settings.cardTextSample')}
             </p>
           </div>
-        </Row>
-        <Row label={t('settings.cardFont')} description={t('settings.cardFontBody')}>
+        </SettingRow>
+        <SettingRow label={t('settings.cardFont')} description={t('settings.cardFontBody')}>
           <SettingSegmented setting="appearance.cardFont" label={t('settings.cardFont')} />
-        </Row>
+        </SettingRow>
       </SettingsGroup>
       <SettingsGroup title={t('settings.group.interface')}>
-        <Row label={t('settings.density')} description={t('settings.densityBody')}>
+        <SettingRow label={t('settings.density')} description={t('settings.densityBody')}>
           <SettingSegmented setting="appearance.density" label={t('settings.density')} />
-        </Row>
-        <Row
+        </SettingRow>
+        <SettingRow
           label={t('settings.reduceMotion')}
           description={t('settings.reduceMotionBody')}
           htmlFor="setting-motion"
         >
           <SettingSwitch id="setting-motion" setting="appearance.reduceMotion" />
-        </Row>
+        </SettingRow>
       </SettingsGroup>
     </>
   )

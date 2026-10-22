@@ -1,11 +1,10 @@
 import type { SettingsSection } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { pathOf } from '@/lib/routes'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { pathOf } from '@/lib/screen/pathOf'
 import { menuSections } from './sections'
 
-/** The settings side menu; links, so a section opens in a new tab too. */
 export function SettingsMenu({ current }: { current: SettingsSection }) {
   const t = useT()
   const run = useRun()

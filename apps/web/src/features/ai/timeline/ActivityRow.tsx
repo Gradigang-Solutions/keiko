@@ -9,10 +9,9 @@ import { Check, ChevronDown, CornerDownLeft, Globe } from 'lucide-react'
 import { MarkdownView } from '@/components/cards/MarkdownView'
 import { Shimmer } from '@/components/feedback/Shimmer'
 import { Panel } from '@/components/panel/Panel'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { infoOf, type Piece } from './answerPieces'
 
-/** A thinking text, a web search or a tool call, as one row of the answer's activity. */
 export function ActivityRow({
   piece,
 }: {

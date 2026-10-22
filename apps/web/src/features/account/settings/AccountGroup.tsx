@@ -1,10 +1,10 @@
 import { Button } from '@keiko/ui-web/components/button'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useAccount } from '@/lib/account/useAccount'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useSync } from '@/lib/sync/context'
 import { Avatar } from '../Avatar'
 
@@ -46,16 +46,16 @@ export function AccountGroup() {
           {t('settings.editProfile')}
         </Button>
       </div>
-      <Row label={t('settings.recoveryKey')} description={t('settings.recoveryKeyBody')}>
+      <SettingRow label={t('settings.recoveryKey')} description={t('settings.recoveryKeyBody')}>
         <Button variant="outline" size="sm" onClick={newKey}>
           {t('settings.newRecoveryKey')}
         </Button>
-      </Row>
-      <Row label={t('settings.signOut')} description={t('settings.signOutBody')}>
+      </SettingRow>
+      <SettingRow label={t('settings.signOut')} description={t('settings.signOutBody')}>
         <Button variant="outline" size="sm" onClick={signOut}>
           {t('settings.signOut')}
         </Button>
-      </Row>
+      </SettingRow>
     </SettingsGroup>
   )
 }

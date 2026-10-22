@@ -8,14 +8,13 @@ import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 import { FormField } from '@/components/forms/FormField'
 import { MarkdownField } from '@/components/markdownField/MarkdownField'
 import { useAddMaterial } from '@/features/material'
-import { useDevice } from '@/lib/deviceContext'
-import { useBusy } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useBusy } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { PendingMaterials } from './PendingMaterials'
 import { TopicParentSelect } from './TopicParentSelect'
 
-/** Creates the topic, adds the picked files and links to it, then opens it. */
 export function NewTopicForm({
   parentId: initial,
   onClose,

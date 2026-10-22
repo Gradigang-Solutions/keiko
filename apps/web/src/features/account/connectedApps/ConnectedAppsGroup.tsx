@@ -2,20 +2,19 @@ import type { QueryMap } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import { Plug } from 'lucide-react'
 import { useState } from 'react'
-import { Confirm } from '@/components/Confirm'
+import { Confirm } from '@/components/dialogs/Confirm'
 import { IconTile } from '@/components/controls/IconTile'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { ItemRow } from '@/components/rows/ItemRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
 
 type Connection = QueryMap['connection.list']['result']['connections'][number]
 
-/** The apps connected to this account, each with disconnect. */
 export function ConnectedAppsGroup({
   connections,
   onChange,

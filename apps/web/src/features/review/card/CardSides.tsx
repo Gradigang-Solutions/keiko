@@ -1,14 +1,13 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { RefObject } from 'react'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { Face, type CardFaces } from '@/components/CardFace'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { CardFace } from '@/components/cards/face/CardFace'
+import type { CardFaces } from '@/components/cards/face/renderFaces'
 import { LabeledDivider } from '@/components/page/LabeledDivider'
 
-/** The scope of the review card's styles, shared with the cards rendered ahead. */
 export const reviewCardScope = 'review-card'
 
-/** The question, then once shown the divider and the answer (a whole back replaces the question). */
 export function CardSides({
   faces,
   revealed,
@@ -26,7 +25,7 @@ export function CardSides({
   return (
     <>
       <div ref={question} className={cn(alone && 'flex flex-1 flex-col')}>
-        <Face
+        <CardFace
           html={faces.whole && revealed ? faces.back : faces.front}
           scope={reviewCardScope}
           css={faces.css}
@@ -42,7 +41,7 @@ export function CardSides({
         <>
           <LabeledDivider className="mt-7 mb-5.5">{t('review.answer')}</LabeledDivider>
           <div ref={answer} className="flex flex-1 flex-col">
-            <Face
+            <CardFace
               html={faces.back}
               scope={reviewCardScope}
               css={faces.css}

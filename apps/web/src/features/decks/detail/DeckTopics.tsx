@@ -1,13 +1,12 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { TextLink } from '@/components/buttons/TextLink'
 import { Meter } from '@/components/figures/Meter'
 import { Section } from '@/components/panel/Section'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 import { DetailRow } from './DetailRow'
 
-/** A deck's top topics, with the mastery of those that match a known topic. */
 export function DeckTopics({
   deck,
   phone,

@@ -3,7 +3,6 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-/** Slides over the content from the end edge, so nothing reflows; a drawer on phone. */
 export function OverlayPanel({
   label,
   closeLabel,

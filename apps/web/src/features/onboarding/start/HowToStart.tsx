@@ -2,9 +2,9 @@ import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Copy, FileArchive, Upload } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
-import { useRun } from '@/lib/errors'
+import { useRun } from '@/lib/device/errors'
 import { ANKI_TYPES, handImportFile } from '@/features/importExport'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { TextLink } from '@/components/buttons/TextLink'
 import { IconTile } from '@/components/controls/IconTile'
 import { OptionText } from '@/components/forms/OptionText'
@@ -14,7 +14,6 @@ import { useOpenLibraryFile } from '../useOpenLibraryFile'
 
 type Choice = 'import' | 'library' | 'empty'
 
-/** "How do you want to start": import from Anki, open a Keiko library, or start empty. */
 export function HowToStart() {
   const t = useT()
   const run = useRun()

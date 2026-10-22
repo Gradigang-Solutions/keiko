@@ -2,7 +2,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Link2 } from 'lucide-react'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { isWebUrl } from './materialFiles'
 
 /** Not a form of its own: it can sit in one (New topic). */

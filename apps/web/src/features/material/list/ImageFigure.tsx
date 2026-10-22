@@ -1,15 +1,16 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useFileUrl } from '../useFileUrl'
 import { MaterialMenu } from './MaterialMenu'
 import type { MaterialItem } from './useMaterial'
+import { Panel } from '@/components/panel/Panel'
 
 export function ImageFigure({ item }: { item: MaterialItem }) {
   const t = useT()
   const run = useRun()
   const url = useFileUrl(item.blobId)
   return (
-    <figure className="flex w-[260px] max-w-full flex-col overflow-hidden rounded-xl border border-line bg-surface">
+    <Panel as="figure" clip="hidden" className="flex w-[260px] max-w-full flex-col">
       <button
         type="button"
         className="flex h-[150px] items-center justify-center bg-pane"
@@ -29,6 +30,6 @@ export function ImageFigure({ item }: { item: MaterialItem }) {
         </span>
         <MaterialMenu item={item} />
       </figcaption>
-    </figure>
+    </Panel>
   )
 }

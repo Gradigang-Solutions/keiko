@@ -6,14 +6,13 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { useEffect, useRef, useState } from 'react'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
-import { useUiAction } from '@/lib/actions'
-import { useRunAndClose } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useRunAndClose } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQueries } from '@/lib/read/useQueries'
 import { CommandLogToggle } from '../CommandLogToggle'
 import { PendingSection } from './PendingSection'
 
-/** The pending changes dialog: every proposal not yet applied or discarded. */
 export function PendingChanges() {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -60,7 +59,6 @@ export function PendingChanges() {
   )
 }
 
-/** Each pending proposal with its impact and the title of the chat it came from. */
 function usePendingProposals(open: boolean) {
   return useQueries(
     async (ask) => {

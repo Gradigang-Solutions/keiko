@@ -1,13 +1,12 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { ColorDot } from '@/components/controls/ColorDot'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 
-/** Topics with cards forgotten this session. */
 export function SlippedTopics({
   slipped,
 }: {

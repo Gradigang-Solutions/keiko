@@ -1,7 +1,8 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, useQuery } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery } from '@/lib/read/useQuery'
 import { BigNumber } from '@/components/figures/BigNumber'
 import { Panel } from '@/components/panel/Panel'
 import { Pending } from '@/components/panel/Pending'
@@ -10,7 +11,6 @@ import { Sparkline } from './Sparkline'
 /** The least span that fills the height, so a drift of a few tenths stays flat. */
 const SPARK_SPAN = 0.05
 
-/** Home's retention: the recent figure, its change, and its trend on wide screens. */
 export function RecentRetention() {
   const t = useT()
   const format = useFormat()

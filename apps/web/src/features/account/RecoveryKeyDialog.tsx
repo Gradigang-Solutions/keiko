@@ -4,7 +4,7 @@ import { Label } from '@keiko/ui-web/components/label'
 import { Check, Copy, Download } from 'lucide-react'
 import { useState } from 'react'
 import { RequiredDialog } from '@/components/dialogs/RequiredDialog'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { closeRecoveryKey, downloadRecoveryKey, useRecoveryKey } from './recoveryKey'
 
 export function RecoveryKeyDialog() {

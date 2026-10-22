@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 
-/** A note in a box on the pane colour, with an action at its end. */
 export function Notice({
   icon,
   action,

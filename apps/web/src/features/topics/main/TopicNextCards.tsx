@@ -1,26 +1,26 @@
 import { queryTerm, STRUGGLING_LAPSES } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useStatus } from '@/components/cardStatus'
+import { useCardStatus } from '@/components/cards/useCardStatus'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Section } from '@/components/panel/Section'
 import { ListRow } from '@/components/rows/ListRow'
 import { DataTable } from '@/components/table/DataTable'
 import { NumberCell } from '@/components/table/NumberCell'
 import { TableHead } from '@/components/table/TableHead'
-import { questionOf } from '@/lib/cards'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, useQuery } from '@/lib/read'
+import { questionOf } from '@/lib/content/questionOf'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery } from '@/lib/read/useQuery'
 
 const LISTED = 5
 
-/** The topic's next cards by due date, then a link to the rest in Browse. */
 export function TopicNextCards({ topic }: { topic: { path: string } }) {
   const t = useT()
   const format = useFormat()
   const run = useRun()
-  const status = useStatus()
+  const status = useCardStatus()
   const minute = useMinute()
   const query = queryTerm('tag', topic.path)
   const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])

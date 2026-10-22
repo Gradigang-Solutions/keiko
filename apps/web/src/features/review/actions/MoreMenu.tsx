@@ -13,11 +13,11 @@ import {
 import { MoreHorizontal, Sparkle } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { useProposalToast } from '@/lib/ai/useProposalToast'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { CommandKeys } from '@/components/CommandKeys'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { CommandKeys } from '@/components/controls/CommandKeys'
 import { IconButton } from '@/components/buttons/IconButton'
 import { CardInfo, DueDateDialog } from '@/features/cards'
 import { ReviewUndo, useReviewStep } from '../session/reviewUndo'
@@ -27,7 +27,6 @@ const item = (label: string, onSelect: () => void) => (
   <DropdownMenuItem onSelect={onSelect}>{label}</DropdownMenuItem>
 )
 
-/** Bury, suspend, forget, a due date, the card's info, a fix by AI, edit and undo. */
 export function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const t = useT()
   const { bus } = useDevice()

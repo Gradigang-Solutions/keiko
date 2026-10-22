@@ -1,12 +1,11 @@
 import type { DeckColor } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { DeckTile } from '@/components/DeckTile'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { useDeckNode } from '../deckTree'
 import { DeckMenu } from '../menu/DeckMenu'
 
-/** The deck's tile, name, when it was made and how many subdecks it has, and its menu. */
 export function DeckHeader({
   deck,
   phone,

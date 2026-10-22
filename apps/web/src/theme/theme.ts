@@ -1,8 +1,8 @@
 import { cssVariables, themeOf, themes, type ThemeId, type ThemeMode } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { usePreview } from '@/lib/preview'
-import { rememberedTheme, rememberSplash } from '@/lib/splash'
-import { useSettingValue } from '@/lib/read'
+import { usePreview } from '@/lib/settings/preview'
+import { rememberedTheme, rememberSplash } from '@/lib/screen/splash'
+import { useSettingValue } from '@/lib/read/useSettingValue'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
@@ -59,7 +59,6 @@ export function useChosenThemes(): { theme: ThemeId; light: ThemeId; dark: Theme
 export function useThemeFromSettings(): ThemeMode {
   const chosen = useChosenThemes()
   const id = chosen?.theme
-  // Applied once the settings are read (not with the defaults first), and again as they change.
   useEffect(() => {
     if (id === undefined) return
     applyTheme(id)

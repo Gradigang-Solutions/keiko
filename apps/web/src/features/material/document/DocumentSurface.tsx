@@ -2,13 +2,12 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { RefObject } from 'react'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { SelectionMenu } from '../highlights/SelectionMenu'
 import type { HighlightActions } from '../highlights/useHighlightActions'
 import { PdfPage, type PdfPageHandle } from './page/PdfPage'
 import type { PageMark, PlacedSelection } from './types'
 
-/** The grey surface around the page, with the menu over selected text. */
 export function DocumentSurface({
   surface,
   pageRef,

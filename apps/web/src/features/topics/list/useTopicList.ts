@@ -1,10 +1,11 @@
 import type { QueryMap } from '@keiko/commands'
-import { useMinute, usePages, useQuery } from '@/lib/read'
-import { useView } from '@/lib/views'
+import { useMinute } from '@/lib/read/useMinute'
+import { usePages } from '@/lib/read/usePages'
+import { useQuery } from '@/lib/read/useQuery'
+import { useView } from '@/lib/screen/views'
 
 export type ListedTopic = QueryMap['topic.list']['page']['topics'][number]
 
-/** The topics in the saved order and filter, a page at a time; kept until a new order is read. */
 export function useTopicList(deckId?: string) {
   const sort = useView('topics.sort')
   const filter = useView('topics.filter')
@@ -21,7 +22,6 @@ export function useTopicList(deckId?: string) {
   )
 }
 
-/** How many topics there are: all, with material and without. */
 export function useTopicCounts(deckId?: string) {
   return useQuery('topic.count', deckId ? { deckId } : {})
 }

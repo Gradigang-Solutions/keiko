@@ -3,7 +3,6 @@ import { InfoHint } from '@/components/controls/InfoHint'
 
 const sizes = { lead: 'text-lead', body: 'text-body', ui: 'text-ui' }
 
-/** The title line inside a padded panel. */
 export function PanelTitle({
   title,
   detail,

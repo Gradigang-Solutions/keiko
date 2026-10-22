@@ -1,8 +1,9 @@
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, usePages } from '@/lib/read'
-import { ShowMore } from '@/components/ShowMore'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { usePages } from '@/lib/read/usePages'
+import { ShowMore } from '@/components/buttons/ShowMore'
 import { TextLink } from '@/components/buttons/TextLink'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
@@ -10,13 +11,12 @@ import { PanelTitle } from '@/components/panel/PanelTitle'
 import { ListRow } from '@/components/rows/ListRow'
 import { DataTable } from '@/components/table/DataTable'
 import { NumberCell } from '@/components/table/NumberCell'
-import { SortHeader } from '@/components/table/SortHeader'
+import { sortHeaders } from '@/components/table/SortHeader'
 import { TableHead } from '@/components/table/TableHead'
 import { useSorting } from '@/components/table/useSorting'
 import { useStatsFilter } from '../filter/useStatsFilter'
 import { RetentionCell, TABLE_HEIGHT, topicSorts } from './columns'
 
-/** Each topic's retention, again count and mastery over the range. */
 export function TopicStatsTable() {
   const t = useT()
   const format = useFormat()
@@ -32,9 +32,7 @@ export function TopicStatsTable() {
     (page) => page.topics,
     { refresh: [useMinute()], keep: true },
   )
-  const header = (by: typeof sort.by, label: string, className: string) => (
-    <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
-  )
+  const header = sortHeaders(sort, toggle)
   return (
     <Panel as="section" pad="normal">
       <PanelTitle

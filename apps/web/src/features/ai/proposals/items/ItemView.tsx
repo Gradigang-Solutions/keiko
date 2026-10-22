@@ -3,7 +3,7 @@ import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
 import { MarkdownView } from '@/components/cards/MarkdownView'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { CommandCall } from '../CommandCall'
 import type { ItemImpact, SplitRole } from '../types'
 import { useDetail, useHeadline } from '../useDescribe'
@@ -13,7 +13,6 @@ import { ItemHeader } from './ItemHeader'
 import { NoteEdit } from './NoteEdit'
 import { NoteTags } from './NoteTags'
 
-/** One change: a proposed note's fields, or what it does and the cards and notes it touches. */
 export function ItemView({
   proposal,
   item,

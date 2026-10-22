@@ -1,10 +1,10 @@
-import { DeckTile } from '@/components/DeckTile'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 
 export function InDecks({ topic }: { topic: Topic }) {

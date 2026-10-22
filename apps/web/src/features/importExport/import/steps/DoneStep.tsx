@@ -10,10 +10,10 @@ import {
 import type { ReactNode } from 'react'
 import { DialogActions } from '@/components/dialogs/DialogActions'
 import { ListRow } from '@/components/rows/ListRow'
-import { useRunAndClose } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useRunAndClose } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 
 export function DoneStep({ importId, onClose }: { importId: string; onClose: () => void }) {
   const t = useT()

@@ -1,11 +1,11 @@
-import { type DeckNode, flatDecks } from '@/lib/decks'
+import type { DeckNode } from '@keiko/commands'
+import { flatDecks } from '@/lib/content/flatDecks'
 
 export type DeckRowItem = { deck: DeckNode; depth: number }
 
 export const COLUMNS = 'minmax(0,1fr) 52px 52px 52px 110px 40px'
 export const PHONE_COLUMNS = 'minmax(0,1fr) 36px 36px 36px 16px'
 
-/** The rows to show: a filter keeps the decks matching it and their parents, and opens them all. */
 export function deckRows(
   decks: readonly DeckNode[],
   collapsed: ReadonlySet<string>,
@@ -26,7 +26,6 @@ export function deckRows(
   return rows
 }
 
-/** The deck to show first: the last one shown, else the last studied, else the busiest. */
 export function firstDeck(decks: readonly DeckNode[], last: string | null): string | null {
   const all = flatDecks(decks)
   if (last && all.some((deck) => deck.id === last)) return last

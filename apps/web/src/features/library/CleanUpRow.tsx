@@ -2,12 +2,12 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useState } from 'react'
-import { Confirm } from '@/components/Confirm'
-import { Row } from '@/components/SettingRow'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { Confirm } from '@/components/dialogs/Confirm'
+import { SettingRow } from '@/components/settings/SettingRow'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 
 export function CleanUpRow() {
   const t = useT()
@@ -40,7 +40,7 @@ export function CleanUpRow() {
     }
   }
   return (
-    <Row label={t('settings.cleanUp')} description={t('settings.cleanUpBody')}>
+    <SettingRow label={t('settings.cleanUp')} description={t('settings.cleanUpBody')}>
       <Button variant="dangerOutline" size="sm" onClick={() => setAsking(true)}>
         {t('settings.cleanUpAction')}
       </Button>
@@ -57,6 +57,6 @@ export function CleanUpRow() {
       >
         {running && <Progress value={running.share === null ? null : running.share * 100} />}
       </Confirm>
-    </Row>
+    </SettingRow>
   )
 }

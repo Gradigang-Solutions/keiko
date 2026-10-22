@@ -1,11 +1,11 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { useRef } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useScreenKeys } from '@/lib/shortcuts'
-import { CommandKeys } from '@/components/CommandKeys'
-import { DeckSelect } from '@/components/DeckSelect'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useScreenKeys } from '@/lib/keys/useScreenKeys'
+import { CommandKeys } from '@/components/controls/CommandKeys'
+import { DeckSelect } from '@/components/decks/DeckSelect'
 import { ModalFooter } from '@/components/dialogs/modal/ModalFooter'
 import { ModalForm } from '@/components/dialogs/modal/ModalForm'
 import { FormField } from '@/components/forms/FormField'
@@ -15,7 +15,6 @@ import { TopicsInput } from '../editor/TopicsInput'
 import type { NewCardRequest } from './NewCardDialog'
 import { useNewCardForm } from './useNewCardForm'
 
-/** Deck, note type, fields and topics of a new note, and whether to keep the form open. */
 export function NewCardForm({
   request,
   onClose,

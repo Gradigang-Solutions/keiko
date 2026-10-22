@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 
 const sizes = { sm: 'gap-1.5', md: 'h-10 gap-2 px-3.5 text-body' }
 
-/** The brand-tinted button, with a sparkle, that hands something to the AI. */
 export function AskAiButton({
   onClick,
   size = 'sm',

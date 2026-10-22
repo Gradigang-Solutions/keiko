@@ -3,11 +3,10 @@ import { Input } from '@keiko/ui-web/components/input'
 import { useId, useState } from 'react'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { FormField } from '@/components/forms/FormField'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 import { useTopicEdits } from '../useTopicEdits'
 
-/** Edits the display title and description; an empty one clears it. */
 export function EditTopicDialog({
   topic,
   open,

@@ -1,4 +1,6 @@
-import { useLastAnswer, useMinute, useQueryOrNull } from '@/lib/read'
+import { useLastAnswer } from '@/lib/read/useLastAnswer'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueryOrNull } from '@/lib/read/useQuery'
 import type { StatsScope } from '../filter/useStatsFilter'
 
 /** Today's due count apart from the days ahead, so today's backlog doesn't set the scale. */

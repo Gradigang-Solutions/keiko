@@ -1,5 +1,5 @@
-import { useT } from '@/lib/language'
-import { Row } from '@/components/SettingRow'
+import { useT } from '@/lib/i18n/useT'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { Choice } from '@/components/settings/Choice'
 import { SettingChoice } from '@/components/settings/SettingChoice'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
@@ -14,21 +14,21 @@ export function GeneralSettings() {
   return (
     <>
       <SettingsGroup title={t('settings.group.language')}>
-        <Row
+        <SettingRow
           label={t('settings.language')}
           description={t('settings.languageBody')}
           htmlFor="setting-language"
         >
           <SettingChoice id="setting-language" setting="general.language" />
-        </Row>
-        <Row
+        </SettingRow>
+        <SettingRow
           label={t('settings.weekStart')}
           description={t('settings.weekStartBody')}
           htmlFor="setting-week"
         >
           <SettingChoice id="setting-week" setting="general.weekStart" />
-        </Row>
-        <Row
+        </SettingRow>
+        <SettingRow
           label={t('settings.dayStart')}
           description={t('settings.dayStartBody')}
           htmlFor="setting-day"
@@ -42,23 +42,23 @@ export function GeneralSettings() {
               (h) => ({ value: h, label: h }),
             )}
           />
-        </Row>
+        </SettingRow>
       </SettingsGroup>
       <SettingsGroup title={t('settings.group.startup')}>
-        <Row
+        <SettingRow
           label={t('settings.startScreen')}
           description={t('settings.startScreenBody')}
           htmlFor="setting-start"
         >
           <SettingChoice id="setting-start" setting="general.startScreen" />
-        </Row>
-        <Row
+        </SettingRow>
+        <SettingRow
           label={t('settings.resumeSession')}
           description={t('settings.resumeSessionBody')}
           htmlFor="setting-resume"
         >
           <SettingSwitch id="setting-resume" setting="general.resumeSession" />
-        </Row>
+        </SettingRow>
       </SettingsGroup>
     </>
   )

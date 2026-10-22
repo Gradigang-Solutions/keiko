@@ -5,11 +5,10 @@ import { LinkRow, type CommandCall } from '@/components/rows/LinkRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
 import { useSetting } from '@/components/settings/useSetting'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { menuSections } from './sections'
 
-/** The phone's settings screen: the review settings people change most, then the sections. */
 export function SettingsIndex() {
   const t = useT()
   const format = useFormat()

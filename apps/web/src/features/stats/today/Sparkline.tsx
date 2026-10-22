@@ -1,6 +1,6 @@
 import { ChartTooltip } from '@keiko/ui-web/components/chart'
 import { Line, LineChart, YAxis } from 'recharts'
-import { Hovered, type ChartPoint } from '@/components/ChartTooltip'
+import { PointTooltip, type ChartPoint } from '@/components/charts/PointTooltip'
 import { ChartFrame } from '@/components/charts/ChartFrame'
 
 export function Sparkline({
@@ -26,7 +26,7 @@ export function Sparkline({
         <ChartTooltip
           cursor={{ stroke: 'var(--color-line)' }}
           isAnimationActive={false}
-          content={<Hovered />}
+          content={<PointTooltip />}
           allowEscapeViewBox={{ x: false, y: true }}
         />
         <Line

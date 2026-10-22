@@ -10,7 +10,6 @@ const tones = { plain: 'border-line bg-surface', brand: 'border-brand/30 bg-bran
 const clips = { hidden: 'overflow-hidden', x: 'overflow-x-auto' }
 const sizes = { md: 'rounded-xl', sm: 'rounded-lg' }
 
-/** The bordered box on the surface colour. A list panel is `as="ul" clip="hidden"`. */
 export function Panel({
   as: Tag = 'div',
   pad = 'none',
@@ -22,19 +21,21 @@ export function Panel({
   ref,
   ...props
 }: HTMLAttributes<HTMLElement> & {
-  as?: 'div' | 'section' | 'ul' | 'ol' | 'aside' | 'article'
+  as?: 'div' | 'section' | 'ul' | 'ol' | 'aside' | 'article' | 'figure' | 'button'
   pad?: keyof typeof pads
   tone?: keyof typeof tones
   clip?: keyof typeof clips
   size?: keyof typeof sizes
   raised?: boolean
-  ref?: Ref<never>
+  ref?: Ref<HTMLElement>
 }) {
   return (
     <Tag
-      ref={ref}
+      ref={ref as Ref<never>}
+      {...((Tag === 'button' ? { type: 'button' } : {}) as object)}
       className={cn(
         'min-w-0 border',
+        Tag === 'button' && 'text-start hover:border-ink-4/40',
         pads[pad],
         tones[tone],
         clip && clips[clip],

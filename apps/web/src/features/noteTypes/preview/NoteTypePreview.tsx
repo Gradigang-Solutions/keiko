@@ -2,18 +2,18 @@ import type { NoteType } from '@keiko/core'
 import type { ThemeMode } from '@keiko/tokens'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useState } from 'react'
-import { useT } from '@/lib/language'
-import { useLastAnswer, useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useLastAnswer } from '@/lib/read/useLastAnswer'
+import { useQuery } from '@/lib/read/useQuery'
 import { useTheme } from '@/theme/theme'
-import { devicePlatform, type Platform } from '@/components/CardFace'
-import { Segmented } from '@/components/SettingRow'
+import { devicePlatform, type Platform } from '@/components/cards/face/platform'
+import { Segmented } from '@/components/controls/Segmented'
 import { Pill } from '@/components/controls/Pill'
 import { Panel } from '@/components/panel/Panel'
 import { PanelHeader } from '@/components/panel/PanelHeader'
 import { PreviewCard } from './PreviewCard'
 import { PreviewNav } from './PreviewNav'
 
-/** The preview panel: one of the type's cards, or a sample note when it has none. */
 export function NoteTypePreview({
   noteType,
   templateId,

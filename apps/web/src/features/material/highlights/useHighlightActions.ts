@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { PageSelection } from '../document/types'
 
 export type HighlightActions = ReturnType<typeof useHighlightActions>
 
-/** Highlight a selection, make a card from it, or ask the AI to explain it. */
 export function useHighlightActions(materialId: string, page: number, clearSelection: () => void) {
   const t = useT()
   const run = useRun()

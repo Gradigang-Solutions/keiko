@@ -1,7 +1,7 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { Info } from 'lucide-react'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 /** A popover on a phone: a tooltip never opens on touch. */
 export function InfoHint({ label, text }: { label: string; text: string }) {

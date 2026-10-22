@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 
-/** `swatch` is the colour class of the part it names (`bg-amber`, `bg-(--series-1)`). */
 export function LegendItem({
   swatch,
   label,

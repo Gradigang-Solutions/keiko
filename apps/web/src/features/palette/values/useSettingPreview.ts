@@ -1,15 +1,11 @@
 import type { CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
 import { useEffect, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { useRun } from '@/lib/errors'
-import { setPreview } from '@/lib/preview'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useRun } from '@/lib/device/errors'
+import { setPreview } from '@/lib/settings/preview'
 import { settingKey } from './values'
 
-/**
- * Previews the highlighted appearance option, and while one is previewed, holding Shift peeks
- * at the screen behind the palette.
- */
 export function useSettingPreview(
   open: boolean,
   options: CommandListItem | null,

@@ -1,7 +1,7 @@
 import type { TopicOrder } from '@keiko/commands'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
-import { saveView } from '@/lib/views'
+import { useT } from '@/lib/i18n/useT'
+import { saveView } from '@/lib/screen/views'
 
 type Sort = { by: TopicOrder; descending?: boolean }
 
@@ -25,7 +25,6 @@ export const sortTopics = ({ by, descending }: { by: TopicOrder; descending: boo
 
 export const valuesDescend = (sort: Sort) => largestFirst[sort.by] !== Boolean(sort.descending)
 
-/** A topic's cards, decks and due line. */
 export function useMetaLine() {
   const t = useT()
   return (topic: { cards: number; decks: number; due: number }) =>

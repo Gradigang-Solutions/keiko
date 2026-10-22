@@ -3,12 +3,11 @@ import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
 import { Pill } from '@/components/controls/Pill'
 import { ListRow } from '@/components/rows/ListRow'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ItemList } from '../items/ItemList'
 import type { DeckImpact, Impact } from '../types'
 import { topicOf } from './deckItems'
 
-/** The deck's topics, new or existing, with what each gets. */
 export function ProposedDeckTopics({
   proposal,
   impact,

@@ -1,8 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowUp, Square } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
-/** Send, or stop while the answer runs. `tips` adds the hover titles. */
 export function SendButton({
   running,
   disabled,

@@ -1,15 +1,14 @@
 import { attachmentTypes, type ContextItem } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { ContextChip } from '../context/ContextChip'
 import { ComposerTools } from './ComposerTools'
 import { SendButton } from './SendButton'
 
-/** The message box: its attached items, the text, the tools, send and stop. */
 export function Composer({
   chatId,
   context,
@@ -116,7 +115,6 @@ export function Composer({
   )
 }
 
-/** Files go to the device's store, then into the chat's context, one at a time. */
 function useAttach(chatId: string) {
   const t = useT()
   const device = useDevice()

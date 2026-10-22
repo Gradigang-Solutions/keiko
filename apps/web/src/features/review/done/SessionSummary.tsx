@@ -1,7 +1,8 @@
 import type { ReviewRating } from '@keiko/core'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useQuery, useSettingValue } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { useSettingValue } from '@/lib/read/useSettingValue'
 import { gradeColors } from '@/components/figures/gradeColors'
 import { LegendItem } from '@/components/figures/LegendItem'
 import { Metric } from '@/components/figures/Metric'
@@ -11,7 +12,6 @@ import { Panel } from '@/components/panel/Panel'
 
 const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
 
-/** Retention against the goal, cards learned, the streak, and how the answers split. */
 export function SessionSummary({
   summary,
 }: {

@@ -12,8 +12,8 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { IconTile } from '@/components/controls/IconTile'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { progressLine, stepShare } from '@/lib/sync/status'
 
 /** A quick sync doesn't flash Y1. */
@@ -21,7 +21,6 @@ const OVERLAY_DELAY = 300
 /** A library coming down, not a few changes. */
 const OVERLAY_ROWS = 1000
 
-/** A big sync's progress, or one the user watches. */
 export function SyncingDialog({
   progress,
   watching,

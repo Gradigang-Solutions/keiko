@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ListRow } from '@/components/rows/ListRow'
 import type { Own, SetStudySetting, StudyKey } from './settingsDraft'
 
-/** A study setting's row: its label, "inherited" or "use inherited", then its editor. */
 export function StudySettingRow({
   name,
   label,

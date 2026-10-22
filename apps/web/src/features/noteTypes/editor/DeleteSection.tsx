@@ -1,15 +1,14 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
-import { Confirm } from '@/components/Confirm'
-import { Row } from '@/components/SettingRow'
+import { Confirm } from '@/components/dialogs/Confirm'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 
-/** Delete the note type, once no note uses it. */
 export function DeleteSection() {
   const t = useT()
   const format = useFormat()
@@ -28,7 +27,7 @@ export function DeleteSection() {
   return (
     <>
       <SettingsGroup title={t('settings.group.danger')} tone="danger">
-        <Row
+        <SettingRow
           label={t('noteTypes.delete')}
           description={
             type.notes > 0
@@ -44,7 +43,7 @@ export function DeleteSection() {
           >
             {t('noteTypes.deleteAction')}
           </Button>
-        </Row>
+        </SettingRow>
       </SettingsGroup>
       {confirming && (
         <Confirm

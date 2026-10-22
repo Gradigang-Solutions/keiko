@@ -1,10 +1,10 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { messageOf } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { messageOf } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { Pill } from '@/components/controls/Pill'
 import type { DraftChanges } from '../draft'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
@@ -13,7 +13,6 @@ const EFFECT_DELAY = 400
 
 type Effect = { added: number; removed: number; restyled: number } | { error: string }
 
-/** Not saved, what saving would change, Discard and Save. */
 export function SaveBar() {
   const t = useT()
   const format = useFormat()

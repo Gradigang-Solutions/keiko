@@ -1,11 +1,10 @@
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { ChevronRight } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { LauncherBar } from '@/components/launcher/LauncherBar'
 import { LauncherInput } from '@/components/launcher/LauncherInput'
 import type { PaletteState } from './state/usePalette'
 
-/** The prompt, a chip naming the command being set or picked for (back on click), the input. */
 export function PaletteBar({ palette }: { palette: PaletteState }) {
   const t = useT()
   const { options, typing, picking, recording, titleOf } = palette

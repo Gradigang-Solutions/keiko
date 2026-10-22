@@ -5,13 +5,12 @@ import { Globe, Paperclip, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { ChevronForward } from '@/components/rows/ChevronForward'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ContextSearch } from '../context/ContextSearch'
 import { DrawerHeader } from './DrawerHeader'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
-/** The phone's tools: attach, add context, search the web. */
 export function ComposerSheet({
   search,
   onAttach,

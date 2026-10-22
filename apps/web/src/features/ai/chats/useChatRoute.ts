@@ -1,8 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { usePhone } from '@/lib/phone'
-import { useQuery, useSettingValue } from '@/lib/read'
-import { useView } from '@/lib/views'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useQuery } from '@/lib/read/useQuery'
+import { useSettingValue } from '@/lib/read/useSettingValue'
+import { useView } from '@/lib/screen/views'
 import { NEW_CHAT_DRAFT } from '../chat/useChatDraft'
 
 const newChatId = () => crypto.randomUUID()
@@ -10,7 +11,6 @@ const newChatId = () => crypto.randomUUID()
 export type ChatRoute =
   { status: 'waiting' } | { status: 'off' } | { status: 'ready'; chatId: string; isNew: boolean }
 
-/** Which chat the AI screen shows: the one in the address, the last one, or a new one. */
 export function useChatRoute(chatId: string | undefined): ChatRoute {
   const phone = usePhone()
   const [draftId, setDraftId] = useState(newChatId)

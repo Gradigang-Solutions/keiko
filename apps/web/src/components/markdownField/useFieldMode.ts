@@ -1,7 +1,7 @@
 import type { EditorMode } from '@keiko/commands'
 import { useId, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { usePhone } from '@/lib/phone'
+import { useUiAction } from '@/lib/device/uiActions'
+import { usePhone } from '@/lib/screen/usePhone'
 
 const nextMode: Record<EditorMode, EditorMode> = {
   write: 'split',
@@ -12,7 +12,6 @@ const nextMode: Record<EditorMode, EditorMode> = {
 /** The field the preview shortcut acts on: the last one focused. */
 let focusedField: string | null = null
 
-/** The field's mode (no split on a phone), and whether it's focused. */
 export function useFieldMode(defaultMode: EditorMode) {
   const id = useId()
   const phone = usePhone()
@@ -33,7 +32,6 @@ export function useFieldMode(defaultMode: EditorMode) {
       setFocused(true)
     },
     blur: () => setFocused(false),
-    /** The field's editor is gone. */
     release() {
       if (focusedField === id) focusedField = null
     },

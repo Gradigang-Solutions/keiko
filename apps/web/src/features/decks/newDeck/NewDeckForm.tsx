@@ -2,12 +2,13 @@ import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor } from '@keiko/
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useBusy, useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
-import { DeckSelect } from '@/components/DeckSelect'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useBusy, useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery, useQueryOrNull } from '@/lib/read/useQuery'
+import { useSettingValue } from '@/lib/read/useSettingValue'
+import { DeckSelect } from '@/components/decks/DeckSelect'
 import { ModalFooter } from '@/components/dialogs/modal/ModalFooter'
 import { ModalForm } from '@/components/dialogs/modal/ModalForm'
 import { Notice } from '@/components/feedback/Notice'
@@ -17,7 +18,6 @@ import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 import { DeckColorPicker } from './DeckColorPicker'
 import { StartChoice } from './StartChoice'
 
-/** The new deck: name, colour, parent, empty or built with AI, and what it inherits. */
 export function NewDeckForm({
   parentId: initial,
   onClose,

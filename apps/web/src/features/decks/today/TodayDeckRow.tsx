@@ -1,7 +1,7 @@
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { DeckTile } from '@/components/DeckTile'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { ListRow } from '@/components/rows/ListRow'
 import { DeckCount } from '../cells/DeckCount'
 import { MatureShare } from '../cells/MatureShare'
@@ -10,7 +10,6 @@ import type { TodayDeck } from './useTodayDecks'
 
 export const TODAY_COLUMNS = 'minmax(0,1fr) 56px 56px 56px 120px 92px 40px'
 
-/** One deck on Home's table, with today's counts. */
 export function TodayDeckRow({ deck }: { deck: TodayDeck }) {
   const t = useT()
   const format = useFormat()

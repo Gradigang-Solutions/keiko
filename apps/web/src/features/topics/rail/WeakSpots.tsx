@@ -3,14 +3,14 @@ import { TextLink } from '@/components/buttons/TextLink'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
-import { useAskAi } from '@/lib/askAi'
-import { questionOf } from '@/lib/cards'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useMinute, useQueryOrNull } from '@/lib/read'
+import { useAskAi } from '@/lib/ai/useAskAi'
+import { questionOf } from '@/lib/content/questionOf'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueryOrNull } from '@/lib/read/useQuery'
 import type { Topic } from '../useTopic'
 
-/** The topic's three most-lapsed cards, with "ask why" when AI is on. */
 export function WeakSpots({ topic }: { topic: Topic }) {
   const t = useT()
   const run = useRun()

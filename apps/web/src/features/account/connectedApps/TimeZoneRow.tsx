@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { SearchSelect } from '@/components/forms/select/SearchSelect'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { useSetting } from '@/components/settings/useSetting'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -16,14 +16,13 @@ const zones = () => {
   return ['UTC', ...known.filter((zone) => zone !== 'UTC')]
 }
 
-/** The time zone apps read dates in; this device's comes first. */
 export function TimeZoneRow() {
   const t = useT()
   const [value, setValue] = useSetting('connectedApps.timeZone')
   const all = useMemo(zones, [])
   const here = deviceZone()
   return (
-    <Row
+    <SettingRow
       label={t('setting.connectedApps.timeZone')}
       description={t('settings.connectedTimeBody')}
       htmlFor="connected-time-zone"
@@ -59,6 +58,6 @@ export function TimeZoneRow() {
         filter={byName}
         onSelect={setValue}
       />
-    </Row>
+    </SettingRow>
   )
 }

@@ -2,16 +2,15 @@ import type { StoredMessage } from '@keiko/commands'
 import { Sparkle } from 'lucide-react'
 import { CalloutButton } from '@/components/buttons/CalloutButton'
 import { TextLink } from '@/components/buttons/TextLink'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQueryOrNull } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQueryOrNull } from '@/lib/read/useQuery'
 import { useLiveAnswer } from '../chat/useLiveAnswer'
 import { Timeline } from '../timeline/Timeline'
 import { FollowUpField } from './FollowUpField'
 import { FollowUps } from './FollowUps'
 
-/** An explanation: its answer and sources, follow-ups, and a way on to the chat. */
 export function Explanation({
   chatId,
   empty,

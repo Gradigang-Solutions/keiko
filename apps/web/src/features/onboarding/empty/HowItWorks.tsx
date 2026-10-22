@@ -1,8 +1,7 @@
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 
-/** The three steps of how Keiko works, under the ways to start. */
 export function HowItWorks() {
   const t = useT()
   const steps: [string, string][] = [

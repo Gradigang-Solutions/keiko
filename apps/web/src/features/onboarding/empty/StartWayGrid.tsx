@@ -5,7 +5,6 @@ import { PanelGrid } from '@/components/panel/PanelGrid'
 import { OpeningLibrary } from '../OpeningLibrary'
 import { useStartWays } from './useStartWays'
 
-/** The ways to start an empty library, as tiles on wide screens. */
 export function StartWayGrid() {
   const { ways, opener } = useStartWays()
   return (

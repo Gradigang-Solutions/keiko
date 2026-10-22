@@ -1,12 +1,11 @@
 import { TopicChip } from '@/components/topics/TopicChip'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { PinToggle } from '../menu/PinToggle'
 import { TopicMenu } from '../menu/TopicMenu'
 import type { Topic } from '../useTopic'
 
-/** The topic's chip, pin, menu (not on phone, where the header places it) and counts. */
 export function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const format = useFormat()

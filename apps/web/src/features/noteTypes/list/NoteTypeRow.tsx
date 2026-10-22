@@ -1,17 +1,16 @@
 import type { QueryMap } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import { Copy } from 'lucide-react'
-import { useRun } from '@/lib/errors'
+import { useRun } from '@/lib/device/errors'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
-import { useNoteTypeName } from '@/lib/noteTypes'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { useNoteTypeName } from '@/lib/i18n/useNoteTypeName'
+import { usePhone } from '@/lib/screen/usePhone'
 import { Pill } from '@/components/controls/Pill'
 import { ItemRow } from '@/components/rows/ItemRow'
 
 export type NoteTypeListRow = QueryMap['noteType.list']['result'][number]
 
-/** One note type: a built-in one offers Duplicate, the user's own opens its editor. */
 export function NoteTypeRow({
   type,
   onDuplicate,

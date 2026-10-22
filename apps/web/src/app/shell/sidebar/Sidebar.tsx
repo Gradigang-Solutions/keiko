@@ -1,12 +1,12 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ReviewNavItem } from '@/features/review'
 import { AccountStatus } from '@/features/account'
 import { NavGroup } from '@/components/nav/NavGroup'
 import { PinnedTopicsNav } from '@/features/topics'
 import { PendingNavItem } from '@/features/ai'
-import { useUiAction } from '@/lib/actions'
-import { saveView, useView } from '@/lib/views'
+import { useUiAction } from '@/lib/device/uiActions'
+import { saveView, useView } from '@/lib/screen/views'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 import { settingsScreen, sidebarScreens } from '../screens'
 import { ScreenLink } from './ScreenLink'
@@ -22,7 +22,6 @@ export function Sidebar() {
   const aiOn = useAiEnabled()
   const [home, ...others] = sidebarScreens.filter((screen) => aiOn || screen.path !== '/ai')
 
-  // On the rail the pinned label and the account keep their heights: no row moves on collapse.
   return (
     <nav
       aria-label={t('shell.primaryNav')}

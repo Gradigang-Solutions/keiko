@@ -9,13 +9,12 @@ import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
 import { ListRow } from '@/components/rows/ListRow'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { NoteEdit } from '../items/NoteEdit'
 import type { Impact } from '../types'
 import { useToggle } from '../useProposal'
 import { isCard } from './deckItems'
 
-/** The proposed cards, all or only the unchecked ones. */
 export function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact }) {
   const t = useT()
   const [only, setOnly] = useState<'all' | 'unchecked'>('all')

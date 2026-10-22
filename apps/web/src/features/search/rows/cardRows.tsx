@@ -1,11 +1,10 @@
 import { STRUGGLING_LAPSES } from '@keiko/core'
 import { SquarePlay } from 'lucide-react'
-import { questionOf } from '@/lib/cards'
-import { DeckTile } from '@/components/DeckTile'
+import { questionOf } from '@/lib/content/questionOf'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { Highlight } from './Highlight'
 import type { Found, Row, RowContext } from './row'
 
-/** The cards found, "all N cards" when there are more, then the decks. */
 export function cardRows(
   { results, needle }: Found,
   query: string,

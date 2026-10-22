@@ -1,10 +1,9 @@
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { ModelMenu } from './ModelMenu'
 import { ModelSheet } from './ModelSheet'
 import { useModelEffort } from './useModelEffort'
 
-/** The chat's model and effort: a sheet on phone, a menu on wide. */
 export function ModelEffort() {
   const t = useT()
   const phone = usePhone()

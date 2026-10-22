@@ -1,17 +1,17 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { FileText, Sparkles } from 'lucide-react'
-import { masteryTone, TopicDot } from '@/components/Topic'
+import { TopicDot } from '@/components/topics/TopicDot'
+import { masteryTone } from '@/components/topics/masteryTone'
 import { TextLink } from '@/components/buttons/TextLink'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Meter } from '@/components/figures/Meter'
 import { Panel } from '@/components/panel/Panel'
 import { PanelHeader } from '@/components/panel/PanelHeader'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { useRecentTopics } from './useRecentTopics'
 
-/** Home's recent topics on wide screens: each with its mastery, materials and cards. */
 export function RecentTopics() {
   const t = useT()
   const format = useFormat()

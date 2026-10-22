@@ -1,0 +1,61 @@
+import { cn } from '@keiko/ui-web/lib/utils'
+import { Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { IconTile } from '../controls/IconTile'
+
+export function DropZone({
+  onFiles,
+  title,
+  detail,
+  className,
+  accept,
+  multiple = true,
+}: {
+  onFiles: (files: File[]) => void
+  title: string
+  detail: string
+  className?: string
+  accept: string
+  multiple?: boolean
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  return (
+    <button
+      type="button"
+      className={cn(
+        'flex w-full items-center gap-3 rounded-xl border border-dashed border-line px-4 py-4 text-start hover:bg-pane',
+        over && 'border-brand bg-brand/5',
+        className,
+      )}
+      onClick={() => input.current?.click()}
+      onDragOver={(event) => {
+        event.preventDefault()
+        setOver(true)
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault()
+        setOver(false)
+        onFiles([...event.dataTransfer.files])
+      }}
+    >
+      <IconTile icon={<Upload />} />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-body text-ink-1">{title}</span>
+        <span className="text-meta text-ink-4">{detail}</span>
+      </span>
+      <input
+        ref={input}
+        type="file"
+        multiple={multiple}
+        accept={accept}
+        className="hidden"
+        onChange={(event) => {
+          onFiles([...(event.target.files ?? [])])
+          event.target.value = ''
+        }}
+      />
+    </button>
+  )
+}

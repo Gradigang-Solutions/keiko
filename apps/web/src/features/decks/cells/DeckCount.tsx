@@ -1,5 +1,5 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 
 const tones = {
   new: 'text-brand-text',
@@ -7,7 +7,6 @@ const tones = {
   due: 'font-medium text-ink-1',
 }
 
-/** One of a deck's new, learning and due counts, dimmed at zero and blank while it loads. */
 export function DeckCount({
   value,
   kind,

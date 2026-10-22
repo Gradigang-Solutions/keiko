@@ -1,6 +1,7 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useMinute, usePages } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { usePages } from '@/lib/read/usePages'
 import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
 import { TopicRow } from '@/components/topics/TopicRow'
@@ -8,7 +9,6 @@ import { useStatsFilter } from '../filter/useStatsFilter'
 
 const PHONE_WEAKEST = 6
 
-/** The phone's short list of the least mastered topics. */
 export function WeakestTopics() {
   const t = useT()
   const run = useRun()

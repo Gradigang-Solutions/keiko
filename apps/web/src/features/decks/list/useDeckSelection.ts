@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
-import { useMinute, useQuery } from '@/lib/read'
-import { saveView, useView } from '@/lib/views'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery } from '@/lib/read/useQuery'
+import { saveView, useView } from '@/lib/screen/views'
 import { firstDeck } from './deckRows'
 
 /**

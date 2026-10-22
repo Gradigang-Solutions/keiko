@@ -1,7 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Sparkle } from 'lucide-react'
 
-/** The sparkle tile that marks the AI: beside an answer, or over a welcome. */
 export function AiMark({ size = 'sm' }: { size?: 'sm' | 'lg' }) {
   return (
     <span

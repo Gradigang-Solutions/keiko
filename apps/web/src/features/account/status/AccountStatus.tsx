@@ -2,11 +2,11 @@ import { DropdownMenu, DropdownMenuTrigger } from '@keiko/ui-web/components/drop
 import { LogIn, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useAccount } from '@/lib/account/useAccount'
-import { useDevice } from '@/lib/deviceContext'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { libraryLabel, type Library } from '@/lib/libraries'
-import { useOpenLibrary } from '@/lib/openLibrary'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { libraryLabel, type Library } from '@/lib/account/library'
+import { useOpenLibrary } from '@/lib/account/openLibrary'
 import { useSync } from '@/lib/sync/context'
 import { statusLine, syncShare, useSince } from '@/lib/sync/status'
 import { useSyncView } from '@/lib/sync/view'
@@ -14,7 +14,6 @@ import { SignInDialog } from '../signIn/SignInDialog'
 import { AccountMenu, type MenuAction } from './AccountMenu'
 import { StatusTrigger, type StatusShown, type StatusVariant } from './StatusTrigger'
 
-/** Who's signed in and how sync stands, with the account menu. */
 export function AccountStatus({ variant = 'sidebar' }: { variant?: StatusVariant }) {
   const device = useDevice()
   const [others, setOthers] = useState<Library[]>([])

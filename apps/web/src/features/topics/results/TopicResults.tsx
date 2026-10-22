@@ -1,12 +1,11 @@
-import { ShowMore } from '@/components/ShowMore'
+import { ShowMore } from '@/components/buttons/ShowMore'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
-import { useT } from '@/lib/language'
-import { useView } from '@/lib/views'
+import { useT } from '@/lib/i18n/useT'
+import { useView } from '@/lib/screen/views'
 import { useTopicList } from '../list/useTopicList'
 import { TopicCard } from './TopicCard'
 import { TopicTable } from './TopicTable'
 
-/** The topics as a grid or a table, then Show more. */
 export function TopicResults({ deckId }: { deckId?: string | undefined }) {
   const t = useT()
   const topics = useTopicList(deckId)

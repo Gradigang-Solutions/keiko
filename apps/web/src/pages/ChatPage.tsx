@@ -9,7 +9,7 @@ import {
   PendingChangesLink,
   useChatRoute,
 } from '@/features/ai'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function ChatPage() {
   const { chatId } = useParams({ strict: false }) as { chatId?: string }

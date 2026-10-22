@@ -5,7 +5,6 @@ import { AnswerRun } from './AnswerRun'
 import { piecesOf } from './answerPieces'
 import { UserBubble } from './UserBubble'
 
-/** A chat's messages and the answer under way, as your messages and the AI's answers. */
 export function Timeline({
   messages,
   live,
@@ -27,7 +26,6 @@ export function Timeline({
 }) {
   const quiet = useQuiet(running, lastAt)
   const runs = chatRuns(messages)
-  // The answer's proposal may follow its status.
   const lastStatus = messages.findLastIndex((message) => message.entry.role === 'status')
   const lastStatusId =
     lastStatus >= 0 &&

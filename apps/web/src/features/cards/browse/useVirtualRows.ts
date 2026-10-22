@@ -1,7 +1,6 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useRef } from 'react'
 
-/** Rows drawn only near the view; `onEnd` asks for more once the last `ahead` rows show. */
 export function useVirtualRows({
   count,
   height,

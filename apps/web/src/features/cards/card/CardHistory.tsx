@@ -1,9 +1,9 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { type PointerEvent, useState } from 'react'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { TooltipBox } from '@/components/charts/TooltipBox'
 import { gradeColors } from '@/components/figures/gradeColors'
 
@@ -14,7 +14,6 @@ interface Hovered {
   align: 'start' | 'center' | 'end'
 }
 
-/** A mark per review, reset and due date change, labelled on hover. */
 export function CardHistory({ cardId }: { cardId: string }) {
   const t = useT()
   const format = useFormat()

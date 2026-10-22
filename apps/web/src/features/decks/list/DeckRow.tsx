@@ -1,8 +1,8 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import type { DeckNode } from '@/lib/decks'
-import { useT } from '@/lib/language'
-import { DeckTile } from '@/components/DeckTile'
+import type { DeckNode } from '@keiko/commands'
+import { useT } from '@/lib/i18n/useT'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { IconButton } from '@/components/buttons/IconButton'
 import { ChevronForward } from '@/components/rows/ChevronForward'
 import { ListRow } from '@/components/rows/ListRow'
@@ -12,7 +12,6 @@ import { StudyDeckButton } from '../cells/StudyDeckButton'
 import { useDeckToday } from '../useDeckToday'
 import { COLUMNS, PHONE_COLUMNS } from './deckRows'
 
-/** One deck in the Decks screen's tree, with today's counts. */
 export function DeckRow({
   deck,
   depth,

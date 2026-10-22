@@ -3,10 +3,10 @@ import { Button } from '@keiko/ui-web/components/button'
 import { FileArchive } from 'lucide-react'
 import { IconTile } from '@/components/controls/IconTile'
 import { ItemRow } from '@/components/rows/ItemRow'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 type Import = QueryMap['import.list']['result'][number]
 

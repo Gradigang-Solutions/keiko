@@ -12,19 +12,18 @@ import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { LoaderCircle, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
-import { useDevice } from '@/lib/deviceContext'
-import { messageOf, reportFailure, useBusy } from '@/lib/errors'
-import { saveFile } from '@/lib/files'
-import { useT } from '@/lib/language'
-import { reloadLibrary } from '@/lib/openLibrary'
-import { reloadIntoSplash } from '@/lib/splash'
+import { WithWord, WORD_MARK } from '@/components/dialogs/WithWord'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { messageOf, reportFailure, useBusy } from '@/lib/device/errors'
+import { saveFile } from '@/lib/files/saveFile'
+import { useT } from '@/lib/i18n/useT'
+import { reloadLibrary } from '@/lib/account/openLibrary'
+import { reloadIntoSplash } from '@/lib/screen/splash'
 import { useSync } from '@/lib/sync/context'
 import { useFreshSignIn } from '../useFreshSignIn'
 
 const word = 'delete'
 
-/** Type the word to delete the account; this library stays here, or goes with it. */
 export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT()
   const device = useDevice()
@@ -129,7 +128,6 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   )
 }
 
-/** A .keiko file of the library with its media, before it goes. */
 function useExportLibrary() {
   const t = useT()
   const device = useDevice()

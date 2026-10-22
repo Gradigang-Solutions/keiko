@@ -1,13 +1,14 @@
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useLastAnswer, useMinute, useQueryOrNull } from '@/lib/read'
-import { LineSeries } from '@/components/Series'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useLastAnswer } from '@/lib/read/useLastAnswer'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueryOrNull } from '@/lib/read/useQuery'
+import { LineSeries } from '@/components/charts/LineSeries'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { useStatsFilter } from '../filter/useStatsFilter'
 
-/** Retention by week, or by month over all time, against the goal. */
 export function RetentionPanel() {
   const t = useT()
   const format = useFormat()

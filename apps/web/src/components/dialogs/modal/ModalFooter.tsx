@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { Button } from '@keiko/ui-web/components/button'
 import { DialogFooter } from '@keiko/ui-web/components/dialog'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
-/** The wide create dialog's footer; on phone the sheet bar carries the actions instead. */
 export function ModalFooter({
   note,
   option,

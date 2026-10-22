@@ -1,16 +1,16 @@
 import { CommandError } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useRef, useState } from 'react'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { useQueries, useSettingValue } from '@/lib/read'
-import { useCardFaces } from '@/components/CardFace'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useQueries } from '@/lib/read/useQueries'
+import { useSettingValue } from '@/lib/read/useSettingValue'
+import { useCardFaces } from '@/components/cards/face/useCardFaces'
 import { FlagMenu } from '../actions/FlagMenu'
 import { CardSides, reviewCardScope } from './CardSides'
 import { useAutoplay } from './useAutoplay'
 
-/** The scrolling stage with the card; on a phone a tap on it shows the answer. */
 export function ReviewCard({
   cardId,
   showing,

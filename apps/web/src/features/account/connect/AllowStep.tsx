@@ -4,7 +4,7 @@ import { BookOpen, Inbox } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { IconTile } from '@/components/controls/IconTile'
 import { Section } from '@/components/panel/Section'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Avatar } from '../Avatar'
 import type { Connect, ConnectStep } from './useConnect'
 

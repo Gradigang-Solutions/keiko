@@ -1,11 +1,11 @@
-import { MasteryBar } from '@/components/Topic'
+import { MasteryBar } from '@/components/topics/MasteryBar'
 import { TextLink } from '@/components/buttons/TextLink'
 import { Section } from '@/components/panel/Section'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useRecentTopics } from './useRecentTopics'
+import { Panel } from '@/components/panel/Panel'
 
-/** Home's recent topics on phone: cards scrolling sideways, each bar coloured by mastery. */
 export function RecentTopicCards() {
   const t = useT()
   const run = useRun()
@@ -19,10 +19,11 @@ export function RecentTopicCards() {
     >
       <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
         {recent.map((topic) => (
-          <button
+          <Panel
+            as="button"
             key={topic.id}
-            type="button"
-            className="flex w-[200px] shrink-0 snap-start flex-col gap-2 rounded-xl border border-line bg-surface p-3.5 text-start"
+            pad="compact"
+            className="w-[200px] shrink-0 snap-start gap-2"
             onClick={() => run('nav.topic.open', { topicId: topic.id })}
           >
             <span dir="auto" className="truncate font-mono text-ui">
@@ -34,7 +35,7 @@ export function RecentTopicCards() {
                 : t('home.noMaterial')}
             </span>
             <MasteryBar mastery={topic.mastery} className="mt-auto" />
-          </button>
+          </Panel>
         ))}
       </div>
     </Section>

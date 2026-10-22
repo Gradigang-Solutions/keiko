@@ -1,18 +1,16 @@
 import type { MessageKey } from '@keiko/i18n'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useCallback } from 'react'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 interface ProposalMessages {
   working: MessageKey
   proposed: MessageKey
   none: MessageKey
-  /** The proposed toast's button to Pending changes. */
   review?: MessageKey
 }
 
-/** A toast while the AI works, which turns into "proposed" or "nothing to change". */
 export function useProposalToast() {
   const t = useT()
   const run = useRun()

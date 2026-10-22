@@ -1,5 +1,5 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { TopicDot } from '../Topic'
+import { TopicDot } from './TopicDot'
 
 export function TopicChip({
   path,

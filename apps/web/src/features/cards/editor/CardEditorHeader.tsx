@@ -1,12 +1,11 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Eye, PenLine } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { SheetBar } from '@/components/dialogs/modal/SheetBar'
 import { HeaderBar } from '@/components/page/HeaderBar'
 
-/** The sheet bar on phone; on wide, the header with `header`, the preview switch and `controls`. */
 export function CardEditorHeader({
   header,
   controls,

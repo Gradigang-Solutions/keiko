@@ -1,11 +1,12 @@
 import { settingSpecs } from '@keiko/commands'
 import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { settingDefault } from '@/lib/read'
-import { Row } from '@/components/SettingRow'
-import { Field, listOf } from '@/components/StudyField'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { settingDefault } from '@/lib/read/useSettingValue'
+import { SettingRow } from '@/components/settings/SettingRow'
+import { ParsedInput } from '@/components/forms/ParsedInput'
+import { listOf } from '@/components/forms/parse'
 import { SettingNumber } from '@/components/settings/SettingNumber'
 import { SettingSegmented } from '@/components/settings/SettingSegmented'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
@@ -21,65 +22,68 @@ export function ReviewSettings() {
         title={t('settings.group.scheduling')}
         caption={t('settings.group.schedulingBody')}
       >
-        <Row label={t('settings.scheduler')} description={t('settings.schedulerBody')}>
+        <SettingRow label={t('settings.scheduler')} description={t('settings.schedulerBody')}>
           <SettingSegmented setting="review.scheduler" label={t('settings.scheduler')} />
-        </Row>
-        <Row
+        </SettingRow>
+        <SettingRow
           label={t('settings.retention')}
           description={t('settings.retentionBody')}
           htmlFor="setting-retention"
         >
           <RetentionSlider />
-        </Row>
-        <Row label={t('settings.learningSteps')} description={t('settings.learningStepsBody')}>
+        </SettingRow>
+        <SettingRow
+          label={t('settings.learningSteps')}
+          description={t('settings.learningStepsBody')}
+        >
           {steps && (
-            <Field
+            <ParsedInput
               value={steps.join(' ')}
               parse={listOf(settingSpecs['review.learningSteps'].schema)}
               onCommit={(value) => setSteps(value as string[])}
               className="h-8 w-28 text-end font-mono text-ui"
             />
           )}
-        </Row>
-        <Row label={t('settings.maxInterval')} description={t('settings.maxIntervalBody')}>
+        </SettingRow>
+        <SettingRow label={t('settings.maxInterval')} description={t('settings.maxIntervalBody')}>
           <SettingNumber setting="review.maxInterval" suffix={t('settings.days')} />
-        </Row>
-        <Row
+        </SettingRow>
+        <SettingRow
           label={t('settings.buryRelated')}
           description={t('settings.buryRelatedBody')}
           htmlFor="setting-bury"
         >
           <SettingSwitch id="setting-bury" setting="review.buryRelated" />
-        </Row>
-        <Row label={t('settings.learnAhead')} description={t('settings.learnAheadBody')}>
+        </SettingRow>
+        <SettingRow label={t('settings.learnAhead')} description={t('settings.learnAheadBody')}>
           <SettingNumber setting="review.learnAhead" suffix={t('settings.minutes')} />
-        </Row>
+        </SettingRow>
       </SettingsGroup>
       <SettingsGroup
         title={t('settings.group.reviewScreen')}
         caption={t('settings.group.reviewScreenBody')}
       >
-        <Row
+        <SettingRow
           label={t('settings.showIntervals')}
           description={t('settings.showIntervalsBody')}
           htmlFor="setting-intervals"
         >
           <SettingSwitch id="setting-intervals" setting="review.showIntervals" />
-        </Row>
-        <Row
+        </SettingRow>
+        <SettingRow
           label={t('settings.autoplayAudio')}
           description={t('settings.autoplayAudioBody')}
           htmlFor="setting-autoplay"
         >
           <SettingSwitch id="setting-autoplay" setting="review.autoplayAudio" />
-        </Row>
-        <Row label={t('settings.sidePanel')} description={t('settings.sidePanelBody')}>
+        </SettingRow>
+        <SettingRow label={t('settings.sidePanel')} description={t('settings.sidePanelBody')}>
           <span className="text-ui text-ink-2">{t('settings.overlay')}</span>
           <span className="flex items-center gap-1 text-meta text-ink-4">
             <Lock className="size-3" />
             {t('settings.alwaysOn')}
           </span>
-        </Row>
+        </SettingRow>
       </SettingsGroup>
     </>
   )

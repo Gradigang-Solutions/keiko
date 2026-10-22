@@ -2,14 +2,13 @@ import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { CornerDownLeft } from 'lucide-react'
 import type { RefObject } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { IconTile } from '@/components/controls/IconTile'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { LauncherHeading } from '@/components/launcher/LauncherHeading'
 import { LauncherOption } from '@/components/launcher/LauncherOption'
 import { groupTitles, type Row } from './rows/row'
 
-/** The grouped result list, or a note when there's nothing to show. */
 export function SearchResults({
   rows,
   active,
@@ -23,7 +22,6 @@ export function SearchResults({
   active: number
   onActive: (index: number) => void
   list: RefObject<HTMLDivElement | null>
-  /** Whether results came for the words typed; false before typing. */
   searched: boolean | null
   query: string
   phone: boolean

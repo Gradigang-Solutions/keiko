@@ -8,8 +8,8 @@ import {
 } from '@keiko/ui-web/components/select'
 import { useState } from 'react'
 import { FormDialog } from '@/components/dialogs/FormDialog'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { useTopicEdits } from '../useTopicEdits'
 import type { MenuTopic } from './TopicMenuItems'
 

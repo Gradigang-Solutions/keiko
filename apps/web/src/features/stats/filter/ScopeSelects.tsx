@@ -1,12 +1,11 @@
 import { SelectItem } from '@keiko/ui-web/components/select'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { flatDecks } from '@/lib/decks'
-import { saveView } from '@/lib/views'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { flatDecks } from '@/lib/content/flatDecks'
+import { saveView } from '@/lib/screen/views'
 import { NullableSelect } from '@/components/forms/select/NullableSelect'
 import { useStatsFilter, type StatsScope } from './useStatsFilter'
 
-/** A deck or a topic to narrow the stats to; choosing one clears the other. */
 export function ScopeSelects() {
   const t = useT()
   const { scope } = useStatsFilter()

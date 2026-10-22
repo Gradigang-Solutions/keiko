@@ -5,11 +5,11 @@ import { Kbd } from '@keiko/ui-web/components/kbd'
 import { isApple } from '@keiko/ui-web/components/shortcut'
 import { Info, RotateCcw } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQueries } from '@/lib/read/useQueries'
 import { ShortcutRow } from './ShortcutRow'
 import { useKeyRecorder } from '@/lib/keys/useKeyRecorder'
 import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
@@ -28,7 +28,6 @@ const scopes: { scope: string; title: MessageKey }[] = [
   { scope: 'askAi', title: 'screen.ai' },
 ]
 
-/** The shortcuts section: each command with keys, grouped by where it works, and a filter. */
 export function ShortcutSettings() {
   const t = useT()
   const { bus } = useDevice()

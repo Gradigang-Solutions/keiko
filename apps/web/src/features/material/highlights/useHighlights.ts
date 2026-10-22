@@ -1,10 +1,9 @@
-import { useQuery } from '@/lib/read'
+import { useQuery } from '@/lib/read/useQuery'
 
 const NONE: never[] = []
 
 export type Highlight = ReturnType<typeof useHighlights>['highlights'][number]
 
-/** The document's highlights, how many became cards, and whether any are left to draft from. */
 export function useHighlights(materialId: string) {
   const highlights = useQuery('doc.highlight.list', { materialId }) ?? NONE
   return {

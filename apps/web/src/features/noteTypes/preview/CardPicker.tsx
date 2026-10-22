@@ -4,8 +4,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/component
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { useSettled } from '@/lib/screen/useSettled'
 
 const PICKER_CARDS = 20
@@ -13,7 +13,6 @@ const SEARCH_DELAY = 200
 
 export type PreviewListCard = QueryMap['noteType.card.list']['result']['cards'][number]
 
-/** The card shown, opening a searchable list of the type's cards. */
 export function CardPicker({
   base,
   current,

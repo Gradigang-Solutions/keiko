@@ -1,7 +1,7 @@
-import type { WebDevice } from '@/app/device'
-import { deviceSessions, makeActive } from '@/lib/auth'
-import type { Library } from '@/lib/libraries'
-import { reloadIntoSplash } from '@/lib/splash'
+import type { WebDevice } from '@/lib/device/types'
+import { deviceSessions, makeActive } from '@/lib/account/auth/sessions'
+import type { Library } from '@/lib/account/library'
+import { reloadIntoSplash } from '@/lib/screen/splash'
 import { setLeaving, SWITCHED_OFFLINE } from './leaving'
 
 /** Switching works offline and never hangs on the server. */

@@ -3,15 +3,14 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, RefreshCw, TriangleAlert } from 'lucide-react'
 import { IconTile } from '@/components/controls/IconTile'
 import { ItemRow } from '@/components/rows/ItemRow'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { useSync } from '@/lib/sync/context'
 import { statusLine, useSince } from '@/lib/sync/status'
 import { useSyncView } from '@/lib/sync/view'
 
-/** The last sync, what the library holds, and Sync now. */
 export function SyncStatusRow() {
   const t = useT()
   const format = useFormat()

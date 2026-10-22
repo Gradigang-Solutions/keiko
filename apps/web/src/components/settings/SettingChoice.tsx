@@ -1,8 +1,7 @@
-import { useSettingOptions, type SettingOptions } from '@/lib/settingOptions'
+import { useSettingOptions, type SettingOptions } from '@/lib/settings/useSettingOptions'
 import { Choice } from './Choice'
 import { useSetting } from './useSetting'
 
-/** A select bound to a setting that offers a few named choices. */
 export function SettingChoice<K extends keyof SettingOptions>({
   setting,
   id,

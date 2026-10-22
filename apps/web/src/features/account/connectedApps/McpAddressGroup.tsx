@@ -1,11 +1,10 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
-/** The address an app uses to reach this account, with copy. */
 export function McpAddressGroup({
   endpoint,
   failed,
@@ -17,7 +16,11 @@ export function McpAddressGroup({
   const [copied, setCopied] = useState(false)
   return (
     <SettingsGroup title={t('settings.group.connect')}>
-      <Row label={t('settings.mcpAddress')} description={t('settings.mcpAddressBody')} stacked>
+      <SettingRow
+        label={t('settings.mcpAddress')}
+        description={t('settings.mcpAddressBody')}
+        stacked
+      >
         {failed && <p className="text-ui text-ink-4">{t('settings.connectionsOffline')}</p>}
         {endpoint !== undefined && (
           <div className="flex w-full items-center gap-2">
@@ -39,7 +42,7 @@ export function McpAddressGroup({
             </Button>
           </div>
         )}
-      </Row>
+      </SettingRow>
     </SettingsGroup>
   )
 }

@@ -12,16 +12,15 @@ import {
 import { cn } from '@keiko/ui-web/lib/utils'
 import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { IconButton } from '@/components/buttons/IconButton'
 import { NameDialog } from '@/components/dialogs/NameDialog'
 import { Swatch } from '../cells/Swatch'
 import { DeleteDeckDialog } from './DeleteDeckDialog'
 import { MoveDeckDialog } from './MoveDeckDialog'
 
-/** A deck's menu: rename, colour, move and delete. */
 export function DeckMenu({
   deck,
 }: {

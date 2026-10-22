@@ -1,8 +1,8 @@
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { CornerDownLeft } from 'lucide-react'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { KeyHint } from '@/components/launcher/KeyHint'
 import { KeyHints } from '@/components/launcher/KeyHints'
 import { LauncherDialog } from '@/components/launcher/LauncherDialog'
@@ -10,7 +10,6 @@ import { PaletteBar } from './PaletteBar'
 import { PaletteBody } from './PaletteBody'
 import { usePalette } from './state/usePalette'
 
-/** The command palette: the bar, the list, and the key hints on wide screens. */
 export function Palette() {
   const t = useT()
   const phone = usePhone()

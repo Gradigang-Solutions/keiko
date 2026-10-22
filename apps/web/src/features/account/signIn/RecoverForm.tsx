@@ -2,7 +2,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Label } from '@keiko/ui-web/components/label'
 import { FormError } from '@/components/forms/FormError'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 export function RecoverForm({
   busy,

@@ -1,4 +1,4 @@
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { NumberCell } from '@/components/table/NumberCell'
 
 export const TABLE_HEIGHT = 480
@@ -18,7 +18,6 @@ export const topicSorts = {
   mastery: 'weakest',
 } as const
 
-/** Retention in a table row, amber below the goal. */
 export function RetentionCell({ retention, goal }: { retention: number | null; goal: number }) {
   const format = useFormat()
   return (

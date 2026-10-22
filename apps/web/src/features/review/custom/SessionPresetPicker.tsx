@@ -9,8 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { useT } from '@/lib/language'
-import { flagDots } from '@/components/flags'
+import { useT } from '@/lib/i18n/useT'
+import { flagDots } from '../flags'
 import { ColorDot } from '@/components/controls/ColorDot'
 import { OptionText } from '@/components/forms/OptionText'
 import { RadioOption } from '@/components/forms/RadioOption'
@@ -22,7 +22,6 @@ export interface PresetFields {
   flag: FlagColor
 }
 
-/** Which cards: the preset radios with their hints, then the days or the flag it needs. */
 export function SessionPresetPicker({
   value,
   onChange,

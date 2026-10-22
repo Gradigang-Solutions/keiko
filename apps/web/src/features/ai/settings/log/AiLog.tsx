@@ -2,14 +2,15 @@ import { Button } from '@keiko/ui-web/components/button'
 import { useEffect, useState } from 'react'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { BackLink } from '@/components/page/BackLink'
-import { Segmented } from '@/components/SettingRow'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { saveFile } from '@/lib/files'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { useAsync, useLastAnswer } from '@/lib/read'
+import { Segmented } from '@/components/controls/Segmented'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { saveFile } from '@/lib/files/saveFile'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useAsync } from '@/lib/read/useAsync'
+import { useLastAnswer } from '@/lib/read/useLastAnswer'
 import { ranges } from './logFormat'
 import { LogTable } from './LogTable'
 import { LogTotals } from './LogTotals'
@@ -17,7 +18,6 @@ import { Spend } from './Spend'
 
 const LOG_PAGE = 20
 
-/** The AI log: a range's totals and spend, and its requests a page at a time. */
 export function AiLog() {
   const t = useT()
   const run = useRun()

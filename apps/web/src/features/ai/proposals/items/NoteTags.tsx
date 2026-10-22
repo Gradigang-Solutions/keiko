@@ -1,10 +1,9 @@
 import { ListRow } from '@/components/rows/ListRow'
-import { questionOf } from '@/lib/cards'
+import { questionOf } from '@/lib/content/questionOf'
 import type { ItemImpact } from '../types'
 
 const FIRST = 5
 
-/** The tags a change adds to or removes from each note. */
 export function NoteTags({ item }: { item: ItemImpact }) {
   return (
     <ul className="border-t border-line-soft">

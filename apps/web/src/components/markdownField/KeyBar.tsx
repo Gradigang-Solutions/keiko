@@ -12,7 +12,6 @@ const keys: { label: string; run: (view: EditorView) => void }[] = [
   { label: '#', run: (view) => prefixLine(view, '# ') },
 ]
 
-/** The Markdown keys a phone keyboard lacks, above it while the field is focused. */
 export function KeyBar({ view }: { view: RefObject<EditorView | null> }) {
   return (
     <div className="flex gap-1 overflow-x-auto border-t border-line-soft bg-pane px-2 py-1.5">

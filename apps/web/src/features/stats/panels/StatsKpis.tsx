@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { useLastAnswer, useMinute, useQuery, useQueryOrNull } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useLastAnswer } from '@/lib/read/useLastAnswer'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery, useQueryOrNull } from '@/lib/read/useQuery'
 import { Metric } from '@/components/figures/Metric'
 import { MetricStrip } from '@/components/figures/MetricStrip'
 import { PanelGrid } from '@/components/panel/PanelGrid'
@@ -11,7 +13,6 @@ import { useStatsFilter } from '../filter/useStatsFilter'
 
 type Kpi = { label: string; value: ReactNode; detail: string; tone?: 'good' | 'warn' }
 
-/** Five figures in a strip; on a phone four of them, two by two. */
 export function StatsKpis() {
   const phone = usePhone()
   const cells = useKpis()

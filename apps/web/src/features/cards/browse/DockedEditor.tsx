@@ -1,16 +1,15 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { saveView } from '@/lib/views'
-import { useResize } from '@/components/resize'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { saveView } from '@/lib/screen/views'
+import { useResize } from '@/components/sidePanel/useResize'
 import { IconButton } from '@/components/buttons/IconButton'
 import { ResizeHandle } from '@/components/sidePanel/ResizeHandle'
 import { CardEditor } from '../editor/CardEditor'
 import { useBrowse } from './state/useBrowse'
 
-/** The editor docked beside the table, for the active card. */
 export function DockedEditor() {
   const t = useT()
   const format = useFormat()

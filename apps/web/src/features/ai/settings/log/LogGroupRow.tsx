@@ -1,13 +1,12 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Pill } from '@/components/controls/Pill'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { cacheHit, featureLabels, modelName, type LogGroup } from './logFormat'
 import { LogRequestRow } from './LogRequestRow'
 
-/** A group of requests (one chat turn, one explanation…), with its requests when open. */
 export function LogGroupRow({
   group,
   open,

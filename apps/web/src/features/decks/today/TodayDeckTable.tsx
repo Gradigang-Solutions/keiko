@@ -7,17 +7,16 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { saveView, useView } from '@/lib/views'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { saveView, useView } from '@/lib/screen/views'
 import { Panel } from '@/components/panel/Panel'
 import { PanelHeader } from '@/components/panel/PanelHeader'
 import { ColumnHead } from '@/components/table/ColumnHead'
 import { TODAY_COLUMNS, TodayDeckRow } from './TodayDeckRow'
 import { useTodayDecks } from './useTodayDecks'
 
-/** Home's Decks panel: the top-level decks with today's counts, in the order saved on this device. */
 export function TodayDeckTable() {
   const t = useT()
   const format = useFormat()

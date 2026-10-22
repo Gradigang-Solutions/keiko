@@ -2,7 +2,6 @@ import { SelectItem } from '@keiko/ui-web/components/select'
 import { ArrowLeft } from 'lucide-react'
 import { NullableSelect } from '@/components/forms/select/NullableSelect'
 
-/** A row per name of the new type, each choosing what of the old type fills it. */
 export function MapRows({
   names,
   choices,

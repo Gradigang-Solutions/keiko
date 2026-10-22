@@ -1,11 +1,12 @@
 import { type BrowseColumn, type BrowseOrder, CommandError } from '@keiko/commands'
 import { createContext, type ReactNode, useEffect, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { type CardSummary } from '@/lib/cards'
-import { usePhone } from '@/lib/phone'
-import { readPages, useQueries } from '@/lib/read'
+import { useUiAction } from '@/lib/device/uiActions'
+import type { CardSummary } from '@/lib/content/questionOf'
+import { usePhone } from '@/lib/screen/usePhone'
+import { readPages } from '@/lib/read/usePages'
+import { useQueries } from '@/lib/read/useQueries'
 import { useSettled } from '@/lib/screen/useSettled'
-import { saveView, useView } from '@/lib/views'
+import { saveView, useView } from '@/lib/screen/views'
 import { useBrowseKeys } from './useBrowseKeys'
 import { type BrowseSelection, useBrowseSelection } from './useBrowseSelection'
 
@@ -23,7 +24,6 @@ interface Results {
 export interface BrowseState extends BrowseSelection {
   typed: string
   setTyped: (text: string) => void
-  /** The query the results are for: `typed` once it has settled. */
   query: string
   settleQuery: () => void
   setQuery: (query: string) => void
@@ -33,21 +33,18 @@ export interface BrowseState extends BrowseSelection {
   results: Results | undefined
   cards: CardSummary[]
   loadMore: () => void
-  /** The active card: the one the docked editor shows. */
   shown: string | null
   setActive: (cardId: string) => void
   step: (by: 1 | -1) => void
   editorOpen: boolean
   maximized: boolean
   toggleMaximized: () => void
-  /** The card open in the phone's full-screen editor. */
   editing: string | null
   setEditing: (cardId: string | null) => void
 }
 
 export const BrowseContext = createContext<BrowseState | null>(null)
 
-/** Filters are views of the query: the query is the only state. */
 export function BrowseProvider({
   initialQuery,
   children,

@@ -378,6 +378,8 @@ The rule above settles each value; the exact screens are known once the componen
 
 ## 5. Domain features (PR b)
 
+> **As built.** The trees below were the plan; the code is the reference where they differ. The larger departures: the app shell landed in `app/shell/` with a `sidebar/` subfolder and `screens.ts`, and `/more` is `pages/MorePage`; some pieces planned for `lib/` in (c) moved already in (b) (`lib/sync/`, `lib/account/`, `lib/read/useServiceQuery`).
+
 Sizes are estimates in lines. Each tree lists every file; `index.ts` exports are listed under it. A hook or small part with a single user sits in that user's file, so most files hold a component with its reading hook below it.
 
 ### Decisions
@@ -1155,6 +1157,8 @@ Dialogs, the palette, search and the overlay panels are not pages. App and `app/
 
 
 ## 7. `lib/`, `components/` and `app/` grouping (PR c)
+
+> **As built.** The trees below were the plan; the code is the reference where they differ. The larger departures: `lib/device/` has no `listeners.ts`; `app/router/createAppRouter` is `.tsx`; `flags.ts` stays a module (the dot colours by flag, on the `--color-flag-*` tokens) in `features/review/`, its only user; files are named after their export, so `Row` is `SettingRow`, `Field` is `ParsedInput`, `Face` is `CardFace`, `Hovered` is `PointTooltip` and `useStatus` is `useCardStatus`; `usePhoneBar` sits in `phoneBar/phoneBarContext.ts`. `scripts/check-direction.ts` holds every file in `lib/`, `components/`, `features/` and `app/` to 200 lines.
 
 ### `lib/`
 

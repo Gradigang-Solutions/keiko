@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 const gaps = { 3: 'gap-3', 4: 'gap-4', 8: 'gap-8' }
 
-/** One column of a `PanelRow`: it grows by `grow` from `basis` px, and with `min` never shrinks below it. */
 export function PanelColumn({
   grow = 1,
   basis,

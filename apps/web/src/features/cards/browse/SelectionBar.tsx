@@ -1,10 +1,9 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { PhoneBar } from '@/components/PhoneBar'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { PhoneTextButton } from '@/components/buttons/PhoneTextButton'
 import { useBrowse } from './state/useBrowse'
 
-/** The phone's bar while selecting: Select all, the count, Done. */
 export function SelectionBar() {
   const t = useT()
   const run = useRun()

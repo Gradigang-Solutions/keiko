@@ -1,7 +1,6 @@
 import type { ProposalItem } from '@keiko/core'
 import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
 
-/** A command a proposal runs: its title, id and params. */
 export function CommandCall({ item, titled = true }: { item: ProposalItem; titled?: boolean }) {
   const commandTitle = useCommandTitle()
   return (

@@ -1,9 +1,8 @@
 import { Dialog, DialogContent, DialogTitle } from '@keiko/ui-web/components/dialog'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { CardEditor } from './CardEditor'
 
-/** The card editor in a dialog: full screen, or centred. Open while `cardId` is set. */
 export function CardEditorDialog({
   cardId,
   fullScreen = false,

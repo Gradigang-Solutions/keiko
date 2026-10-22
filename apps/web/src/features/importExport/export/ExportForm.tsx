@@ -2,12 +2,13 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useState, type ReactNode } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useBusy } from '@/lib/errors'
-import { saveFile } from '@/lib/files'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { Row, Segmented } from '@/components/SettingRow'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useBusy } from '@/lib/device/errors'
+import { saveFile } from '@/lib/files/saveFile'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { Segmented } from '@/components/controls/Segmented'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { Panel } from '@/components/panel/Panel'
 import { ExportScopeSelect } from './ExportScopeSelect'
 
@@ -58,7 +59,7 @@ export function ExportForm({
     })
   const rows = (
     <>
-      <Row
+      <SettingRow
         label={t('settings.exportFormat')}
         description={t(kind === 'keiko' ? 'settings.libraryFileBody' : 'settings.exportFormatBody')}
       >
@@ -72,29 +73,29 @@ export function ExportForm({
           ]}
           onChange={setKind}
         />
-      </Row>
+      </SettingRow>
       {kind !== 'keiko' && (
-        <Row label={t('settings.exportWhat')}>
+        <SettingRow label={t('settings.exportWhat')}>
           <ExportScopeSelect value={what} onChange={setWhat} />
-        </Row>
+        </SettingRow>
       )}
       {kind === 'keiko' && (
-        <Row
+        <SettingRow
           label={t('settings.libraryMedia')}
           description={t('settings.libraryMediaBody')}
           htmlFor={`${id}-media`}
         >
           <Switch id={`${id}-media`} checked={media} onCheckedChange={setMedia} />
-        </Row>
+        </SettingRow>
       )}
       {kind === 'apkg' && (
-        <Row
+        <SettingRow
           label={t('settings.exportHistory')}
           description={t('settings.exportHistoryBody')}
           htmlFor={`${id}-history`}
         >
           <Switch id={`${id}-history`} checked={history} onCheckedChange={setHistory} />
-        </Row>
+        </SettingRow>
       )}
     </>
   )

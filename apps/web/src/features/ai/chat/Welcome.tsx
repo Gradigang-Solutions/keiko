@@ -1,13 +1,13 @@
 import { BarChart3, FileText, Flag, Hash, Tag } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { CalloutButton } from '@/components/buttons/CalloutButton'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePages } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePages } from '@/lib/read/usePages'
 import { AiMark } from '../AiMark'
 import type { Analysis } from './useConversation'
+import { Panel } from '@/components/panel/Panel'
 
-/** The empty chat: an intro and suggestions, or a task chat's own welcome. */
 export function Welcome({
   task,
   onDeck,
@@ -99,16 +99,12 @@ function Suggestion({
   onPick: () => void
 }) {
   return (
-    <button
-      type="button"
-      className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3.5 text-start hover:border-ink-4/40 [&_svg]:size-4 [&_svg]:text-brand-text"
-      onClick={onPick}
-    >
-      <span className="flex items-center gap-2 text-body font-semibold text-ink-1">
+    <Panel as="button" pad="compact" className="gap-1" onClick={onPick}>
+      <span className="flex items-center gap-2 text-body font-semibold text-ink-1 [&_svg]:size-4 [&_svg]:text-brand-text">
         {icon}
         {title}
       </span>
       <span className="text-ui text-ink-3">{body}</span>
-    </button>
+    </Panel>
   )
 }

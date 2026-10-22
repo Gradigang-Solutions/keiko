@@ -1,11 +1,11 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Copy, Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
-import { PhoneBar } from '@/components/PhoneBar'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { IconButton } from '@/components/buttons/IconButton'
 import { NameDialog } from '@/components/dialogs/NameDialog'
 import { BackLink } from '@/components/page/BackLink'
@@ -13,7 +13,6 @@ import { PageHeader } from '@/components/page/PageHeader'
 import { NewNoteTypeDialog } from '../NewNoteTypeDialog'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 
-/** Back to the list, the type's name and notes count, Rename and Duplicate. */
 export function NoteTypeHeader() {
   const t = useT()
   const phone = usePhone()

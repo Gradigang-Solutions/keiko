@@ -1,4 +1,4 @@
-import { useQuery } from '@/lib/read'
+import { useQuery } from '@/lib/read/useQuery'
 
 export type MaterialItem = NonNullable<ReturnType<typeof useMaterial>>[number]
 

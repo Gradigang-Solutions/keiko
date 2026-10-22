@@ -1,14 +1,13 @@
 import type { CommandListItem } from '@keiko/commands'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { Pencil, RotateCcw } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { IconButton } from '@/components/buttons/IconButton'
 import { Pill } from '@/components/controls/Pill'
 import { FormError } from '@/components/forms/FormError'
 import { ItemRow } from '@/components/rows/ItemRow'
 
-/** One command and its keys: record new ones, or reset keys the user changed. */
 export function ShortcutRow({
   command,
   title,

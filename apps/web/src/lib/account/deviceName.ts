@@ -1,4 +1,3 @@
-/** The browser and system this device is, as the account's device list names it. */
 export function deviceName(): string {
   const agent = navigator.userAgent
   const browser = /Edg\//.test(agent)

@@ -1,18 +1,18 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
-import { Row } from '@/components/SettingRow'
-import { TypedConfirm } from '@/components/TypedConfirm'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { reloadIntoSplash } from '@/lib/splash'
+import { SettingRow } from '@/components/settings/SettingRow'
+import { TypedConfirm } from '@/components/dialogs/TypedConfirm'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { reloadIntoSplash } from '@/lib/screen/splash'
 
 export function RemoveLibraryRow() {
   const t = useT()
   const device = useDevice()
   const [asking, setAsking] = useState(false)
   return (
-    <Row label={t('settings.libraryRemove')} description={t('settings.libraryRemoveBody')}>
+    <SettingRow label={t('settings.libraryRemove')} description={t('settings.libraryRemoveBody')}>
       <Button variant="dangerOutline" size="sm" onClick={() => setAsking(true)}>
         {t('settings.libraryRemoveAction')}
       </Button>
@@ -33,6 +33,6 @@ export function RemoveLibraryRow() {
           onCancel={() => setAsking(false)}
         />
       )}
-    </Row>
+    </SettingRow>
   )
 }

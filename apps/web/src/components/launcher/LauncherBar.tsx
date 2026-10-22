@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@keiko/ui-web/lib/utils'
 
-/** `compact` is the phone's: lower, with no line under it. */
 export function LauncherBar({
   compact = false,
   children,

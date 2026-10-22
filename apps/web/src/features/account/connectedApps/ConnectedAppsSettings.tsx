@@ -1,13 +1,12 @@
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useAccount } from '@/lib/account/useAccount'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useServiceQuery } from '@/lib/read/useServiceQuery'
 import { ConnectedAppsGroup } from './ConnectedAppsGroup'
 import { McpAddressGroup } from './McpAddressGroup'
 import { TimeZoneRow } from './TimeZoneRow'
 
-/** The connected apps section: the address, the apps, and their time zone. */
 export function ConnectedAppsSettings() {
   const t = useT()
   const { signedIn, known } = useAccount()
@@ -22,7 +21,10 @@ export function ConnectedAppsSettings() {
           </>
         ) : (
           <SettingsGroup title={t('settings.group.connect')}>
-            <Row label={t('settings.signedOut')} description={t('settings.connectSignedOut')} />
+            <SettingRow
+              label={t('settings.signedOut')}
+              description={t('settings.connectSignedOut')}
+            />
           </SettingsGroup>
         ))}
       <SettingsGroup title={t('settings.group.connectedTime')}>

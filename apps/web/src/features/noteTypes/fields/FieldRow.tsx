@@ -1,14 +1,13 @@
 import { GripVertical, Pencil, Trash2 } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { IconButton } from '@/components/buttons/IconButton'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { fieldUses } from './fieldUses'
 
 const DRAG_TYPE = 'text/x-keiko-field'
 
-/** One field: where it shows, rename and remove; dragged onto another to move it there. */
 export function FieldRow({
   field,
   index,

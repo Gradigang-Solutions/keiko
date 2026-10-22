@@ -1,11 +1,11 @@
 import type { Model } from '@keiko/ai'
 import type { QueryMap } from '@keiko/commands'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { Choice } from '@/components/settings/Choice'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 const kinds = [
   { feature: 'explain', label: 'settings.modelExplain', body: 'settings.modelExplainBody' },
@@ -17,7 +17,6 @@ const kinds = [
   },
 ] as const
 
-/** The model each kind of AI work uses. */
 export function ModelsGroup({
   models,
   onChange,
@@ -35,7 +34,7 @@ export function ModelsGroup({
   return (
     <SettingsGroup title={t('settings.group.models')} caption={t('settings.modelsBody')}>
       {kinds.map((kind) => (
-        <Row key={kind.feature} label={t(kind.label)} description={t(kind.body)}>
+        <SettingRow key={kind.feature} label={t(kind.label)} description={t(kind.body)}>
           {models && models.models.length > 0 ? (
             <Choice
               value={models.used[kind.feature] ?? undefined}
@@ -48,7 +47,7 @@ export function ModelsGroup({
           ) : (
             <span className="text-ui text-ink-4">{t('settings.providerNotConnected')}</span>
           )}
-        </Row>
+        </SettingRow>
       ))}
     </SettingsGroup>
   )

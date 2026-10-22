@@ -1,8 +1,7 @@
 import type { ProposalRow } from '@keiko/core'
 import { Pill } from '@/components/controls/Pill'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
-/** Not applied, applied, withdrawn or discarded. */
 export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
   const t = useT()
   return (

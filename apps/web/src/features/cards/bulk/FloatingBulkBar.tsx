@@ -1,9 +1,9 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronDown, X } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { IconButton } from '@/components/buttons/IconButton'
 import { useBrowse } from '../browse/state/useBrowse'
 import { BulkDialogs } from './dialogs/BulkDialogs'
@@ -11,7 +11,6 @@ import { MoreActionsMenu } from './MoreActionsMenu'
 import { useBulkActions } from './useBulkActions'
 import { useBulkBar } from './useBulkBar'
 
-/** The bar floating over the table while cards are selected. */
 export function FloatingBulkBar() {
   const { selected } = useBrowse()
   return selected.size > 0 && <Bar />
