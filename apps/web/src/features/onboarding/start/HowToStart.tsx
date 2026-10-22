@@ -1,94 +1,20 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Copy, FileArchive, Upload } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
+import { useRef, useState, type ReactNode } from 'react'
 import { useRun } from '@/lib/errors'
 import { ANKI_TYPES, handImportFile } from '@/features/importExport'
 import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
-import type { SyncController } from '@/lib/sync/controller'
-import { useSyncView } from '@/lib/sync/view'
-import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 import { TextLink } from '@/components/buttons/TextLink'
 import { IconTile } from '@/components/controls/IconTile'
 import { OptionText } from '@/components/forms/OptionText'
 import { PageHeader } from '@/components/page/PageHeader'
-import { Frame } from './Frame'
-
-/**
- * A signed-in library that never synced asks the server first: an account with data waits for its
- * first sync (or shows the app if it can't run), never the step about to be replaced.
- */
-export function useNeedsOnboarding(
-  controller: SyncController,
-  resumed: boolean,
-  userId: string | null,
-): boolean | 'wait' | undefined {
-  const { library } = useDevice()
-  const sync = useSyncView(controller)
-  // `everSynced` is read here: the sync view hasn't loaded it yet at startup.
-  const state = useQueries(
-    async (ask) => ({ ...(await ask('onboarding.state.get')), resumed }),
-    [],
-    [sync.lastSyncedAt, sync.state, resumed],
-  )
-  // Signing in attaches the library without a reload. The signed-in user stands for the account
-  // until the library knows it's attached.
-  const owner = library.accountId ?? userId ?? ''
-  const [decidedFor, setDecidedFor] = useState<string | null>(null)
-  const decided = decidedFor === owner
-  const setDecided = () => setDecidedFor(owner)
-  const accounts = Boolean(state && (state.signedIn || owner !== ''))
-  const server = useAccountHasData(
-    owner,
-    Boolean(state && accounts && !state.everSynced && !state.setUp),
-  )
-  if (!state) return undefined
-  if (state.setUp) {
-    if (!decided) setDecided()
-    return false
-  }
-  if (decided) return true
-  const accountComing = !state.signedIn && library.accountId !== null && !state.resumed
-  if (accountComing) return 'wait'
-  if (accounts && !state.everSynced) {
-    if (server === undefined) return 'wait'
-    if (server === 'data') {
-      // The account's library is coming: never the first-run step for it.
-      const stuck = sync.state === 'offline' || sync.state === 'failed' || sync.state === 'blocked'
-      if (!stuck && (state.autoSync || sync.state === 'syncing')) return 'wait'
-      return false
-    }
-  }
-  setDecided()
-  return true
-}
-
-function useAccountHasData(
-  owner: string,
-  asked: boolean,
-): 'data' | 'empty' | 'unknown' | undefined {
-  const device = useDevice()
-  const [answer, setAnswer] = useState<{ owner: string; value: 'data' | 'empty' | 'unknown' }>()
-  const known = answer?.owner === owner ? answer.value : undefined
-  useEffect(() => {
-    if (!asked || known !== undefined) return
-    let live = true
-    const answered = (value: 'data' | 'empty' | 'unknown') => live && setAnswer({ owner, value })
-    device
-      .serverStatus()
-      .then((status) => answered(status.head > 0 ? 'data' : 'empty'))
-      .catch(() => answered('unknown'))
-    return () => {
-      live = false
-    }
-  }, [asked, known, owner, device])
-  return known
-}
+import { OpeningLibrary } from '../OpeningLibrary'
+import { useOpenLibraryFile } from '../useOpenLibraryFile'
 
 type Choice = 'import' | 'library' | 'empty'
 
+/** "How do you want to start": import from Anki, open a Keiko library, or start empty. */
 export function HowToStart() {
   const t = useT()
   const run = useRun()
@@ -97,7 +23,7 @@ export function HowToStart() {
   const library = useOpenLibraryFile(() => run('onboarding.complete'))
   const options: {
     value: Choice
-    icon: React.ReactNode
+    icon: ReactNode
     title: string
     body: string
     hint?: string
@@ -124,7 +50,7 @@ export function HowToStart() {
     },
   ]
   return (
-    <Frame step={2} steps={2}>
+    <>
       <PageHeader size="display" title={t('onboarding.title')} lead={t('onboarding.body')} />
       <div role="radiogroup" aria-label={t('onboarding.title')} className="flex flex-col gap-3">
         {options.map((option) => (
@@ -188,8 +114,8 @@ export function HowToStart() {
             run('onboarding.complete')
           }}
         />
-        {library.dialog}
+        <OpeningLibrary opener={library.opener} />
       </div>
-    </Frame>
+    </>
   )
 }

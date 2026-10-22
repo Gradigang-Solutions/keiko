@@ -1,29 +1,28 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useSync } from '@/lib/sync/context'
 import { useAccount } from '@/lib/account/useAccount'
 
+export interface LibraryOpener {
+  input: RefObject<HTMLInputElement | null>
+  opening: { name: string; share: number | null } | null
+  open: (file: File) => Promise<void>
+}
+
+/** Opens a `.keiko` file in place of this library; `OpeningLibrary` draws its input and progress. */
 export function useOpenLibraryFile(onOpened?: () => void): {
   choose: () => void
-  dialog: ReactNode
+  opener: LibraryOpener
 } {
   const t = useT()
   const { bus, libraryFiles } = useDevice()
   const sync = useSync()
   const { signedIn } = useAccount()
   const input = useRef<HTMLInputElement>(null)
-  const [opening, setOpening] = useState<{ name: string; share: number | null } | null>(null)
+  const [opening, setOpening] = useState<LibraryOpener['opening']>(null)
 
   const open = async (file: File) => {
     setOpening({ name: file.name, share: null })
@@ -50,33 +49,5 @@ export function useOpenLibraryFile(onOpened?: () => void): {
     }
   }
 
-  return {
-    choose: () => input.current?.click(),
-    dialog: (
-      <>
-        <input
-          ref={input}
-          type="file"
-          accept=".keiko"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) void open(file)
-          }}
-        />
-        <Dialog open={opening !== null}>
-          <DialogContent showCloseButton={false} className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>
-                <span dir="auto">{t('libraryOpen.title', { name: opening?.name ?? '' })}</span>
-              </DialogTitle>
-              <DialogDescription>{t('libraryOpen.body')}</DialogDescription>
-            </DialogHeader>
-            <Progress value={(opening?.share ?? 0) * 100} />
-          </DialogContent>
-        </Dialog>
-      </>
-    ),
-  }
+  return { choose: () => input.current?.click(), opener: { input, opening, open } }
 }

@@ -19,7 +19,7 @@ import { NoteTypePage } from '@/pages/NoteTypePage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { TopicPage } from '@/pages/TopicPage'
 import { TopicsPage } from '@/pages/TopicsPage'
-import { Home } from '@/features/home'
+import { HomePage } from '@/pages/HomePage'
 import { Palette } from '@/features/palette'
 import { usePhone } from '@/lib/phone'
 import { usePersistentStorage } from './persist'
@@ -112,7 +112,7 @@ const settingsSection = createRoute({
 
 const tree = root.addChildren([
   shell.addChildren([
-    createRoute({ getParentRoute: () => shell, path: '/', component: Home }),
+    createRoute({ getParentRoute: () => shell, path: '/', component: HomePage }),
     createRoute({ getParentRoute: () => shell, path: '/more', component: More }),
     decks.addChildren([deck]),
     createRoute({

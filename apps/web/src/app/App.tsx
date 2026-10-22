@@ -21,7 +21,8 @@ import { Rebuilding, SplashUntilDrawn } from './Rebuilding'
 import { SyncScreens } from '@/features/sync'
 import { SyncContext } from '@/lib/sync/context'
 import { createSyncController } from '@/lib/sync/controller'
-import { HowToStart, useNeedsOnboarding } from '@/features/onboarding'
+import { useNeedsOnboarding } from '@/features/onboarding'
+import { OnboardingPage } from '@/pages/OnboardingPage'
 import { useAppearanceFromSettings } from '@/theme/appearance'
 import { ThemeContext, useThemeFromSettings } from '@/theme/theme'
 import { useAccount } from '@/lib/account/useAccount'
@@ -153,7 +154,7 @@ function Running({ device }: { device: WebDevice }) {
             ) : onboarding === 'wait' ? (
               <Rebuilding progress={null} />
             ) : onboarding ? (
-              <HowToStart />
+              <OnboardingPage />
             ) : (
               <RouterProvider router={router} />
             )}

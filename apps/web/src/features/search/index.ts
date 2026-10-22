@@ -1,1 +1,1 @@
-export { SearchDialog } from './Search'
+export { SearchDialog } from './SearchDialog'

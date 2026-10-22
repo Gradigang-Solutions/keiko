@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import { LogoMark } from '@/components/page/LogoMark'
 
-export function Frame({
+export function OnboardingFrame({
   step,
   steps,
   children,
