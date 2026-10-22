@@ -1,15 +1,10 @@
 import type { DeckColor } from '@keiko/core'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@keiko/ui-web/components/select'
-import { cn } from '@keiko/ui-web/lib/utils'
+import { SelectItem } from '@keiko/ui-web/components/select'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { flatDecks, type DeckNode } from '@/lib/decks'
+import { ColorDot } from './controls/ColorDot'
+import { NullableSelect } from './forms/select/NullableSelect'
 
 /** Read only while `wanted`: the deck list recounts due cards after each change. */
 export function useDeckOptions(
@@ -43,27 +38,22 @@ export function DeckSelect({
   const t = useT()
   const decks = useDeckOptions()
   return (
-    <Select
-      value={value ?? (none ? NONE : '')}
-      onValueChange={(next) => onChange(next === NONE ? null : next)}
+    <NullableSelect
+      value={value}
+      onChange={onChange}
+      none={none}
+      placeholder={placeholder ?? t('deck.choose')}
+      {...(id === undefined ? {} : { id })}
+      {...(className === undefined ? {} : { className })}
     >
-      <SelectTrigger id={id} className={cn('w-full', className)}>
-        <SelectValue placeholder={placeholder ?? t('deck.choose')} />
-      </SelectTrigger>
-      <SelectContent>
-        {none && <SelectItem value={NONE}>{none}</SelectItem>}
-        {(decks ?? [])
-          .filter((deck) => !exclude?.has(deck.id))
-          .map((deck) => (
-            <SelectItem key={deck.id} value={deck.id}>
-              <span
-                className="size-2.5 shrink-0 rounded-swatch"
-                style={{ background: `var(--deck-${deck.color}-dot)` }}
-              />
-              <span dir="auto">{deck.path}</span>
-            </SelectItem>
-          ))}
-      </SelectContent>
-    </Select>
+      {(decks ?? [])
+        .filter((deck) => !exclude?.has(deck.id))
+        .map((deck) => (
+          <SelectItem key={deck.id} value={deck.id}>
+            <ColorDot color={`var(--deck-${deck.color}-dot)`} shape="square" />
+            <span dir="auto">{deck.path}</span>
+          </SelectItem>
+        ))}
+    </NullableSelect>
   )
 }

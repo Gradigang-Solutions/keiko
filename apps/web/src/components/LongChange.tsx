@@ -191,7 +191,7 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
             {shown?.phase === 'ask' && (
               <Button data-default="" onClick={() => answer.current?.(true)}>
                 {t('recalculate.confirm')}
-                <Kbd className="border-on-brand/30 bg-on-brand/15 text-on-brand">↵</Kbd>
+                <Kbd tone="onBrand">↵</Kbd>
               </Button>
             )}
           </AlertDialogFooter>

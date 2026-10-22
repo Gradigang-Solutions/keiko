@@ -1,4 +1,4 @@
-import { ChartContainer, ChartTooltip } from '@keiko/ui-web/components/chart'
+import { ChartTooltip } from '@keiko/ui-web/components/chart'
 import {
   Bar,
   BarChart,
@@ -12,8 +12,7 @@ import {
 } from 'recharts'
 import { useFormat } from '@/lib/format'
 import { Hovered, type ChartPoint } from './ChartTooltip'
-
-const axisTick = { fontSize: 11, fill: 'var(--color-ink-4)' }
+import { axisTick, ChartFrame } from './charts/ChartFrame'
 
 export function BarSeries({
   points,
@@ -35,12 +34,7 @@ export function BarSeries({
   const format = useFormat()
   const data = points.map((point) => ({ ...point, value: point.value ?? 0 }))
   return (
-    <ChartContainer
-      config={{ value: { label: '', color } }}
-      className="aspect-auto w-full"
-      style={{ height }}
-      dir="ltr"
-    >
+    <ChartFrame color={color} height={height}>
       <BarChart data={data} margin={{ top: values ? 18 : 4, right: 0, bottom: 0, left: 0 }}>
         <XAxis
           dataKey="label"
@@ -76,7 +70,7 @@ export function BarSeries({
           )}
         </Bar>
       </BarChart>
-    </ChartContainer>
+    </ChartFrame>
   )
 }
 
@@ -98,12 +92,7 @@ export function LineSeries({
     (tick) => tick === goal || Math.abs(tick - goal) > (max - min) * 0.12,
   )
   return (
-    <ChartContainer
-      config={{ value: { label: '', color: 'var(--color-green)' } }}
-      className="aspect-auto w-full"
-      style={{ height }}
-      dir="ltr"
-    >
+    <ChartFrame height={height}>
       <LineChart data={[...points]} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <XAxis
           dataKey="label"
@@ -141,6 +130,6 @@ export function LineSeries({
           isAnimationActive={false}
         />
       </LineChart>
-    </ChartContainer>
+    </ChartFrame>
   )
 }

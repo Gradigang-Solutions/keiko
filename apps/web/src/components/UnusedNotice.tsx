@@ -1,4 +1,5 @@
 import { Confirm } from '@/components/Confirm'
+import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from '@keiko/ui-web/lib/utils'
@@ -35,19 +36,22 @@ export function UnusedNotice({
     })
   return (
     <>
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-pane px-3 py-2 text-ui text-ink-2">
-        <span className="min-w-0 flex-1">{text(items.length)}</span>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            setKept(new Set())
-            setOpen(true)
-          }}
-        >
-          {t('unused.open')}
-        </Button>
-      </div>
+      <Notice
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setKept(new Set())
+              setOpen(true)
+            }}
+          >
+            {t('unused.open')}
+          </Button>
+        }
+      >
+        {text(items.length)}
+      </Notice>
       <Confirm
         open={open}
         onOpenChange={setOpen}

@@ -15,7 +15,7 @@ import {
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import type { ReactNode } from 'react'
 import { usePhone } from '@/lib/phone'
-import { useT } from '@/lib/language'
+import { SheetBar } from './dialogs/modal/SheetBar'
 
 export function ModalFrame({
   open,
@@ -40,7 +40,6 @@ export function ModalFrame({
   onCancel: () => void
   children: ReactNode
 }) {
-  const t = useT()
   const phone = usePhone()
   const onOpenChange = (next: boolean) => !next && onCancel()
   if (phone) {
@@ -49,20 +48,14 @@ export function ModalFrame({
     const Description = sheet ? DrawerDescription : DialogDescription
     const body = (
       <>
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-          <button type="button" className="text-lead text-brand-text" onClick={onCancel}>
-            {t('dialog.cancel')}
-          </button>
-          <Title className="flex-1 text-center text-lead font-semibold">{title}</Title>
-          <button
-            type="submit"
-            form={form}
-            disabled={!canSubmit}
-            className="text-lead font-semibold text-brand-text disabled:text-ink-4"
-          >
-            {action}
-          </button>
-        </div>
+        <SheetBar
+          title={title}
+          titleAs={Title}
+          onCancel={onCancel}
+          action={action}
+          form={form}
+          canSubmit={canSubmit}
+        />
         <Description className="sr-only">{description}</Description>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{children}</div>
       </>

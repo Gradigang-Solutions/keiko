@@ -21,6 +21,7 @@ import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
+import { FullScreen } from '@/components/page/FullScreen'
 import { NotFound } from '@/components/page/NotFound'
 import { Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
@@ -39,9 +40,7 @@ function Shell() {
   const wide = 'min-w-0 overscroll-y-none'
   return (
     <PhoneBarProvider>
-      <div
-        className={cn('flex h-dvh overflow-hidden bg-paper px-safe pt-safe', phone && 'flex-col')}
-      >
+      <FullScreen row={!phone}>
         {!phone && <Sidebar />}
         {phone && <PhoneTopBar />}
         <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : wide)}>
@@ -49,7 +48,7 @@ function Shell() {
         </main>
         {phone && <TabBar />}
         <Palette />
-      </div>
+      </FullScreen>
     </PhoneBarProvider>
   )
 }

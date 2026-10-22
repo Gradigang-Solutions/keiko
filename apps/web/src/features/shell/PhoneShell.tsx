@@ -1,7 +1,10 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { ArrowLeft, Home, Layers, Menu, Plus, Search, Sparkles, Tags } from 'lucide-react'
+import { Home, Layers, Menu, Plus, Search, Sparkles, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { CountBadge } from '@/components/nav/CountBadge'
+import { BackLink } from '@/components/page/BackLink'
 import { usePhoneBar } from '@/components/PhoneBar'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -20,18 +23,7 @@ export function PhoneTopBar() {
   const { back, actions } = usePhoneBar()
   return (
     <header className="flex h-11 shrink-0 items-center gap-3 px-4">
-      {back && (
-        <button
-          type="button"
-          className="flex min-w-0 items-center gap-1 text-lead text-brand-text"
-          onClick={back.onBack}
-        >
-          <ArrowLeft className="size-4 shrink-0 rtl:-scale-x-100" />
-          <span dir="auto" className="truncate">
-            {back.label}
-          </span>
-        </button>
-      )}
+      {back && <BackLink label={back.label} onBack={back.onBack} className="self-center" />}
       {actions ?? <BarActions />}
     </header>
   )
@@ -42,14 +34,14 @@ function BarActions() {
   const run = useRun()
   return (
     <div className="ms-auto flex shrink-0 items-center gap-3">
-      <button
-        type="button"
-        aria-label={t('search.title')}
-        className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
+      <IconButton
+        label={t('search.title')}
+        shape="round"
+        tone="normal"
         onClick={() => run('ui.search.open')}
       >
         <Search className="size-[18px]" />
-      </button>
+      </IconButton>
       <button
         type="button"
         aria-label={t('shell.newCard')}
@@ -138,11 +130,7 @@ export function TabBar() {
         >
           {tab.icon}
           {tab.label}
-          {tab.badge !== undefined && (
-            <span className="absolute -top-1 start-1/2 ms-2 rounded-full bg-brand px-1.5 font-mono text-micro leading-4 text-on-brand">
-              {format.number(tab.badge)}
-            </span>
-          )}
+          {tab.badge !== undefined && <CountBadge count={format.number(tab.badge)} place="tab" />}
         </a>
       ))}
     </nav>

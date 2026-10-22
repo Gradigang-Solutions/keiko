@@ -3,6 +3,10 @@ import { Button } from '@keiko/ui-web/components/button'
 import { BookOpen, Inbox, KeyRound } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Avatar } from '@/components/Avatar'
+import { IconTile } from '@/components/controls/IconTile'
+import { FormError } from '@/components/forms/FormError'
+import { LogoMark } from '@/components/page/LogoMark'
+import { Section } from '@/components/panel/Section'
 import {
   answerApp,
   connectingApp,
@@ -95,12 +99,7 @@ export function ConnectPage() {
     <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-12">
       <div className="flex w-full max-w-[440px] flex-col gap-7">
         <div className="flex flex-col items-center gap-4 text-center">
-          <div
-            aria-hidden
-            className="flex size-11 items-center justify-center rounded-lg bg-brand font-logo text-2xl leading-none font-semibold text-on-brand"
-          >
-            稽
-          </div>
+          <LogoMark size="lg" />
           <h1 className="font-serif text-page-title leading-[1.15] tracking-display">
             {state.step === 'loading' || state.step === 'invalid'
               ? t('connect.title')
@@ -140,11 +139,7 @@ export function ConnectPage() {
                 </Permission>
               </ul>
               <div className="flex flex-col gap-2">
-                <Button
-                  className="h-[46px] rounded-lg text-lead"
-                  disabled={busy}
-                  onClick={() => answer(state.app, true)}
-                >
+                <Button size="xl" disabled={busy} onClick={() => answer(state.app, true)}>
                   {t('connect.allow')}
                 </Button>
                 <Button
@@ -165,11 +160,7 @@ export function ConnectPage() {
                 : t('connect.refused', { app: state.app.name })}
             </p>
           )}
-          {error && (
-            <p role="alert" className="mt-3 text-ui text-red">
-              {error}
-            </p>
-          )}
+          {error && <FormError className="mt-3">{error}</FormError>}
         </div>
         {state.step === 'allow' && (
           <p className="self-center text-center text-ui text-ink-3">{t('connect.later')}</p>
@@ -190,10 +181,8 @@ function hostOf(site: string) {
 function Permission({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <li className="flex gap-3 text-body text-ink-2">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
-        {icon}
-      </span>
-      <span className="pt-1">{children}</span>
+      <IconTile icon={icon} />
+      <span className="pt-1.5">{children}</span>
     </li>
   )
 }
@@ -211,10 +200,7 @@ function AccountRow({
 }) {
   const t = useT()
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-caption font-medium tracking-caps text-ink-4 uppercase">
-        {t('connect.account')}
-      </p>
+    <Section title={t('connect.account')} heading="label">
       <div className="flex items-center gap-2.5 rounded-xl border border-line-soft px-3 py-2.5">
         <Avatar name={account.name} image={account.image} />
         <span className="flex min-w-0 flex-col">
@@ -244,7 +230,7 @@ function AccountRow({
           </span>
         </button>
       ))}
-    </div>
+    </Section>
   )
 }
 
@@ -266,13 +252,13 @@ function SignInStep({
       .then(setAvailable)
       .catch(() => {})
   }, [])
-  const button = 'h-[46px] w-full rounded-lg text-lead'
   return (
     <div className="flex flex-col gap-2.5">
       <p className="mb-1.5 text-lead text-ink-2">{t('connect.signIn', { app: app.name })}</p>
       {hasPasskeys() && (
         <Button
-          className={button}
+          size="xl"
+          className="w-full"
           disabled={busy}
           onClick={() =>
             void onAttempt(async () => {
@@ -290,7 +276,8 @@ function SignInStep({
           <Button
             key={provider}
             variant="outline"
-            className={`${button} ${tint}`}
+            size="xl"
+            className={`w-full ${tint}`}
             disabled={busy}
             onClick={() =>
               void onAttempt(() => signInWithProvider(provider, { returnTo: location.href }))

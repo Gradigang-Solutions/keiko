@@ -17,6 +17,7 @@ import {
   signInWithProvider,
   type Provider,
 } from '@/lib/auth'
+import { FormError } from '@/components/forms/FormError'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { providerStyle } from './providerIcons'
@@ -125,11 +126,7 @@ export function useFreshSignIn(): {
               </Button>
             )
           })}
-          {error && (
-            <p role="alert" className="text-ui text-red">
-              {error}
-            </p>
-          )}
+          {error && <FormError>{error}</FormError>}
         </div>
       </DialogContent>
     </Dialog>

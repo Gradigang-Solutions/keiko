@@ -19,6 +19,7 @@ import { statusLine, syncShare, useSince, useSyncView } from '@/features/sync'
 import { useFormat } from '@/lib/format'
 import { useSync } from '@/lib/syncContext'
 import { Avatar } from '@/components/Avatar'
+import { Meter } from '@/components/figures/Meter'
 import { reportFailure, useRun } from '@/lib/errors'
 
 function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
@@ -148,12 +149,13 @@ export function AccountStatus({
                   {line}
                 </span>
                 {share !== null && (
-                  <span className="mt-1 block h-0.5 overflow-hidden rounded-full bg-line">
-                    <span
-                      className="block h-full bg-brand transition-[width] duration-300"
-                      style={{ width: `${Math.round(share * 100)}%` }}
-                    />
-                  </span>
+                  <Meter
+                    value={share}
+                    fill="bg-brand"
+                    height="hairline"
+                    round="full"
+                    className="mt-1"
+                  />
                 )}
               </span>
             </button>

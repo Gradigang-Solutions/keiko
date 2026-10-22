@@ -3,6 +3,7 @@ import { PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useRun } from '@/lib/errors'
 import { useResize } from './resize'
+import { ResizeHandle } from './sidePanel/ResizeHandle'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
@@ -188,13 +189,7 @@ export function SidePanel({
       style={{ width: resize.width }}
     >
       {aside}
-      <div
-        {...resize.separator}
-        className={cn(
-          'absolute inset-y-0 -end-1 z-10 w-2 cursor-col-resize outline-none hover:bg-brand/20 focus-visible:bg-brand/20',
-          resize.dragging && 'bg-brand/20',
-        )}
-      />
+      <ResizeHandle resize={resize} edge="end" />
     </div>
   )
 }

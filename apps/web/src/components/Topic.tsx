@@ -1,13 +1,16 @@
 import { topicColor } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/lib/format'
+import { ColorDot } from './controls/ColorDot'
+import { Meter } from './figures/Meter'
 
 export function TopicDot({ path, className }: { path: string; className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn('size-2 shrink-0 rounded-xs', className)}
-      style={{ background: `var(--deck-${topicColor(path)}-dot)` }}
+    <ColorDot
+      color={`var(--deck-${topicColor(path)}-dot)`}
+      size={2}
+      shape="square"
+      {...(className === undefined ? {} : { className })}
     />
   )
 }
@@ -20,22 +23,12 @@ export function masteryTone(mastery: number) {
       : { text: 'text-amber', bar: 'bg-amber' }
 }
 
-export function MasteryBar({
-  mastery,
-  className,
-  barClassName,
-}: {
-  mastery: number
-  className?: string
-  barClassName?: string
-}) {
+export function MasteryBar({ mastery, className }: { mastery: number; className?: string }) {
   const format = useFormat()
   const tone = masteryTone(mastery)
   return (
     <span className={cn('flex items-center gap-2.5', className)}>
-      <span className={cn('h-1 flex-1 overflow-hidden rounded-sm bg-line-soft', barClassName)}>
-        <span className={cn('block h-full', tone.bar)} style={{ width: `${mastery}%` }} />
-      </span>
+      <Meter value={mastery / 100} fill={tone.bar} className="flex-1" />
       <span className={cn('font-mono text-caption', tone.text)}>
         {format.percent(mastery / 100)}
       </span>
