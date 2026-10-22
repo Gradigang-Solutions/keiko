@@ -1,7 +1,7 @@
 import type { Activity, AnswerEvent, RunRecord } from '@keiko/commands'
 import type { SyncProgress } from '@keiko/data'
-import type { DeviceChange } from '@/shared/lib/device/types'
-import type { Changed, Event } from '../worker/protocol/messages'
+import type { DeviceChange } from '@/shared/lib/device'
+import type { Changed, Event } from '@/worker/messages'
 
 type DownloadProgress = { done: number; total: number }
 

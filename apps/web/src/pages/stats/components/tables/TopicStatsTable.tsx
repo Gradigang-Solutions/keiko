@@ -1,4 +1,4 @@
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'

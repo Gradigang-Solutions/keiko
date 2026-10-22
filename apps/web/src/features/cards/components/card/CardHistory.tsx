@@ -5,7 +5,7 @@ import { metaLine } from '@/shared/lib/metaLine'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { TooltipBox } from '@/shared/ui/charts/TooltipBox'
-import { gradeColors } from '@/shared/lib/gradeColors'
+import { gradeColors } from '@/features/review'
 
 interface Hovered {
   label: string

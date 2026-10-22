@@ -3,8 +3,8 @@ import type { QueryMap } from '@keiko/commands'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { Choice } from '../Choice'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 const kinds = [

@@ -1,7 +1,7 @@
 import type { StoredMessage } from '@keiko/commands'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PhoneBar } from '@/shared/ui/PhoneBar'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { Composer } from './composer/Composer'

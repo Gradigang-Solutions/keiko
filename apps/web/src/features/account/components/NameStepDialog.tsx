@@ -8,12 +8,12 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { useState, useSyncExternalStore } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useRecoveryKeyShown } from '../lib/recoveryKey'
+import { useRecoveryKeyShown } from '../hooks/useRecoveryKey'
 import { saveProfile } from '../lib/saveProfile'
-import { useAccount } from '@/shared/hooks/useAccount'
-import { useBusy } from '@/shared/lib/device/errors'
+import { useAccount } from '../hooks/useAccount'
+import { useBusy } from '@/shared/hooks/device/useRun'
 
 /** In session storage, so the question survives the reload into the new library. */
 const asked = 'keiko:askName'

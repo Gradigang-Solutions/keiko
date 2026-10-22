@@ -1,8 +1,9 @@
 import { runImport, type QueryMap } from '@keiko/commands'
 import { useEffect, useRef, useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { messageOf, reportFailure, useRun } from '@/shared/lib/device/errors'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { messageOf } from '@/shared/lib/errors'
+import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { chooseFile, hasHandedFile, takeHandedFile } from '../lib/handedFile'
 

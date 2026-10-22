@@ -11,7 +11,7 @@ import {
 import { Input } from '@keiko/ui-web/components/input'
 import { useState } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useBusy } from '@/shared/lib/device/errors'
+import { useBusy } from '@/shared/hooks/device/useRun'
 import { WithWord, WORD_MARK } from './WithWord'
 
 export function TypedConfirm({

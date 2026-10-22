@@ -2,7 +2,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
-import { LibraryNameRow } from '@/features/library'
+import { LibraryNameRow } from './LibraryNameRow'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { SignInDialog } from '../signIn/SignInDialog'
 

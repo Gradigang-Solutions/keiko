@@ -7,10 +7,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { Panel } from '@/shared/ui/panel/Panel'
 import { PanelHeader } from '@/shared/ui/panel/PanelHeader'
 import { ColumnHead } from '@/shared/ui/table/ColumnHead'

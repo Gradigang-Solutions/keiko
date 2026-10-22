@@ -2,7 +2,7 @@ import type { BrowseColumn } from '@keiko/commands'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useT } from '@/shared/hooks/i18n/useT'
-import type { CardSummary } from '@/shared/lib/questionOf'
+import type { CardSummary } from '@/features/cards'
 import { CardCell } from './CardCell'
 
 export function CardTableRow({

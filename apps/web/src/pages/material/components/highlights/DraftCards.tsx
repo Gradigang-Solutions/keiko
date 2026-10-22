@@ -1,9 +1,9 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Sparkle } from 'lucide-react'
 import { Shimmer } from '@/shared/ui/feedback/Shimmer'
-import { useProposalToast } from '@/shared/hooks/ai/useProposalToast'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { useBusy } from '@/shared/lib/device/errors'
+import { useProposalToast } from '@/features/ai'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { useBusy } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function DraftCards({ materialId }: { materialId: string }) {

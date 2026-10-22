@@ -7,7 +7,8 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Settings2 } from 'lucide-react'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 
 export function ColumnsMenu() {

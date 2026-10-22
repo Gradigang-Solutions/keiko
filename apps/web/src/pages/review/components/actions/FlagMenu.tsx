@@ -5,12 +5,12 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Flag } from 'lucide-react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { flagDots } from '@/features/review'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
-import { useReviewStep } from '../../lib/reviewUndo'
+import { useReviewStep } from '../../hooks/useReviewStep'
 import { FlagItems, keepKeysOnCard } from './FlagItems'
 
 export function FlagMenu({ cardId }: { cardId: string }) {

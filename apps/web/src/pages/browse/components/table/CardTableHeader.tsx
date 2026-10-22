@@ -1,11 +1,11 @@
 import { type BrowseColumn, sortsDescending } from '@keiko/commands'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { saveView } from '@/shared/lib/screen/views'
 import { ColumnHead } from '@/shared/ui/table/ColumnHead'
-import { useBrowse } from '../../hooks/state/useBrowse'
+import { useBrowse } from '../../hooks/useBrowse'
 import { orderOf } from '../../lib/columns'
 
 export function CardTableHeader({

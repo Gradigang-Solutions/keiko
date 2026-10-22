@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useBrowse } from '../../hooks/state/useBrowse'
+import { useBrowse } from '../../hooks/useBrowse'
 import { BulkDialogs } from './dialogs/BulkDialogs'
 import { MoreActionsMenu } from './MoreActionsMenu'
 import { useBulkActions } from '../../hooks/useBulkActions'

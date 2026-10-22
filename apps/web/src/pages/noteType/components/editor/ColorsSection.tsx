@@ -1,5 +1,5 @@
 import { Switch } from '@keiko/ui-web/components/switch'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'

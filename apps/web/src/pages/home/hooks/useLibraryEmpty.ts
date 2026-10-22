@@ -1,7 +1,7 @@
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { usePhone } from '@/shared/hooks/usePhone'
-import { useView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 
 /** Whether every deck is empty; undefined until known. Asks what Home's deck list asks, so the device shares it. */
 export function useLibraryEmpty(): boolean | undefined {

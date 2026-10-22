@@ -2,8 +2,8 @@ import type { BrowseColumn } from '@keiko/commands'
 import { STRUGGLING_LAPSES } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
-import { type CardSummary, questionOf } from '@/shared/lib/questionOf'
-import { useCardStatus } from '@/shared/hooks/useCardStatus'
+import { type CardSummary, questionOf } from '@/features/cards'
+import { useCardStatus } from '@/features/cards'
 
 export function CardCell({
   card,

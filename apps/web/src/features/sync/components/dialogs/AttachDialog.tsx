@@ -1,10 +1,10 @@
 import type { MessageKey } from '@keiko/i18n'
 import { ChoiceOption } from '@/shared/ui/dialogs/ChoiceOption'
 import { RequiredDialog } from '@/shared/ui/dialogs/RequiredDialog'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { useBusy } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { useBusy } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useSync } from '@/shared/lib/sync/context'
+import { useSync } from '@/shared/hooks/sync/useSync'
 
 export function AttachDialog({ count, onClose }: { count: number; onClose: () => void }) {
   const t = useT()

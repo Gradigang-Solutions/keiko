@@ -1,7 +1,7 @@
 import { STRUGGLING_LAPSES } from '@keiko/core'
 import { SquarePlay } from 'lucide-react'
-import { questionOf } from '@/shared/lib/questionOf'
-import { DeckTile } from '@/shared/ui/DeckTile'
+import { questionOf } from '@/features/cards'
+import { DeckTile } from '@/features/decks'
 import { Highlight } from './Highlight'
 import type { Found, Row, RowContext } from '../../lib/row'
 

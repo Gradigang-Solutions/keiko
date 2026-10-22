@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { DeckSelect } from '@/shared/ui/DeckSelect'
+import { DeckSelect } from '@/features/decks'
 import { useLongChanges } from '@/shared/hooks/useLongChanges'
 import { FormDialog } from '@/shared/ui/dialogs/FormDialog'
-import { useSubtree } from '../../lib/deckTree'
+import { useSubtree } from '../../hooks/useDeckNode'
 
 export function MoveDeckDialog({
   deck,

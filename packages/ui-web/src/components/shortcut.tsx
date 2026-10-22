@@ -1,10 +1,8 @@
 import { ArrowBigUp, ChevronUp, Command, Option } from 'lucide-react'
 import { useDirection } from '@keiko/ui-web/components/direction'
 import { Kbd, type KbdTone } from '@keiko/ui-web/components/kbd'
+import { isApple, physicalKeys } from '../lib/keys'
 import { cn } from '../lib/utils'
-
-export const isApple =
-  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 const named: Record<string, string> = {
   Escape: 'Esc',
@@ -30,14 +28,6 @@ function Part({ part }: { part: string }) {
 const spoken: Record<string, string> = isApple
   ? { Mod: 'Command', Alt: 'Option' }
   : { Mod: 'Control' }
-
-/** Bindings are written for left to right ("ArrowLeft" is previous); right to left, the other key means the same. */
-export function physicalKeys(keys: string, direction: 'ltr' | 'rtl'): string {
-  if (direction === 'ltr') return keys
-  return keys.replace(/Arrow(Left|Right)/, (_, side: string) =>
-    side === 'Left' ? 'ArrowRight' : 'ArrowLeft',
-  )
-}
 
 export function Shortcut({
   keys,

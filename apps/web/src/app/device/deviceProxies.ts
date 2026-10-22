@@ -1,5 +1,5 @@
 import type { ServerStatus } from '@keiko/data'
-import type { PageFiles, PageRegistry, WebDevice } from '@/shared/lib/device/types'
+import type { PageFiles, PageRegistry, WebDevice } from '@/shared/lib/device'
 import type { CallWorker } from './workerCalls'
 import type { WorkerEvents } from './workerEvents'
 

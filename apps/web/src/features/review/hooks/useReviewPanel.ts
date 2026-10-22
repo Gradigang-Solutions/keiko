@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
-import { useAiEnabled } from '@/shared/hooks/ai/useAiEnabled'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 
 export type PanelKind = 'material' | 'explain'
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Input } from '@keiko/ui-web/components/input'
-import { useBusy } from '@/shared/lib/device/errors'
+import { useBusy } from '@/shared/hooks/device/useRun'
 import { FormDialog } from './FormDialog'
 
 /** Closes once `onSubmit` resolves; a failure shows a toast and keeps it open. */

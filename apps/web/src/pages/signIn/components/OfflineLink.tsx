@@ -1,5 +1,5 @@
 import { TextLink } from '@/shared/ui/buttons/TextLink'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function OfflineLink() {

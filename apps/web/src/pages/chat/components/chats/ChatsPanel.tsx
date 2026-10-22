@@ -1,7 +1,8 @@
 import { SidePanel } from '@/shared/ui/sidePanel/SidePanel'
-import { useUiAction } from '@/shared/lib/device/uiActions'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { ChatList } from './ChatList'
 
 export function ChatsPanel({ currentId }: { currentId: string | null }) {

@@ -1,6 +1,6 @@
 import { Inbox } from 'lucide-react'
 import { NavItem } from '@/shared/ui/nav/NavItem'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePendingCount } from '../../../hooks/usePendingCount'

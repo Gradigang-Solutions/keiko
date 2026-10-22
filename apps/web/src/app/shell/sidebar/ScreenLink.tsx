@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router'
 import { NavItem } from '@/shared/ui/nav/NavItem'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { isWithin, type Screen } from '../screens'
 

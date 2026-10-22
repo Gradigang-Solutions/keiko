@@ -6,7 +6,7 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { CommandLog } from './CommandLog'
 import { CommandLogToggle } from './CommandLogToggle'

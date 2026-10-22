@@ -1,6 +1,6 @@
 import { abortImport } from '@keiko/commands'
 import { useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 
 export function useAbortImport() {
   const { bus } = useDevice()

@@ -1,9 +1,9 @@
 import type { CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
 import { useEffect, useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
-import { useRun } from '@/shared/lib/device/errors'
-import { setPreview } from '@/shared/lib/preview'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
+import { useRun } from '@/shared/hooks/device/useRun'
+import { setPreview } from '@/shared/hooks/screen/usePreview'
 import { settingKey } from '../lib/values'
 
 export function useSettingPreview(

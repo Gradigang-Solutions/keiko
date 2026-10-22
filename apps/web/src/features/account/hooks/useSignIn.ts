@@ -1,17 +1,18 @@
 import type { SignedInAccount } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useState } from 'react'
-import { isAnotherLibrary, routeSignIn } from '@/shared/lib/account/finishSignIn'
+import { isAnotherLibrary, routeSignIn } from '../lib/finishSignIn'
 import { recover, signUpWithPasskey } from '../lib/passkeyAccount'
 import { signInWithPasskey, signInWithProvider } from '@/shared/lib/account/auth/startSignIn'
 import type { Provider } from '@/shared/lib/account/auth/authClient'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { messageOf, useBusy } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { messageOf } from '@/shared/lib/errors'
+import { useBusy } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
-import { useSync } from '@/shared/lib/sync/context'
+import { useSync } from '@/shared/hooks/sync/useSync'
 import { askName } from '../components/NameStepDialog'
-import { showRecoveryKey } from '../lib/recoveryKey'
+import { showRecoveryKey } from './useRecoveryKey'
 
 export function useSignIn(onDone?: () => void) {
   const t = useT()

@@ -1,9 +1,9 @@
 import { RadioGroup } from '@keiko/ui-web/components/radio-group'
 import { useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { FormDialog } from '@/shared/ui/dialogs/FormDialog'
 import { RadioOption } from '@/shared/ui/forms/RadioOption'
 

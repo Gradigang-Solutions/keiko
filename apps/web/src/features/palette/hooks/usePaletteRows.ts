@@ -1,7 +1,7 @@
 import type { CommandListItem } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { useMemo } from 'react'
-import { useAccount } from '@/shared/hooks/useAccount'
+import { useAccount } from '@/features/account'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { groupTitles, paletteOf } from '../lib/groups'
 import { rankRows, type Listed, type Picker, type Row } from '../lib/rankRows'

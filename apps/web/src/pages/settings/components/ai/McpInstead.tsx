@@ -1,8 +1,8 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { ChevronRight, Plug } from 'lucide-react'
 import { Panel } from '@/shared/ui/panel/Panel'
-import { useAccount } from '@/shared/hooks/useAccount'
-import { useRun } from '@/shared/lib/device/errors'
+import { useAccount } from '@/features/account'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useServiceQuery } from '../../hooks/useServiceQuery'
 

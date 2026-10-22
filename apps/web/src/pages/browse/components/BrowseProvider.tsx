@@ -1,14 +1,16 @@
 import { type BrowseColumn, type BrowseOrder, CommandError } from '@keiko/commands'
 import { createContext, type ReactNode, useEffect, useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
-import type { CardSummary } from '@/shared/lib/questionOf'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
+import type { CardSummary } from '@/features/cards'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { readPages } from '@/shared/hooks/read/usePages'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import { useSettled } from '@/shared/hooks/useSettled'
-import { saveView, useView } from '@/shared/lib/screen/views'
-import { useBrowseKeys } from '../hooks/state/useBrowseKeys'
-import { type BrowseSelection, useBrowseSelection } from '../hooks/state/useBrowseSelection'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
+import { useRun } from '@/shared/hooks/device/useRun'
+import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
+import { type BrowseSelection, useBrowseSelection } from '../hooks/useBrowseSelection'
 
 const PAGE = 200
 
@@ -141,5 +143,28 @@ function useCardPages(query: string, sort: Sort, want: number): Results | undefi
     },
     [query, JSON.stringify(sort)],
     [want],
+  )
+}
+
+function useBrowseKeys(
+  { selected, selecting }: BrowseSelection,
+  editorOpen: boolean,
+  step: (by: 1 | -1) => void,
+) {
+  const run = useRun()
+  useScreenKeys(
+    'browse',
+    {
+      'ui.browse.selection.set': () => run('ui.browse.selection.set'),
+      'ui.browse.selection.all': () => run('ui.browse.selection.all'),
+      'ui.browse.selection.clear': () =>
+        selected.size > 0 || selecting
+          ? run('ui.browse.selection.clear')
+          : editorOpen && run('ui.cardEditor.close'),
+    },
+    {
+      ArrowDown: () => step(1),
+      ArrowUp: () => step(-1),
+    },
   )
 }

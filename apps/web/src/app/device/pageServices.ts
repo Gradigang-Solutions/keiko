@@ -1,8 +1,8 @@
 import type { UiService } from '@keiko/commands'
-import type { PageFiles } from '@/shared/lib/device/types'
+import type { PageFiles } from '@/shared/lib/device'
 import { documentService } from '@/features/material'
-import { sendError } from '../worker/protocol/errors'
-import type { PageCall, ToWorker } from '../worker/protocol/messages'
+import { sendError } from '@/worker/errors'
+import type { PageCall, ToWorker } from '@/worker/messages'
 
 export function pageServices(ui: UiService, files: PageFiles, send: (message: ToWorker) => void) {
   const documents = documentService((hash) => files.get(hash))

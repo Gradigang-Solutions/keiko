@@ -7,7 +7,7 @@ import { usePhone } from '@/shared/hooks/usePhone'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 import { CommandKeys } from '@/shared/ui/controls/CommandKeys'
-import { gradeColors } from '@/shared/lib/gradeColors'
+import { gradeColors } from '@/features/review'
 
 const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
 

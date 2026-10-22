@@ -1,8 +1,8 @@
 import { CONTEXT_CARDS_MAX } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { useAiEnabled } from '@/shared/hooks/ai/useAiEnabled'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure, useRun } from '@/shared/lib/device/errors'
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { BulkBar } from './useBulkBar'
 

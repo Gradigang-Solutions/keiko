@@ -1,6 +1,6 @@
 import type { EditorMode } from '@keiko/commands'
 import { useId, useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
+import { useUiAction } from '../device/useUiAction'
 import { usePhone } from '../usePhone'
 
 const nextMode: Record<EditorMode, EditorMode> = {

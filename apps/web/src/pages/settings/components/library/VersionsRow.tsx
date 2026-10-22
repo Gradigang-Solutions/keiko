@@ -4,12 +4,12 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { useState } from 'react'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { TypedConfirm } from '@/shared/ui/dialogs/TypedConfirm'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useAsync } from '@/shared/hooks/read/useAsync'
-import { useSync } from '@/shared/lib/sync/context'
+import { useSync } from '@/shared/hooks/sync/useSync'
 
 const versionReasons = {
   download: 'settings.versionDownload',

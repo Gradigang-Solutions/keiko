@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure, useRun } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { PageSelection } from '../lib/types'
 

@@ -1,6 +1,6 @@
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { Panel } from '@/shared/ui/panel/Panel'
-import { TopicRow } from '@/shared/ui/topics/TopicRow'
+import { TopicRow } from '@/features/topics'
 
 export interface TopicRowEntry {
   id: string

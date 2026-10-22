@@ -7,14 +7,14 @@ import { SettingRow } from '@/shared/ui/SettingRow'
 import { SettingNumber } from '../SettingNumber'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
 import { useSetting } from '../../hooks/useSetting'
-import { useRun } from '@/shared/lib/device/errors'
+import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { settingDefault } from '@/shared/hooks/read/useSettingValue'
 import { McpInstead } from './McpInstead'
 import { ModelsGroup } from './ModelsGroup'
 import { ProviderRow } from './ProviderRow'
-import { useAiService } from '../../hooks/useAiService'
 
 export function AiSettings() {
   const t = useT()
@@ -97,4 +97,21 @@ export function AiSettings() {
       />
     </>
   )
+}
+
+function useAiService() {
+  const [chosen] = useSetting('ai.model')
+  const providers = useServiceQuery('ai.provider.list', undefined)
+  const models = useServiceQuery('ai.model.list', undefined, [JSON.stringify(chosen ?? null)])
+  const usage = useServiceQuery('ai.usage.get', { days: 30 })
+  return {
+    connections: providers.data,
+    models: models.data,
+    usage: usage.data,
+    reload: () => {
+      providers.reload()
+      models.reload()
+      usage.reload()
+    },
+  }
 }

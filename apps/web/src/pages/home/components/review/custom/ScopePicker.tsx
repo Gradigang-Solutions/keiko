@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { flatDecks } from '@/shared/lib/flatDecks'
+import { flatDecks } from '@/features/decks'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import type { ScopeKind } from '../../../lib/customSession'

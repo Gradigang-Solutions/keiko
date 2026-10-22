@@ -1,6 +1,7 @@
 import { usePeek, type Peek } from '@/shared/hooks/usePeek'
-import { useUiAction } from '@/shared/lib/device/uiActions'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 
 export interface TreePanel {
   open: boolean

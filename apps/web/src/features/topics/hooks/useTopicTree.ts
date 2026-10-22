@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { useQuery } from '@/shared/hooks/read/useQuery'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { ancestorsOf, findInTree, rowsOf } from '../lib/treeNodes'
 
 export function useTopicTree(currentId: string | null) {

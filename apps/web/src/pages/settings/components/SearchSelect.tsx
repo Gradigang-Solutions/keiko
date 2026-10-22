@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import {
   Command,
@@ -10,7 +10,6 @@ import {
   CommandList,
 } from '@keiko/ui-web/components/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
-import { useScrollToChosen } from '../hooks/useScrollToChosen'
 
 export type SearchSelectGroup = {
   label?: string
@@ -104,4 +103,18 @@ export function SearchSelect({
       </PopoverContent>
     </Popover>
   )
+}
+
+/** Scrolls a cmdk list to its chosen item once per opening: cmdk calls the list's ref on every render. */
+function useScrollToChosen() {
+  const shown = useRef(false)
+  const ref = (list: HTMLDivElement | null) => {
+    if (!list || shown.current) return
+    shown.current = true
+    list.querySelector('[data-selected="true"]')?.scrollIntoView({ block: 'center' })
+  }
+  const reset = () => {
+    shown.current = false
+  }
+  return { ref, reset }
 }

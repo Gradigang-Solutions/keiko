@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { ChoiceOption } from '@/shared/ui/dialogs/ChoiceOption'
 import { RequiredDialog } from '@/shared/ui/dialogs/RequiredDialog'
-import { goToActiveAccount } from '@/shared/lib/account/finishSignIn'
+import { goToActiveAccount } from '../../lib/finishSignIn'
 import { activateLibraryAccount } from '@/shared/lib/account/switchAccount'
 import { currentAccount } from '@/shared/lib/account/auth/sessions'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useSync } from '@/shared/lib/sync/context'
-import { useAccount } from '@/shared/hooks/useAccount'
-import { useBusy } from '@/shared/lib/device/errors'
+import { useSync } from '@/shared/hooks/sync/useSync'
+import { useAccount } from '../../hooks/useAccount'
+import { useBusy } from '@/shared/hooks/device/useRun'
 
 export function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
   const t = useT()

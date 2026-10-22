@@ -8,10 +8,11 @@ import {
 } from '@keiko/ui-web/components/select'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { LayoutGrid, List, X } from 'lucide-react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { firstSort, menuOrders, sortTopics } from '../../lib/topicMeta'
 import { TopicFilterTabs } from './TopicFilterTabs'
 

@@ -1,7 +1,7 @@
 import type { DeckNode, QueryMap } from '@keiko/commands'
 import { Hash } from 'lucide-react'
-import { flatDecks } from '@/shared/lib/flatDecks'
-import { DeckTile } from '@/shared/ui/DeckTile'
+import { flatDecks } from '@/features/decks'
+import { DeckTile } from '@/features/decks'
 import type { Row, RowContext } from '../../lib/row'
 
 export function recentRows(

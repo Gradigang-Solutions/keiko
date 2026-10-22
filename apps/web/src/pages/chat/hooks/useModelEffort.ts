@@ -1,6 +1,6 @@
 import type { ProviderId, Reasoning } from '@keiko/ai'
 import type { MessageKey } from '@keiko/i18n'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'

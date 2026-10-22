@@ -1,5 +1,5 @@
 import type { SyncHttpError } from '@keiko/data'
-import type { WebDevice } from '../device/types'
+import type { WebDevice } from '../device'
 import { leavingLibrary } from '../account/leaving'
 import { settleOfflineSwitch } from '../account/switchAccount'
 import { signInUnderway } from '../account/auth/startSignIn'

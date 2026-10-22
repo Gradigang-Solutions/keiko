@@ -1,7 +1,7 @@
 import type { CommandListItem } from '@keiko/commands'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { Pencil, RotateCcw } from 'lucide-react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { Pill } from '@/shared/ui/controls/Pill'

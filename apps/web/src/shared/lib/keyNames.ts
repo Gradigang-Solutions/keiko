@@ -1,4 +1,4 @@
-import { isApple, physicalKeys } from '@keiko/ui-web/components/shortcut'
+import { isApple, physicalKeys } from '@keiko/ui-web/lib/keys'
 
 const named: Record<string, string> = { Space: 'Space' }
 const punctuation: Record<string, string> = {

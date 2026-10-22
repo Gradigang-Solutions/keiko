@@ -1,10 +1,10 @@
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { usePages } from '@/shared/hooks/read/usePages'
 import { Panel } from '@/shared/ui/panel/Panel'
 import { Section } from '@/shared/ui/panel/Section'
-import { TopicRow } from '@/shared/ui/topics/TopicRow'
+import { TopicRow } from '@/features/topics'
 import { useStatsFilter } from '@/features/stats'
 
 const PHONE_WEAKEST = 6

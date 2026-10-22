@@ -2,7 +2,8 @@ import type { TopicFilter } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { useTopicCounts } from '../../hooks/useTopicList'
 
 export function TopicFilterTabs({ deckId }: { deckId?: string | undefined }) {

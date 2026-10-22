@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import type { SyncController } from '@/shared/lib/sync/controller'
-import { useSyncView } from '@/shared/lib/sync/view'
+import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 
 /**
  * A signed-in library that never synced asks the server first: an account with data waits for its

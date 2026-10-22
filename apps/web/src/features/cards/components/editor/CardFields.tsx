@@ -1,6 +1,6 @@
 import { colorsOf, type NoteType } from '@keiko/core'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { DeckSelect } from '@/shared/ui/DeckSelect'
+import { DeckSelect } from '@/features/decks'
 import { FormField } from '@/shared/ui/forms/FormField'
 import { MarkdownField } from '@/shared/ui/markdownField/MarkdownField'
 import { NoteTypeSelect } from './NoteTypeSelect'

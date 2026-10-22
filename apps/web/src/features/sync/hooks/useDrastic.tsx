@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { useSync } from '@/shared/lib/sync/context'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { useSync } from '@/shared/hooks/sync/useSync'
 import { TypedConfirm } from '@/shared/ui/dialogs/TypedConfirm'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function useDrastic(onDone: () => void) {

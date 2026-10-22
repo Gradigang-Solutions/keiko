@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view'
 import type { RefObject } from 'react'
-import { cloze, prefixLine, wrap } from '@/shared/lib/editCommands'
+import { cloze, prefixLine, wrap } from '@/shared/lib/editor/editCommands'
 
 const keys: { label: string; run: (view: EditorView) => void }[] = [
   { label: '**', run: (view) => wrap(view, '**') },

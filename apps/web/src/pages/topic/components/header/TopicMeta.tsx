@@ -1,4 +1,4 @@
-import { TopicChip } from '@/shared/ui/topics/TopicChip'
+import { TopicChip } from '@/shared/ui/TopicChip'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { metaLine } from '@/shared/lib/metaLine'
 import { useT } from '@/shared/hooks/i18n/useT'

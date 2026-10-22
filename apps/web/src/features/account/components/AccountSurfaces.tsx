@@ -1,13 +1,13 @@
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { replaceRecoveryKey } from '../lib/passkeyAccount'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useFreshSignIn } from '../hooks/useFreshSignIn'
 import { ProfileDialog } from './ProfileDialog'
-import { showRecoveryKey } from '../lib/recoveryKey'
-import { useAccount } from '@/shared/hooks/useAccount'
-import { messageOf } from '@/shared/lib/device/errors'
+import { showRecoveryKey } from '../hooks/useRecoveryKey'
+import { useAccount } from '../hooks/useAccount'
+import { messageOf } from '@/shared/lib/errors'
 
 export function AccountSurfaces() {
   const device = useDevice()

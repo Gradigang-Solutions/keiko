@@ -7,9 +7,10 @@ import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { metaLine } from '@/shared/lib/metaLine'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
-import { useSync } from '@/shared/lib/sync/context'
-import { statusLine, useSince } from '@/shared/lib/sync/status'
-import { useSyncView } from '@/shared/lib/sync/view'
+import { useSync } from '@/shared/hooks/sync/useSync'
+import { statusLine } from '@/shared/lib/sync/status'
+import { useSince } from '@/shared/hooks/sync/useSince'
+import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 
 export function SyncStatusRow() {
   const t = useT()

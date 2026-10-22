@@ -1,8 +1,8 @@
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useState } from 'react'
-import { isAnotherLibrary } from '@/shared/lib/account/finishSignIn'
-import { finishUnderway, resumeSession } from '@/shared/lib/account/resume'
-import type { WebDevice } from '@/shared/lib/device/types'
+import { isAnotherLibrary } from '@/features/account'
+import { finishUnderway, resumeSession } from './resume'
+import type { WebDevice } from '@/shared/lib/device'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { createSyncController } from '@/shared/lib/sync/controller'
 

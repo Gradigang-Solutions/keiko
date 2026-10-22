@@ -2,13 +2,13 @@ import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { RadioGroup } from '@keiko/ui-web/components/radio-group'
 import { useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { Confirm } from '@/shared/ui/dialogs/Confirm'
-import { DeckSelect } from '@/shared/ui/DeckSelect'
+import { DeckSelect } from '@/features/decks'
 import { RadioOption } from '@/shared/ui/forms/RadioOption'
-import { useSubtree } from '../../lib/deckTree'
+import { useSubtree } from '../../hooks/useDeckNode'
 
 export function DeleteDeckDialog({
   deck,

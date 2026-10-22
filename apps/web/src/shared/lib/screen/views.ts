@@ -7,7 +7,6 @@ import type {
   TopicOrder,
   TopicView,
 } from '@keiko/commands'
-import { useSyncExternalStore } from 'react'
 
 // Kept per library in localStorage: a convenience that can be lost (private window, cleared data).
 export interface Views {
@@ -91,7 +90,7 @@ export function viewsFor(libraryId: string) {
   }
 }
 
-function read<K extends keyof Views>(name: K): Views[K] {
+export function readView<K extends keyof Views>(name: K): Views[K] {
   const k = key(name)
   if (cache.has(k)) return cache.get(k) as Views[K]
   let value: Views[K] = defaults[name]
@@ -123,12 +122,7 @@ export function saveView<K extends keyof Views>(name: K, value: Views[K]) {
   for (const listener of listeners) listener()
 }
 
-export function useView<K extends keyof Views>(name: K): Views[K] {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => read(name),
-  )
+export function subscribeViews(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }

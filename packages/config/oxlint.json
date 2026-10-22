@@ -40,10 +40,12 @@
                   "@/pages",
                   "@/pages/**",
                   "@/app",
-                  "@/app/**"
+                  "@/app/**",
+                  "@/worker",
+                  "@/worker/**"
                 ],
                 "allowTypeImports": true,
-                "message": "shared/ comes first: no features, pages or app/."
+                "message": "shared/ comes first: no features, pages, app/ or worker/."
               }
             ]
           }
@@ -51,7 +53,7 @@
       }
     },
     {
-      "files": ["**/apps/web/src/shared/lib/**", "**/apps/web/src/shared/hooks/**"],
+      "files": ["**/apps/web/src/shared/hooks/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -71,13 +73,72 @@
                   "@/pages/**",
                   "@/app",
                   "@/app/**",
+                  "@/worker",
+                  "@/worker/**",
                   "@/shared/ui",
                   "@/shared/ui/**",
                   "@/theme",
                   "@/theme/**"
                 ],
                 "allowTypeImports": true,
-                "message": "shared/lib and shared/hooks draw nothing: no ui, theme, features, pages or app/."
+                "message": "shared/hooks draws nothing: no ui, theme, features, pages, app/ or worker/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/shared/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/**",
+                  "@/pages",
+                  "@/pages/**",
+                  "@/app",
+                  "@/app/**",
+                  "@/worker",
+                  "@/worker/**",
+                  "@/shared/ui",
+                  "@/shared/ui/**",
+                  "@/shared/hooks",
+                  "@/shared/hooks/**",
+                  "@/theme",
+                  "@/theme/**"
+                ],
+                "allowTypeImports": true,
+                "message": "shared/lib is plain code: no hooks, ui, theme, features, pages, app/ or worker/."
+              },
+              {
+                "group": [
+                  "react",
+                  "react-dom",
+                  "react-dom/**",
+                  "react-intl",
+                  "@tanstack/react-*",
+                  "lucide-react",
+                  "recharts",
+                  "@keiko/ui-web/components/**"
+                ],
+                "allowTypeImports": true,
+                "message": "lib/ holds plain code: no React, components or UI packages (a hook goes to hooks/)."
+              },
+              {
+                "group": ["**/hooks/**", "**/components/**", "**/ui/**"],
+                "allowTypeImports": true,
+                "message": "lib/ holds plain code: no hooks or components."
               }
             ]
           }
@@ -105,11 +166,51 @@
                   "@/pages/**",
                   "@/app",
                   "@/app/**",
+                  "@/worker",
+                  "@/worker/**",
                   "@/shared/ui",
                   "@/shared/ui/**"
                 ],
                 "allowTypeImports": true,
-                "message": "theme holds no UI: no shared/ui, features, pages or app/."
+                "message": "theme holds no UI: no shared/ui, features, pages, app/ or worker/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/worker/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/**", "!@/shared/lib/**"],
+                "allowTypeImports": true,
+                "message": "The worker runs apart from the page: it imports packages, shared/lib and its own files."
+              },
+              {
+                "group": [
+                  "react",
+                  "react-dom",
+                  "react-dom/**",
+                  "react-intl",
+                  "@tanstack/react-*",
+                  "lucide-react",
+                  "recharts",
+                  "@keiko/ui-web/components/**",
+                  "@keiko/ui-web/**"
+                ],
+                "allowTypeImports": true,
+                "message": "The worker runs no React and draws nothing."
               }
             ]
           }
@@ -142,6 +243,67 @@
                 "group": ["@/app", "@/app/**"],
                 "allowTypeImports": true,
                 "message": "Nothing below app/ imports it (startup and wiring)."
+              },
+              {
+                "group": ["@/worker", "@/worker/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ starts the worker."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/features/*/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features/*/**"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
+              },
+              {
+                "group": ["@/pages", "@/pages/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages; a page folder never reaches another."
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "allowTypeImports": true,
+                "message": "Nothing below app/ imports it (startup and wiring)."
+              },
+              {
+                "group": ["@/worker", "@/worker/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ starts the worker."
+              },
+              {
+                "group": [
+                  "react",
+                  "react-dom",
+                  "react-dom/**",
+                  "react-intl",
+                  "@tanstack/react-*",
+                  "lucide-react",
+                  "recharts",
+                  "@keiko/ui-web/components/**"
+                ],
+                "allowTypeImports": true,
+                "message": "lib/ holds plain code: no React, components or UI packages (a hook goes to hooks/)."
+              },
+              {
+                "group": ["**/hooks/**", "**/components/**", "**/ui/**"],
+                "allowTypeImports": true,
+                "message": "lib/ holds plain code: no hooks or components."
               }
             ]
           }
@@ -174,6 +336,67 @@
                 "group": ["@/app", "@/app/**"],
                 "allowTypeImports": true,
                 "message": "Nothing below app/ imports it (startup and wiring)."
+              },
+              {
+                "group": ["@/worker", "@/worker/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ starts the worker."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/pages/*/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features/*/**"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
+              },
+              {
+                "group": ["@/pages", "@/pages/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages; a page folder never reaches another."
+              },
+              {
+                "group": ["@/app", "@/app/**"],
+                "allowTypeImports": true,
+                "message": "Nothing below app/ imports it (startup and wiring)."
+              },
+              {
+                "group": ["@/worker", "@/worker/**"],
+                "allowTypeImports": true,
+                "message": "Only app/ starts the worker."
+              },
+              {
+                "group": [
+                  "react",
+                  "react-dom",
+                  "react-dom/**",
+                  "react-intl",
+                  "@tanstack/react-*",
+                  "lucide-react",
+                  "recharts",
+                  "@keiko/ui-web/components/**"
+                ],
+                "allowTypeImports": true,
+                "message": "lib/ holds plain code: no React, components or UI packages (a hook goes to hooks/)."
+              },
+              {
+                "group": ["**/hooks/**", "**/components/**", "**/ui/**"],
+                "allowTypeImports": true,
+                "message": "lib/ holds plain code: no hooks or components."
               }
             ]
           }

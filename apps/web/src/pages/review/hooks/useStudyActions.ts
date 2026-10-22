@@ -1,8 +1,8 @@
 import type { ReviewRating } from '@keiko/core'
 import { CommandError } from '@keiko/commands'
 import { useRef, type RefObject } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { Current } from './useReviewSession'
 

@@ -1,4 +1,4 @@
-import type { WebDevice } from '../device/types'
+import type { WebDevice } from '../device'
 
 const FIRST_RETRY_MS = 1000
 const LONGEST_RETRY_MS = 30_000
