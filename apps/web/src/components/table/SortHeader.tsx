@@ -2,7 +2,13 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { Sorting } from './useSorting'
 
-export function SortHeader<Key extends string>({
+export const sortHeaders =
+  <Key extends string>(sort: Sorting<Key>, onSort: (by: Key) => void) =>
+  (by: Key, label: string, className: string) => (
+    <SortHeader label={label} by={by} sort={sort} onSort={onSort} className={className} />
+  )
+
+function SortHeader<Key extends string>({
   label,
   by,
   sort,

@@ -6,6 +6,7 @@ import { useVirtualRows } from '../useVirtualRows'
 import { CardTableHeader } from './CardTableHeader'
 import { CardTableRow } from './CardTableRow'
 import { fitting, gridTemplate } from './columns'
+import { Panel } from '@/components/panel/Panel'
 
 const ROW = 44
 
@@ -32,10 +33,7 @@ export function CardTable() {
   }, [active, cards, rows])
   const template = gridTemplate(shownColumns)
   return (
-    <div
-      ref={frame}
-      className="mb-[88px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface"
-    >
+    <Panel ref={frame} clip="hidden" className="mb-[88px] flex min-h-0 flex-1 flex-col">
       <CardTableHeader columns={shownColumns} template={template} />
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="relative" style={{ height: rows.getTotalSize() }}>
@@ -61,7 +59,7 @@ export function CardTable() {
           })}
         </div>
       </div>
-    </div>
+    </Panel>
   )
 }
 

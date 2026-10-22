@@ -11,7 +11,7 @@ import { PanelTitle } from '@/components/panel/PanelTitle'
 import { ListRow } from '@/components/rows/ListRow'
 import { DataTable } from '@/components/table/DataTable'
 import { NumberCell } from '@/components/table/NumberCell'
-import { SortHeader } from '@/components/table/SortHeader'
+import { sortHeaders } from '@/components/table/SortHeader'
 import { TableHead } from '@/components/table/TableHead'
 import { useSorting } from '@/components/table/useSorting'
 import { useStatsFilter } from '../filter/useStatsFilter'
@@ -32,9 +32,7 @@ export function TopicStatsTable() {
     (page) => page.topics,
     { refresh: [useMinute()], keep: true },
   )
-  const header = (by: typeof sort.by, label: string, className: string) => (
-    <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
-  )
+  const header = sortHeaders(sort, toggle)
   return (
     <Panel as="section" pad="normal">
       <PanelTitle

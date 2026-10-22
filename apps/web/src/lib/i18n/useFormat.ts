@@ -17,6 +17,17 @@ export function useFormat() {
       unitDisplay: 'narrow',
       maximumFractionDigits: digits,
     })
+  const hoursAndMinutes = (minutes: number) => {
+    const hours = Math.floor(minutes / 60)
+    const rest = minutes % 60
+    const parts = [
+      ...(hours > 0 ? [intl.formatNumber(hours, { style: 'unit', unit: 'hour' })] : []),
+      ...(rest > 0 || hours === 0
+        ? [intl.formatNumber(rest, { style: 'unit', unit: 'minute' })]
+        : []),
+    ]
+    return intl.formatList(parts, { type: 'unit', style: 'narrow' })
+  }
 
   return {
     /** Powers of 1,000. */
@@ -41,28 +52,10 @@ export function useFormat() {
           unit: 'day',
           unitDisplay: 'long',
         })
-      const minutes = Math.max(1, Math.ceil(ms / MINUTE))
-      const hours = Math.floor(minutes / 60)
-      const rest = minutes % 60
-      const parts = [
-        ...(hours > 0 ? [intl.formatNumber(hours, { style: 'unit', unit: 'hour' })] : []),
-        ...(rest > 0 || hours === 0
-          ? [intl.formatNumber(rest, { style: 'unit', unit: 'minute' })]
-          : []),
-      ]
-      return intl.formatList(parts, { type: 'unit', style: 'narrow' })
+      return hoursAndMinutes(Math.max(1, Math.ceil(ms / MINUTE)))
     },
     duration(ms: number): string {
-      const minutes = Math.round(ms / MINUTE)
-      const hours = Math.floor(minutes / 60)
-      const rest = minutes % 60
-      const parts = [
-        ...(hours > 0 ? [intl.formatNumber(hours, { style: 'unit', unit: 'hour' })] : []),
-        ...(rest > 0 || hours === 0
-          ? [intl.formatNumber(rest, { style: 'unit', unit: 'minute' })]
-          : []),
-      ]
-      return intl.formatList(parts, { type: 'unit', style: 'narrow' })
+      return hoursAndMinutes(Math.round(ms / MINUTE))
     },
     inDays(days: number): string {
       return intl.formatRelativeTime(days, 'day', { numeric: 'auto' })

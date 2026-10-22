@@ -8,6 +8,7 @@ import { useT } from '@/lib/i18n/useT'
 import { useQuery, useQueryOrNull } from '@/lib/read/useQuery'
 import type { Topic } from '../useTopic'
 import { MasteryStates } from './MasteryStates'
+import { Panel } from '@/components/panel/Panel'
 
 type Cell = { label: string; value: ReactNode; detail: ReactNode; wide?: boolean }
 
@@ -17,14 +18,11 @@ export function TopicStats({ topic, phone = false }: { topic: Topic; phone?: boo
     return (
       <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1">
         {cells.map((cell) => (
-          <div
-            key={cell.label}
-            className="flex w-[132px] shrink-0 snap-start flex-col gap-1 rounded-xl border border-line bg-surface p-3"
-          >
+          <Panel key={cell.label} pad="compact" className="w-[132px] shrink-0 snap-start gap-1">
             <span className="text-meta text-ink-3">{cell.label}</span>
             <span className="text-title font-semibold">{cell.value}</span>
             <span className="truncate text-caption text-ink-4">{cell.detail}</span>
-          </div>
+          </Panel>
         ))}
       </div>
     )

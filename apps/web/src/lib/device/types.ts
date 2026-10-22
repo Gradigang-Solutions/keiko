@@ -28,6 +28,7 @@ export interface PageRegistry {
   attach(libraryId: string, accountId: string): Promise<void>
   switchTo(libraryId: string): Promise<void>
   detach(libraryId: string): Promise<void>
+  // Its files are deleted at the next start, when nothing has them open.
   remove(libraryId: string): Promise<void>
   create(name: string): Promise<Library>
   rename(libraryId: string, name: string): Promise<void>

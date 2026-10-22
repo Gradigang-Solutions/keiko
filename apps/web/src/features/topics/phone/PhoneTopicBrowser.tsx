@@ -13,6 +13,7 @@ import { useRecentTopics } from '../recent/useRecentTopics'
 import type { TreeNode } from '../tree/treeNodes'
 import { TopicLevel } from './TopicLevel'
 import { TopicRows } from './TopicRows'
+import { Panel } from '@/components/panel/Panel'
 
 export function PhoneTopicBrowser({ deckId }: { deckId?: string | undefined }) {
   const t = useT()
@@ -62,10 +63,11 @@ function ContinueTopics() {
     <Section title={t('topics.continue')} heading="label">
       <PanelGrid cols={2} gap={3}>
         {recent.map((topic) => (
-          <button
+          <Panel
+            as="button"
             key={topic.id}
-            type="button"
-            className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 text-start"
+            pad="compact"
+            className="gap-2"
             onClick={() => run('nav.topic.open', { topicId: topic.id })}
           >
             <span dir="auto" className="truncate font-mono text-micro text-ink-3">
@@ -75,7 +77,7 @@ function ContinueTopics() {
               {topic.title ?? topicName(topic.path)}
             </span>
             <MasteryBar mastery={topic.mastery} className="mt-auto" />
-          </button>
+          </Panel>
         ))}
       </PanelGrid>
     </Section>
