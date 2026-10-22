@@ -13,8 +13,8 @@ import { pathOf } from '@/lib/routes'
 import { BrowsePage } from '@/pages/BrowsePage'
 import { CaughtUpPage } from '@/pages/CaughtUpPage'
 import { ChatPage } from '@/pages/ChatPage'
+import { DecksPage } from '@/pages/DecksPage'
 import { ReviewPage } from '@/pages/ReviewPage'
-import { Decks } from '@/features/decks'
 import { MaterialScreen } from './MaterialScreen'
 import { Home } from '@/features/home'
 import { Palette } from '@/features/palette'
@@ -93,10 +93,7 @@ const review = createRoute({
 const decks = createRoute({
   getParentRoute: () => shell,
   path: '/decks',
-  component: function DecksRoute() {
-    const { deckId } = useParams({ strict: false }) as { deckId?: string }
-    return <Decks deckId={deckId ?? null} />
-  },
+  component: DecksPage,
 })
 const deck = createRoute({ getParentRoute: () => decks, path: '$deckId', component: () => null })
 

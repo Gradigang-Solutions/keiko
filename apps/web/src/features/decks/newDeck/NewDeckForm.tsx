@@ -1,9 +1,6 @@
-import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor, deckColors } from '@keiko/core'
+import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
-import { cn } from '@keiko/ui-web/lib/utils'
-import { Check, ChevronDown, Sparkle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useBusy, useRun } from '@/lib/errors'
@@ -11,95 +8,17 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
 import { DeckSelect } from '@/components/DeckSelect'
-import { ModalFrame } from '@/components/ModalFrame'
 import { ModalFooter } from '@/components/dialogs/modal/ModalFooter'
 import { ModalForm } from '@/components/dialogs/modal/ModalForm'
 import { Notice } from '@/components/feedback/Notice'
 import { FormField } from '@/components/forms/FormField'
-import { Swatch } from '@/components/Swatch'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 import { useModalReady } from '@/components/dialogs/modal/useModalReady'
+import { DeckColorPicker } from './DeckColorPicker'
+import { StartChoice } from './StartChoice'
 
-function ColorPicker({
-  value,
-  onChange,
-  label,
-}: {
-  value: DeckColor
-  onChange: (color: DeckColor) => void
-  label: string
-}) {
-  const t = useT()
-  const [open, setOpen] = useState(false)
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          className="flex h-9 items-center gap-1 rounded-md border border-line bg-surface ps-1.5 pe-1 hover:bg-pane"
-        >
-          <Swatch color={value} className="size-6" />
-          <ChevronDown className="size-3.5 text-ink-4" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="grid w-auto grid-cols-3 gap-1.5 p-2">
-        {deckColors.map((color) => (
-          <button
-            key={color}
-            type="button"
-            aria-label={t(`color.${color}`)}
-            aria-pressed={color === value}
-            className="relative rounded-md p-0.5 hover:bg-pane"
-            onClick={() => {
-              onChange(color)
-              setOpen(false)
-            }}
-          >
-            <Swatch color={color} className="size-8" />
-            {color === value && (
-              <Check className="absolute -end-0.5 -top-0.5 size-3.5 rounded-full bg-surface text-ink-1" />
-            )}
-          </button>
-        ))}
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-export function NewDeckDialog({
-  request,
-  onClose,
-}: {
-  request: { parentId?: string | undefined } | null
-  onClose: () => void
-}) {
-  const t = useT()
-  const [building, setBuilding] = useState(false)
-  return (
-    <ModalFrame
-      open={request !== null}
-      title={t('newDeck.title')}
-      description={t('newDeck.body')}
-      width="sm:max-w-[560px]"
-      phoneLayout="sheet"
-      form="new-deck"
-      action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
-      onCancel={onClose}
-    >
-      {request && (
-        <NewDeckForm
-          parentId={request.parentId ?? null}
-          onClose={onClose}
-
-          onBuilding={setBuilding}
-        />
-      )}
-    </ModalFrame>
-  )
-}
-
-function NewDeckForm({
+/** The new deck: name, colour, parent, empty or built with AI, and what it inherits. */
+export function NewDeckForm({
   parentId: initial,
   onClose,
   onBuilding,
@@ -177,7 +96,7 @@ function NewDeckForm({
             placeholder={t('newDeck.namePlaceholder')}
             onChange={(event) => setName(event.target.value)}
           />
-          <ColorPicker value={color} onChange={setChosen} label={t('newDeck.color')} />
+          <DeckColorPicker value={color} onChange={setChosen} label={t('newDeck.color')} />
         </div>
       </FormField>
       <FormField htmlFor="new-deck-parent" label={t('newDeck.inside')}>
@@ -190,26 +109,7 @@ function NewDeckForm({
       </FormField>
       {ai && (
         <FormField label={t('newDeck.startWith')}>
-          <div role="radiogroup" className="grid grid-cols-2 gap-2">
-            {(['empty', 'ai'] as const).map((way) => (
-              <button
-                key={way}
-                type="button"
-                role="radio"
-                aria-checked={start === way}
-                className={cn(
-                  'flex items-center gap-2 rounded-lg border px-3 py-2.5 text-start text-body',
-                  start === way
-                    ? 'border-brand bg-brand-soft text-ink-1'
-                    : 'border-line text-ink-2 hover:bg-pane',
-                )}
-                onClick={() => setStart(way)}
-              >
-                {way === 'ai' && <Sparkle className="size-3.5 text-brand-text" />}
-                {t(way === 'empty' ? 'newDeck.startEmpty' : 'newDeck.startAi')}
-              </button>
-            ))}
-          </div>
+          <StartChoice value={start} onChange={setStart} />
         </FormField>
       )}
       {inherited && (

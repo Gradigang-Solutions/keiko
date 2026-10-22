@@ -1,33 +1,17 @@
-import type { DeckSort } from '@keiko/commands'
-import { Button } from '@keiko/ui-web/components/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@keiko/ui-web/components/dropdown-menu'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { FileText, Play, Sparkles } from 'lucide-react'
+import { FileText, Sparkles } from 'lucide-react'
 import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery } from '@/lib/read'
-import {
-  DueToday,
-  Greeting,
-  ResumeSession,
-  StartReviewShortcut,
-  useStartReview,
-} from '@/features/review'
-import { saveView, useView } from '@/lib/views'
+import { DueToday, Greeting, ResumeSession, StartReviewShortcut } from '@/features/review'
+import { useView } from '@/lib/views'
 import { usePhone } from '@/lib/phone'
 import { EmptyHome } from './EmptyHome'
 import { ResumeImport } from '@/features/import'
+import { PhoneTodayDecks, TodayDeckTable } from '@/features/decks'
 import { RecentRetention, Streak } from '@/features/stats'
 import { masteryTone, TopicDot } from '@/components/Topic'
-import { DeckTile } from '@/components/DeckTile'
-import { IconButton } from '@/components/buttons/IconButton'
 import { TextLink } from '@/components/buttons/TextLink'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Meter } from '@/components/figures/Meter'
@@ -38,9 +22,6 @@ import { PanelGrid } from '@/components/panel/PanelGrid'
 import { PanelHeader } from '@/components/panel/PanelHeader'
 import { PanelRow } from '@/components/panel/PanelRow'
 import { Section } from '@/components/panel/Section'
-import { ItemRow } from '@/components/rows/ItemRow'
-import { ListRow } from '@/components/rows/ListRow'
-import { ColumnHead } from '@/components/table/ColumnHead'
 
 export function Home() {
   const minute = useMinute()
@@ -67,7 +48,7 @@ export function Home() {
                 <Streak />
                 <RecentRetention />
               </PanelGrid>
-              <PhoneDecks decks={decks} />
+              <PhoneTodayDecks />
               <RecentTopics phone />
             </>
           ) : (
@@ -80,7 +61,7 @@ export function Home() {
                 </PanelColumn>
               </PanelRow>
               <PanelRow align="start">
-                <DecksTable decks={decks} sort={sort} />
+                <TodayDeckTable />
                 <RecentTopics phone={false} />
               </PanelRow>
             </>
@@ -88,168 +69,6 @@ export function Home() {
         </>
       )}
     </Page>
-  )
-}
-
-type DeckNode = NonNullable<ReturnType<typeof useQuery<'deck.list'>>>[number]
-
-const COLUMNS = 'minmax(0,1fr) 56px 56px 56px 120px 92px 40px'
-
-function DecksTable({ decks, sort }: { decks: DeckNode[]; sort: DeckSort }) {
-  const t = useT()
-  const format = useFormat()
-  const run = useRun()
-  return (
-    <Panel clip="hidden" className="flex-[2_1_560px]">
-      <PanelHeader title={t('home.decks')} count={format.number(decks.length)}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 text-ui font-normal">
-              {t('home.sortBy', { sort: t(`home.sort.${sort}`) })}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(value) => saveView('home.deckSort', value as DeckSort)}
-            >
-              {(['due', 'name', 'studied', 'maturity'] as const).map((value) => (
-                <DropdownMenuRadioItem key={value} value={value}>
-                  {t(`home.sort.${value}`)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-ui font-normal"
-          onClick={() => run('ui.newDeck.open')}
-        >
-          {t('home.newDeck')}
-        </Button>
-      </PanelHeader>
-      <div className="overflow-x-auto">
-        <div className="min-w-[640px]">
-          <ColumnHead columns={COLUMNS}>
-            <div>{t('home.column.name')}</div>
-            <div className="text-end">{t('home.column.new')}</div>
-            <div className="text-end">{t('home.column.learn')}</div>
-            <div className="text-end">{t('home.column.due')}</div>
-            <div>{t('home.column.maturity')}</div>
-            <div>{t('home.column.lastStudied')}</div>
-            <div />
-          </ColumnHead>
-          {decks.map((deck) => (
-            <DeckLine key={deck.id} deck={deck} />
-          ))}
-        </div>
-      </div>
-    </Panel>
-  )
-}
-
-function DeckLine({ deck }: { deck: DeckNode }) {
-  const t = useT()
-  const format = useFormat()
-  const run = useRun()
-  const startReview = useStartReview()
-  const count = (value: number | undefined, tone: string) => (
-    <div className={cn('text-end font-mono text-ui', value ? tone : 'text-ink-4/60')}>
-      {value === undefined ? '' : format.number(value)}
-    </div>
-  )
-  return (
-    <ListRow
-      className="grid h-[58px] items-center gap-3 px-4 hover:bg-pane"
-      style={{ gridTemplateColumns: COLUMNS }}
-    >
-      <button
-        type="button"
-        className="flex min-w-0 items-center gap-3 text-start"
-        onClick={() => run('nav.deck.open', { deckId: deck.id })}
-      >
-        <DeckTile deck={deck} size={30} />
-        <span className="flex min-w-0 flex-col leading-[1.3]">
-          <span dir="auto" className="truncate font-medium">
-            {deck.name}
-          </span>
-          <span className="text-meta text-ink-4">
-            {t('home.deckMeta', { cards: deck.total, topics: deck.topics })}
-          </span>
-        </span>
-      </button>
-      {count(deck.today?.new, 'text-brand-text')}
-      {count(deck.today?.learning, 'text-amber')}
-      {count(deck.today?.review, 'font-medium text-ink-1')}
-      <div className="flex items-center gap-2">
-        <Meter value={deck.matureShare} fill="bg-green" className="flex-1" />
-        <span className="w-7 text-end font-mono text-caption text-ink-3">
-          {format.percent(deck.matureShare)}
-        </span>
-      </div>
-      <div className="text-ui text-ink-3 first-letter:uppercase">
-        {deck.lastStudied === null ? t('home.never') : format.daysAgo(deck.lastStudied, Date.now())}
-      </div>
-      <IconButton
-        label={t('home.studyDeck', { deck: deck.name })}
-        tone="normal"
-        onClick={() => void startReview({ scope: { kind: 'deck', deckId: deck.id } })}
-      >
-        <Play className="size-3.5" />
-      </IconButton>
-    </ListRow>
-  )
-}
-
-function PhoneDecks({ decks }: { decks: DeckNode[] }) {
-  const t = useT()
-  return (
-    <Section
-      title={t('home.decks')}
-      gap="tight"
-      end={
-        <div className="flex gap-3 pe-11">
-          {(['home.column.new', 'decks.lrn', 'home.column.due'] as const).map((key) => (
-            <span key={key} className="w-7 text-end text-micro text-ink-4">
-              {t(key)}
-            </span>
-          ))}
-        </div>
-      }
-    >
-      <Panel clip="hidden">
-        {decks.map((deck) => (
-          <PhoneDeckRow key={deck.id} deck={deck} />
-        ))}
-      </Panel>
-    </Section>
-  )
-}
-
-function PhoneDeckRow({ deck }: { deck: DeckNode }) {
-  const format = useFormat()
-  const run = useRun()
-  const count = (value: number | undefined, tone: string) => (
-    <span className={cn('w-7 text-end font-mono text-ui', value ? tone : 'text-ink-4/60')}>
-      {value === undefined ? '' : format.number(value)}
-    </span>
-  )
-  return (
-    <ItemRow
-      icon={<DeckTile deck={deck} size={30} />}
-      title={deck.name}
-      end={
-        <>
-          {count(deck.today?.new, 'text-brand-text')}
-          {count(deck.today?.learning, 'text-amber')}
-          {count(deck.today?.review, 'font-medium text-ink-1')}
-        </>
-      }
-      chevron
-      onClick={() => run('nav.deck.open', { deckId: deck.id })}
-    />
   )
 }
 

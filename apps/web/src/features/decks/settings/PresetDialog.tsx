@@ -1,5 +1,5 @@
 import { RECALCULATE_ASK } from '@keiko/commands'
-import { effectivePresetSettings, sameJson } from '@keiko/core'
+import { effectivePresetSettings } from '@keiko/core'
 import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -18,7 +18,8 @@ import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { useLongChanges } from '@/components/LongChange'
-import { type Own, type StudyKey, StudySettings } from './StudySettings'
+import { StudySettings } from './StudySettings'
+import { editedSettings, type Own } from './settingsDraft'
 
 export function PresetDialog({
   presetId,
@@ -40,11 +41,7 @@ export function PresetDialog({
     if (open) setDraft({})
   }, [open, presetId])
   const own = preset ? ({ ...(preset.settings as Own), ...draft } as Own) : null
-  const edits = Object.fromEntries(
-    Object.entries(draft).filter(([key, value]) =>
-      preset ? !sameJson(value ?? null, (preset.settings as Own)[key as StudyKey] ?? null) : false,
-    ),
-  )
+  const edits = preset ? editedSettings(draft, preset.settings as Own) : {}
   const edited = Object.keys(edits).length > 0
   const reach = useQuery(
     'review.reschedule.count',
