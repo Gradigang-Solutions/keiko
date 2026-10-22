@@ -1,43 +1,32 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react'
-import { CardEditor } from '@/features/editor'
+import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { saveView } from '@/lib/views'
 import { useResize } from '@/components/resize'
 import { IconButton } from '@/components/buttons/IconButton'
 import { ResizeHandle } from '@/components/sidePanel/ResizeHandle'
+import { CardEditor } from '../editor/CardEditor'
+import { useBrowse } from './state/useBrowse'
 
-export function DockedEditor({
-  cardId,
-  width,
-  maximized,
-  position,
-  total,
-  onStep,
-  onResize,
-  onMaximize,
-  onClose,
-}: {
-  cardId: string
-  width: number
-  maximized: boolean
-  position: number
-  total: number
-  onStep: (by: 1 | -1) => void
-  onResize: (width: number) => void
-  onMaximize: () => void
-  onClose: () => void
-}) {
+/** The editor docked beside the table, for the active card. */
+export function DockedEditor() {
   const t = useT()
   const format = useFormat()
+  const run = useRun()
+  const { shown, cards, results, editor, editorOpen, maximized, toggleMaximized, step } =
+    useBrowse()
   const resize = useResize({
-    width,
+    width: editor.width,
     min: 360,
     max: { share: 0.6 },
     edge: 'start',
     label: t('browse.resizeEditor'),
-    onResize,
+    onResize: (width) => saveView('browse.editor', { ...editor, width }),
   })
+  if (!editorOpen || !shown) return null
+  const close = () => run('ui.cardEditor.close')
   return (
     <div
       ref={resize.panel}
@@ -49,21 +38,21 @@ export function DockedEditor({
     >
       {!maximized && <ResizeHandle resize={resize} edge="start" />}
       <CardEditor
-        cardId={cardId}
+        cardId={shown}
         escapeCloses={false}
-        onClose={onClose}
+        onClose={close}
         header={
           <>
             <span className="text-ui text-ink-4">
               {t('browse.position', {
-                position: format.number(position),
-                total: format.number(total),
+                position: format.number(cards.findIndex((c) => c.id === shown) + 1),
+                total: format.number(results?.total ?? 0),
               })}
             </span>
-            <IconButton label={t('browse.previous')} size="sm" onClick={() => onStep(-1)}>
+            <IconButton label={t('browse.previous')} size="sm" onClick={() => step(-1)}>
               <ChevronLeft className="rtl:-scale-x-100" />
             </IconButton>
-            <IconButton label={t('browse.next')} size="sm" onClick={() => onStep(1)}>
+            <IconButton label={t('browse.next')} size="sm" onClick={() => step(1)}>
               <ChevronRight className="rtl:-scale-x-100" />
             </IconButton>
           </>
@@ -73,11 +62,11 @@ export function DockedEditor({
             <IconButton
               label={t(maximized ? 'browse.restoreEditor' : 'browse.maximizeEditor')}
               size="sm"
-              onClick={onMaximize}
+              onClick={toggleMaximized}
             >
               {maximized ? <Minimize2 /> : <Maximize2 />}
             </IconButton>
-            <IconButton label={t('browse.closeEditor')} size="sm" onClick={onClose}>
+            <IconButton label={t('browse.closeEditor')} size="sm" onClick={close}>
               <X />
             </IconButton>
           </>

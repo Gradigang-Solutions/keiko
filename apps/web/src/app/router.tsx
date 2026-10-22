@@ -10,7 +10,7 @@ import {
 import { useKeyboard } from '@/lib/shortcuts'
 import { useStartScreen } from './startScreen'
 import { pathOf } from '@/lib/routes'
-import { Browse } from '@/features/browse'
+import { BrowsePage } from '@/pages/BrowsePage'
 import { Decks } from '@/features/decks'
 import { MaterialScreen } from '@/features/material'
 import { Home } from '@/features/home'
@@ -152,10 +152,7 @@ const tree = root.addChildren([
       path: '/browse',
       validateSearch: (search: Record<string, unknown>): { q?: string } =>
         typeof search['q'] === 'string' ? { q: search['q'] } : {},
-      component: function BrowseRoute() {
-        const search: { q?: string } = useSearch({ strict: false })
-        return <Browse initialQuery={search.q ?? ''} />
-      },
+      component: BrowsePage,
     }),
     createRoute({ getParentRoute: () => shell, path: '/stats', component: Stats }),
     createRoute({ getParentRoute: () => shell, path: '/ai', component: () => <AskAi /> }),

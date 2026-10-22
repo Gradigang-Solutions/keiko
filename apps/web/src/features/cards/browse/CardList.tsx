@@ -1,45 +1,27 @@
 import { STRUGGLING_LAPSES } from '@keiko/core'
-import { useVirtualizer } from '@tanstack/react-virtual'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useEffect, useRef } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { type CardSummary, questionOf } from '@/lib/cards'
+import { questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
+import { useBrowse } from './state/useBrowse'
+import { useVirtualRows } from './useVirtualRows'
 
 const PHONE_ROW = 76
 
-export function CardList({
-  cards,
-  total: _total,
-  selected,
-  selecting,
-  onToggle,
-  onOpen,
-  onEnd,
-}: {
-  cards: CardSummary[]
-  total: number
-  selected: ReadonlySet<string>
-  selecting: boolean
-  onToggle: (card: CardSummary) => void
-  onOpen: (card: CardSummary) => void
-  onEnd: () => void
-}) {
+export function CardList() {
   const t = useT()
   const format = useFormat()
   const status = useStatus()
-  const scroller = useRef<HTMLDivElement>(null)
-  const rows = useVirtualizer({
+  const { cards, selected, selecting, toggle, setActive, setEditing, loadMore } = useBrowse()
+  const { scroller, rows, items } = useVirtualRows({
     count: cards.length,
-    getScrollElement: () => scroller.current,
-    estimateSize: () => PHONE_ROW,
+    height: PHONE_ROW,
     overscan: 8,
+    ahead: 10,
+    onEnd: loadMore,
   })
-  const items = rows.getVirtualItems()
-  useEffect(() => {
-    if ((items.at(-1)?.index ?? 0) >= cards.length - 10) onEnd()
-  }, [items, cards.length, onEnd])
+  const choosing = selecting || selected.size > 0
   const bottom = selected.size > 0 ? 'pb-24' : 'pb-4'
   return (
     <div ref={scroller} className={cn('-mx-4 min-h-0 flex-1 overflow-y-auto', bottom)}>
@@ -54,9 +36,13 @@ export function CardList({
               type="button"
               className="absolute inset-x-0 flex items-center gap-3 border-b border-line-soft px-4 text-start"
               style={{ top: item.start, height: PHONE_ROW }}
-              onClick={() => (selecting ? onToggle(card) : onOpen(card))}
+              onClick={() => {
+                if (choosing) return toggle(card)
+                setActive(card.id)
+                setEditing(card.id)
+              }}
             >
-              {selecting && (
+              {choosing && (
                 <span
                   aria-hidden
                   className={cn(

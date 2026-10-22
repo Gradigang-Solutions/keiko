@@ -1,23 +1,15 @@
-import { Dialog, DialogContent, DialogTitle } from '@keiko/ui-web/components/dialog'
 import { useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import {
-  NewCardDialog,
-  type NewCardRequest,
-  NewDeckDialog,
-  NewTopicDialog,
-} from '@/features/create'
+import { NewDeckDialog, NewTopicDialog } from '@/features/create'
+import { CardEditorDialog, NewCardDialog, type NewCardRequest } from '@/features/cards'
 import { AccountSurfaces } from '@/features/account'
 import { PresetDialog } from '@/features/decks'
 import { ExportDialog } from '@/features/export'
 import { ImportDialog } from '@/features/import'
 import { SearchDialog } from '@/features/search'
-import { CardEditor } from '@/features/editor'
-import { useT } from '@/lib/language'
 import { PendingChanges } from '@/features/ai'
 
 export function Surfaces() {
-  const t = useT()
   const [newCard, setNewCard] = useState<NewCardRequest | null>(null)
   const [newDeck, setNewDeck] = useState<{ parentId?: string | undefined } | null>(null)
   const [newTopic, setNewTopic] = useState<{ parentId?: string | undefined } | null>(null)
@@ -40,15 +32,7 @@ export function Surfaces() {
       <AccountSurfaces />
       <PendingChanges />
       {preset && <PresetDialog presetId={preset} open onClose={() => setPreset(null)} />}
-      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        <DialogContent
-          showCloseButton={false}
-          className="top-10 flex h-[calc(100vh-5rem)] translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-[720px]"
-        >
-          <DialogTitle className="sr-only">{t('editor.card')}</DialogTitle>
-          {editing && <CardEditor cardId={editing} onClose={() => setEditing(null)} />}
-        </DialogContent>
-      </Dialog>
+      <CardEditorDialog cardId={editing} onClose={() => setEditing(null)} />
     </>
   )
 }
