@@ -16,6 +16,7 @@ import { type ReactNode, useState } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { Field, listOf, numberOf } from '@/components/StudyField'
+import { ListRow } from '@/components/rows/ListRow'
 
 export type StudyKey = Exclude<keyof EffectiveDeckSettings, never>
 export type Own = { [K in StudyKey]?: EffectiveDeckSettings[K] | null }
@@ -33,7 +34,7 @@ function Row({
 }) {
   const t = useT()
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft py-1.5 last:border-b-0">
+    <ListRow className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
       <span className="text-ui text-ink-2">{label}</span>
       <span className="ms-auto flex items-center gap-2">
         {inherited ? (
@@ -49,7 +50,7 @@ function Row({
         )}
         {children}
       </span>
-    </div>
+    </ListRow>
   )
 }
 

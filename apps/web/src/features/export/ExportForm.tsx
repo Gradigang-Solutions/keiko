@@ -19,6 +19,7 @@ import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { useDeckOptions } from '@/components/DeckSelect'
 import { Row, Segmented } from '@/components/SettingRow'
+import { Panel } from '@/components/panel/Panel'
 
 function scopeOf(value: string) {
   const [kind, id] = value.split(':') as [string, string]
@@ -153,7 +154,7 @@ export function ExportForm({
       }}
       className={cn(framed && 'flex flex-col gap-4.5')}
     >
-      {framed ? <div className="overflow-hidden rounded-xl border border-line">{rows}</div> : rows}
+      {framed ? <Panel clip="hidden">{rows}</Panel> : rows}
       {footer(busy)}
     </form>
   )

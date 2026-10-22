@@ -1,6 +1,5 @@
 import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor, deckColors } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { cn } from '@keiko/ui-web/lib/utils'
@@ -13,7 +12,10 @@ import { useT } from '@/lib/language'
 import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
 import { DeckSelect } from '@/components/DeckSelect'
 import { ModalFrame } from '@/components/ModalFrame'
-import { FieldLabel } from '@/components/FieldLabel'
+import { ModalFooter } from '@/components/dialogs/modal/ModalFooter'
+import { ModalForm } from '@/components/dialogs/modal/ModalForm'
+import { Notice } from '@/components/feedback/Notice'
+import { FormField } from '@/components/forms/FormField'
 import { Swatch } from '@/components/Swatch'
 
 function ColorPicker({
@@ -170,16 +172,8 @@ function NewDeckForm({
   }
 
   return (
-    <form
-      id="new-deck"
-      className="flex flex-col gap-4.5"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void submit()
-      }}
-    >
-      <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor="new-deck-name">{t('newDeck.name')}</FieldLabel>
+    <ModalForm id="new-deck" onSubmit={() => void submit()}>
+      <FormField htmlFor="new-deck-name" label={t('newDeck.name')}>
         <div className="flex gap-2">
           <Input
             id="new-deck-name"
@@ -192,19 +186,17 @@ function NewDeckForm({
           />
           <ColorPicker value={color} onChange={setChosen} label={t('newDeck.color')} />
         </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor="new-deck-parent">{t('newDeck.inside')}</FieldLabel>
+      </FormField>
+      <FormField htmlFor="new-deck-parent" label={t('newDeck.inside')}>
         <DeckSelect
           id="new-deck-parent"
           value={parentId}
           onChange={setParentId}
           none={t('newDeck.topLevel')}
         />
-      </div>
+      </FormField>
       {ai && (
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel>{t('newDeck.startWith')}</FieldLabel>
+        <FormField label={t('newDeck.startWith')}>
           <div role="radiogroup" className="grid grid-cols-2 gap-2">
             {(['empty', 'ai'] as const).map((way) => (
               <button
@@ -225,29 +217,24 @@ function NewDeckForm({
               </button>
             ))}
           </div>
-        </div>
+        </FormField>
       )}
       {inherited && (
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel>{t('newDeck.settings')}</FieldLabel>
-          <p className="rounded-md bg-pane px-3 py-2.5 text-ui text-ink-3">
+        <FormField label={t('newDeck.settings')}>
+          <Notice>
             {t(parentId ? 'newDeck.inheritsParent' : 'newDeck.inheritsReview', {
               preset: inherited.preset ?? t('deck.noPreset'),
               newPerDay: format.number(inherited.newPerDay),
               retention: format.percent(inherited.retention),
             })}
-          </p>
-        </div>
+          </Notice>
+        </FormField>
       )}
-      <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
-        <span className="text-meta text-ink-4">{t('newDeck.later')}</span>
-        <Button type="button" variant="ghost" className="ms-auto" onClick={onClose}>
-          {t('dialog.cancel')}
-        </Button>
+      <ModalFooter note={t('newDeck.later')} onCancel={onClose}>
         <Button type="submit" disabled={!name.trim() || busy}>
           {t(building ? 'newDeck.build' : 'newDeck.create')}
         </Button>
-      </DialogFooter>
-    </form>
+      </ModalFooter>
+    </ModalForm>
   )
 }

@@ -1,7 +1,6 @@
 import { CommandKeys } from '@/components/CommandKeys'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
-import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import {
   Select,
   SelectContent,
@@ -20,7 +19,9 @@ import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { DeckSelect, useDeckOptions } from '@/components/DeckSelect'
 import { ModalFrame } from '@/components/ModalFrame'
-import { FieldLabel } from '@/components/FieldLabel'
+import { ModalFooter } from '@/components/dialogs/modal/ModalFooter'
+import { ModalForm } from '@/components/dialogs/modal/ModalForm'
+import { FormField } from '@/components/forms/FormField'
 import { useNoteTypeName } from '@/lib/noteTypes'
 
 export interface NewCardRequest {
@@ -154,32 +155,21 @@ function NewCardForm({
   )
 
   return (
-    <form
-      ref={form}
-      id="new-card"
-      className="flex flex-col gap-4.5"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void submit()
-      }}
-    >
+    <ModalForm formRef={form} id="new-card" onSubmit={() => void submit()}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="new-card-deck">
-            {t('newCard.deck')}
-            {deckId && deckId === lastDeck && (
-              <span className="ms-1.5 normal-case text-ink-4">· {t('newCard.lastUsed')}</span>
-            )}
-          </FieldLabel>
+        <FormField
+          htmlFor="new-card-deck"
+          label={t('newCard.deck')}
+          hint={deckId && deckId === lastDeck ? t('newCard.lastUsed') : null}
+        >
           <DeckSelect
             id="new-card-deck"
             value={deckId}
             onChange={setDeckId}
             placeholder={decks?.length === 0 ? t('newCard.noDeck') : undefined}
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="new-card-type">{t('newCard.noteType')}</FieldLabel>
+        </FormField>
+        <FormField htmlFor="new-card-type" label={t('newCard.noteType')}>
           <Select
             value={noteTypeId}
             onValueChange={(id) => {
@@ -199,7 +189,7 @@ function NewCardForm({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </FormField>
       </div>
       {noteType?.fields.map((field, i) => (
         <MarkdownField
@@ -214,23 +204,21 @@ function NewCardForm({
         />
       ))}
       <TopicsInput label={t('newCard.topics')} value={shownTopics} onChange={setTopics} />
-      <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
-        <span className="text-meta text-ink-4">{t('editor.formats')}</span>
-        <label className="ms-auto flex items-center gap-2 text-ui text-ink-2">
-          <Checkbox checked={keepOpen} onCheckedChange={(on) => setKeepOpen(on === true)} />
-          {t('newCard.keepOpen')}
-        </label>
-        <Button type="button" variant="ghost" onClick={onClose}>
-          {t('dialog.cancel')}
-        </Button>
+      <ModalFooter
+        note={t('editor.formats')}
+        option={
+          <label className="flex items-center gap-2 text-ui text-ink-2">
+            <Checkbox checked={keepOpen} onCheckedChange={(on) => setKeepOpen(on === true)} />
+            {t('newCard.keepOpen')}
+          </label>
+        }
+        onCancel={onClose}
+      >
         <Button type="submit" disabled={!deckId || !filled || busy}>
           {t('newCard.add')}
-          <CommandKeys
-            id="note.create"
-            className="border-on-brand/30 bg-on-brand/15 text-on-brand"
-          />
+          <CommandKeys id="note.create" tone="onBrand" />
         </Button>
-      </DialogFooter>
-    </form>
+      </ModalFooter>
+    </ModalForm>
   )
 }
