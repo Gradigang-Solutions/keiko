@@ -1,8 +1,8 @@
 import { CommandKeys } from '@/components/CommandKeys'
 import type { ReviewRating, ReviewScope } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { ArrowLeft, Check, ChevronRight, Sparkle, X } from 'lucide-react'
-import { type ReactNode, useEffect } from 'react'
+import { ArrowLeft, Check, X } from 'lucide-react'
+import { useEffect } from 'react'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
@@ -14,6 +14,19 @@ import { usePhone } from '@/lib/phone'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { PreviewChip, SessionBar } from './Review'
 import { WeekStrip } from '@/components/WeekStrip'
+import { ColorDot } from '@/components/controls/ColorDot'
+import { AskAiButton } from '@/components/buttons/AskAiButton'
+import { IconButton } from '@/components/buttons/IconButton'
+import { LegendItem } from '@/components/figures/LegendItem'
+import { Metric } from '@/components/figures/Metric'
+import { MetricStrip } from '@/components/figures/MetricStrip'
+import { StackedMeter } from '@/components/figures/StackedMeter'
+import { FullScreen } from '@/components/page/FullScreen'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Panel } from '@/components/panel/Panel'
+import { PanelRow } from '@/components/panel/PanelRow'
+import { PanelTitle } from '@/components/panel/PanelTitle'
+import { ChevronForward } from '@/components/rows/ChevronForward'
 
 const gradeColors: Record<ReviewRating, string> = {
   again: 'bg-red',
@@ -58,14 +71,16 @@ export function DoneBar({
     <SessionBar
       start={
         phone ? (
-          <button
-            type="button"
-            aria-label={t('review.home')}
+          <IconButton
+            label={t('review.home')}
+            size="lg"
+            shape="round"
+            tone="normal"
+            className="-ms-2"
             onClick={onHome}
-            className="-ms-2 flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
           >
             <X className="size-5" />
-          </button>
+          </IconButton>
         ) : (
           <button
             type="button"
@@ -131,7 +146,7 @@ export function SessionComplete({
   }
 
   return (
-    <div className="flex h-dvh px-safe pt-safe flex-col overflow-hidden bg-paper">
+    <FullScreen>
       <DoneBar
         label={label}
         preview={session?.custom?.reschedule === false}
@@ -144,34 +159,36 @@ export function SessionComplete({
               <span className="flex size-[52px] items-center justify-center rounded-full bg-brand text-on-brand">
                 <Check className="size-6" />
               </span>
-              <h1 className="font-serif text-display font-normal tracking-[-0.02em]">
-                {t(forNow ? 'review.forNowTitle' : 'review.completeTitle')}
-              </h1>
-              <p className="text-lead text-ink-3">
-                {t('review.completeBody', {
-                  cards: summary.answers,
-                  minutes: Math.max(1, Math.round(summary.durationMs / 60_000)),
-                })}{' '}
-                {forNow
-                  ? t('review.forNowBody', { wait: format.wait(nextDueAt - Date.now()) })
-                  : !session?.custom && t('review.completeEverything')}
-              </p>
+              <PageHeader
+                size="display"
+                title={t(forNow ? 'review.forNowTitle' : 'review.completeTitle')}
+                lead={
+                  <>
+                    {t('review.completeBody', {
+                      cards: summary.answers,
+                      minutes: Math.max(1, Math.round(summary.durationMs / 60_000)),
+                    })}{' '}
+                    {forNow
+                      ? t('review.forNowBody', { wait: format.wait(nextDueAt - Date.now()) })
+                      : !session?.custom && t('review.completeEverything')}
+                  </>
+                }
+              />
             </div>
             <Summary summary={summary} />
-            <section className="flex flex-wrap gap-3.5">
+            <PanelRow>
               <Slipped slipped={summary.slipped} phone={phone} />
               <ThisWeek />
-            </section>
+            </PanelRow>
             {askAi && (
               <div className="flex justify-center">
-                <Button
-                  variant="secondary"
-                  className="h-10 gap-2 bg-brand-soft px-3.5 text-body text-brand-text hover:bg-brand-soft/80 max-sm:w-full"
+                <AskAiButton
+                  size="md"
+                  className="max-sm:w-full"
                   onClick={() => askAi.analyzeSession(summary)}
                 >
-                  <Sparkle />
                   {t('review.analyze')}
-                </Button>
+                </AskAiButton>
               </div>
             )}
             {phone && (
@@ -182,7 +199,7 @@ export function SessionComplete({
           </div>
         )}
       </div>
-    </div>
+    </FullScreen>
   )
 }
 
@@ -194,28 +211,6 @@ interface SessionSummary {
   slipped: { topicId: string; path: string; lapses: number }[]
 }
 
-function Stat({
-  label,
-  value,
-  note,
-  tone,
-}: {
-  label: string
-  value: ReactNode
-  note?: ReactNode
-  tone?: string | undefined
-}) {
-  return (
-    <div className="flex flex-1 flex-col gap-1 border-line-soft px-4.5 py-4 not-first:border-s">
-      <span className="text-ui text-ink-3">{label}</span>
-      <span className={`text-2xl font-medium tracking-[-0.02em] ${tone ?? 'text-ink-1'}`}>
-        {value}
-      </span>
-      {note && <span className="text-meta text-ink-4">{note}</span>}
-    </div>
-  )
-}
-
 function Summary({ summary }: { summary: SessionSummary }) {
   const t = useT()
   const format = useFormat()
@@ -224,53 +219,52 @@ function Summary({ summary }: { summary: SessionSummary }) {
   const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']
   const graded = ratings.reduce((n, r) => n + summary.grades[r], 0)
   return (
-    <section className="shrink-0 overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex">
-        <Stat
+    <Panel as="section" clip="hidden" className="shrink-0">
+      <MetricStrip columns={3} framed={false}>
+        <Metric
           label={t('review.retention')}
           value={summary.retention === null ? '-' : format.percent(summary.retention, 1)}
           tone={
             summary.retention !== null && goal !== undefined && summary.retention >= goal
-              ? 'text-green'
-              : undefined
+              ? 'good'
+              : 'normal'
           }
-          note={goal !== undefined && t('review.retentionGoal', { goal: format.percent(goal) })}
+          detail={goal !== undefined && t('review.retentionGoal', { goal: format.percent(goal) })}
         />
-        <Stat
+        <Metric
           label={t('review.learned')}
           value={format.number(summary.learned)}
-          note={
+          detail={
             summary.stillLearning > 0 && t('review.stillLearning', { count: summary.stillLearning })
           }
         />
-        <Stat
+        <Metric
           label={t('review.streak')}
           value={streak ? t('review.streakDays', { count: streak.current }) : '-'}
         />
-      </div>
+      </MetricStrip>
       {graded > 0 && (
         <div className="flex flex-col gap-2.5 border-t border-line-soft px-4.5 pt-3.5 pb-4">
-          <div className="flex h-2 gap-0.5 overflow-hidden rounded">
-            {ratings.map((r) =>
-              summary.grades[r] ? (
-                <span key={r} className={gradeColors[r]} style={{ flex: summary.grades[r] }} />
-              ) : null,
-            )}
-          </div>
+          <StackedMeter
+            segments={ratings.map((r) => ({
+              key: r,
+              value: summary.grades[r],
+              className: gradeColors[r],
+            }))}
+          />
           <div className="flex flex-wrap gap-3.5 text-meta text-ink-3">
             {ratings.map((r) => (
-              <span key={r} className="inline-flex items-center gap-1.5">
-                <span className={`size-2 rounded-xs ${gradeColors[r]}`} />
-                {t(`review.rating.${r}`)}
-                <b className="font-mono font-medium text-ink-1">
-                  {format.percent(summary.grades[r] / graded)}
-                </b>
-              </span>
+              <LegendItem
+                key={r}
+                swatch={gradeColors[r]}
+                label={t(`review.rating.${r}`)}
+                value={format.percent(summary.grades[r] / graded)}
+              />
             ))}
           </div>
         </div>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -279,8 +273,10 @@ function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone
   const run = useRun()
   if (slipped.length === 0) return null
   return (
-    <div className="flex min-w-[260px] flex-[1.3] flex-col overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="shrink-0 px-3.5 pt-3 pb-1.5 text-ui font-semibold">{t('review.slipped')}</div>
+    <Panel clip="hidden" className="flex min-w-[260px] flex-[1.3] flex-col">
+      <div className="shrink-0 px-3.5 pt-3 pb-1.5">
+        <PanelTitle size="ui" title={t('review.slipped')} />
+      </div>
       <div className={cn(phone && 'max-h-[min(40dvh,184px)] overflow-y-auto')}>
         {slipped.map((topic) => (
           <button
@@ -289,18 +285,18 @@ function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone
             onClick={() => run('nav.topic.open', { topicId: topic.topicId })}
             className="flex w-full items-center gap-2.5 border-line-soft px-3.5 py-2.5 text-start not-first:border-t hover:bg-pane"
           >
-            <span className="size-2 rounded-xs bg-ink-4" />
+            <ColorDot color="var(--ink-4)" size={2} shape="square" />
             <span dir="auto" className="truncate font-mono text-ui">
               {topic.path}
             </span>
             <span className="ms-auto shrink-0 text-ui text-amber">
               {t('review.lapses', { count: topic.lapses })}
             </span>
-            <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
+            <ChevronForward />
           </button>
         ))}
       </div>
-    </div>
+    </Panel>
   )
 }
 
@@ -310,12 +306,12 @@ function ThisWeek() {
   const forecast = useQuery('review.forecast.get', { days: 2 })
   const tomorrow = forecast?.days[1]?.count
   return (
-    <div className="flex min-w-[220px] flex-1 flex-col gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3">
-      <span className="text-ui font-semibold">{t('review.thisWeek')}</span>
+    <Panel pad="compact" className="min-w-[220px] flex-1">
+      <PanelTitle size="ui" title={t('review.thisWeek')} />
       {streak && <WeekStrip week={streak.week} />}
       {tomorrow !== undefined && (
         <span className="text-ui text-ink-3">{t('review.tomorrow', { cards: tomorrow })}</span>
       )}
-    </div>
+    </Panel>
   )
 }

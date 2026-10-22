@@ -33,6 +33,12 @@ import { useAutoplay } from './autoplay'
 import { MaterialPanel } from './MaterialPanel'
 import { SessionComplete } from './SessionComplete'
 import { flagDots } from '@/components/flags'
+import { IconButton } from '@/components/buttons/IconButton'
+import { ColorDot } from '@/components/controls/ColorDot'
+import { Pill } from '@/components/controls/Pill'
+import { Meter } from '@/components/figures/Meter'
+import { FullScreen } from '@/components/page/FullScreen'
+import { LabeledDivider } from '@/components/page/LabeledDivider'
 
 const reviewIds = createUuidV7Ids()
 
@@ -91,11 +97,17 @@ function PanelToggle({
   phone: boolean
   onClick: () => void
 }) {
+  if (phone) {
+    return (
+      <IconButton label={label} tone="normal" pressed={pressed} onClick={onClick}>
+        {icon}
+      </IconButton>
+    )
+  }
   return (
     <button
       type="button"
       aria-pressed={pressed}
-      aria-label={phone ? label : undefined}
       onClick={onClick}
       className={cn(
         'inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-ui font-medium text-ink-2 hover:bg-pane [&>svg]:size-4',
@@ -103,12 +115,8 @@ function PanelToggle({
       )}
     >
       {icon}
-      {!phone && (
-        <>
-          {label}
-          <CommandKeys id={command} />
-        </>
-      )}
+      {label}
+      <CommandKeys id={command} />
     </button>
   )
 }
@@ -240,18 +248,20 @@ function Studying({ current }: { current: Current }) {
 
   return (
     <ReviewUndo.Provider value={{ undoScope, undo }}>
-      <div className="relative flex h-dvh px-safe pt-safe flex-col overflow-hidden bg-paper">
+      <FullScreen className="relative">
         <SessionBar
           start={
             phone ? (
-              <button
-                type="button"
-                aria-label={t('review.end')}
+              <IconButton
+                label={t('review.end')}
+                size="lg"
+                shape="round"
+                tone="normal"
+                className="-ms-2"
                 onClick={() => void end()}
-                className="-ms-2 flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
               >
                 <X className="size-5" />
-              </button>
+              </IconButton>
             ) : (
               <button
                 type="button"
@@ -356,13 +366,7 @@ function Studying({ current }: { current: Current }) {
                 </div>
                 {revealed && !faces.whole && (
                   <>
-                    <div className="mt-7 mb-5.5 flex items-center gap-3">
-                      <div className="h-px flex-1 bg-line-soft" />
-                      <span className="font-mono text-caption tracking-[0.06em] text-ink-4 uppercase">
-                        {t('review.answer')}
-                      </span>
-                      <div className="h-px flex-1 bg-line-soft" />
-                    </div>
+                    <LabeledDivider className="mt-7 mb-5.5">{t('review.answer')}</LabeledDivider>
                     <div ref={answerRef} className="flex flex-1 flex-col">
                       <Face
                         html={faces.back}
@@ -411,7 +415,7 @@ function Studying({ current }: { current: Current }) {
             )}
           </div>
         </div>
-      </div>
+      </FullScreen>
     </ReviewUndo.Provider>
   )
 }
@@ -439,9 +443,9 @@ export function SessionBar({
 export function PreviewChip() {
   const t = useT()
   return (
-    <span className="rounded-md bg-brand-soft px-2 py-1 text-meta font-medium text-brand-text">
+    <Pill tone="brand" radius="md">
       {t('review.preview')}
-    </span>
+    </Pill>
   )
 }
 
@@ -466,12 +470,7 @@ function Progress({
           {deck}
         </span>
       )}
-      <div className={cn('h-1 overflow-hidden rounded bg-line-soft', phone ? 'w-20' : 'w-40')}>
-        <div
-          className="h-full bg-brand transition-[width]"
-          style={{ width: `${total ? (100 * done) / total : 0}%` }}
-        />
-      </div>
+      <Meter value={total ? done / total : 0} fill="bg-brand" className={phone ? 'w-20' : 'w-40'} />
       <span dir="ltr" className="font-mono text-meta text-ink-3">
         {t('review.progress', { done: format.number(done), total: format.number(total) })}
       </span>
@@ -583,16 +582,9 @@ function FlagMenu({ cardId }: { cardId: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={t('review.flagCard')}
-          className="ms-auto flex size-[30px] items-center justify-center rounded-md text-ink-3 hover:bg-pane"
-        >
-          <Flag
-            className="size-4"
-            style={flag ? { color: flagDots[flag], fill: flagDots[flag] } : undefined}
-          />
-        </button>
+        <IconButton label={t('review.flagCard')} className="ms-auto">
+          <Flag style={flag ? { color: flagDots[flag], fill: flagDots[flag] } : undefined} />
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onCloseAutoFocus={keepKeysOnCard}>
         <FlagItems current={flag ?? null} onSet={set} />
@@ -613,7 +605,7 @@ function FlagItems({
     <>
       {flagColors.map((color) => (
         <DropdownMenuItem key={color} onSelect={() => onSet(color)}>
-          <span className="size-2.5 rounded-full" style={{ background: flagDots[color] }} />
+          <ColorDot color={flagDots[color]} />
           {t(`flag.${color}`)}
         </DropdownMenuItem>
       ))}
@@ -661,13 +653,9 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('review.more')}
-            className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane"
-          >
-            <MoreHorizontal className="size-4" />
-          </button>
+          <IconButton label={t('review.more')}>
+            <MoreHorizontal />
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48" onCloseAutoFocus={keepKeysOnCard}>
           <DropdownMenuSub>

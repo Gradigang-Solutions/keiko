@@ -8,6 +8,10 @@ import { usePhone } from '@/lib/phone'
 import { useKeyboard } from '@/lib/shortcuts'
 import { DoneBar } from './SessionComplete'
 import { useRun } from '@/lib/errors'
+import { FullScreen } from '@/components/page/FullScreen'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Panel } from '@/components/panel/Panel'
+import { PanelTitle } from '@/components/panel/PanelTitle'
 
 export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   useKeyboard()
@@ -19,7 +23,7 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   const days = forecast?.days.slice(1)
   const wait = nextDueAt === null ? null : nextDueAt - Date.now()
   return (
-    <div className="flex h-dvh px-safe pt-safe flex-col overflow-hidden bg-paper">
+    <FullScreen>
       <DoneBar label={t('review.allDecks')} onHome={() => run('nav.home.open')} />
       <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-10 pb-safe-page sm:px-6 sm:pt-[72px] sm:pb-16">
         <div className="flex w-full max-w-[560px] flex-col gap-6">
@@ -27,14 +31,15 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
             <span className="flex size-[52px] items-center justify-center rounded-full bg-brand-soft text-brand-text">
               <CheckCheck className="size-6" />
             </span>
-            <h1 className="font-serif text-display font-normal tracking-[-0.02em]">
-              {t('review.caughtUpTitle')}
-            </h1>
-            <p className="text-lead text-ink-3">
-              {wait !== null && wait > 0
-                ? t('review.caughtUpNext', { wait: format.wait(wait) })
-                : t('review.caughtUpNothing')}
-            </p>
+            <PageHeader
+              size="display"
+              title={t('review.caughtUpTitle')}
+              lead={
+                wait !== null && wait > 0
+                  ? t('review.caughtUpNext', { wait: format.wait(wait) })
+                  : t('review.caughtUpNothing')
+              }
+            />
           </div>
           {phone && (
             <Button className="order-last h-11 w-full" onClick={() => run('nav.home.open')}>
@@ -42,8 +47,8 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
             </Button>
           )}
           {days && (
-            <section className="rounded-xl border border-line bg-surface px-4.5 py-4">
-              <div className="mb-3 text-ui font-semibold">{t('review.comingUp')}</div>
+            <Panel as="section" pad="compact">
+              <PanelTitle size="ui" title={t('review.comingUp')} />
               <BarSeries
                 height={104}
                 ticks="all"
@@ -61,10 +66,10 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
                   }
                 })}
               />
-            </section>
+            </Panel>
           )}
         </div>
       </div>
-    </div>
+    </FullScreen>
   )
 }

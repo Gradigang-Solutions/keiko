@@ -9,6 +9,10 @@ import { Kbd } from '@keiko/ui-web/components/kbd'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, Highlighter, MoreHorizontal, Plus, Sparkle } from 'lucide-react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { Shimmer } from '@/components/feedback/Shimmer'
+import { ListRow } from '@/components/rows/ListRow'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
@@ -50,7 +54,7 @@ export function DraftCards({ materialId }: { materialId: string }) {
     <div className="border-t border-line-soft px-4 py-3">
       <Button variant="outline" size="sm" className="w-full" disabled={busy} onClick={draft}>
         <Sparkle className="text-brand-text" />
-        <span className={cn(busy && 'ai-shimmer')}>{t('doc.draftCards')}</span>
+        <Shimmer active={busy}>{t('doc.draftCards')}</Shimmer>
       </Button>
     </div>
   )
@@ -142,19 +146,15 @@ export function HighlightList({
   const [editing, setEditing] = useState<{ id: string; note: string } | null>(null)
   if (highlights.length === 0) {
     return (
-      <p className="flex items-start gap-2 px-4 py-6 text-ui text-ink-4">
-        <Highlighter className="mt-0.5 size-4 shrink-0" />
+      <EmptyNote align="start" inset icon={<Highlighter />}>
         {t('doc.noHighlights')}
-      </p>
+      </EmptyNote>
     )
   }
   return (
     <ul>
       {highlights.map((h) => (
-        <li
-          key={h.id}
-          className={cn('border-b border-line-soft px-4 py-3', h.id === active && 'bg-pane/70')}
-        >
+        <ListRow as="li" key={h.id} className={cn('px-4 py-3', h.id === active && 'bg-pane/70')}>
           <div className="flex items-start gap-2">
             <button
               type="button"
@@ -166,13 +166,9 @@ export function HighlightList({
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={t('doc.highlightActions')}
-                  className="flex size-7 shrink-0 items-center justify-center rounded-md text-ink-4 hover:bg-pane"
-                >
-                  <MoreHorizontal className="size-4" />
-                </button>
+                <IconButton label={t('doc.highlightActions')} size="sm">
+                  <MoreHorizontal />
+                </IconButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setEditing({ id: h.id, note: h.note ?? '' })}>
@@ -234,7 +230,7 @@ export function HighlightList({
               )}
             </div>
           )}
-        </li>
+        </ListRow>
       ))}
     </ul>
   )

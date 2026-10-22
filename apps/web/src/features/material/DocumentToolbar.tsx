@@ -1,6 +1,5 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -12,6 +11,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
+import { BackLink } from '@/components/page/BackLink'
+import { HeaderBar } from '@/components/page/HeaderBar'
 import { SidePanelToggle } from '@/components/SidePanel'
 import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -46,21 +47,14 @@ export function DocumentToolbar({
   const format = useFormat()
   const phone = usePhone()
   return (
-    <div
-      className={cn(
-        'flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-3 sm:px-4',
-        !phone && !panel.open && 'sm:ps-2',
-      )}
-    >
+    <HeaderBar border className={cn(!phone && !panel.open && 'ps-2')}>
       {!phone && !panel.open && <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />}
-      <button
-        type="button"
-        className="flex items-center gap-1 rounded-md px-1.5 py-1 text-ui text-ink-3 hover:bg-pane max-sm:text-brand-text"
-        onClick={() => run('nav.topic.open', { topicId: doc.topicId })}
-      >
-        <ArrowLeft className="size-4 rtl:-scale-x-100" />
-        {t('screen.topic')}
-      </button>
+      <BackLink
+        label={t('screen.topic')}
+        tone={phone ? 'brand' : 'quiet'}
+        className="self-center"
+        onBack={() => run('nav.topic.open', { topicId: doc.topicId })}
+      />
       {!phone && (
         <span className="flex min-w-0 items-center gap-2 border-s border-line-soft ps-3">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-red/10 text-red">
@@ -124,7 +118,7 @@ export function DocumentToolbar({
           </>
         )}
       </div>
-    </div>
+    </HeaderBar>
   )
 }
 
