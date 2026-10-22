@@ -1,5 +1,4 @@
 import type { SyncProgress } from '@keiko/data'
-import { useSyncExternalStore } from 'react'
 
 export interface SyncView {
   /** `blocked`: stored sync data this app can't read (update Keiko). */
@@ -57,7 +56,3 @@ export function createViewStore() {
 }
 
 export type ViewStore = ReturnType<typeof createViewStore>
-
-export function useSyncView(controller: Pick<ViewStore, 'get' | 'subscribe'>): SyncView {
-  return useSyncExternalStore(controller.subscribe, controller.get)
-}

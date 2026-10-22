@@ -8,8 +8,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { useBusy } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { useBusy } from '@/shared/hooks/device/useRun'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import {
   changesOf,

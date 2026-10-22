@@ -1,6 +1,6 @@
 import type { AnswerEvent, LiveAnswer } from '@keiko/commands'
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { apply, snapshot, type LiveView } from '../lib/liveAnswer'
 
 /** Pieces are numbered, so none is missed or counted twice; drawn once per frame. */

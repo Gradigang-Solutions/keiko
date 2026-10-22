@@ -5,7 +5,7 @@ import { Check, Copy, Download } from 'lucide-react'
 import { useState } from 'react'
 import { RequiredDialog } from '@/shared/ui/dialogs/RequiredDialog'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { closeRecoveryKey, downloadRecoveryKey, useRecoveryKey } from '../lib/recoveryKey'
+import { closeRecoveryKey, downloadRecoveryKey, useRecoveryKey } from '../hooks/useRecoveryKey'
 
 export function RecoveryKeyDialog() {
   const t = useT()

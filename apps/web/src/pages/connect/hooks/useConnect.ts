@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { makeActive, type DeviceSession } from '@/shared/lib/account/auth/sessions'
 import { signInWithPasskey, signInWithProvider } from '@/shared/lib/account/auth/startSignIn'
 import type { Provider } from '@/shared/lib/account/auth/authClient'
-import { messageOf, useBusy } from '@/shared/lib/device/errors'
+import { messageOf } from '@/shared/lib/errors'
+import { useBusy } from '@/shared/hooks/device/useRun'
 import {
   answerApp,
   connectingApp,

@@ -1,5 +1,5 @@
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { TextLink } from '@/shared/ui/buttons/TextLink'
 import { BarSeries } from '@/shared/ui/charts/BarSeries'

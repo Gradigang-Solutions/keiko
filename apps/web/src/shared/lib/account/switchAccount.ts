@@ -1,4 +1,4 @@
-import type { WebDevice } from '../device/types'
+import type { WebDevice } from '../device'
 import { deviceSessions, makeActive } from './auth/sessions'
 import type { Library } from './library'
 import { reloadIntoSplash } from '../screen/splash'

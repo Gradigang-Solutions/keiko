@@ -1,4 +1,4 @@
-import type { QueryAnswer } from '@/shared/lib/device/types'
+import type { QueryAnswer } from '@/shared/lib/device'
 import type { CallWorker } from './workerCalls'
 
 // The same query asked meanwhile shares the answer (Home asks for today's queue three times); a

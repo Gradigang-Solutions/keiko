@@ -1,5 +1,5 @@
 import type { DeckNode } from '@keiko/commands'
-import { flatDecks } from '@/shared/lib/flatDecks'
+import { flatDecks } from '@/features/decks'
 
 export type DeckRowItem = { deck: DeckNode; depth: number }
 

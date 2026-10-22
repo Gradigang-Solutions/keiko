@@ -10,10 +10,11 @@ import { deviceSessions, makeActive } from '@/shared/lib/account/auth/sessions'
 import { needsFreshSignIn } from '@/shared/lib/account/auth/authClient'
 import { signInWithPasskey, signInWithProvider } from '@/shared/lib/account/auth/startSignIn'
 import { FormError } from '@/shared/ui/forms/FormError'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { SignInButtons } from '../components/signIn/SignInButtons'
-import { messageOf, useBusy } from '@/shared/lib/device/errors'
+import { messageOf } from '@/shared/lib/errors'
+import { useBusy } from '@/shared/hooks/device/useRun'
 
 /** A provider's sign-in leaves the page: the action is then tried again by hand. */
 export function useFreshSignIn(): {

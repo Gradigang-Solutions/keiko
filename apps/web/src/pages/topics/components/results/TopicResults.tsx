@@ -1,7 +1,7 @@
 import { ShowMore } from '@/shared/ui/buttons/ShowMore'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { useTopicList } from '../../hooks/useTopicList'
 import { TopicCard } from './TopicCard'
 import { TopicTable } from './TopicTable'

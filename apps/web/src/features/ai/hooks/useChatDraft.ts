@@ -1,4 +1,5 @@
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 
 export const NEW_CHAT_DRAFT = 'new'
 

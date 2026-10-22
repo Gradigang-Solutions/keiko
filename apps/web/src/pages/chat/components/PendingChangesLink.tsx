@@ -1,6 +1,6 @@
 import { Inbox } from 'lucide-react'
 import { CalloutButton } from '@/shared/ui/buttons/CalloutButton'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePendingCount } from '@/features/ai'
 

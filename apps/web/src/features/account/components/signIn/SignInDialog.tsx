@@ -9,8 +9,8 @@ import { useCallback, useState } from 'react'
 import { openNewLibrary } from '@/shared/lib/account/switchAccount'
 import { SignInPanel, type SignInState } from './SignInPanel'
 import { TextLink } from '@/shared/ui/buttons/TextLink'
-import { reportFailure } from '@/shared/lib/device/errors'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { reportFailure } from '@/shared/hooks/device/useRun'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 /** It stays while a ceremony runs: by its end the browser may be signed in. */

@@ -1,4 +1,4 @@
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'

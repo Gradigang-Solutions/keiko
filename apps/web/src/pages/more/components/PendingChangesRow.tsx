@@ -1,6 +1,6 @@
 import { Inbox } from 'lucide-react'
 import { LinkRow } from '@/shared/ui/rows/LinkRow'
-import { useAiEnabled } from '@/shared/hooks/ai/useAiEnabled'
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePendingCount } from '@/features/ai'

@@ -1,10 +1,10 @@
 import { withoutQueryTerm } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { EmptyState } from '@/shared/ui/feedback/EmptyState'
-import { useBrowse } from '../../hooks/state/useBrowse'
+import { useBrowse } from '../../hooks/useBrowse'
 import { filtersOf } from '../../lib/filters'
 
 export function NoResults() {

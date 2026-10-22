@@ -1,5 +1,5 @@
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function useTopicEdits() {

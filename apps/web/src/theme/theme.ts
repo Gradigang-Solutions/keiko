@@ -1,6 +1,6 @@
 import { cssVariables, themeOf, themes, type ThemeId, type ThemeMode } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { usePreview } from '@/shared/lib/preview'
+import { usePreview } from '@/shared/hooks/screen/usePreview'
 import { rememberedTheme, rememberSplash } from '@/shared/lib/screen/splash'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 

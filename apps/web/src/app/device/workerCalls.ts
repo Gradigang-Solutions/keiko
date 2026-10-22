@@ -1,6 +1,6 @@
 import type { Progress } from '@keiko/commands'
-import { receiveError } from '../worker/protocol/errors'
-import type { Answer, ToWorker } from '../worker/protocol/messages'
+import { receiveError } from '@/worker/errors'
+import type { Answer, ToWorker } from '@/worker/messages'
 
 export type CallWorker = (
   path: string[],

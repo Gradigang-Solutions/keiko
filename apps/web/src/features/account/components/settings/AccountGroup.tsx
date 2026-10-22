@@ -1,11 +1,11 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
-import { useAccount } from '@/shared/hooks/useAccount'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure, useRun } from '@/shared/lib/device/errors'
+import { useAccount } from '../../hooks/useAccount'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useSync } from '@/shared/lib/sync/context'
+import { useSync } from '@/shared/hooks/sync/useSync'
 import { Avatar } from '../Avatar'
 
 export function AccountGroup() {

@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { PanelLeft } from 'lucide-react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import type { Peek } from '@/shared/hooks/usePeek'
 
 export function SidePanelToggle({

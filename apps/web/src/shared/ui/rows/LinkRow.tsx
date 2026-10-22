@@ -1,6 +1,6 @@
 import type { CommandId, CommandMap } from '@keiko/commands'
 import type { ReactNode } from 'react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { ChevronForward } from './ChevronForward'
 
 export type CommandCall = {

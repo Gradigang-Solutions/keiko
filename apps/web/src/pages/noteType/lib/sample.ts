@@ -1,5 +1,5 @@
 import { clozeFieldNames, type NoteType } from '@keiko/core'
-import type { FaceSource } from '@/shared/lib/cards/face/renderFaces'
+import type { FaceSource } from '@/features/cards'
 
 export const SAMPLE_PICTURE =
   'data:image/svg+xml,' +

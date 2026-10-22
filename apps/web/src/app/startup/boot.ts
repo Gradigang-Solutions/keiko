@@ -1,6 +1,6 @@
 import type { RebuildProgress } from '@keiko/core'
-import { act } from '@/shared/lib/device/uiActions'
-import type { WebDevice } from '@/shared/lib/device/types'
+import { act } from '@/shared/hooks/device/useUiAction'
+import type { WebDevice } from '@/shared/lib/device'
 import { viewsFor } from '@/shared/lib/screen/views'
 import { CONNECT_PATH } from '@/features/account'
 import { startDevice } from '../device/startDevice'

@@ -1,7 +1,7 @@
 import type { SettingsSection } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { PhoneBar } from '@/shared/ui/PhoneBar'
 import { Page } from '@/shared/ui/page/Page'

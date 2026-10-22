@@ -4,9 +4,9 @@ import { DropZone } from '@/shared/ui/forms/DropZone'
 import { FormError } from '@/shared/ui/forms/FormError'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { ANKI_TYPES } from '../lib/handedFile'
-import { ChooseDecks } from './import/steps/ChooseDecks'
-import { DoneStep } from './import/steps/DoneStep'
-import { InspectStep } from './import/steps/InspectStep'
+import { ChooseDecks } from './import/ChooseDecks'
+import { DoneStep } from './import/DoneStep'
+import { InspectStep } from './import/InspectStep'
 import type { ImportFlow } from '../hooks/useImport'
 
 export function ImportSteps({ flow }: { flow: ImportFlow }) {

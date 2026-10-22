@@ -2,8 +2,8 @@ import type { DeckColor } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { DeckTile } from '@/shared/ui/DeckTile'
-import { useDeckNode } from '../../lib/deckTree'
+import { DeckTile } from '@/features/decks'
+import { useDeckNode } from '../../hooks/useDeckNode'
 import { DeckMenu } from '../menu/DeckMenu'
 
 export function DeckHeader({

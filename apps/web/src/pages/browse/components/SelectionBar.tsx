@@ -1,8 +1,8 @@
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { PhoneBar } from '@/shared/ui/PhoneBar'
 import { PhoneTextButton } from '@/shared/ui/buttons/PhoneTextButton'
-import { useBrowse } from '../hooks/state/useBrowse'
+import { useBrowse } from '../hooks/useBrowse'
 
 export function SelectionBar() {
   const t = useT()

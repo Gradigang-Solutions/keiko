@@ -3,9 +3,9 @@ import type { FieldFormat, NoteTypeColors } from '@keiko/core'
 import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { useMemo, useState } from 'react'
 import { useT } from '../i18n/useT'
-import { useMedia } from '../useMedia'
-import { useImageKinds } from '../cards/face/useImageKinds'
-import { useSoundButtons } from '../cards/face/useSoundButtons'
+import { useMedia } from '../media/useMedia'
+import { useImageKinds } from '../media/useImageKinds'
+import { useSoundButtons } from '../media/useSoundButtons'
 
 export function useFieldPreview(
   value: string,

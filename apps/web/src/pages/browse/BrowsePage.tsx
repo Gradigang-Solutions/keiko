@@ -13,7 +13,7 @@ import { PhoneEditor } from './components/PhoneEditor'
 import { QueryField } from './components/filters/QueryField'
 import { SelectButton } from './components/SelectButton'
 import { SelectionBar } from './components/SelectionBar'
-import { useBrowseLayout } from './hooks/state/useBrowse'
+import { useBrowseLayout } from './hooks/useBrowse'
 import { usePhone } from '@/shared/hooks/usePhone'
 
 export function BrowsePage() {

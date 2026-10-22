@@ -1,4 +1,4 @@
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { Section } from '@/shared/ui/panel/Section'
 import { ChevronForward } from '@/shared/ui/rows/ChevronForward'

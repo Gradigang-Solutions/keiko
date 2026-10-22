@@ -1,6 +1,6 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { EmptyState } from '@/shared/ui/feedback/EmptyState'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function AiUnavailable({ off = true, screen = false }: { off?: boolean; screen?: boolean }) {

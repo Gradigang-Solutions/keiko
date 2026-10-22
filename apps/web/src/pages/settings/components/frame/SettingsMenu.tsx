@@ -1,6 +1,6 @@
 import type { SettingsSection } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { pathOf } from '@/shared/lib/screen/pathOf'
 import { menuSections } from '../../lib/sections'

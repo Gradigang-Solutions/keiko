@@ -1,4 +1,4 @@
-import type { WebDevice } from '../device/types'
+import type { WebDevice } from '../device'
 import { createLiveChannel } from './liveChannel'
 import { createSyncRunner } from './runner'
 import { startTriggers } from './triggers'

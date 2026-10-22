@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
-import { useView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { NEW_CHAT_DRAFT } from '@/features/ai'
 
 const newChatId = () => crypto.randomUUID()

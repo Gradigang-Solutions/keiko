@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { useDeckOptions } from '@/shared/hooks/useDeckOptions'
+import { useDeckOptions } from '@/features/decks'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 

@@ -1,10 +1,10 @@
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef, useState, type RefObject } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useSync } from '@/shared/lib/sync/context'
-import { useAccount } from '@/shared/hooks/useAccount'
+import { useSync } from '@/shared/hooks/sync/useSync'
+import { useAccount } from '@/features/account'
 
 export interface LibraryOpener {
   input: RefObject<HTMLInputElement | null>

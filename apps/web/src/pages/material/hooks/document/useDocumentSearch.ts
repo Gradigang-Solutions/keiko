@@ -1,6 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useRef, useState } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { pageText, textItems } from '@/features/material'
 
 interface Match {

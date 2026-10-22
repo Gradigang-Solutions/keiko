@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { usePhone } from '@/shared/hooks/usePhone'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 
 const PAGE_WIDTH = 600
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]

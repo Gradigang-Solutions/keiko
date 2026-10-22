@@ -1,5 +1,5 @@
 import { explanationOf } from '@keiko/commands'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { ExplainPanel, Explanation } from '@/features/ai'

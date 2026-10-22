@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { FilterField } from '@/shared/ui/forms/FilterField'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { DocumentSearch, Found } from '../../hooks/document/useDocumentSearch'
 

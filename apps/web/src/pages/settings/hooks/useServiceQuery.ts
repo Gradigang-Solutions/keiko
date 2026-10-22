@@ -1,6 +1,6 @@
 import type { QueryId, QueryMap } from '@keiko/commands'
 import { useCallback, useEffect, useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import type { WholeParams } from '@/shared/hooks/read/useQuery'
 
 type AnyQuery = (id: string, params?: unknown) => Promise<unknown>

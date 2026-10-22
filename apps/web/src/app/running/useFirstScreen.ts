@@ -1,5 +1,5 @@
-import type { WebDevice } from '@/shared/lib/device/types'
-import { useAccount } from '@/shared/hooks/useAccount'
+import type { WebDevice } from '@/shared/lib/device'
+import { useAccount } from '@/features/account'
 import type { SyncController } from '@/shared/lib/sync/controller'
 import { useNeedsOnboarding } from '@/features/onboarding'
 

@@ -2,9 +2,9 @@ import { STRUGGLING_LAPSES } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { questionOf } from '@/shared/lib/questionOf'
-import { useCardStatus } from '@/shared/hooks/useCardStatus'
-import { useBrowse } from '../hooks/state/useBrowse'
+import { questionOf } from '@/features/cards'
+import { useCardStatus } from '@/features/cards'
+import { useBrowse } from '../hooks/useBrowse'
 import { useVirtualRows } from '../hooks/useVirtualRows'
 
 const PHONE_ROW = 76

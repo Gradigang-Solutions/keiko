@@ -1,5 +1,5 @@
 import { AccountGroup, DeleteAccountGroup, SignedOutGroup } from '@/features/account'
-import { useAccount } from '@/shared/hooks/useAccount'
+import { useAccount } from '@/features/account'
 import { DevicesGroup } from './DevicesGroup'
 import { SyncGroup } from './SyncGroup'
 import { TroubleshootingGroup } from './TroubleshootingGroup'

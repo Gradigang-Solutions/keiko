@@ -1,5 +1,5 @@
 import type { ProposalItem, ProposalRow } from '@keiko/core'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import type { DeckImpact, Impact } from '../lib/types'

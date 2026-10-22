@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { SidePanel } from '@/shared/ui/sidePanel/SidePanel'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { saveView } from '@/shared/lib/screen/views'
 import { TopicTree } from './TopicTree'

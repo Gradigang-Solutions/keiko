@@ -1,4 +1,4 @@
-import type { useDevice } from '@/shared/lib/device/DeviceContext'
+import type { useDevice } from '@/shared/hooks/device/useDevice'
 import type { Profile } from '@/shared/lib/account/library'
 
 export async function saveProfile(

@@ -4,7 +4,7 @@ import {
   type SettingKey,
   type SettingValue,
 } from '@keiko/commands'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 import { useLongChanges } from '@/shared/hooks/useLongChanges'

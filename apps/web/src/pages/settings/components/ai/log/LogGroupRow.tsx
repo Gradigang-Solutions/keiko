@@ -1,7 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Pill } from '@/shared/ui/controls/Pill'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { cacheHit, featureLabels, modelName, type LogGroup } from '../../../lib/logFormat'

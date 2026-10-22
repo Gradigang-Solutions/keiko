@@ -3,8 +3,8 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useSync } from '@/shared/lib/sync/context'
-import { useSyncView } from '@/shared/lib/sync/view'
+import { useSync } from '@/shared/hooks/sync/useSync'
+import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 import { useDrastic } from '@/features/sync'
 
 export function TroubleshootingGroup() {

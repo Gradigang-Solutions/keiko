@@ -1,6 +1,6 @@
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { DeckTile } from '@/shared/ui/DeckTile'
+import { DeckTile } from '@/features/decks'
 import { Panel } from '@/shared/ui/panel/Panel'
 import { Section } from '@/shared/ui/panel/Section'
 import { ItemRow } from '@/shared/ui/rows/ItemRow'

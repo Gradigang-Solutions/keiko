@@ -1,7 +1,7 @@
 import type { ProposalRow } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { useLongChanges } from '@/shared/hooks/useLongChanges'
-import { reportFailure, useRun } from '@/shared/lib/device/errors'
+import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { DeckImpact } from '../../../lib/types'
 

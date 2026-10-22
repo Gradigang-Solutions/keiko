@@ -3,10 +3,10 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef, useState } from 'react'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { TypedConfirm } from '@/shared/ui/dialogs/TypedConfirm'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure, useBusy } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure, useBusy } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useSync } from '@/shared/lib/sync/context'
+import { useSync } from '@/shared/hooks/sync/useSync'
 
 export function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
   const t = useT()

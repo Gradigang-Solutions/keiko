@@ -10,7 +10,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { codeTheme } from '@/shared/lib/codeTheme'
+import { codeTheme } from '@/shared/lib/editor/codeTheme'
 
 export const highlight = HighlightStyle.define([
   { tag: [tags.tagName, tags.angleBracket], color: 'var(--deck-teal-ink)' },

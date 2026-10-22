@@ -1,5 +1,5 @@
 import type { ContextItem } from '@keiko/commands'
-import { questionOf } from '@/shared/lib/questionOf'
+import { questionOf } from '@/features/cards'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePages } from '@/shared/hooks/read/usePages'

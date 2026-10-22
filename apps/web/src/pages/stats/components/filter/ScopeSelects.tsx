@@ -1,7 +1,7 @@
 import { SelectItem } from '@keiko/ui-web/components/select'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
-import { flatDecks } from '@/shared/lib/flatDecks'
+import { flatDecks } from '@/features/decks'
 import { saveView } from '@/shared/lib/screen/views'
 import { NullableSelect } from '@/shared/ui/forms/NullableSelect'
 import { useStatsFilter, type StatsScope } from '@/features/stats'

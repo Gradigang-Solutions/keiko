@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { saveView } from '@/shared/lib/screen/views'
@@ -8,7 +8,7 @@ import { useResize } from '@/shared/hooks/useResize'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { ResizeHandle } from '@/shared/ui/sidePanel/ResizeHandle'
 import { CardEditor } from '@/features/cards'
-import { useBrowse } from '../hooks/state/useBrowse'
+import { useBrowse } from '../hooks/useBrowse'
 
 export function DockedEditor() {
   const t = useT()

@@ -1,7 +1,7 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Plus } from 'lucide-react'
 import { PageHeader } from '@/shared/ui/page/PageHeader'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function ChatsHeader() {

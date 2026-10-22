@@ -2,7 +2,7 @@ import { withoutQueryTerm, withQueryTerm } from '@keiko/core'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useBrowse } from '../../hooks/state/useBrowse'
+import { useBrowse } from '../../hooks/useBrowse'
 import { AddFilter } from './AddFilter'
 import { type Filter, filtersOf } from '../../lib/filters'
 

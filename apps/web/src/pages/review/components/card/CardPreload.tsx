@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useCardFaces } from '@/shared/hooks/cards/face/useCardFaces'
+import { useCardFaces } from '@/features/cards'
 import { reviewCardScope } from './CardSides'
 
 /** Kept referenced so the browser keeps them decoded; the oldest go first. */

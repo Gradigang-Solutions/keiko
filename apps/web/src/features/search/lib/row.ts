@@ -1,6 +1,6 @@
 import type { QueryMap, SearchFilter } from '@keiko/commands'
 import type { ReactNode } from 'react'
-import type { useRunAndClose } from '@/shared/lib/device/errors'
+import type { useRunAndClose } from '@/shared/hooks/device/useRun'
 import type { useFormat } from '@/shared/hooks/i18n/useFormat'
 import type { useT } from '@/shared/hooks/i18n/useT'
 

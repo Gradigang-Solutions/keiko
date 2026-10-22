@@ -1,9 +1,9 @@
 import { useRef } from 'react'
-import { useUiAction } from '@/shared/lib/device/uiActions'
+import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { CommandKeys } from '@/shared/ui/controls/CommandKeys'
 import { FilterField } from '@/shared/ui/forms/FilterField'
-import { useBrowse } from '../../hooks/state/useBrowse'
+import { useBrowse } from '../../hooks/useBrowse'
 
 export function QueryField({ keyHint = false }: { keyHint?: boolean }) {
   const t = useT()

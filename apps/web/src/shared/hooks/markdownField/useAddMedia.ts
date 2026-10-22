@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view'
 import { FILE_MAX_SIZE, mediaNameOf, type FieldFormat } from '@keiko/core'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '../device/useDevice'
 import { useFormat } from '../i18n/useFormat'
 import { useT } from '../i18n/useT'
 

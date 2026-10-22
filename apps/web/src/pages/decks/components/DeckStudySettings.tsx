@@ -1,7 +1,7 @@
 import type { EffectiveDeckSettings } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { useEffect, useState } from 'react'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useLongChanges } from '@/shared/hooks/useLongChanges'
 import { StudySettings } from '@/features/decks'

@@ -6,7 +6,7 @@ import type {
   RunEffect,
   RunRecord,
 } from '@keiko/commands'
-import { noticeUndo } from '@/shared/lib/device/undoNotice'
+import { noticeUndo } from '../notices/undoNotice'
 import type { CallWorker } from './workerCalls'
 import type { WorkerEvents } from './workerEvents'
 

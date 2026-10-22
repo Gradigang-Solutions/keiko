@@ -1,6 +1,6 @@
 import { ConnectPage } from '@/pages/connect/ConnectPage'
-import { DeviceContext } from '@/shared/lib/device/DeviceContext'
-import { LanguageFromSettings, LanguageProvider } from '@/shared/ui/LanguageProvider'
+import { DeviceContext } from '@/shared/hooks/device/useDevice'
+import { LanguageFromSettings, LanguageProvider } from './LanguageProvider'
 import { Running } from './running/Running'
 import { connecting } from './startup/boot'
 import { Elsewhere } from './startup/Elsewhere'

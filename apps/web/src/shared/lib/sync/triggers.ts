@@ -1,6 +1,6 @@
 import type { RunRecord } from '@keiko/commands'
 import { isSynced } from '@keiko/core'
-import type { WebDevice } from '../device/types'
+import type { WebDevice } from '../device'
 import type { LiveChannel } from './liveChannel'
 import type { SyncRunner } from './runner'
 import type { ViewStore } from './view'

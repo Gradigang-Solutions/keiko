@@ -1,6 +1,6 @@
 import { useT } from '@/shared/hooks/i18n/useT'
 import { TextLink } from '@/shared/ui/buttons/TextLink'
-import { useBrowse } from '../hooks/state/useBrowse'
+import { useBrowse } from '../hooks/useBrowse'
 
 export function SelectButton() {
   const t = useT()

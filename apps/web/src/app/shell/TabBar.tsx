@@ -5,8 +5,8 @@ import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePendingCount } from '@/features/ai'
 import { useDueToday } from '@/features/review'
-import { useRun } from '@/shared/lib/device/errors'
-import { useAiEnabled } from '@/shared/hooks/ai/useAiEnabled'
+import { useRun } from '@/shared/hooks/device/useRun'
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 import { isCurrentTab, tabScreens } from './screens'
 
 export function TabBar() {

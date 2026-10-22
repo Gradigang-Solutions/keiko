@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { RefObject } from 'react'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
-import { useAiEnabled } from '@/shared/hooks/ai/useAiEnabled'
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { SelectionMenu } from '../highlights/SelectionMenu'
 import type { HighlightActions } from '../../hooks/useHighlightActions'

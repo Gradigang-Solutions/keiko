@@ -1,5 +1,5 @@
 import { createRootRoute, createRoute, Outlet, useParams } from '@tanstack/react-router'
-import { useKeyboard } from '@/shared/hooks/keys/useKeyboard'
+import { useKeyboard } from '../shell/useKeyboard'
 import { BrowsePage } from '@/pages/browse/BrowsePage'
 import { CaughtUpPage } from '@/pages/caughtUp/CaughtUpPage'
 import { ChatPage } from '@/pages/chat/ChatPage'

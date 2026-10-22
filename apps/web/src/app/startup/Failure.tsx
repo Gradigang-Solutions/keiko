@@ -1,4 +1,4 @@
-import { messageOf } from '@/shared/lib/device/errors'
+import { messageOf } from '@/shared/lib/errors'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function Failure({ error }: { error: unknown }) {

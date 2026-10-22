@@ -2,7 +2,7 @@ import type { QueryMap } from '@keiko/commands'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { usePages } from '@/shared/hooks/read/usePages'
 import { useQuery } from '@/shared/hooks/read/useQuery'
-import { useView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 
 export type ListedTopic = QueryMap['topic.list']['page']['topics'][number]
 

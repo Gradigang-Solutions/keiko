@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useQuery } from '@/shared/hooks/read/useQuery'
-import { saveView, useView } from '@/shared/lib/screen/views'
+import { saveView } from '@/shared/lib/screen/views'
+import { useView } from '@/shared/hooks/screen/useView'
 import { firstDeck } from '../lib/deckRows'
 
 /**

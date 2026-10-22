@@ -1,8 +1,8 @@
 import type { CommandMap } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRouter } from '@tanstack/react-router'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
-import { reportFailure } from '@/shared/lib/device/errors'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export const reviewPath = (sessionId: string) => `/review/${encodeURIComponent(sessionId)}`

@@ -1,6 +1,6 @@
 import { TOPIC_SEPARATOR, topicName } from '@keiko/core'
 import { PhoneBar } from '@/shared/ui/PhoneBar'
-import { useRun } from '@/shared/lib/device/errors'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 

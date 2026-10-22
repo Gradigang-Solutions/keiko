@@ -1,7 +1,7 @@
 import type { AsksPage, PagedQueryId, QueryId, QueryMap } from '@keiko/commands'
-import type { DeviceChange, ReadSource } from '@/shared/lib/device/types'
+import type { DeviceChange, ReadSource } from '@/shared/lib/device'
 import { useEffect, useRef, useState } from 'react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '../device/useDevice'
 import { readEnded, readStarted } from '@/shared/lib/readsSettle'
 
 export type AnyAsk = (id: string, params?: unknown) => Promise<unknown>

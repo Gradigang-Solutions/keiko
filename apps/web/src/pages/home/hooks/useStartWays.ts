@@ -1,8 +1,8 @@
 import { FileArchive, Plus, Sparkle, Upload, type LucideIcon } from 'lucide-react'
-import { useDevice } from '@/shared/lib/device/DeviceContext'
+import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { reportFailure, useRun } from '@/shared/lib/device/errors'
-import { useAiEnabled } from '@/shared/hooks/ai/useAiEnabled'
+import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 import { useOpenLibraryFile } from '@/features/onboarding'
 
 interface StartWay {

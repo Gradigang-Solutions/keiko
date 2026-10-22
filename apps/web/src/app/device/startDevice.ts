@@ -1,8 +1,8 @@
 import type { UiService } from '@keiko/commands'
 import type { RebuildProgress } from '@keiko/core'
-import type { WebDevice } from '@/shared/lib/device/types'
-import { receiveError } from '../worker/protocol/errors'
-import type { DeviceInfo, FromWorker, ToWorker } from '../worker/protocol/messages'
+import type { WebDevice } from '@/shared/lib/device'
+import { receiveError } from '@/worker/errors'
+import type { DeviceInfo, FromWorker, ToWorker } from '@/worker/messages'
 import { deviceBus } from './deviceBus'
 import { deviceProxies } from './deviceProxies'
 import { pageServices } from './pageServices'
@@ -15,7 +15,7 @@ export async function startDevice(options: {
   onHistory(listener: () => void): void
   onProgress: (progress: RebuildProgress) => void
 }): Promise<WebDevice> {
-  const worker = new Worker(new URL('../worker/host.ts', import.meta.url), { type: 'module' })
+  const worker = new Worker(new URL('../../worker/host.ts', import.meta.url), { type: 'module' })
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a Worker's postMessage takes no target origin
   const send = (message: ToWorker) => worker.postMessage(message)
 
