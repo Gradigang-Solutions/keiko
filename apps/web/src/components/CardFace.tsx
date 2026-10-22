@@ -1,7 +1,7 @@
 import { colorsOf, renderCard, type CardRow, type NoteRow, type NoteType } from '@keiko/core'
 import { fieldToHtml, renderHtml, themeColors as fitColors, type ColorFit } from '@keiko/markdown'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
 import { useQuery } from '@/lib/read'
@@ -148,34 +148,6 @@ export function useCardFaces(cardId: string | null, scope: string): CardFaces | 
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
     [read, scope, version, playLabel],
   )
-}
-
-/** Kept referenced so the browser keeps them decoded; the oldest go first. */
-const decoded = new Map<string, HTMLImageElement>()
-const DECODED = 24
-
-function decodePictures(html: string) {
-  const template = document.createElement('template')
-  template.innerHTML = html
-  for (const element of template.content.querySelectorAll('img')) {
-    const src = element.getAttribute('src')
-    if (!src || decoded.has(src)) continue
-    const image = new Image()
-    image.src = src
-    image.decode().catch(() => decoded.delete(src))
-    decoded.set(src, image)
-    if (decoded.size > DECODED) decoded.delete(decoded.keys().next().value!)
-  }
-}
-
-export function CardPreload({ cardId, scope }: { cardId: string; scope: string }) {
-  const faces = useCardFaces(cardId, scope)
-  useEffect(() => {
-    if (!faces) return
-    decodePictures(faces.front)
-    decodePictures(faces.back)
-  }, [faces])
-  return null
 }
 
 export type Platform = 'win' | 'mac' | 'linux' | 'mobile'

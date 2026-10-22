@@ -4,8 +4,8 @@ import { useMemo } from 'react'
 
 const sizes = {
   reading: 'font-serif text-reading leading-reading',
-  lead: 'font-serif text-lead leading-prose',
-  ui: 'text-ui leading-prose',
+  lead: 'font-serif text-lead leading-reading',
+  ui: 'text-ui leading-reading',
 }
 
 const tones = {

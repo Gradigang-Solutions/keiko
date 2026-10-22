@@ -13,9 +13,10 @@ import {
   DrawerTitle,
 } from '@keiko/ui-web/components/drawer'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { usePhone } from '@/lib/phone'
 import { SheetBar } from './dialogs/modal/SheetBar'
+import { ModalReady } from './dialogs/modal/useModalReady'
 
 export function ModalFrame({
   open,
@@ -36,12 +37,15 @@ export function ModalFrame({
   phoneLayout: 'full' | 'sheet'
   form: string
   action: string
-  canSubmit: boolean
+  /** Else the form inside says, with `useModalReady`. */
+  canSubmit?: boolean
   onCancel: () => void
   children: ReactNode
 }) {
   const phone = usePhone()
+  const [ready, setReady] = useState(false)
   const onOpenChange = (next: boolean) => !next && onCancel()
+  const content = <ModalReady.Provider value={setReady}>{children}</ModalReady.Provider>
   if (phone) {
     const sheet = phoneLayout === 'sheet'
     const Title = sheet ? DrawerTitle : DialogTitle
@@ -54,10 +58,10 @@ export function ModalFrame({
           onCancel={onCancel}
           action={action}
           form={form}
-          canSubmit={canSubmit}
+          canSubmit={canSubmit ?? ready}
         />
         <Description className="sr-only">{description}</Description>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{content}</div>
       </>
     )
     if (sheet) {
@@ -94,7 +98,7 @@ export function ModalFrame({
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        {children}
+        {content}
       </DialogContent>
     </Dialog>
   )

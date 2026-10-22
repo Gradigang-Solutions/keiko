@@ -29,7 +29,7 @@ export const cn: CnFunction = createCn({
       ],
       shadow: [{ shadow: ['raised', 'selected', 'overlay', 'float', 'review-card'] }],
       tracking: [{ tracking: ['caps', 'column', 'heading', 'display'] }],
-      leading: [{ leading: ['reading', 'prose'] }],
+      leading: [{ leading: ['reading'] }],
       rounded: [{ rounded: ['swatch'] }],
       'max-w': [{ 'max-w': ['reading', 'review'] }],
       w: [{ w: ['overlay'] }],

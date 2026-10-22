@@ -1,0 +1,45 @@
+import { Input } from '@keiko/ui-web/components/input'
+import { useEffect, useState } from 'react'
+import { Row } from '@/components/SettingRow'
+import { useDevice } from '@/lib/deviceContext'
+import { reportFailure } from '@/lib/errors'
+import { useT } from '@/lib/language'
+import { libraryLabel } from '@/lib/libraries'
+import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
+import { usePhone } from '@/lib/phone'
+
+export function LibraryNameRow() {
+  const t = useT()
+  const device = useDevice()
+  const phone = usePhone()
+  const library = useOpenLibrary()
+  const shown = libraryLabel(library, t('library.unnamed'))
+  const [name, setName] = useState(shown)
+  useEffect(() => setName(shown), [shown])
+  if (library.accountId !== null) return null
+  const save = async () => {
+    const next = name.trim()
+    if (!next || next === shown) return setName(shown)
+    await device.registry.rename(library.id, next)
+    await reloadLibrary(device)
+  }
+  return (
+    <Row
+      stacked={phone}
+      label={t('settings.libraryName')}
+      description={t('settings.libraryNameBody')}
+      htmlFor="library-name"
+    >
+      <Input
+        id="library-name"
+        dir="auto"
+        className={phone ? 'w-full' : 'w-56'}
+        maxLength={60}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={() => void save().catch((error: unknown) => reportFailure(t, error))}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      />
+    </Row>
+  )
+}

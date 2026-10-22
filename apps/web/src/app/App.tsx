@@ -4,15 +4,11 @@ import { toast, Toaster } from '@keiko/ui-web/components/sonner'
 import { TooltipProvider } from '@keiko/ui-web/components/tooltip'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import {
-  finishUnderway,
-  isAnotherLibrary,
-  ConnectPage,
-  NameDialog,
-  RecoveryKeyDialog,
-  resumeSession,
-  SignInPage,
-} from '@/features/account'
+import { NameStepDialog, RecoveryKeyDialog } from '@/features/account'
+import { ConnectPage } from '@/pages/ConnectPage'
+import { SignInPage } from '@/pages/SignInPage'
+import { isAnotherLibrary } from '@/lib/account/finishSignIn'
+import { finishUnderway, resumeSession } from '@/lib/account/resume'
 import { connecting, onStartProgress, OpenElsewhere, router, starting, takeOver } from './boot'
 import type { WebDevice } from './device'
 import { DeviceContext } from '@/lib/deviceContext'
@@ -21,13 +17,16 @@ import { ActivityCue } from '@/components/ActivityCue'
 import { UndoToasts } from '@/components/UndoToasts'
 import { LongChangesProvider } from '@/components/LongChange'
 import { usePhone } from '@/lib/phone'
-import { useQuery } from '@/lib/read'
 import { Rebuilding, SplashUntilDrawn } from './Rebuilding'
-import { createSyncController, SyncScreens } from '@/features/sync'
-import { SyncContext } from '@/lib/syncContext'
-import { HowToStart, useNeedsOnboarding } from '@/features/onboarding'
+import { SyncScreens } from '@/features/sync'
+import { SyncContext } from '@/lib/sync/context'
+import { createSyncController } from '@/lib/sync/controller'
+import { useNeedsOnboarding } from '@/features/onboarding'
+import { OnboardingPage } from '@/pages/OnboardingPage'
 import { useAppearanceFromSettings } from '@/theme/appearance'
 import { ThemeContext, useThemeFromSettings } from '@/theme/theme'
+import { useAccount } from '@/lib/account/useAccount'
+import { messageOf } from '@/lib/errors'
 
 export function App() {
   const [device, setDevice] = useState<WebDevice | null>(null)
@@ -97,7 +96,7 @@ function Running({ device }: { device: WebDevice }) {
   )
   const [resumed, setResumed] = useState(false)
   // null: no row yet (a device that never signed in); undefined: not read yet.
-  const account = useQuery('account.get', undefined)
+  const { account, signedIn, known } = useAccount()
 
   useEffect(() => {
     const onOnline = () => {
@@ -141,25 +140,21 @@ function Running({ device }: { device: WebDevice }) {
 
   // A library made without an account starts on onboarding; an account's never does (signed out,
   // it shows "Sign in to sync").
-  const choosing =
-    account !== undefined &&
-    device.library.accountId === null &&
-    !account?.userId &&
-    !account?.offline
+  const choosing = known && device.library.accountId === null && !signedIn && !account?.offline
   const onboarding = useNeedsOnboarding(sync, resumed, account?.userId ?? null)
   return (
     <SyncContext.Provider value={sync}>
       <ThemeContext.Provider value={theme}>
         <TooltipProvider>
           <LongChangesProvider>
-            {account === undefined || (!choosing && onboarding === undefined) ? (
+            {!known || (!choosing && onboarding === undefined) ? (
               <Rebuilding progress={null} />
             ) : choosing ? (
               <SignInPage />
             ) : onboarding === 'wait' ? (
               <Rebuilding progress={null} />
             ) : onboarding ? (
-              <HowToStart />
+              <OnboardingPage />
             ) : (
               <RouterProvider router={router} />
             )}
@@ -170,7 +165,7 @@ function Running({ device }: { device: WebDevice }) {
             <SyncScreens />
             <UndoToasts />
             <RecoveryKeyDialog />
-            <NameDialog />
+            <NameStepDialog />
             <ActivityCue />
             <Toaster theme={theme} position={phone ? 'top-center' : 'bottom-right'} />
           </LongChangesProvider>
@@ -196,7 +191,7 @@ function Failure({ error }: { error: unknown }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-paper">
       <p className="font-serif text-2xl">{t('startup.failed')}</p>
-      <p className="text-ink-3">{error instanceof Error ? error.message : String(error)}</p>
+      <p className="text-ink-3">{messageOf(error)}</p>
     </div>
   )
 }

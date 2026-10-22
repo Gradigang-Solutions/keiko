@@ -1,0 +1,38 @@
+import { Button } from '@keiko/ui-web/components/button'
+import { useState } from 'react'
+import { Row } from '@/components/SettingRow'
+import { TypedConfirm } from '@/components/TypedConfirm'
+import { useDevice } from '@/lib/deviceContext'
+import { reportFailure } from '@/lib/errors'
+import { useT } from '@/lib/language'
+import { reloadIntoSplash } from '@/lib/splash'
+
+export function RemoveLibraryRow() {
+  const t = useT()
+  const device = useDevice()
+  const [asking, setAsking] = useState(false)
+  return (
+    <Row label={t('settings.libraryRemove')} description={t('settings.libraryRemoveBody')}>
+      <Button variant="dangerOutline" size="sm" onClick={() => setAsking(true)}>
+        {t('settings.libraryRemoveAction')}
+      </Button>
+      {asking && (
+        <TypedConfirm
+          word="remove"
+          title="confirm.removeTitle"
+          action="confirm.removeAction"
+          body="confirm.removeBody"
+          onConfirm={async () => {
+            try {
+              await device.registry.remove(device.library.id)
+              reloadIntoSplash()
+            } catch (error) {
+              reportFailure(t, error)
+            }
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </Row>
+  )
+}

@@ -11,6 +11,7 @@ import {
 import { Input } from '@keiko/ui-web/components/input'
 import { useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
+import { useBusy } from '@/lib/errors'
 
 /** An invisible separator standing in for the word in a message. */
 export const WORD_MARK = '\u2063'
@@ -51,7 +52,7 @@ export function TypedConfirm({
 }) {
   const t = useT()
   const [typed, setTyped] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="max-w-md">
@@ -75,10 +76,7 @@ export function TypedConfirm({
           <Button
             variant="destructive"
             disabled={typed.trim() !== word || busy}
-            onClick={() => {
-              setBusy(true)
-              void onConfirm().finally(() => setBusy(false))
-            }}
+            onClick={() => void during(onConfirm)}
           >
             {t(action)}
           </Button>

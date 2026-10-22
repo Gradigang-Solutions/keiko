@@ -28,10 +28,6 @@
           {
             "patterns": [
               {
-                "regex": "^\\.\\./",
-                "message": "Another feature: import it through @/features/<name> (its index.ts)."
-              },
-              {
                 "group": ["@/features/*/*"],
                 "message": "Only a feature's index.ts: import @/features/<name>."
               },
@@ -39,6 +35,11 @@
                 "group": ["@/app", "@/app/*"],
                 "allowTypeImports": true,
                 "message": "Features don't import app/ (startup and wiring)."
+              },
+              {
+                "group": ["@/pages", "@/pages/*"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages."
               }
             ],
             "paths": [
@@ -62,6 +63,11 @@
                 "group": ["@/features", "@/features/*", "@/app", "@/app/*"],
                 "allowTypeImports": true,
                 "message": "components never import features or app/."
+              },
+              {
+                "group": ["@/pages", "@/pages/*"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages."
               }
             ],
             "paths": [
@@ -93,6 +99,11 @@
                 ],
                 "allowTypeImports": true,
                 "message": "lib comes first: no features, app/, components or theme."
+              },
+              {
+                "group": ["@/pages", "@/pages/*"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages."
               }
             ],
             "paths": [
@@ -116,6 +127,11 @@
                 "group": ["@/features", "@/features/*", "@/app", "@/app/*", "@/components/*"],
                 "allowTypeImports": true,
                 "message": "theme holds no UI: no features, app/ or components."
+              },
+              {
+                "group": ["@/pages", "@/pages/*"],
+                "allowTypeImports": true,
+                "message": "Only app/ places pages."
               }
             ],
             "paths": [
@@ -144,6 +160,38 @@
               {
                 "name": "cn",
                 "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/apps/web/src/pages/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@/**",
+                  "!@/components/**",
+                  "!@/features/*",
+                  "!@/lib/phone",
+                  "!@/lib/language"
+                ],
+                "message": "A page only arranges: structural components, feature indexes, usePhone and useT."
+              },
+              {
+                "group": ["@/features/*/*"],
+                "message": "Only a feature's index.ts: import @/features/<name>."
               }
             ]
           }
