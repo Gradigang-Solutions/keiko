@@ -15,6 +15,7 @@ export interface McpLibrariesOptions {
   now?: () => number
 }
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface McpLibrary {
   device: Device
   /** A library the user replaced comes down again: nothing here is the user's only copy. */

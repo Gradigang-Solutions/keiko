@@ -40,7 +40,7 @@ import type { UiAction } from '../ui/actions.ts'
 import { createDevice, prepareStore } from '../device.ts'
 import { createAnswers, type Answers } from '../ai/answers.ts'
 
-export function createFakeFiles() {
+function createFakeFiles() {
   const documents = new Map<string, string[]>()
   const contents = new Map<string, Uint8Array>()
   return {
@@ -60,7 +60,7 @@ const refuse = (message: string, reason: string | null = null) =>
   Object.assign(new Error(message), { name: 'AccountError', reason })
 
 // `freshSignIn: false` makes deletion refuse, as a server does for an old session.
-export function createFakeAccount(
+function createFakeAccount(
   devices: readonly string[] = [],
   holds: (hash: string) => Promise<boolean> = async () => true,
 ) {
@@ -134,7 +134,7 @@ export function createFakeAccount(
 }
 
 // A media file's bytes are its name: the fakes hold none.
-export function createFakeExports(sqlite?: CreateSqlite) {
+function createFakeExports(sqlite?: CreateSqlite) {
   const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>()
   const keep = (bytes: Uint8Array, name: string, type: string) => {
     const blobId = hex(sha256(bytes))
@@ -155,7 +155,7 @@ export function createFakeExports(sqlite?: CreateSqlite) {
   return { files, service }
 }
 
-export function createFakeLibraryFiles(store: SqliteStore) {
+function createFakeLibraryFiles(store: SqliteStore) {
   const held = new Map<string, Uint8Array>()
   const versions: { version: LibraryVersion; rows: SyncRow[] }[] = []
   const exports = new Map<string, { name: string; bytes: Uint8Array }>()
@@ -230,7 +230,7 @@ export function createFakeLibraryFiles(store: SqliteStore) {
 }
 
 // Anthropic takes `sk-ant-good`, OpenAI `sk-good`.
-export function createFakeAi(now: () => number) {
+function createFakeAi(now: () => number) {
   const providers = {
     anthropic: createFakeProvider('anthropic', { keys: ['sk-ant-good'] }),
     openai: createFakeProvider('openai', { keys: ['sk-good'] }),
@@ -238,7 +238,7 @@ export function createFakeAi(now: () => number) {
   return { providers, service: createAi({ storage: memoryAiStorage(), providers, now }) }
 }
 
-export function createFakeUi() {
+function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
   const actions: UiAction[] = []
   return {

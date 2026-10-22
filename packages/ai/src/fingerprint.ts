@@ -1,6 +1,9 @@
 import type { Request } from './types.ts'
 
-/** The provider's cache is a prefix (tools, instructions, messages): a change anywhere rewrites all after. */
+/**
+ * The provider's cache is a prefix (tools, instructions, messages): a change anywhere rewrites all after.
+ * @public Named in the declarations emitted for what returns it.
+ */
 export interface Fingerprint {
   tools: string
   instructions: string

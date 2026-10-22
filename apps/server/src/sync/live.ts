@@ -1,4 +1,4 @@
-export interface LiveEvent {
+interface LiveEvent {
   head: number
 }
 

@@ -32,7 +32,7 @@ export function isChildTopic(path: string, parent: string): boolean {
 }
 
 // Anki's state tags: they stay on notes (search, export) but are never topics.
-export const statusTags = ['leech', 'marked'] as const
+const statusTags = ['leech', 'marked'] as const
 
 export const isStatusTag = (path: string) => statusTags.some((tag) => isWithinTopic(path, tag))
 

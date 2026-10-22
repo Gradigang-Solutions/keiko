@@ -27,12 +27,12 @@ export async function contextDetails(
 }
 
 /** Past it, the model reads them by their ids. */
-export const DETAILED_CARDS = 100
+const DETAILED_CARDS = 100
 
 const DETAIL_FIELD_CHARS = 1500
 
 /** So the model works from them rather than reading each card. Null past `DETAILED_CARDS`. */
-export async function cardDetails(
+async function cardDetails(
   store: ReadTables,
   context: readonly ContextItem[],
 ): Promise<string | null> {

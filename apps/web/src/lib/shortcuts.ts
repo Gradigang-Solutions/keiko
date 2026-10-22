@@ -73,7 +73,7 @@ function typing(event: KeyboardEvent) {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
-export function useShortcuts(scope = 'global'): ReadonlyMap<string, string> {
+function useShortcuts(scope = 'global'): ReadonlyMap<string, string> {
   const commands = useQuery('command.list', {})
   return useMemo(
     () =>

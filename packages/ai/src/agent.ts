@@ -69,7 +69,7 @@ export interface AgentRequest {
 const stoppedResult = 'Not run: the user stopped the answer.'
 
 /** The preamble first: the same for every task, so cached. */
-export const instructionsOf = (task: Task) => `${PREAMBLE}\n\n${task.instructions}`
+const instructionsOf = (task: Task) => `${PREAMBLE}\n\n${task.instructions}`
 
 /** A stop drops the calls not yet run; a conversation ending in tool results goes on when sent again. */
 export async function* runAgent(ai: Ai, request: AgentRequest): AsyncIterable<AgentEvent> {

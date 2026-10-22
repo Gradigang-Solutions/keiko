@@ -84,7 +84,7 @@ export function topicOf(tag: string): { path: string; title: string | null } | n
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-export function stepsOf(minutes: readonly number[]): string[] | null {
+function stepsOf(minutes: readonly number[]): string[] | null {
   const steps = minutes
     .filter((m) => m > 0)
     .map((m) => {

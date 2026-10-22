@@ -26,7 +26,7 @@ const rangesOf = (table: TableName): [string, { prefix?: string; field: string }
   )
 
 /** Orders in SQLite as JavaScript does, by UTF-16 code unit, where SQLite's own order is UTF-8 bytes. */
-export function sortKey(value: string): string {
+function sortKey(value: string): string {
   let key = ''
   for (let i = 0; i < value.length; i++) key += value.charCodeAt(i).toString(16).padStart(4, '0')
   return key
@@ -487,5 +487,3 @@ export function rowTables(db: SqliteDriver) {
     view,
   }
 }
-
-export type RowTables = ReturnType<typeof rowTables>

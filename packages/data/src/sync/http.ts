@@ -40,7 +40,7 @@ export function refusalReason(
   return answer?.code ?? null
 }
 
-export function createApiClient(
+function createApiClient(
   options: HttpSyncServerOptions,
   failed: (status: number, message: string, reason: string | null) => Error,
 ) {
@@ -101,7 +101,7 @@ export function createHttpSyncServer(options: HttpSyncServerOptions): SyncServer
   }
 }
 
-export class AccountError extends Error {
+class AccountError extends Error {
   readonly status: number
   readonly reason: string | null
   constructor(status: number, message: string, reason: string | null = null) {
@@ -158,7 +158,7 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
   }
 }
 
-export class FileError extends Error {
+class FileError extends Error {
   readonly status: number
   constructor(status: number, message: string) {
     super(message)

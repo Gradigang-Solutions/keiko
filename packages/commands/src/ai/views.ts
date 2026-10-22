@@ -4,7 +4,7 @@ import { PAGE_ROWS } from '../paging.ts'
 /** Short, so a page of cards stays whole under the tool result's cut. */
 export const LIST_TEXT = 150
 export const FACE_TEXT = 4000
-export const LIST_ROWS = 50
+const LIST_ROWS = 50
 
 /** Says how much is cut: the AI reads source it writes back whole (card_get). */
 export function clip(text: string, max: number): string {

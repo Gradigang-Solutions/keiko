@@ -26,7 +26,7 @@ export const pushRequest = z.object({
   after: z.number().int().min(0),
   rows: z.array(syncRow).readonly(),
 })
-export type PushRequest = z.infer<typeof pushRequest>
+type PushRequest = z.infer<typeof pushRequest>
 
 export const uploadRequest = z.object({
   uploadId: z.string().min(1),
@@ -34,7 +34,7 @@ export const uploadRequest = z.object({
   last: z.boolean(),
   rows: z.array(syncRow).readonly(),
 })
-export type UploadRequest = z.infer<typeof uploadRequest>
+type UploadRequest = z.infer<typeof uploadRequest>
 
 export interface PullResult {
   generation: string

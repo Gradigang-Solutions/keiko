@@ -15,7 +15,7 @@ import { compactForAi, fitForAi, type ReadOn } from './views.ts'
 const MAX_RESULT = { ai: 20_000, mcp: 100_000 } as const
 
 /** Providers allow letters, digits, `_` and `-` in tool names. */
-export const toolName = (id: string) => id.replaceAll('.', '_')
+const toolName = (id: string) => id.replaceAll('.', '_')
 
 interface Entry {
   id: string

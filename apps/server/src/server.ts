@@ -141,7 +141,7 @@ export function createServer(config: ServerConfig) {
  * Better Auth ties ceremonies to the request's session, so another account signed in here would
  * get the new passkey or be the only one offered. Dropping a session only takes rights away.
  */
-export const NEW_SIGN_IN_HEADER = 'x-keiko-new-sign-in'
+const NEW_SIGN_IN_HEADER = 'x-keiko-new-sign-in'
 
 const newSignIn = (url: URL, request: Request) =>
   request.headers.has(NEW_SIGN_IN_HEADER) &&

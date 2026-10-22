@@ -50,6 +50,7 @@ export async function currentItems(
   })
 }
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface ItemCards {
   itemId: string
   total: number
@@ -91,7 +92,7 @@ export interface ProposedChange {
  * As the JSON its row syncs as: one row can't be split, and a sync request takes 32 MB. About
  * 37,000 cards of a bulk change.
  */
-export const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
+const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
 
 /** Replaces the command's `execute`, in its own run: the AI only ever calls regular commands. */
 export async function writeProposal(

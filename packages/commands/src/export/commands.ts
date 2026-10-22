@@ -34,7 +34,7 @@ const exportScope = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('deck'), deckId: entityId }),
   z.object({ kind: z.literal('topic'), topicId: entityId }),
 ])
-export type ExportScope = z.infer<typeof exportScope>
+type ExportScope = z.infer<typeof exportScope>
 
 function exporter(services: Services): ExportService {
   if (!services.exports) throw new CommandError('failed', 'This device can’t export')
@@ -322,11 +322,11 @@ async function ankiExport(
   return { data, media, label, counts: { notes: data.notes.length, cards: ankiCards.length } }
 }
 
-export const csvValue = (value: string | number) => {
+const csvValue = (value: string | number) => {
   const text = String(value)
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
-export const csvRow = (values: readonly (string | number)[]) => values.map(csvValue).join(',')
+const csvRow = (values: readonly (string | number)[]) => values.map(csvValue).join(',')
 
 async function csvExport(store: ReadTables, view: StudyView, scope: ExportScope) {
   const { cards, notes, types, label } = await gather(store, view, scope)

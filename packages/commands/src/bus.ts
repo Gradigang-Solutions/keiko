@@ -118,7 +118,7 @@ type QueryArgs<P> = undefined extends P
   : [params: P, options?: QueryOptions]
 export type AsksPage = { limit: number } | { cursor: string }
 
-export type CallOutcome =
+type CallOutcome =
   | { status: 'done'; result: unknown }
   | {
       status: 'proposed'
@@ -135,7 +135,7 @@ export type CallOutcome =
       changes: Record<string, number>
     }
 
-export interface CallOptions {
+interface CallOptions {
   proposalId?: string
   /** When `proposalId` has closed, start a new proposal instead of refusing. */
   startIfClosed?: boolean

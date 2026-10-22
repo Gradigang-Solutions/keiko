@@ -100,7 +100,7 @@ export function useAddMaterial() {
   }
 }
 
-export function isWebUrl(text: string) {
+function isWebUrl(text: string) {
   try {
     const url = new URL(text.trim())
     return url.protocol === 'http:' || url.protocol === 'https:'
@@ -109,7 +109,7 @@ export function isWebUrl(text: string) {
   }
 }
 
-export function MaterialMenu({ item, className }: { item: MaterialItem; className?: string }) {
+function MaterialMenu({ item, className }: { item: MaterialItem; className?: string }) {
   const t = useT()
   const { bus } = useDevice()
   const [renaming, setRenaming] = useState(false)

@@ -29,7 +29,7 @@ const ownerOf = (account: SignedInAccount) =>
     ? "the user's Keiko account"
     : `the Keiko account of ${account.name}${account.email ? ` (${account.email})` : ''}`
 
-export const instructionsFor = (
+const instructionsFor = (
   account: SignedInAccount,
 ) => `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material (notes and documents) attached to topics, and the user's review history and stats.
 

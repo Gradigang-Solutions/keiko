@@ -1,5 +1,5 @@
 // A device's AI chats: kept beside the library on that device, never synced.
-export const chatTasks = [
+const chatTasks = [
   'chat',
   'explain',
   'fix',
@@ -14,7 +14,7 @@ export const chatTasks = [
 ] as const
 export type ChatTask = (typeof chatTasks)[number]
 
-export interface ChatFields {
+interface ChatFields {
   title: string
   search: boolean
   context: unknown[]

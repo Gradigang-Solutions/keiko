@@ -71,7 +71,7 @@ export const browseOrders = [
 ] as const
 export type BrowseOrder = (typeof browseOrders)[number]
 
-export const topicFilters = ['all', 'with', 'without'] as const
+const topicFilters = ['all', 'with', 'without'] as const
 export type TopicFilter = (typeof topicFilters)[number]
 
 export const topicOrders = [
@@ -85,7 +85,7 @@ export const topicOrders = [
 ] as const
 export type TopicOrder = (typeof topicOrders)[number]
 
-export const topicViews = ['grid', 'list'] as const
+const topicViews = ['grid', 'list'] as const
 export type TopicView = (typeof topicViews)[number]
 
 export const editorModes = ['write', 'split', 'preview'] as const

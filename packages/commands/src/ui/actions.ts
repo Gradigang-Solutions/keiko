@@ -155,7 +155,7 @@ const uiPresetEditorOpen = uiAction({
   schema: z.object({ presetId: entityId }),
 })
 
-export const reviewPanels = ['material', 'explain'] as const
+const reviewPanels = ['material', 'explain'] as const
 
 const uiReviewPanelSet = uiAction({
   id: 'ui.review.panel.set',

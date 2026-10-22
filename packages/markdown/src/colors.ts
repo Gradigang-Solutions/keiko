@@ -20,12 +20,12 @@ function parseColor(value: string): RgbaColor | null {
 
 const neutral = ({ r, g, b }: RgbaColor) => Math.max(r, g, b) - Math.min(r, g, b) <= 16
 
-export function isPlainBackground(value: string): boolean {
+function isPlainBackground(value: string): boolean {
   const color = parseColor(value)
   return color !== null && neutral(color) && Math.min(color.r, color.g, color.b) >= 240
 }
 
-export function isPlainText(value: string): boolean {
+function isPlainText(value: string): boolean {
   const color = parseColor(value)
   return color !== null && neutral(color) && Math.max(color.r, color.g, color.b) <= 64
 }
@@ -35,10 +35,10 @@ const adjustable = (value: string) =>
   !/var\(/i.test(value)
 
 /** Lightness held within `--card-ink-l-min`/`-max` (unset outside a card), hue and chroma kept. */
-export const readableText = (color: string) =>
+const readableText = (color: string) =>
   `oklch(from ${color.trim()} clamp(var(--card-ink-l-min, 0), l, var(--card-ink-l-max, 1)) c h)`
 
-export const readableHighlight = (color: string) =>
+const readableHighlight = (color: string) =>
   `oklch(from ${color.trim()} min(l, var(--card-highlight-l-max, 1)) c h)`
 
 export interface ColorDeclarations {

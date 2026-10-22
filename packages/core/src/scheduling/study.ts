@@ -13,7 +13,7 @@ import type { Scheduler, SchedulerParams, SchedulingState } from './types.ts'
 
 export type StudyOrder = NonNullable<DeckSettings['order']>
 
-export interface Sm2Settings {
+interface Sm2Settings {
   startingEase: number
   easyBonus: number
   hardMultiplier: number
@@ -24,7 +24,7 @@ export interface Sm2Settings {
   easyInterval: number
 }
 
-export const SM2_DEFAULTS: Sm2Settings = {
+const SM2_DEFAULTS: Sm2Settings = {
   startingEase: 2.5,
   easyBonus: 1.3,
   hardMultiplier: 1.2,
@@ -78,7 +78,7 @@ export interface StudyDefaults extends SchedulerDefaults {
 }
 
 export const DEFAULT_NEW_PER_DAY = 20
-export const DEFAULT_MAX_REVIEWS_PER_DAY = 200
+const DEFAULT_MAX_REVIEWS_PER_DAY = 200
 export const DEFAULT_ORDER: StudyOrder = 'reviewsFirst'
 
 type Settings = { [K in keyof EffectiveDeckSettings]?: EffectiveDeckSettings[K] | null }
@@ -492,7 +492,7 @@ export interface SessionProgress {
   upcoming: string[]
 }
 
-export const CUSTOM_SESSION_LIMIT = 1000
+const CUSTOM_SESSION_LIMIT = 1000
 
 // As Anki. Good and Easy end the card for the session.
 export const PREVIEW_DELAYS = { again: 60_000, hard: 600_000 } as const

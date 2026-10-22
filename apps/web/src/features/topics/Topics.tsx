@@ -246,7 +246,7 @@ const plainLine = (markdown: string) =>
     .replace(/[#>*_`$~]|\[(.*?)\]\(.*?\)/g, (match, label?: string) => label ?? '')
     .trim()
 
-export function MaterialCounts({
+function MaterialCounts({
   kinds,
   className,
 }: {

@@ -111,11 +111,6 @@ export async function openOpfsSqlite(
   return driverOf(db)
 }
 
-export async function openMemorySqlite(): Promise<SqliteDriver> {
-  const sqlite3 = await load()
-  return driverOf(new sqlite3.oo1.DB(':memory:'))
-}
-
 export async function opfsFiles(pool = 'keiko') {
   const vfs = await poolOf(pool, false)
   return {

@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@better-auth/oauth-provider": "^1.7.10",
     "@better-auth/passkey": "^1.7.10",
     "@codemirror/commands": "^6.11.1",
     "@codemirror/lang-css": "^6.3.1",

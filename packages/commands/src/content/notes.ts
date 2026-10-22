@@ -40,7 +40,7 @@ function unique<T>(values: readonly T[]): T[] {
   return [...new Set(values)]
 }
 
-export function valuesById(
+function valuesById(
   noteType: NoteType,
   byName: Readonly<Record<string, string>>,
 ): Record<string, string> {
@@ -286,7 +286,7 @@ const noteTagsUpdate = defineCommand({
 })
 
 // Its reviews stay and count in stats.
-export async function deleteNote(ctx: CommandContext, note: NoteRow) {
+async function deleteNote(ctx: CommandContext, note: NoteRow) {
   for (const card of await cardsOfNote(ctx.store, note.id)) {
     await markDeleted(ctx.store, 'cards', card)
   }

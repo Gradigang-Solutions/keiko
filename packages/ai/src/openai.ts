@@ -72,7 +72,7 @@ function itemsOf(message: Message, readsFiles: boolean): Item[] {
   return content.length > 0 ? [{ role: message.role, content }, ...items] : items
 }
 
-export function openaiBody(request: Request): Record<string, unknown> {
+function openaiBody(request: Request): Record<string, unknown> {
   const readsFiles = modelOf(request.model)?.files ?? false
   const tools: Item[] = (request.tools ?? []).map((tool) => ({
     type: 'function',

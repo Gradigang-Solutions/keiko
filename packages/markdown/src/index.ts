@@ -31,7 +31,7 @@ const markdown = unified()
   .use(rehypeStringify, { allowDangerousHtml: true })
 
 /** Not safe to show on its own: `renderHtml` finishes it. */
-export function markdownToHtml(source: string): string {
+function markdownToHtml(source: string): string {
   if (source.trim() === '') return ''
   return String(markdown.processSync(source))
 }
@@ -84,7 +84,7 @@ export function renderMarkdown(source: string, options: RenderOptions = {}): str
   return renderHtml(markdownToHtml(source), options)
 }
 
-export { themeColors, type ColorDeclarations, type ColorFit } from './colors.ts'
+export { themeColors, type ColorFit } from './colors.ts'
 
 const MATH_CLASSES = ['language-math', 'math-inline', 'math-display']
 

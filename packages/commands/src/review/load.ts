@@ -263,7 +263,7 @@ async function readUpTo(
 }
 
 // A deck deleted since (on another device) isn't an error, so the session goes on.
-export function sessionCards(view: StudyView, scope: ReviewScope): CardRow[] {
+function sessionCards(view: StudyView, scope: ReviewScope): CardRow[] {
   // A custom session's progress keeps to its own cards (`sessionProgress`).
   if (scope.kind === 'topic' || scope.kind === 'search') return []
   if (scope.kind === 'deck' && !view.decks.has(scope.deckId)) return []

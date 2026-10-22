@@ -7,7 +7,7 @@ import { useSettingValue } from '@/lib/read'
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 // `color-scheme` and `theme-color` are what the browser's own interface reads (Android's navigation bar included).
-export function applyTheme(id: ThemeId) {
+function applyTheme(id: ThemeId) {
   const theme = themeOf(id)
   const root = document.documentElement
   for (const [name, value] of Object.entries(cssVariables(theme))) {

@@ -14,7 +14,7 @@ import {
   type SqliteStore,
 } from '../src/index.ts'
 
-export { createFilePool, type FilePoolOptions } from './pool.ts'
+export { createFilePool } from './pool.ts'
 
 export function openNodeSqlite(path: string, options: { readOnly?: boolean } = {}): SqliteDriver {
   const db = new DatabaseSync(path, { readOnly: options.readOnly ?? false })

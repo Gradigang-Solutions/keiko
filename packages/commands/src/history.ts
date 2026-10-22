@@ -13,7 +13,7 @@ import {
 import { subjectOf } from './app/steps.ts'
 import type { HistoryStep, LongRun, UndoHistory } from './define.ts'
 
-export interface HistoryEntry {
+interface HistoryEntry {
   runId: string
   commandId: string
   changes: RowChange[]
@@ -22,13 +22,13 @@ export interface HistoryEntry {
 }
 
 /** An older step is out of mind: undone only when named (`app.undo`'s `runId`). */
-export const RECENT_STEP_MS = 10 * 60_000
+const RECENT_STEP_MS = 10 * 60_000
 
 /**
  * In the library's meta, which never syncs: the index (both stacks' run ids) here, each entry
  * under its own key, written once.
  */
-export const UNDO_HISTORY = 'undoHistory'
+const UNDO_HISTORY = 'undoHistory'
 const entryKey = (runId: string) => `${UNDO_HISTORY}:${runId}`
 const HISTORY_FORMAT = 6
 

@@ -88,7 +88,7 @@ const navTopicsOpen = defineCommand({
 })
 
 /** It's in the screen's URL. */
-export const BROWSE_QUERY_MAX = 20_000
+const BROWSE_QUERY_MAX = 20_000
 
 const navBrowseOpen = defineCommand({
   id: 'nav.browse.open',

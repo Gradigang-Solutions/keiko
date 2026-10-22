@@ -22,7 +22,7 @@ const gradeColors: Record<ReviewRating, string> = {
   easy: 'bg-green',
 }
 
-export function useScopeLabel(scope: ReviewScope | undefined): string | undefined {
+function useScopeLabel(scope: ReviewScope | undefined): string | undefined {
   const t = useT()
   const name = useQueries(
     async (ask) => {

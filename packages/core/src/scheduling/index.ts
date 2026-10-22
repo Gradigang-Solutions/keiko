@@ -25,7 +25,7 @@ export function byReplayOrder(a: Ordered, b: Ordered): number {
 }
 
 // Never less than a day: a relearning card's interval is 0 under FSRS.
-export function intervalAfterDueChange(
+function intervalAfterDueChange(
   state: SchedulingState | null,
   days: number,
   interval: number | null,

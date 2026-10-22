@@ -49,13 +49,13 @@ export interface Transaction extends ReadTables {
   changes(): RowChange[]
 }
 
-export interface TransactionOptions {
+interface TransactionOptions {
   hlc?: string
   dryRun?: boolean
   run?: WriteRun
 }
 
-export interface TransactionResult<R> {
+interface TransactionResult<R> {
   result: R
   changes: RowChange[]
 }

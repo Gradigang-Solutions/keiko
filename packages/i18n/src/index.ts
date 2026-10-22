@@ -1,4 +1,3 @@
-import { createIntl, createIntlCache, type IntlShape } from '@formatjs/intl'
 import { interfaceLanguages, rightToLeft, type InterfaceLanguage } from '@keiko/core'
 import { ar } from './messages/ar.ts'
 import { de } from './messages/de.ts'
@@ -39,17 +38,4 @@ export const directionOf = (language: InterfaceLanguage): 'ltr' | 'rtl' =>
 
 export function messagesOf(language: InterfaceLanguage): Record<MessageKey, string> {
   return { ...en, ...catalogs[language] }
-}
-
-const cache = createIntlCache()
-
-export function createTranslator(language: InterfaceLanguage): {
-  intl: IntlShape<string>
-  t(key: MessageKey, values?: Record<string, string | number>): string
-} {
-  const intl = createIntl(
-    { locale: language, defaultLocale: 'en', messages: messagesOf(language) },
-    cache,
-  )
-  return { intl, t: (key, values) => intl.formatMessage({ id: key }, values) }
 }

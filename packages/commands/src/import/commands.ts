@@ -53,7 +53,7 @@ import {
 export const importedDeckName = (name: string) => name.trim().slice(0, 100) || 'Untitled'
 
 // The driver calls again until none are left.
-export const ABORT_BATCH = 200
+const ABORT_BATCH = 200
 
 const noTotals: ImportTotals = { notes: 0, cards: 0, reviews: 0, media: 0 }
 const noneCreated = (): ImportCreated => ({ noteTypes: [], decks: [], presets: [], topics: [] })

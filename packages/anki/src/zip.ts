@@ -19,7 +19,7 @@ const LOCAL = 0x04034b50
 /** The end record and the longest comment it may carry. */
 const EOCD_SEARCH = 22 + 0xffff
 
-export class ZipError extends Error {
+class ZipError extends Error {
   override name = 'ZipError'
 }
 

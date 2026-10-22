@@ -8,7 +8,7 @@ type Node =
 const TAG = /\{\{([^{}]*)\}\}/g
 
 // An unclosed or stray section tag is kept as text, as Anki shows it.
-export function parseTemplate(template: string): Node[] {
+function parseTemplate(template: string): Node[] {
   const root: Node[] = []
   const stack: { name: string; inverted: boolean; children: Node[]; raw: string }[] = []
   const current = () => stack.at(-1)?.children ?? root
@@ -117,7 +117,7 @@ export interface Rendered {
   clozes: string[]
 }
 
-export function isEmptyField(value: string): boolean {
+function isEmptyField(value: string): boolean {
   return value.replace(/<br\s*\/?>|<\/?div>|&nbsp;|\s/gi, '') === ''
 }
 

@@ -2,12 +2,6 @@
 
 A read of the apps and packages for structural problems, duplicated logic and hand-rolled code a library would do better. Each item says what's wrong, where, and what to do. Line numbers are as of commit `af613087` and will drift; search for the names given.
 
-## Structure
-
-### S12. Exports nothing else uses
-
-About 85 exports in `commands` and `core` are used only in their own file (for example `csvValue`, `csvRow`, `deleteNote`, `valuesById`, `requireMaterial`, `parseTemplate`, `isEmptyField`, `SM2_DEFAULTS`, `sessionCards`, several schemas in `schemas/content.ts`, row types in `tables.ts`), and `ui-web`'s `badge.tsx` and `separator.tsx` are unused. Add **knip** to `pnpm lint` and clear what it reports.
-
 ## Optional
 
 - Comlink for messaging between the page and the worker (`app/host.ts`, `app/device.ts`, `lib/remote.ts`), only when that code is next changed. It needs a transfer handler for `CommandError` and the abort path; keep the change batching and the de-duplication of identical queries.

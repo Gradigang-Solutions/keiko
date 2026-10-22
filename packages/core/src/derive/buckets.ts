@@ -44,16 +44,12 @@ export const counted = (review: ReviewRow, kind: ReviewKind): Counted => ({
 })
 
 // 15 minutes, so every UTC offset (+5:30, +5:45) lands on a bucket boundary.
-export const BUCKET_MS = 15 * 60 * 1000
+const BUCKET_MS = 15 * 60 * 1000
 
 const bucketStart = (at: number) => Math.floor(at / BUCKET_MS) * BUCKET_MS
 
 // A bucket back to zero goes: the same whether a review came and went or never came.
-export function tallied<R extends ReviewBucketRow>(
-  row: R,
-  review: Counted,
-  sign: 1 | -1,
-): R | null {
+function tallied<R extends ReviewBucketRow>(row: R, review: Counted, sign: 1 | -1): R | null {
   const { kind } = review
   const byRating = { ...row.counts[kind] }
   const left = (byRating[review.rating] ?? 0) + sign

@@ -15,6 +15,7 @@ import { passkeyEmail, UNNAMED_ACCOUNT } from '@keiko/commands'
 import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface OAuthClient {
   clientId: string
   clientSecret: string
@@ -56,7 +57,7 @@ export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =
 
 export const MCP_SCOPES = ['read', 'propose'] as const
 
-export const MAXIMUM_SESSIONS = 20
+const MAXIMUM_SESSIONS = 20
 
 // The multi-session plugin writes an account's cookie once and never extends it: a refreshed
 // session's cookie gets its lifetime again, or the browser would drop it while the session lives

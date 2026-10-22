@@ -2,41 +2,6 @@ import type { Theme } from './theme.ts'
 
 export * from './theme.ts'
 export * from './themes/index.ts'
-export { themeFromPalette, type Palette } from './palette.ts'
-
-export const fonts = {
-  serif: "'Newsreader', Georgia, serif",
-  sans: "'Geist', ui-sans-serif, system-ui, sans-serif",
-  mono: "'Geist Mono', ui-monospace, monospace",
-  logo: "'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif",
-}
-
-/** px, on a 4 px base. */
-export const space = [4, 8, 12, 16, 20, 24, 28, 32, 40] as const
-
-/** px */
-export const radius = {
-  kbd: 5,
-  nav: 7,
-  control: 8,
-  grade: 11,
-  card: 14,
-  dialog: 16,
-  mobileCard: 20,
-} as const
-
-/** px */
-export const layout = {
-  sidebar: 232,
-  topBar: 52,
-  search: 320,
-  newButton: 112,
-  content: 1240,
-  contentPadding: 28,
-  reviewColumn: 640,
-  sidePanel: 392,
-  pane: 256,
-} as const
 
 const kebab = (name: string) => name.replaceAll(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`)
 

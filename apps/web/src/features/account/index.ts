@@ -11,7 +11,7 @@ export {
 export { CONNECT_PATH, ConnectPage } from './Connect'
 export { useFreshSignIn } from './fresh'
 export { NameDialog } from './nameStep'
-export { RecoveryKeyDialog, showRecoveryKey } from './recoveryKey'
+export { RecoveryKeyDialog } from './recoveryKey'
 export { SignInPage } from './SignIn'
 export { SignInDialog } from './SignInDialog'
 export { AccountSurfaces } from './AccountSurfaces'

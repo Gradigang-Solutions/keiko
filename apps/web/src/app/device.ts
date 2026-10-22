@@ -24,14 +24,14 @@ import {
 } from '@/lib/remote'
 import { documentService } from '@/features/material'
 
-export type QueryReads = ReadSource[]
+type QueryReads = ReadSource[]
 
 export interface DeviceChange {
   tables: ReadonlySet<ReadSource>
   reset: boolean
 }
 
-export interface PageFiles {
+interface PageFiles {
   put(file: Blob): Promise<string>
   get(hash: string): Promise<Blob | null>
   blobs: { has(hash: string): Promise<boolean> }
@@ -40,7 +40,7 @@ export interface PageFiles {
   byName(name: string): Promise<Blob | null>
 }
 
-export interface PageRegistry {
+interface PageRegistry {
   get(libraryId: string): Promise<Library | undefined>
   list(): Promise<Library[]>
   setProfile(accountId: string, profile: Profile): Promise<void>

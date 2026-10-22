@@ -18,7 +18,7 @@ export interface McpRoutesOptions {
 }
 
 // RFC 9728: the well-known path goes before the resource's own path, at its origin.
-export function resourceMetadataUrl(resource: string): string {
+function resourceMetadataUrl(resource: string): string {
   const url = new URL(resource)
   return `${url.origin}/.well-known/oauth-protected-resource${url.pathname.replace(/\/$/, '')}`
 }

@@ -7,7 +7,7 @@ import { useT } from '@/lib/language'
 import { IconButton } from './DocumentToolbar'
 import { pageText, textItems } from './pdf'
 
-export interface Match {
+interface Match {
   page: number
   start: number
   end: number

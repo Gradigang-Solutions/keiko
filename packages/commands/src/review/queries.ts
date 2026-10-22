@@ -214,7 +214,7 @@ function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): 
 const countsAs = (view: StudyView, term: AnswerTerm, review: ReviewRow) =>
   answerIs(term, view.kindOf(review), review.rating)
 
-export function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating, number> {
+function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating, number> {
   const counts = Object.fromEntries(ratings.map((r) => [r, 0])) as Record<ReviewRating, number>
   for (const review of reviews) counts[review.rating]++
   return counts

@@ -5,7 +5,7 @@ import { CommandError } from '../errors.ts'
 import { entityId, newId, requireTopic, unlessDeleted } from './lookup.ts'
 import { materialTopicId } from './topics.ts'
 
-export async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
+async function requireMaterial(ctx: CommandContext, id: string): Promise<MaterialRow> {
   const material = await ctx.store.get('materials', id)
   if (!material || material.deleted) throw new CommandError('notFound', `No material ${id}`)
   return material

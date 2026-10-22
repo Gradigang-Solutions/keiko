@@ -47,7 +47,7 @@ interface Row {
   open: () => void
 }
 
-export function Highlight({ text, needle }: { text: string; needle: string }) {
+function Highlight({ text, needle }: { text: string; needle: string }) {
   if (!needle) return <>{text}</>
   const parts: ReactNode[] = []
   const lower = text.toLowerCase()

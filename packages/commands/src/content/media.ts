@@ -2,7 +2,7 @@ import { derivedId, isFileHash, MEDIA_NAME, MEDIA_NAME_MAX } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 
-export const mediaId = (name: string) => derivedId(`media:${name}`)
+const mediaId = (name: string) => derivedId(`media:${name}`)
 
 // A name already holding other content gets a unique one, as Anki does.
 export async function keepMedia(

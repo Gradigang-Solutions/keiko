@@ -6,7 +6,7 @@ import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 
 export const reviewPath = (sessionId: string) => `/review/${encodeURIComponent(sessionId)}`
-export const caughtUpPath = (nextDueAt: number | null) =>
+const caughtUpPath = (nextDueAt: number | null) =>
   nextDueAt === null ? '/review/caught-up' : `/review/caught-up?next=${nextDueAt}`
 
 /** A session left open ends first: starting one never ends another by itself. */

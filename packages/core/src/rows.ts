@@ -119,7 +119,7 @@ const rowSchemas = looseRows({
   media: mediaFile.extend(live),
 } satisfies { [T in SyncedTable]: z.ZodType })
 
-export class RowError extends Error {
+class RowError extends Error {
   override name = 'RowError'
 }
 

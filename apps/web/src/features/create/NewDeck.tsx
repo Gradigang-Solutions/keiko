@@ -16,7 +16,7 @@ import { ModalFrame } from '@/components/ModalFrame'
 import { FieldLabel } from '@/components/FieldLabel'
 import { Swatch } from '@/components/Swatch'
 
-export function ColorPicker({
+function ColorPicker({
   value,
   onChange,
   label,

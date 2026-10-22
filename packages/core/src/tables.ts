@@ -14,12 +14,12 @@ import { formatHlc, parseHlc } from './hlc.ts'
 import type { JsonValue } from './json.ts'
 import type { ScheduledChange, SchedulingState } from './scheduling/types.ts'
 
-export interface SettingRow {
+interface SettingRow {
   id: string
   value: JsonValue
 }
 
-export interface ShortcutRow {
+interface ShortcutRow {
   id: string
   keys: string
 }
@@ -71,7 +71,7 @@ export interface CardCount {
   tags: string[]
 }
 
-export interface DeckCountRow {
+interface DeckCountRow {
   id: string
   cards: number
   new: number
@@ -79,7 +79,7 @@ export interface DeckCountRow {
   tags: Record<string, number>
 }
 
-export interface DeckSchedulerRow {
+interface DeckSchedulerRow {
   id: string
   params: string
 }
@@ -92,9 +92,9 @@ export interface ReviewBucketRow {
   counts: Record<string, Record<string, number>>
 }
 
-export type DeckBucketRow = ReviewBucketRow & { deckId: string }
+type DeckBucketRow = ReviewBucketRow & { deckId: string }
 
-export type TopicBucketRow = ReviewBucketRow & { path: string }
+type TopicBucketRow = ReviewBucketRow & { path: string }
 
 // A review row's `previousState` is the grading device's view, which offline grading or changed
 // steps can make wrong; this is the replay's.
@@ -104,7 +104,7 @@ export interface ReviewKindRow {
   kind: ReviewKind
 }
 
-export interface InteractionRow {
+interface InteractionRow {
   id: string
   cardId: string
   sessionId: string
@@ -160,7 +160,7 @@ export interface ImportRow {
   endedAt: number | null
 }
 
-export type MediaRow = { id: string; deleted: boolean } & MediaFile
+type MediaRow = { id: string; deleted: boolean } & MediaFile
 
 // `libraryUserId` is set by the first sign-in and kept after signing out, so another account
 // can't take the library over.
@@ -174,6 +174,7 @@ export interface AccountRow {
   offline: boolean
 }
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface TableRows {
   settings: SettingRow
   shortcuts: ShortcutRow
@@ -270,7 +271,6 @@ type KindOf<K extends TableKind> = {
   [T in TableName]: (typeof tableKinds)[T] extends K ? T : never
 }[TableName]
 export type SyncedTable = KindOf<'synced'>
-export type DeviceTable = KindOf<'device'>
 export type DerivedTable = KindOf<'derived'>
 
 // Parents before children, so a pull usually meets a card's deck and note first. Nothing
@@ -366,14 +366,6 @@ export interface RangeOptions {
   to?: RangeValue
   after?: { value: RangeValue; id: string }
   limit?: number
-}
-
-export function inRange(value: unknown, from?: RangeValue, to?: RangeValue): boolean {
-  return (
-    (typeof value === 'number' || typeof value === 'string') &&
-    (from === undefined || value >= from) &&
-    (to === undefined || value < to)
-  )
 }
 
 const flipped = (value: number, digits: number) =>

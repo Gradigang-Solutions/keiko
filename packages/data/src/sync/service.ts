@@ -178,8 +178,6 @@ export function createSyncService(storage: SyncStorage, options: SyncServiceOpti
   }
 }
 
-export type SyncService = ReturnType<typeof createSyncService>
-
 export interface TestSyncServer extends SyncServerHost {
   rows(userId: string): Promise<StoredSyncRow[]>
   head(userId: string): Promise<number>

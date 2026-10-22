@@ -46,7 +46,7 @@ export function unsetStudySettings(): PresetSettings {
   ) as PresetSettings
 }
 
-export function defaultDeckSettings(parentId: string | null): DeckSettings {
+function defaultDeckSettings(parentId: string | null): DeckSettings {
   return { ...unsetStudySettings(), inheritFromParent: parentId !== null }
 }
 

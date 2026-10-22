@@ -44,7 +44,7 @@ export interface PaletteInfo {
 
 export type Schema = z.ZodType | undefined
 export type ParamsIn<S extends Schema> = S extends z.ZodType ? z.input<S> : undefined
-export type ParamsOut<S extends Schema> = S extends z.ZodType ? z.output<S> : undefined
+type ParamsOut<S extends Schema> = S extends z.ZodType ? z.output<S> : undefined
 
 /** Structural subset of `AbortSignal`, so core code needs no DOM types. */
 export interface Signal {
@@ -77,7 +77,7 @@ export interface HistoryStep {
 }
 
 /** `old`: left, older than `RECENT_STEP_MS` and not named; `changed`: dropped, its rows changed. */
-export type UndoOutcome =
+type UndoOutcome =
   | { status: 'undone' | 'changed'; runId: string; commandId: string }
   | { status: 'old'; runId: string; commandId: string; at: number }
 
@@ -147,7 +147,7 @@ export interface CommandContext {
   readonly services: Services
 }
 
-export interface BlobContext {
+interface BlobContext {
   readonly store: ReadTables
   readonly commands: ReadonlyMap<string, CommandInfo>
 }

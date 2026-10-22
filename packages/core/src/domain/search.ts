@@ -26,17 +26,7 @@ const isValues: Record<string, CardStatus> = {
   flagged: 'flagged',
 }
 
-export const searchProperties = [
-  'pos',
-  'ivl',
-  'due',
-  'reps',
-  'lapses',
-  'ease',
-  's',
-  'd',
-  'r',
-] as const
+const searchProperties = ['pos', 'ivl', 'due', 'reps', 'lapses', 'ease', 's', 'd', 'r'] as const
 export type SearchProperty = (typeof searchProperties)[number]
 type Comparison = '<' | '<=' | '>' | '>=' | '=' | '!='
 
@@ -213,7 +203,7 @@ function regExp(source: string): RegExp {
   }
 }
 
-export const withoutMarks = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '')
+const withoutMarks = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '')
 
 function textMatch(value: string, whole: boolean): TextMatch {
   const lower = value.toLowerCase()

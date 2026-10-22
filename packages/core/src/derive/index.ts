@@ -8,8 +8,6 @@ import {
 } from '../tables.ts'
 import { deriveSchedules, rebuildSchedules } from './schedules.ts'
 
-export { BUCKET_MS } from './buckets.ts'
-
 // Bump when `derive` computes something different from the same rows (ts-fsrs included):
 // devices then rebuild the derived tables.
 export const DERIVED_VERSION = 5

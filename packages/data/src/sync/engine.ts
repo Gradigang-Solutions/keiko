@@ -11,7 +11,7 @@ import {
 import { z } from 'zod'
 import type { SyncServer } from './types.ts'
 
-export class SyncError extends Error {
+class SyncError extends Error {
   override name = 'SyncError'
 }
 

@@ -39,7 +39,7 @@ function solid(color: string, under = '#000000'): string {
 
 /** WCAG's. */
 const luminance = (color: string) => colord(color).luminance()
-export const contrast = (a: string, b: string) => colord(a).contrast(b)
+const contrast = (a: string, b: string) => colord(a).contrast(b)
 
 function readable(ground: string, options: string[]) {
   return (
