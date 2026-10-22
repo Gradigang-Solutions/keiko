@@ -1,7 +1,7 @@
 import { useRun } from '@/lib/device/errors'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
-import { DeckTile } from '@/components/DeckTile'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { ListRow } from '@/components/rows/ListRow'
 import { DeckCount } from '../cells/DeckCount'
 import { MatureShare } from '../cells/MatureShare'

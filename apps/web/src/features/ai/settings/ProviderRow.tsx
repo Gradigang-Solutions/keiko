@@ -4,8 +4,8 @@ import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
-import { Confirm } from '@/components/Confirm'
-import { Row } from '@/components/SettingRow'
+import { Confirm } from '@/components/dialogs/Confirm'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { useBusy } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
@@ -34,7 +34,7 @@ export function ProviderRow({
       onChange()
     })
   return (
-    <Row
+    <SettingRow
       label={name}
       stacked={phone && !connection}
       description={
@@ -106,6 +106,6 @@ export function ProviderRow({
           void act(() => bus.execute('ai.provider.disconnect', { provider }, { confirmed: true }))
         }
       />
-    </Row>
+    </SettingRow>
   )
 }

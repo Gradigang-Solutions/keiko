@@ -1,5 +1,5 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import type { useResize } from '../resize'
+import type { useResize } from './useResize'
 
 /** The draggable edge of a pane sized with `useResize`, on the pane's `edge`. */
 export function ResizeHandle({

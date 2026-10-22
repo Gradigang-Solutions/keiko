@@ -135,7 +135,7 @@ Features:
 
 Files and folders:
 
-- A page is 80 lines at most. Any other file aims for 60–150 lines, 200 at most; `pnpm lint` fails a longer feature file or page unless its first line says `size-ok: <reason>`.
+- A page is 80 lines at most. Any other file aims for 60–150 lines, 200 at most; `pnpm lint` fails a longer page, or a longer file in `lib/`, `components/`, `features/` or `app/`, unless its first line says `size-ok: <reason>`.
 - One exported component per file, named like the file. A hook or a small part (under about 30 lines) with one user sits in that user's file, below it; a pure helper under about 20 lines with one user too. A hook gets its own file when two or more files use it, when a page calls it, or when it is over about 60 lines.
 - A file with one user lives next to that user. A subfolder holds at least 3 files; a folder splits into subfolders by area once it passes about 8 (`cards/browse`, `ai/chat`).
 - Folder names are camelCase (`noteTypes`, `importExport`). Components are `PascalCase.tsx`, hooks `useX.ts`, plain modules camelCase `.ts`; a hook or module that returns JSX is `.tsx`.

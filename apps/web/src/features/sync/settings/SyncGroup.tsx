@@ -1,4 +1,4 @@
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useSetting } from '@/components/settings/useSetting'
@@ -16,25 +16,29 @@ export function SyncGroup({ signedIn }: { signedIn: boolean }) {
       {...(signedIn ? {} : { caption: t('settings.syncNeedsAccount') })}
     >
       {signedIn && <SyncStatusRow />}
-      <Row label={t('setting.sync.auto')} description={t('settings.autoBody')} htmlFor="sync-auto">
+      <SettingRow
+        label={t('setting.sync.auto')}
+        description={t('settings.autoBody')}
+        htmlFor="sync-auto"
+      >
         <SettingSwitch id="sync-auto" setting="sync.auto" disabled={!signedIn} />
-      </Row>
+      </SettingRow>
       {(auto ?? settingDefault('sync.auto')) && (
-        <Row
+        <SettingRow
           label={t('setting.sync.live')}
           description={t('settings.liveBody')}
           htmlFor="sync-live"
         >
           <SettingSwitch id="sync-live" setting="sync.live" disabled={!signedIn} />
-        </Row>
+        </SettingRow>
       )}
-      <Row
+      <SettingRow
         label={t('setting.sync.media')}
         description={t('settings.mediaBody')}
         htmlFor="sync-media"
       >
         <SettingSwitch id="sync-media" setting="sync.media" disabled={!signedIn} />
-      </Row>
+      </SettingRow>
     </SettingsGroup>
   )
 }

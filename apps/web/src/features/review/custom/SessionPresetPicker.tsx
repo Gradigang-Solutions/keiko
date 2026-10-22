@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from '@keiko/ui-web/components/select'
 import { useT } from '@/lib/i18n/useT'
-import { flagDots } from '@/components/flags'
+import { flagDots } from '../flags'
 import { ColorDot } from '@/components/controls/ColorDot'
 import { OptionText } from '@/components/forms/OptionText'
 import { RadioOption } from '@/components/forms/RadioOption'

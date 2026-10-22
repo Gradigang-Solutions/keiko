@@ -1,6 +1,6 @@
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
-import { BarSeries } from '@/components/Series'
+import { BarSeries } from '@/components/charts/BarSeries'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
 import { useMinute } from '@/lib/read/useMinute'

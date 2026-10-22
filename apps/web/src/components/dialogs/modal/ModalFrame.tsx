@@ -15,8 +15,8 @@ import {
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { useState, type ReactNode } from 'react'
 import { usePhone } from '@/lib/screen/usePhone'
-import { SheetBar } from './dialogs/modal/SheetBar'
-import { ModalReady } from './dialogs/modal/useModalReady'
+import { SheetBar } from './SheetBar'
+import { ModalReady } from './useModalReady'
 
 export function ModalFrame({
   open,

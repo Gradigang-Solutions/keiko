@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
-import { DeckSelect } from '@/components/DeckSelect'
-import { useLongChanges } from '@/components/LongChange'
+import { DeckSelect } from '@/components/decks/DeckSelect'
+import { useLongChanges } from '@/components/dialogs/longChange/useLongChanges'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { useSubtree } from '../deckTree'
 

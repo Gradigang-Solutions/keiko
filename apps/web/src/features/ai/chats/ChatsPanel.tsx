@@ -1,4 +1,4 @@
-import { SidePanel } from '@/components/SidePanel'
+import { SidePanel } from '@/components/sidePanel/SidePanel'
 import { useUiAction } from '@/lib/device/uiActions'
 import { useT } from '@/lib/i18n/useT'
 import { saveView, useView } from '@/lib/screen/views'

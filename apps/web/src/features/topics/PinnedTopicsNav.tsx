@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { TopicDot } from '@/components/Topic'
+import { TopicDot } from '@/components/topics/TopicDot'
 import { NavGroup } from '@/components/nav/NavGroup'
 import { NavItem } from '@/components/nav/NavItem'
 import { useRun } from '@/lib/device/errors'

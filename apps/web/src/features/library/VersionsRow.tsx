@@ -2,8 +2,8 @@ import type { LibraryVersion } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useState } from 'react'
-import { Row } from '@/components/SettingRow'
-import { TypedConfirm } from '@/components/TypedConfirm'
+import { SettingRow } from '@/components/settings/SettingRow'
+import { TypedConfirm } from '@/components/dialogs/TypedConfirm'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure } from '@/lib/device/errors'
 import { useFormat } from '@/lib/i18n/useFormat'
@@ -28,7 +28,7 @@ export function VersionsRow({ signedIn }: { signedIn: boolean }) {
   const list = useAsync(() => bus.query('library.version.list'), [restores])
   const when = (at: number) => format.date(at, { dateStyle: 'medium', timeStyle: 'short' })
   return (
-    <Row
+    <SettingRow
       stacked
       label={t('settings.versions')}
       description={t(signedIn ? 'settings.versionsBodyAccount' : 'settings.versionsBody')}
@@ -79,6 +79,6 @@ export function VersionsRow({ signedIn }: { signedIn: boolean }) {
           onCancel={() => setRestoring(null)}
         />
       )}
-    </Row>
+    </SettingRow>
   )
 }

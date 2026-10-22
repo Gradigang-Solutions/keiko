@@ -1,7 +1,7 @@
 import { useT } from '@/lib/i18n/useT'
 import type { CardSummary } from '@/lib/content/questionOf'
 
-export function useStatus() {
+export function useCardStatus() {
   const t = useT()
   return (card: CardSummary): { text: string; tone: string } => {
     if (card.suspended) return { text: t('browse.status.suspended'), tone: 'text-ink-4' }

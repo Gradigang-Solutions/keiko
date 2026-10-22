@@ -1,7 +1,7 @@
 import { ChartTooltip } from '@keiko/ui-web/components/chart'
 import type { MessageKey } from '@keiko/i18n'
 import { Cell, Pie, PieChart } from 'recharts'
-import { Hovered, type ChartPoint } from '@/components/ChartTooltip'
+import { PointTooltip, type ChartPoint } from '@/components/charts/PointTooltip'
 import { ChartFrame } from '@/components/charts/ChartFrame'
 import { ColorDot } from '@/components/controls/ColorDot'
 import { Metric } from '@/components/figures/Metric'
@@ -55,7 +55,7 @@ export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
         <>
           <ChartFrame height={128} width={128}>
             <PieChart>
-              <ChartTooltip isAnimationActive={false} content={<Hovered />} />
+              <ChartTooltip isAnimationActive={false} content={<PointTooltip />} />
               <Pie
                 data={points}
                 dataKey="value"

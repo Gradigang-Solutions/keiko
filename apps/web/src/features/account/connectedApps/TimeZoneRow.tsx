@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { SearchSelect } from '@/components/forms/select/SearchSelect'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { useSetting } from '@/components/settings/useSetting'
 import { useT } from '@/lib/i18n/useT'
 
@@ -23,7 +23,7 @@ export function TimeZoneRow() {
   const all = useMemo(zones, [])
   const here = deviceZone()
   return (
-    <Row
+    <SettingRow
       label={t('setting.connectedApps.timeZone')}
       description={t('settings.connectedTimeBody')}
       htmlFor="connected-time-zone"
@@ -59,6 +59,6 @@ export function TimeZoneRow() {
         filter={byName}
         onSelect={setValue}
       />
-    </Row>
+    </SettingRow>
   )
 }

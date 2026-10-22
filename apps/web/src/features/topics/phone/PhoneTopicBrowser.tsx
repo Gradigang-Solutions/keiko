@@ -1,6 +1,6 @@
 import { topicName } from '@keiko/core'
 import { useState } from 'react'
-import { MasteryBar } from '@/components/Topic'
+import { MasteryBar } from '@/components/topics/MasteryBar'
 import { FilterField } from '@/components/forms/FilterField'
 import { PanelGrid } from '@/components/panel/PanelGrid'
 import { Section } from '@/components/panel/Section'

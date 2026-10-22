@@ -1,7 +1,7 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Laptop, Smartphone } from 'lucide-react'
 import { useState } from 'react'
-import { Confirm } from '@/components/Confirm'
+import { Confirm } from '@/components/dialogs/Confirm'
 import { IconTile } from '@/components/controls/IconTile'
 import { Pill } from '@/components/controls/Pill'
 import { EmptyNote } from '@/components/feedback/EmptyNote'

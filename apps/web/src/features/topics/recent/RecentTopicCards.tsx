@@ -1,4 +1,4 @@
-import { MasteryBar } from '@/components/Topic'
+import { MasteryBar } from '@/components/topics/MasteryBar'
 import { TextLink } from '@/components/buttons/TextLink'
 import { Section } from '@/components/panel/Section'
 import { useRun } from '@/lib/device/errors'

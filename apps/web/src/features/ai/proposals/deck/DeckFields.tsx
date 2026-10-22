@@ -1,7 +1,7 @@
 import { DEFAULT_DECK_COLOR, type DeckColor, type ProposalRow } from '@keiko/core'
 import { Input } from '@keiko/ui-web/components/input'
 import { useEffect, useState } from 'react'
-import { DeckSelect } from '@/components/DeckSelect'
+import { DeckSelect } from '@/components/decks/DeckSelect'
 import { FormField } from '@/components/forms/FormField'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'

@@ -1,6 +1,6 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
-import { DropZone } from '@/components/DropZone'
+import { DropZone } from '@/components/forms/DropZone'
 import { Section } from '@/components/panel/Section'
 import { useT } from '@/lib/i18n/useT'
 import { AddLinkForm } from '../add/AddLinkForm'

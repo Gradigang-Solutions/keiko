@@ -1,20 +1,8 @@
-import type { DeckColor } from '@keiko/core'
 import { SelectItem } from '@keiko/ui-web/components/select'
 import { useT } from '@/lib/i18n/useT'
-import { useQuery } from '@/lib/read/useQuery'
-import { flatDecks } from '@/lib/content/flatDecks'
-import type { DeckNode } from '@keiko/commands'
-import { ColorDot } from './controls/ColorDot'
-import { NullableSelect } from './forms/select/NullableSelect'
-
-/** Read only while `wanted`: the deck list recounts due cards after each change. */
-export function useDeckOptions(
-  wanted = true,
-): { id: string; path: string; color: DeckColor }[] | undefined {
-  const decks = useQuery('deck.list', wanted ? undefined : null)
-  if (!decks) return undefined
-  return flatDecks<DeckNode>(decks).map(({ id, path, color }) => ({ id, path, color }))
-}
+import { ColorDot } from '../controls/ColorDot'
+import { NullableSelect } from '../forms/select/NullableSelect'
+import { useDeckOptions } from './useDeckOptions'
 
 export function DeckSelect({
   id,

@@ -1,6 +1,6 @@
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
-import { DeckTile } from '@/components/DeckTile'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
 import { ItemRow } from '@/components/rows/ItemRow'

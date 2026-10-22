@@ -1,6 +1,6 @@
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
-import { PhoneBar } from '@/components/PhoneBar'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { PhoneTextButton } from '@/components/buttons/PhoneTextButton'
 import { useBrowse } from './state/useBrowse'
 

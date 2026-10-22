@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Hash } from 'lucide-react'
-import { masteryTone } from '@/components/Topic'
+import { masteryTone } from '@/components/topics/masteryTone'
 import { MaterialIcon } from '@/components/topics/MaterialIcon'
 import { metaLine } from '@/lib/i18n/metaLine'
 import { Highlight } from './Highlight'

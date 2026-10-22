@@ -1,6 +1,6 @@
 import { Input } from '@keiko/ui-web/components/input'
 import { useEffect, useState } from 'react'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
@@ -24,7 +24,7 @@ export function LibraryNameRow() {
     await reloadLibrary(device)
   }
   return (
-    <Row
+    <SettingRow
       stacked={phone}
       label={t('settings.libraryName')}
       description={t('settings.libraryNameBody')}
@@ -40,6 +40,6 @@ export function LibraryNameRow() {
         onBlur={() => void save().catch((error: unknown) => reportFailure(t, error))}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
       />
-    </Row>
+    </SettingRow>
   )
 }

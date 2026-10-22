@@ -1,5 +1,5 @@
 import { useSettingOptions, type SettingOptions } from '@/lib/settings/useSettingOptions'
-import { Segmented } from '../SettingRow'
+import { Segmented } from '../controls/Segmented'
 import { useSetting } from './useSetting'
 
 /** A segmented control bound to a setting with two or three named choices. */

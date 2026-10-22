@@ -1,4 +1,4 @@
-import { DeckTile } from '@/components/DeckTile'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'

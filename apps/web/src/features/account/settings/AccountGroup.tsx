@@ -1,5 +1,5 @@
 import { Button } from '@keiko/ui-web/components/button'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useAccount } from '@/lib/account/useAccount'
 import { useDevice } from '@/lib/device/DeviceContext'
@@ -46,16 +46,16 @@ export function AccountGroup() {
           {t('settings.editProfile')}
         </Button>
       </div>
-      <Row label={t('settings.recoveryKey')} description={t('settings.recoveryKeyBody')}>
+      <SettingRow label={t('settings.recoveryKey')} description={t('settings.recoveryKeyBody')}>
         <Button variant="outline" size="sm" onClick={newKey}>
           {t('settings.newRecoveryKey')}
         </Button>
-      </Row>
-      <Row label={t('settings.signOut')} description={t('settings.signOutBody')}>
+      </SettingRow>
+      <SettingRow label={t('settings.signOut')} description={t('settings.signOutBody')}>
         <Button variant="outline" size="sm" onClick={signOut}>
           {t('settings.signOut')}
         </Button>
-      </Row>
+      </SettingRow>
     </SettingsGroup>
   )
 }

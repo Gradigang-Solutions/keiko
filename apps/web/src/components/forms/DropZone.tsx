@@ -1,7 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { IconTile } from './controls/IconTile'
+import { IconTile } from '../controls/IconTile'
 
 export function DropZone({
   onFiles,

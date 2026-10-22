@@ -1,7 +1,7 @@
 import { Switch } from '@keiko/ui-web/components/switch'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 
@@ -16,7 +16,7 @@ export function ColorsSection() {
   return (
     <SettingsGroup title={t('noteTypes.colors')} caption={t('noteTypes.colorsCaption')}>
       {keys.map((key) => (
-        <Row
+        <SettingRow
           key={key}
           label={t(`noteTypes.colors.${key}`)}
           description={t(`noteTypes.colors.${key}Body`)}
@@ -29,7 +29,7 @@ export function ColorsSection() {
               run('noteType.update', { noteTypeId: type.id, colors: { [key]: on } })
             }
           />
-        </Row>
+        </SettingRow>
       ))}
     </SettingsGroup>
   )

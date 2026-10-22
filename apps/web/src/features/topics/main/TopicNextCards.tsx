@@ -1,6 +1,6 @@
 import { queryTerm, STRUGGLING_LAPSES } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useStatus } from '@/components/cardStatus'
+import { useCardStatus } from '@/components/cards/useCardStatus'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Section } from '@/components/panel/Section'
 import { ListRow } from '@/components/rows/ListRow'
@@ -21,7 +21,7 @@ export function TopicNextCards({ topic }: { topic: { path: string } }) {
   const t = useT()
   const format = useFormat()
   const run = useRun()
-  const status = useStatus()
+  const status = useCardStatus()
   const minute = useMinute()
   const query = queryTerm('tag', topic.path)
   const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])

@@ -1,4 +1,4 @@
-import { usePeek, type Peek } from '@/components/SidePanel'
+import { usePeek, type Peek } from '@/components/sidePanel/usePeek'
 import { useUiAction } from '@/lib/device/uiActions'
 import { saveView, useView } from '@/lib/screen/views'
 

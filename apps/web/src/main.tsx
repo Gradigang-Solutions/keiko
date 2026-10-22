@@ -2,7 +2,7 @@
 import './theme/fonts'
 import '@keiko/ui-web/globals.css'
 import '@keiko/markdown/styles.css'
-import './components/card.css'
+import './components/cards/face/card.css'
 import './components/feedback/shimmer.css'
 import './theme/appearance.css'
 import './theme/series.css'

@@ -7,7 +7,7 @@ import {
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useSettingValue } from '@/lib/read/useSettingValue'
-import { useLongChanges } from '../LongChange'
+import { useLongChanges } from '../dialogs/longChange/useLongChanges'
 
 type SettingParams<K extends SettingKey> = CommandMap[`settings.${K}.set`]['params']
 

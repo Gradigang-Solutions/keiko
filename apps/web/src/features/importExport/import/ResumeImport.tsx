@@ -1,5 +1,5 @@
 import { Button } from '@keiko/ui-web/components/button'
-import { Confirm } from '@/components/Confirm'
+import { Confirm } from '@/components/dialogs/Confirm'
 import { useState } from 'react'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure, useRun } from '@/lib/device/errors'

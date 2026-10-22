@@ -1,4 +1,4 @@
-import { ShowMore } from '@/components/ShowMore'
+import { ShowMore } from '@/components/buttons/ShowMore'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { useT } from '@/lib/i18n/useT'
 import { useView } from '@/lib/screen/views'

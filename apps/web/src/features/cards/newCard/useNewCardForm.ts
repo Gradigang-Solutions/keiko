@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n/useT'
 import { useQueries } from '@/lib/read/useQueries'
 import { useQuery } from '@/lib/read/useQuery'
 import { saveView, useView } from '@/lib/screen/views'
-import { useDeckOptions } from '@/components/DeckSelect'
+import { useDeckOptions } from '@/components/decks/useDeckOptions'
 import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 import type { NewCardRequest } from './NewCardDialog'
 

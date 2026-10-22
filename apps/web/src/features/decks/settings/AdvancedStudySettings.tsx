@@ -1,7 +1,8 @@
 import { presetSettings, type EffectiveDeckSettings } from '@keiko/core'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
-import { Field, listOf, numberOf } from '@/components/StudyField'
+import { ParsedInput } from '@/components/forms/ParsedInput'
+import { listOf, numberOf } from '@/components/forms/parse'
 import { StudySettingRow } from './StudySettingRow'
 import type { Own, SetStudySetting, StudyKey } from './settingsDraft'
 
@@ -31,7 +32,7 @@ export function AdvancedStudySettings({
   return (
     <>
       <StudySettingRow name="learningSteps" label={t('settings.learningSteps')} {...row}>
-        <Field
+        <ParsedInput
           value={effective.learningSteps.join(' ')}
           parse={listOf(presetSettings.shape.learningSteps)}
           className="h-8 w-32 font-mono text-ui"
@@ -39,7 +40,7 @@ export function AdvancedStudySettings({
         />
       </StudySettingRow>
       <StudySettingRow name="relearningSteps" label={t('settings.relearningSteps')} {...row}>
-        <Field
+        <ParsedInput
           value={effective.relearningSteps.join(' ')}
           parse={listOf(presetSettings.shape.relearningSteps)}
           className="h-8 w-32 font-mono text-ui"
@@ -47,7 +48,7 @@ export function AdvancedStudySettings({
         />
       </StudySettingRow>
       <StudySettingRow name="maxInterval" label={t('settings.maxInterval')} {...row}>
-        <Field
+        <ParsedInput
           value={String(effective.maxInterval)}
           parse={numberOf(presetSettings.shape.maxInterval)}
           onCommit={(v) => onSet('maxInterval', v)}
@@ -56,7 +57,7 @@ export function AdvancedStudySettings({
       </StudySettingRow>
       {effective.scheduler === 'fsrs' ? (
         <StudySettingRow name="fsrsWeights" label={t('settings.fsrsWeights')} {...row}>
-          <Field
+          <ParsedInput
             value={(effective.fsrsWeights ?? []).join(', ')}
             parse={listOf(presetSettings.shape.fsrsWeights, Number)}
             className="h-8 w-56 font-mono text-caption"
@@ -67,7 +68,7 @@ export function AdvancedStudySettings({
       ) : (
         sm2.map(([key, label]) => (
           <StudySettingRow key={key} name={key} label={label} {...row}>
-            <Field
+            <ParsedInput
               value={format.number(effective[key] as number)}
               parse={numberOf(presetSettings.shape[key])}
               onCommit={(v) => onSet(key, v)}

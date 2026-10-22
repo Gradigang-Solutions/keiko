@@ -1,6 +1,6 @@
 import { FileText, Link2, X } from 'lucide-react'
 import type { Dispatch, SetStateAction } from 'react'
-import { DropZone } from '@/components/DropZone'
+import { DropZone } from '@/components/forms/DropZone'
 import { IconButton } from '@/components/buttons/IconButton'
 import { FormField } from '@/components/forms/FormField'
 import { AddLinkForm, MATERIAL_TYPES } from '@/features/material'

@@ -1,6 +1,6 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useT } from '@/lib/i18n/useT'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
@@ -10,11 +10,11 @@ export function DeleteAccountGroup() {
   const [asking, setAsking] = useState(false)
   return (
     <SettingsGroup title={t('settings.group.danger')} tone="danger">
-      <Row label={t('settings.deleteAccount')} description={t('settings.deleteAccountBody')}>
+      <SettingRow label={t('settings.deleteAccount')} description={t('settings.deleteAccountBody')}>
         <Button variant="dangerOutline" size="sm" onClick={() => setAsking(true)}>
           {t('settings.deleteAccountAction')}
         </Button>
-      </Row>
+      </SettingRow>
       <DeleteAccountDialog open={asking} onClose={() => setAsking(false)} />
     </SettingsGroup>
   )

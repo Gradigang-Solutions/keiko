@@ -4,8 +4,8 @@ import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { useMemo, useState } from 'react'
 import { useT } from '@/lib/i18n/useT'
 import { useMedia } from '@/lib/files/useMedia'
-import { useImageKinds } from '../images'
-import { useSoundButtons } from '../sound'
+import { useImageKinds } from '../cards/face/useImageKinds'
+import { useSoundButtons } from '../cards/face/useSoundButtons'
 
 /** The rendered field while the preview shows, with its sounds and images working. */
 export function useFieldPreview(

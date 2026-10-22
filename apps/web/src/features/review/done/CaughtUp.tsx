@@ -1,4 +1,4 @@
-import { BarSeries } from '@/components/Series'
+import { BarSeries } from '@/components/charts/BarSeries'
 import { useRun } from '@/lib/device/errors'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'

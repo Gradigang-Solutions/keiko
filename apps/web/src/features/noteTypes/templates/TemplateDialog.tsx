@@ -1,4 +1,4 @@
-import { Confirm } from '@/components/Confirm'
+import { Confirm } from '@/components/dialogs/Confirm'
 import { NameDialog } from '@/components/dialogs/NameDialog'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure } from '@/lib/device/errors'

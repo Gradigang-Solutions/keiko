@@ -1,5 +1,5 @@
 import { useT } from '@/lib/i18n/useT'
-import { Segmented } from '@/components/SettingRow'
+import { Segmented } from '@/components/controls/Segmented'
 
 export type NoteTypePane = 'edit' | 'preview'
 

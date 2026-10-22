@@ -7,7 +7,9 @@ import { useMedia } from '@/lib/files/useMedia'
 import { useLastAnswer } from '@/lib/read/useLastAnswer'
 import { useQuery } from '@/lib/read/useQuery'
 import { ThemeContext, useChosenThemes } from '@/theme/theme'
-import { Face, renderFaces, type FaceSource, type Platform } from '@/components/CardFace'
+import { CardFace } from '@/components/cards/face/CardFace'
+import type { Platform } from '@/components/cards/face/platform'
+import { renderFaces, type FaceSource } from '@/components/cards/face/renderFaces'
 import { SAMPLE_PICTURE, sampleNote, sampleSound } from './sample'
 
 const SCOPE = 'note-type-preview'
@@ -49,14 +51,14 @@ export function PreviewCard({
         </span>
         {faces &&
           (side === 'front' ? (
-            <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} fill />
+            <CardFace html={faces.front} scope={SCOPE} css={faces.css} platform={platform} fill />
           ) : faces.whole ? (
-            <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
+            <CardFace html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
           ) : (
             <>
-              <Face html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
+              <CardFace html={faces.front} scope={SCOPE} css={faces.css} platform={platform} />
               <hr className="border-line" />
-              <Face html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
+              <CardFace html={faces.back} scope={SCOPE} css={faces.css} platform={platform} fill />
             </>
           ))}
       </div>

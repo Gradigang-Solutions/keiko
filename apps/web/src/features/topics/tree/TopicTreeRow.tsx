@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronRight, FileText } from 'lucide-react'
-import { masteryTone } from '@/components/Topic'
+import { masteryTone } from '@/components/topics/masteryTone'
 import { useRun } from '@/lib/device/errors'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'

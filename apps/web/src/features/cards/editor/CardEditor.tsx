@@ -3,7 +3,8 @@ import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useQuery } from '@/lib/read/useQuery'
 import { useScreenKeys } from '@/lib/keys/useScreenKeys'
-import { Face, useCardFaces } from '@/components/CardFace'
+import { CardFace } from '@/components/cards/face/CardFace'
+import { useCardFaces } from '@/components/cards/face/useCardFaces'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Panel } from '@/components/panel/Panel'
 import { CardInfo } from '../card/CardInfo'
@@ -107,14 +108,14 @@ function ReviewPreview({ cardId }: { cardId: string }) {
   if (!faces) return null
   return (
     <Panel pad="normal" size="sm">
-      <Face
+      <CardFace
         html={faces.front}
         scope={SCOPE}
         css={faces.css}
         className="font-serif text-title leading-[1.3]"
       />
       <div className="h-px bg-line-soft" />
-      <Face
+      <CardFace
         html={faces.back}
         scope={SCOPE}
         css={faces.css}

@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
-import { SidePanel } from '@/components/SidePanel'
+import { SidePanel } from '@/components/sidePanel/SidePanel'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { saveView } from '@/lib/screen/views'

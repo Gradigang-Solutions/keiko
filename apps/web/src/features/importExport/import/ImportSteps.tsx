@@ -1,6 +1,6 @@
 import { Progress } from '@keiko/ui-web/components/progress'
 import { Info } from 'lucide-react'
-import { DropZone } from '@/components/DropZone'
+import { DropZone } from '@/components/forms/DropZone'
 import { FormError } from '@/components/forms/FormError'
 import { useT } from '@/lib/i18n/useT'
 import { ANKI_TYPES } from './handedFile'

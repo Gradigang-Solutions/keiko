@@ -14,7 +14,8 @@ import {
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useT } from '@/lib/i18n/useT'
-import { Field, numberOf } from '@/components/StudyField'
+import { ParsedInput } from '@/components/forms/ParsedInput'
+import { numberOf } from '@/components/forms/parse'
 import { AdvancedStudySettings } from './AdvancedStudySettings'
 import { StudySettingRow } from './StudySettingRow'
 import type { Own, SetStudySetting } from './settingsDraft'
@@ -35,14 +36,14 @@ export function StudySettings({
   return (
     <div className="flex flex-col">
       <StudySettingRow name="newPerDay" label={t('settings.newPerDay')} {...row}>
-        <Field
+        <ParsedInput
           value={String(effective.newPerDay)}
           parse={numberOf(presetSettings.shape.newPerDay)}
           onCommit={(v) => onSet('newPerDay', v)}
         />
       </StudySettingRow>
       <StudySettingRow name="maxReviewsPerDay" label={t('settings.maxReviewsPerDay')} {...row}>
-        <Field
+        <ParsedInput
           value={String(effective.maxReviewsPerDay)}
           parse={numberOf(presetSettings.shape.maxReviewsPerDay)}
           onCommit={(v) => onSet('maxReviewsPerDay', v)}
@@ -61,7 +62,7 @@ export function StudySettings({
       </StudySettingRow>
       {effective.scheduler === 'fsrs' && (
         <StudySettingRow name="desiredRetention" label={t('settings.retention')} {...row}>
-          <Field
+          <ParsedInput
             value={String(Math.round(effective.desiredRetention * 100))}
             parse={numberOf(presetSettings.shape.desiredRetention, 0.01)}
             onCommit={(v) => onSet('desiredRetention', v)}

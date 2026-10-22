@@ -5,7 +5,7 @@ import { Braces } from 'lucide-react'
 import { messageOf } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { usePhone } from '@/lib/screen/usePhone'
-import { Segmented } from '@/components/SettingRow'
+import { Segmented } from '@/components/controls/Segmented'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { formatCode } from './code/formatCode'
 

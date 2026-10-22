@@ -1,6 +1,7 @@
 import type { TopicOrder } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { MasteryBar, TopicDot } from '@/components/Topic'
+import { MasteryBar } from '@/components/topics/MasteryBar'
+import { TopicDot } from '@/components/topics/TopicDot'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { ListRow } from '@/components/rows/ListRow'
 import { DataTable } from '@/components/table/DataTable'

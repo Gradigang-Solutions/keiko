@@ -1,6 +1,7 @@
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
-import { Row, Segmented } from '@/components/SettingRow'
+import { Segmented } from '@/components/controls/Segmented'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 
@@ -11,7 +12,7 @@ export function AutoplaySection() {
   const { type } = useNoteTypeDraft()
   return (
     <SettingsGroup title={t('settings.review')}>
-      <Row label={t('settings.autoplayAudio')} description={t('noteTypes.autoplayBody')}>
+      <SettingRow label={t('settings.autoplayAudio')} description={t('noteTypes.autoplayBody')}>
         <Segmented
           label={t('settings.autoplayAudio')}
           value={type.autoplay === false ? 'off' : 'setting'}
@@ -23,7 +24,7 @@ export function AutoplaySection() {
             run('noteType.update', { noteTypeId: type.id, autoplay: next === 'setting' })
           }
         />
-      </Row>
+      </SettingRow>
     </SettingsGroup>
   )
 }

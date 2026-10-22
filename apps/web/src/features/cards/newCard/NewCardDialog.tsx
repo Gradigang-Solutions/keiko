@@ -1,5 +1,5 @@
 import { useT } from '@/lib/i18n/useT'
-import { ModalFrame } from '@/components/ModalFrame'
+import { ModalFrame } from '@/components/dialogs/modal/ModalFrame'
 import { NewCardForm } from './NewCardForm'
 
 export interface NewCardRequest {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Confirm } from '@/components/Confirm'
-import { DropZone } from '@/components/DropZone'
+import { Confirm } from '@/components/dialogs/Confirm'
+import { DropZone } from '@/components/forms/DropZone'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure, useRun } from '@/lib/device/errors'

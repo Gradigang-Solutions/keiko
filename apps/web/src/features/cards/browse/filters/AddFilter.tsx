@@ -11,7 +11,7 @@ import {
 import { Plus } from 'lucide-react'
 import { useT } from '@/lib/i18n/useT'
 import { useQuery } from '@/lib/read/useQuery'
-import { useDeckOptions } from '@/components/DeckSelect'
+import { useDeckOptions } from '@/components/decks/useDeckOptions'
 
 export function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
   const t = useT()

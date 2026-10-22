@@ -1,4 +1,4 @@
-import { ModalFrame } from '@/components/ModalFrame'
+import { ModalFrame } from '@/components/dialogs/modal/ModalFrame'
 import { useT } from '@/lib/i18n/useT'
 import { NewTopicForm } from './NewTopicForm'
 

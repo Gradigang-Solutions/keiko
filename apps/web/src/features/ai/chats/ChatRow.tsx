@@ -7,7 +7,7 @@ import {
 import { cn } from '@keiko/ui-web/lib/utils'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Confirm } from '@/components/Confirm'
+import { Confirm } from '@/components/dialogs/Confirm'
 import { IconButton } from '@/components/buttons/IconButton'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure, useRun } from '@/lib/device/errors'

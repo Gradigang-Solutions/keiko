@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useChosenThemes } from '@/theme/theme'
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SearchSelect } from '@/components/forms/select/SearchSelect'
 import { useSetting } from '@/components/settings/useSetting'
 
@@ -28,7 +28,7 @@ export function ThemePicker() {
   const darkGroup = { label: t('settings.theme.dark'), ids: darkThemeIds }
   return (
     <>
-      <Row
+      <SettingRow
         label={t('settings.theme.system')}
         description={t('settings.theme.systemBody')}
         htmlFor="setting-match-system"
@@ -39,10 +39,10 @@ export function ThemePicker() {
           disabled={chosen === undefined}
           onCheckedChange={(on) => chosen && setTheme(on ? 'system' : chosen.theme)}
         />
-      </Row>
+      </SettingRow>
       {matching ? (
         <>
-          <Row label={t('settings.theme.lightTheme')} htmlFor="setting-light-theme">
+          <SettingRow label={t('settings.theme.lightTheme')} htmlFor="setting-light-theme">
             <ThemeSelect
               id="setting-light-theme"
               value={light}
@@ -50,8 +50,8 @@ export function ThemePicker() {
               onChange={setLight}
               onPreview={preview}
             />
-          </Row>
-          <Row label={t('settings.theme.darkTheme')} htmlFor="setting-dark-theme">
+          </SettingRow>
+          <SettingRow label={t('settings.theme.darkTheme')} htmlFor="setting-dark-theme">
             <ThemeSelect
               id="setting-dark-theme"
               value={dark}
@@ -59,10 +59,10 @@ export function ThemePicker() {
               onChange={setDark}
               onPreview={preview}
             />
-          </Row>
+          </SettingRow>
         </>
       ) : (
-        <Row label={t('settings.theme.theme')} htmlFor="setting-theme">
+        <SettingRow label={t('settings.theme.theme')} htmlFor="setting-theme">
           <ThemeSelect
             id="setting-theme"
             value={chosen?.theme}
@@ -70,7 +70,7 @@ export function ThemePicker() {
             onChange={setTheme}
             onPreview={preview}
           />
-        </Row>
+        </SettingRow>
       )}
     </>
   )

@@ -1,6 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { FileText, Sparkles } from 'lucide-react'
-import { masteryTone, TopicDot } from '@/components/Topic'
+import { TopicDot } from '@/components/topics/TopicDot'
+import { masteryTone } from '@/components/topics/masteryTone'
 import { TextLink } from '@/components/buttons/TextLink'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Meter } from '@/components/figures/Meter'

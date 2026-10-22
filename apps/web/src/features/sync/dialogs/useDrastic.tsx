@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { useSync } from '@/lib/sync/context'
-import { TypedConfirm } from '@/components/TypedConfirm'
+import { TypedConfirm } from '@/components/dialogs/TypedConfirm'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 

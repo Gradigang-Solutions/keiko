@@ -1,8 +1,8 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef, useState } from 'react'
-import { Row } from '@/components/SettingRow'
-import { TypedConfirm } from '@/components/TypedConfirm'
+import { SettingRow } from '@/components/settings/SettingRow'
+import { TypedConfirm } from '@/components/dialogs/TypedConfirm'
 import { useDevice } from '@/lib/device/DeviceContext'
 import { reportFailure, useBusy } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
@@ -36,7 +36,7 @@ export function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
     }
   }
   return (
-    <Row
+    <SettingRow
       label={t('settings.libraryReplace')}
       description={t(
         signedIn ? 'settings.libraryReplaceBodyAccount' : 'settings.libraryReplaceBody',
@@ -74,6 +74,6 @@ export function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
           }}
         />
       )}
-    </Row>
+    </SettingRow>
   )
 }

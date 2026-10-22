@@ -1,4 +1,4 @@
-import { Row } from '@/components/SettingRow'
+import { SettingRow } from '@/components/settings/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useAccount } from '@/lib/account/useAccount'
 import { useT } from '@/lib/i18n/useT'
@@ -22,7 +22,10 @@ export function ConnectedAppsSettings() {
           </>
         ) : (
           <SettingsGroup title={t('settings.group.connect')}>
-            <Row label={t('settings.signedOut')} description={t('settings.connectSignedOut')} />
+            <SettingRow
+              label={t('settings.signedOut')}
+              description={t('settings.connectSignedOut')}
+            />
           </SettingsGroup>
         ))}
       <SettingsGroup title={t('settings.group.connectedTime')}>

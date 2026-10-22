@@ -2,7 +2,7 @@ import { useParams } from '@tanstack/react-router'
 import { NotFound } from '@/components/page/NotFound'
 import { Page } from '@/components/page/Page'
 import { PageHeader } from '@/components/page/PageHeader'
-import { SidePanelToggle } from '@/components/SidePanel'
+import { SidePanelToggle } from '@/components/sidePanel/SidePanelToggle'
 import {
   BackToTopic,
   DocumentViewer,

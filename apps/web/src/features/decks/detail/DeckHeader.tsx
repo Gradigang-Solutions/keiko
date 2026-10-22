@@ -2,7 +2,7 @@ import type { DeckColor } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/lib/i18n/useFormat'
 import { useT } from '@/lib/i18n/useT'
-import { DeckTile } from '@/components/DeckTile'
+import { DeckTile } from '@/components/decks/DeckTile'
 import { useDeckNode } from '../deckTree'
 import { DeckMenu } from '../menu/DeckMenu'
 

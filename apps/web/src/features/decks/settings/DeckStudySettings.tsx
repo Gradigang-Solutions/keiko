@@ -3,7 +3,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { useEffect, useState } from 'react'
 import { reportFailure } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
-import { useLongChanges } from '@/components/LongChange'
+import { useLongChanges } from '@/components/dialogs/longChange/useLongChanges'
 import { StudySettings } from './StudySettings'
 import { editedSettings, type Own } from './settingsDraft'
 

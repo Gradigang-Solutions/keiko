@@ -1,6 +1,6 @@
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { Plus, Sparkle } from 'lucide-react'
-import { CommandKeys } from '@/components/CommandKeys'
+import { CommandKeys } from '@/components/controls/CommandKeys'
 import type { Found, Row, RowContext } from './row'
 
 /** With every kind shown: a new card in the first topic found, and asking the AI. */

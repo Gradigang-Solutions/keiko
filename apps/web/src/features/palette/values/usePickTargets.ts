@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useDeckOptions } from '@/components/DeckSelect'
+import { useDeckOptions } from '@/components/decks/useDeckOptions'
 import { useQuery } from '@/lib/read/useQuery'
 import { fuzzy, searchable, type Picker } from '../commands/rankRows'
 

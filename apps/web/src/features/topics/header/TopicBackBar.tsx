@@ -1,5 +1,5 @@
 import { TOPIC_SEPARATOR, topicName } from '@keiko/core'
-import { PhoneBar } from '@/components/PhoneBar'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { useQuery } from '@/lib/read/useQuery'

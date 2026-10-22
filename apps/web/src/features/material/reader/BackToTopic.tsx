@@ -1,5 +1,5 @@
 import { BackLink } from '@/components/page/BackLink'
-import { PhoneBar } from '@/components/PhoneBar'
+import { PhoneBar } from '@/components/phoneBar/PhoneBar'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { usePhone } from '@/lib/screen/usePhone'

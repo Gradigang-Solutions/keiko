@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n/useT'
 import { usePhone } from '@/lib/screen/usePhone'
 import { useQuery } from '@/lib/read/useQuery'
 import { useSettingValue } from '@/lib/read/useSettingValue'
-import { CommandKeys } from '@/components/CommandKeys'
+import { CommandKeys } from '@/components/controls/CommandKeys'
 import { gradeColors } from '@/components/figures/gradeColors'
 
 const ratings: ReviewRating[] = ['again', 'hard', 'good', 'easy']

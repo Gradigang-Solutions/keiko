@@ -1,7 +1,7 @@
 import type { DeckNode, QueryMap } from '@keiko/commands'
 import { Hash } from 'lucide-react'
 import { flatDecks } from '@/lib/content/flatDecks'
-import { DeckTile } from '@/components/DeckTile'
+import { DeckTile } from '@/components/decks/DeckTile'
 import type { Row, RowContext } from './row'
 
 /** Before typing: pinned and recently studied topics, then the last decks studied. */

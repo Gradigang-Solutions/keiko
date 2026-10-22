@@ -2,7 +2,7 @@ import { useFormat } from '@/lib/i18n/useFormat'
 import { useRun } from '@/lib/device/errors'
 import { useT } from '@/lib/i18n/useT'
 import { TextLink } from '@/components/buttons/TextLink'
-import { BarSeries } from '@/components/Series'
+import { BarSeries } from '@/components/charts/BarSeries'
 import { useForecast } from './useForecast'
 
 /** The next seven days on Home's Due today panel, with a link to the full forecast. */

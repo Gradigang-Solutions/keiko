@@ -1,4 +1,4 @@
-import { TooltipBox } from './charts/TooltipBox'
+import { TooltipBox } from './TooltipBox'
 
 export interface ChartPoint {
   label: string
@@ -6,7 +6,7 @@ export interface ChartPoint {
   tooltip: string
 }
 
-export function Hovered({
+export function PointTooltip({
   active,
   payload,
 }: {
