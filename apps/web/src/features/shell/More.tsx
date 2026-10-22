@@ -10,12 +10,12 @@ import { useRun } from '@/lib/errors'
 const row = (icon: ReactNode, label: string, run: () => void, end?: ReactNode) => (
   <button
     type="button"
-    className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start text-[15px] last:border-b-0 [&>svg]:size-5 [&>svg]:text-ink-3"
+    className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start text-lead last:border-b-0 [&>svg]:size-5 [&>svg]:text-ink-3"
     onClick={run}
   >
     {icon}
     <span className="flex-1">{label}</span>
-    {end && <span className="font-mono text-[13px] text-ink-4">{end}</span>}
+    {end && <span className="font-mono text-ui text-ink-4">{end}</span>}
     <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
   </button>
 )
@@ -40,7 +40,7 @@ export function More() {
       run(id)
   return (
     <div className="flex flex-col gap-5 px-4 pt-1 pb-8">
-      <h1 className="font-serif text-[32px] leading-tight">{t('shell.more')}</h1>
+      <h1 className="font-serif text-page-title leading-tight">{t('shell.more')}</h1>
       <section className="overflow-hidden rounded-xl border border-line bg-surface">
         {row(
           <Search />,

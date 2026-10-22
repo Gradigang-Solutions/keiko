@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronDown, ChevronUp, Settings2 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useFormat } from '@/lib/format'
@@ -168,24 +168,24 @@ export function CardTable({
         )
       case 'tags':
         return (
-          <span className="truncate font-mono text-[12px] text-ink-3">
+          <span className="truncate font-mono text-meta text-ink-3">
             {card.tags[0] ?? ''}
             {card.tags.length > 1 && <span className="text-ink-4"> +{card.tags.length - 1}</span>}
           </span>
         )
       case 'status': {
         const { text, tone } = status(card)
-        return <span className={cn('text-[12.5px]', tone)}>{text}</span>
+        return <span className={cn('text-ui', tone)}>{text}</span>
       }
       case 'due':
         return (
-          <span className="text-[12.5px] text-ink-3">
+          <span className="text-ui text-ink-3">
             {card.dueInDays === null || card.state === 'new' ? '' : format.inDays(card.dueInDays)}
           </span>
         )
       case 'position':
         return (
-          <span className="font-mono text-[12.5px] text-ink-3">
+          <span className="font-mono text-ui text-ink-3">
             {card.position === null ? '' : format.number(card.position)}
           </span>
         )
@@ -193,7 +193,7 @@ export function CardTable({
         return (
           <span
             className={cn(
-              'font-mono text-[12.5px]',
+              'font-mono text-ui',
               card.lapses >= STRUGGLING_LAPSES ? 'text-amber' : 'text-ink-3',
             )}
           >
@@ -202,13 +202,13 @@ export function CardTable({
         )
       case 'deck':
         return (
-          <span dir="auto" className="truncate text-[12.5px] text-ink-3">
+          <span dir="auto" className="truncate text-ui text-ink-3">
             {card.deckName}
           </span>
         )
       case 'interval':
         return (
-          <span className="font-mono text-[12.5px] text-ink-3">
+          <span className="font-mono text-ui text-ink-3">
             {card.state === 'new' ? '' : format.interval(card.interval)}
           </span>
         )
@@ -221,7 +221,7 @@ export function CardTable({
     >
       <div
         role="row"
-        className="grid h-10 shrink-0 items-center gap-3 border-b border-line-soft px-4 text-[11.5px] font-medium tracking-[0.02em] text-ink-4"
+        className="grid h-10 shrink-0 items-center gap-3 border-b border-line-soft px-4 text-caption font-medium tracking-column text-ink-4"
         style={{ gridTemplateColumns: template }}
       >
         <Checkbox
@@ -262,10 +262,9 @@ export function CardTable({
                 role="row"
                 aria-selected={isSelected}
                 className={cn(
-                  'absolute inset-x-0 grid cursor-pointer items-center gap-3 border-b border-line-soft px-4 text-[13.5px]',
+                  'absolute inset-x-0 grid cursor-pointer items-center gap-3 border-b border-line-soft px-4 text-body',
                   isSelected ? 'bg-brand-soft/60' : 'hover:bg-pane',
-                  card.id === active &&
-                    'shadow-[inset_2px_0_0_var(--accent)] rtl:shadow-[inset_-2px_0_0_var(--accent)]',
+                  card.id === active && 'mark-start',
                 )}
                 style={{ gridTemplateColumns: template, height: ROW, top: item.start }}
                 onClick={() => onActivate(card)}

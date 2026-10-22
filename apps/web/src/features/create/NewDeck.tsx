@@ -3,7 +3,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, ChevronDown, Sparkle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -172,7 +172,7 @@ function NewDeckForm({
   return (
     <form
       id="new-deck"
-      className="flex flex-col gap-[18px]"
+      className="flex flex-col gap-4.5"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
@@ -213,7 +213,7 @@ function NewDeckForm({
                 role="radio"
                 aria-checked={start === way}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg border px-3 py-2.5 text-start text-[13.5px]',
+                  'flex items-center gap-2 rounded-lg border px-3 py-2.5 text-start text-body',
                   start === way
                     ? 'border-brand bg-brand-soft text-ink-1'
                     : 'border-line text-ink-2 hover:bg-pane',
@@ -230,7 +230,7 @@ function NewDeckForm({
       {inherited && (
         <div className="flex flex-col gap-1.5">
           <FieldLabel>{t('newDeck.settings')}</FieldLabel>
-          <p className="rounded-md bg-pane px-3 py-2.5 text-[13px] text-ink-3">
+          <p className="rounded-md bg-pane px-3 py-2.5 text-ui text-ink-3">
             {t(parentId ? 'newDeck.inheritsParent' : 'newDeck.inheritsReview', {
               preset: inherited.preset ?? t('deck.noPreset'),
               newPerDay: format.number(inherited.newPerDay),
@@ -240,7 +240,7 @@ function NewDeckForm({
         </div>
       )}
       <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
-        <span className="text-[12px] text-ink-4">{t('newDeck.later')}</span>
+        <span className="text-meta text-ink-4">{t('newDeck.later')}</span>
         <Button type="button" variant="ghost" className="ms-auto" onClick={onClose}>
           {t('dialog.cancel')}
         </Button>

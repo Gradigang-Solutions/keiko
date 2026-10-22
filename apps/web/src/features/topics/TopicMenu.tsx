@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { MoreHorizontal, Pin } from 'lucide-react'
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -214,13 +214,13 @@ function RenameTopicDialog({
           <Input
             dir="auto"
             autoFocus
-            className="font-mono text-[12.5px]"
+            className="font-mono text-ui"
             value={text}
             aria-invalid={text.trim() !== '' && path === null}
             onChange={(event) => setText(event.target.value)}
           />
           {text.trim() !== '' && path === null && (
-            <p className="text-[12.5px] text-red">{t('newTopic.invalid')}</p>
+            <p className="text-ui text-red">{t('newTopic.invalid')}</p>
           )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
@@ -261,13 +261,13 @@ function MergeTopicDialog({
           <DialogDescription>{t('topic.mergeBody')}</DialogDescription>
         </DialogHeader>
         <Select value={target ?? ''} onValueChange={setTarget}>
-          <SelectTrigger className="w-full font-mono text-[12.5px]">
+          <SelectTrigger className="w-full font-mono text-ui">
             <SelectValue placeholder={t('topic.mergeChoose')} />
           </SelectTrigger>
           <SelectContent>
             {targets.map((other) => (
               <SelectItem key={other.id} value={other.id}>
-                <span dir="auto" className="font-mono text-[12.5px]">
+                <span dir="auto" className="font-mono text-ui">
                   {other.path}
                 </span>
               </SelectItem>

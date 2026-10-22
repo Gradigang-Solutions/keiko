@@ -6,6 +6,19 @@
     "suspicious": "warn"
   },
   "ignorePatterns": ["**/dist/**", "**/.tsbuild/**", "docs/**"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "cn",
+            "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+          }
+        ]
+      }
+    ]
+  },
   "overrides": [
     {
       "files": ["**/apps/web/src/features/**"],
@@ -27,6 +40,12 @@
                 "allowTypeImports": true,
                 "message": "Features don't import app/ (startup and wiring)."
               }
+            ],
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
             ]
           }
         ]
@@ -43,6 +62,12 @@
                 "group": ["@/features", "@/features/*", "@/app", "@/app/*"],
                 "allowTypeImports": true,
                 "message": "components never import features or app/."
+              }
+            ],
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
               }
             ]
           }
@@ -69,6 +94,12 @@
                 "allowTypeImports": true,
                 "message": "lib comes first: no features, app/, components or theme."
               }
+            ],
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
             ]
           }
         ]
@@ -86,6 +117,12 @@
                 "allowTypeImports": true,
                 "message": "theme holds no UI: no features, app/ or components."
               }
+            ],
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
             ]
           }
         ]
@@ -102,9 +139,21 @@
                 "group": ["@/features/*/*"],
                 "message": "Only a feature's index.ts: import @/features/<name>."
               }
+            ],
+            "paths": [
+              {
+                "name": "cn",
+                "message": "Import cn from @keiko/ui-web/lib/utils: it knows the token names."
+              }
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["**/packages/ui-web/src/lib/utils.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     }
   ]

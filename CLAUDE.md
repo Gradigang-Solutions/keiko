@@ -99,8 +99,8 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 
 ## UI
 
-- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from shadcn's `cn` package.
-- Follow `docs/design/design-system.md`.
+- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from `@keiko/ui-web/lib/utils`, which knows Keiko's token names (lint rejects the `cn` package itself).
+- Follow `docs/design/design-system.md`. Sizes come from its tokens, named in `packages/ui-web/src/styles/globals.css`: text takes a type role (`text-meta`, `text-ui`, `text-body`…), never a px size (`pnpm lint` checks); a value that repeats becomes a token, and off-grid spacing uses Tailwind's quarter steps (`gap-4.5`).
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.

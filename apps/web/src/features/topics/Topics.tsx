@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@keiko/ui-web/components/select'
 import { Button } from '@keiko/ui-web/components/button'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   AlignLeft,
   ArrowDown,
@@ -122,10 +122,10 @@ function Header({ counts }: { counts: TopicCounts }) {
   return (
     <div className="flex flex-wrap items-end gap-6">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <h1 className="font-serif text-[34px] leading-tight tracking-[-0.01em]">
+        <h1 className="font-serif text-page-title leading-tight tracking-heading">
           {t('screen.topics')}
         </h1>
-        <p className="text-[14px] text-ink-3">{t('topics.subtitle')}</p>
+        <p className="text-body text-ink-3">{t('topics.subtitle')}</p>
       </div>
       <div className="flex gap-6">
         {[
@@ -133,8 +133,8 @@ function Header({ counts }: { counts: TopicCounts }) {
           [counts.with, t('topics.countWithMaterial')],
         ].map(([value, label]) => (
           <div key={String(label)} className="flex flex-col items-end">
-            <span className="text-[22px] font-semibold">{format.number(value as number)}</span>
-            <span className="text-[12px] text-ink-4">{label}</span>
+            <span className="text-title font-semibold">{format.number(value as number)}</span>
+            <span className="text-meta text-ink-4">{label}</span>
           </div>
         ))}
       </div>
@@ -159,13 +159,13 @@ function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilt
           role="tab"
           aria-selected={filter === f}
           className={cn(
-            'flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] text-ink-3 max-sm:flex-1',
+            'flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-ui text-ink-3 max-sm:flex-1',
             filter === f && 'bg-surface font-medium text-ink-1 shadow-xs',
           )}
           onClick={() => saveView('topics.filter', f)}
         >
           {labels[f]}
-          <span className="font-mono text-[11px] text-ink-4 max-sm:hidden">
+          <span className="font-mono text-micro text-ink-4 max-sm:hidden">
             {format.number(counts[f])}
           </span>
         </button>
@@ -180,7 +180,7 @@ function DeckChip({ deckId }: { deckId: string }) {
   const deck = useQuery('deck.get', { deckId })
   if (!deck) return null
   return (
-    <span className="flex items-center gap-1.5 rounded-full border border-line bg-surface ps-3 pe-1.5 py-1 text-[12.5px]">
+    <span className="flex items-center gap-1.5 rounded-full border border-line bg-surface ps-3 pe-1.5 py-1 text-ui">
       {t('topics.inDeck', { deck: deck.name })}
       <button
         type="button"
@@ -270,10 +270,7 @@ function MaterialCounts({
   ]
   return (
     <span
-      className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-3',
-        className,
-      )}
+      className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-ink-3', className)}
     >
       {parts
         .filter(([count]) => count > 0)
@@ -302,7 +299,7 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
   const run = useRun()
   const meta = useMeta()
   if (topics.length === 0) {
-    return <p className="py-10 text-center text-[13.5px] text-ink-4">{t('topics.noMatch')}</p>
+    return <p className="py-10 text-center text-body text-ink-4">{t('topics.noMatch')}</p>
   }
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
@@ -319,30 +316,30 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
           />
           <span className="flex min-w-0 items-center gap-2">
             <TopicDot path={topic.path} />
-            <span dir="auto" className="truncate font-mono text-[12px] text-ink-3">
+            <span dir="auto" className="truncate font-mono text-meta text-ink-3">
               {topic.path}
             </span>
           </span>
-          <span dir="auto" className="font-serif text-[20px] leading-tight text-ink-1">
+          <span dir="auto" className="font-serif text-title leading-tight text-ink-1">
             {topic.title ?? topicName(topic.path)}
           </span>
           {topic.materials > 0 ? (
             <>
               {topic.summary && (
-                <span dir="auto" className="line-clamp-2 text-[13px] text-ink-2">
+                <span dir="auto" className="line-clamp-2 text-ui text-ink-2">
                   {plainLine(topic.summary)}
                 </span>
               )}
               <MaterialCounts kinds={topic.kinds} />
             </>
           ) : (
-            <span className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[12.5px] text-ink-3">
+            <span className="flex items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-ui text-ink-3">
               <FileText className="size-3.5" />
               <span className="flex-1">{t('topics.noMaterialYet')}</span>
             </span>
           )}
           <MasteryBar mastery={topic.mastery} className="mt-auto pt-1" />
-          <span className="text-[12px] text-ink-4">{meta(topic)}</span>
+          <span className="text-meta text-ink-4">{meta(topic)}</span>
         </div>
       ))}
     </div>
@@ -383,8 +380,8 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
   )
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full min-w-[640px] text-[13px]">
-        <thead className="border-b border-line-soft text-[11.5px] tracking-[0.02em] text-ink-4">
+      <table className="w-full min-w-[640px] text-ui">
+        <thead className="border-b border-line-soft text-caption tracking-column text-ink-4">
           <tr>
             {header(t('topics.col.path'), 'name')}
             {header(t('topics.col.title'), null)}
@@ -407,7 +404,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
                   <button
                     type="button"
                     dir="auto"
-                    className="truncate font-mono text-[12.5px]"
+                    className="truncate font-mono text-ui"
                     onClick={(event) => {
                       event.stopPropagation()
                       run('nav.topic.open', { topicId: topic.id })
@@ -417,16 +414,16 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
                   </button>
                 </span>
               </td>
-              <td dir="auto" className="px-3 py-2.5 font-serif text-[15px]">
+              <td dir="auto" className="px-3 py-2.5 font-serif text-lead">
                 {topic.title ?? ''}
               </td>
-              <td className="px-3 py-2.5 text-end font-mono text-[12px]">
+              <td className="px-3 py-2.5 text-end font-mono text-meta">
                 {format.number(topic.cards)}
               </td>
-              <td className="px-3 py-2.5 text-end font-mono text-[12px]">
+              <td className="px-3 py-2.5 text-end font-mono text-meta">
                 {topic.due > 0 ? format.number(topic.due) : '–'}
               </td>
-              <td className="px-3 py-2.5 text-end font-mono text-[12px]">
+              <td className="px-3 py-2.5 text-end font-mono text-meta">
                 {topic.materials > 0 ? format.number(topic.materials) : '–'}
               </td>
               <td className="w-[160px] px-3 py-2.5">
@@ -437,7 +434,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
         </tbody>
       </table>
       {topics.length === 0 && (
-        <p className="py-10 text-center text-[13.5px] text-ink-4">{t('topics.noMatch')}</p>
+        <p className="py-10 text-center text-body text-ink-4">{t('topics.noMatch')}</p>
       )}
     </div>
   )
@@ -449,18 +446,18 @@ function NoTopics({ phone }: { phone: boolean }) {
   const chain = ['biology', 'biology::krebs-cycle', 'biology::krebs-cycle::yield']
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 pt-5 pb-4 sm:px-7 sm:pt-8 sm:pb-7">
-      <h1 className="font-serif text-[32px] leading-tight sm:text-[34px]">{t('screen.topics')}</h1>
+      <h1 className="font-serif text-page-title leading-tight">{t('screen.topics')}</h1>
       <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-surface px-6 py-14 text-center">
         <span className="flex size-16 items-center justify-center rounded-xl border border-line bg-surface text-brand-text shadow-sm">
           <Hash className="size-7" />
         </span>
-        <h2 className="font-serif text-[26px]">{t('topics.emptyTitle')}</h2>
-        <p className="max-w-[520px] text-[14px] text-ink-3">{t('topics.emptyBody')}</p>
+        <h2 className="font-serif text-figure">{t('topics.emptyTitle')}</h2>
+        <p className="max-w-[520px] text-body text-ink-3">{t('topics.emptyBody')}</p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {chain.map((path, i) => (
             <span key={path} className="flex items-center gap-2">
               {i > 0 && <ArrowRight className="size-3.5 text-ink-4 rtl:-scale-x-100" />}
-              <span className="flex items-center gap-1.5 rounded-md border border-line px-2 py-0.5 font-mono text-[12px]">
+              <span className="flex items-center gap-1.5 rounded-md border border-line px-2 py-0.5 font-mono text-meta">
                 <TopicDot path={path} />
                 {path}
               </span>
@@ -504,7 +501,7 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
   return (
     <div className="flex flex-col gap-4 px-4 pt-3 pb-4">
       <div className="flex items-center justify-between">
-        <h1 className="font-serif text-[32px] leading-tight">{t('screen.topics')}</h1>
+        <h1 className="font-serif text-page-title leading-tight">{t('screen.topics')}</h1>
         <button
           type="button"
           aria-label={t('newTopic.title')}
@@ -520,7 +517,7 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
           dir="auto"
           value={text}
           placeholder={t('topics.filter')}
-          className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-4"
+          className="min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-ink-4"
           onChange={(event) => setText(event.target.value)}
         />
       </label>
@@ -540,7 +537,7 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
         <>
           {recent.length > 0 && trail.length === 0 && (
             <section className="flex flex-col gap-2">
-              <h2 className="px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+              <h2 className="px-1 text-caption font-medium tracking-caps text-ink-4 uppercase">
                 {t('topics.continue')}
               </h2>
               <div className="grid grid-cols-2 gap-2.5">
@@ -551,10 +548,10 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
                     className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 text-start"
                     onClick={() => open(topic.id)}
                   >
-                    <span dir="auto" className="truncate font-mono text-[11px] text-ink-3">
+                    <span dir="auto" className="truncate font-mono text-micro text-ink-3">
                       {topic.path}
                     </span>
-                    <span dir="auto" className="font-serif text-[17px] leading-tight">
+                    <span dir="auto" className="font-serif text-reading leading-tight">
                       {topic.title ?? topicName(topic.path)}
                     </span>
                     <MasteryBar mastery={topic.mastery} className="mt-auto" />
@@ -568,7 +565,7 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="flex items-center gap-1 text-[14px] text-brand-text"
+                  className="flex items-center gap-1 text-body text-brand-text"
                   onClick={() => setTrail((current) => current.slice(0, -1))}
                 >
                   <ArrowLeft className="size-4 rtl:-scale-x-100" />
@@ -577,14 +574,14 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
                 <button
                   type="button"
                   dir="auto"
-                  className="ms-auto font-mono text-[12.5px] text-brand-text"
+                  className="ms-auto font-mono text-ui text-brand-text"
                   onClick={() => open(parent.id)}
                 >
                   {t('topics.openTopic', { topic: parent.name })}
                 </button>
               </div>
             ) : (
-              <h2 className="px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+              <h2 className="px-1 text-caption font-medium tracking-caps text-ink-4 uppercase">
                 {t('topics.library')}
               </h2>
             )}
@@ -654,7 +651,7 @@ function PhoneList({
   }[]
   empty: string
 }) {
-  if (rows.length === 0) return <p className="py-6 text-center text-[14px] text-ink-4">{empty}</p>
+  if (rows.length === 0) return <p className="py-6 text-center text-body text-ink-4">{empty}</p>
   return (
     <ul className="overflow-hidden rounded-xl border border-line bg-surface">
       {rows.map((row) => (
@@ -666,10 +663,10 @@ function PhoneList({
           >
             {row.dot && <TopicDot path={row.dot} />}
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span dir="auto" className="truncate font-mono text-[14px]">
+              <span dir="auto" className="truncate font-mono text-body">
                 {row.name}
               </span>
-              <span className="text-[12.5px] text-ink-4">{row.detail}</span>
+              <span className="text-ui text-ink-4">{row.detail}</span>
             </span>
             <MasteryBar mastery={row.mastery} className="w-[96px]" />
             <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />

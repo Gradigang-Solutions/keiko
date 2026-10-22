@@ -3,7 +3,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Confirm } from '@/components/Confirm'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronRight, FileArchive, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -74,7 +74,7 @@ function ImportGroup() {
       </div>
       {imports && imports.length > 0 && (
         <>
-          <div className="border-t border-line-soft px-5 pt-3 pb-1 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+          <div className="border-t border-line-soft px-5 pt-3 pb-1 text-caption font-medium tracking-caps text-ink-4 uppercase">
             {t('settings.recentImports')}
           </div>
           {imports.map((row) => {
@@ -89,10 +89,10 @@ function ImportGroup() {
                   <FileArchive className="size-4" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span dir="auto" className="truncate font-mono text-[13px]">
+                  <span dir="auto" className="truncate font-mono text-ui">
                     {row.name}
                   </span>
-                  <span className="text-[12.5px] text-ink-3">
+                  <span className="text-ui text-ink-3">
                     {[
                       format.date(row.startedAt, { day: 'numeric', month: 'short' }),
                       t('home.cards', { count: row.totals.cards }),
@@ -143,7 +143,7 @@ function ImportGroup() {
                     </Button>
                   </span>
                 ) : (
-                  <span className="text-[12.5px] text-ink-4">{t('settings.aborted')}</span>
+                  <span className="text-ui text-ink-4">{t('settings.aborted')}</span>
                 )}
               </div>
             )
@@ -254,7 +254,7 @@ function VersionsRow({ signedIn }: { signedIn: boolean }) {
     >
       <div className="flex w-full flex-col">
         {list && list.length === 0 && (
-          <span className="text-[12.5px] text-ink-4">{t('settings.versionsNone')}</span>
+          <span className="text-ui text-ink-4">{t('settings.versionsNone')}</span>
         )}
         {list?.map((version) => (
           <div
@@ -262,8 +262,8 @@ function VersionsRow({ signedIn }: { signedIn: boolean }) {
             className="flex items-center gap-3 border-t border-line-soft py-2.5 first:border-t-0"
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[13.5px]">{when(version.at)}</span>
-              <span className="text-[12px] text-ink-4">
+              <span className="text-body">{when(version.at)}</span>
+              <span className="text-meta text-ink-4">
                 {t(version.reason ? versionReasons[version.reason] : 'settings.versionUnknown')}
               </span>
             </span>

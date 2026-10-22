@@ -1,5 +1,5 @@
 import { Button } from '@keiko/ui-web/components/button'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import type { Pages } from '@/lib/read'
@@ -10,10 +10,7 @@ export function ShowMore({ pages, className }: { pages: Pages<unknown>; classNam
   if (!pages.more) return null
   return (
     <div
-      className={cn(
-        'flex items-center justify-center gap-3 py-3 text-[12.5px] text-ink-4',
-        className,
-      )}
+      className={cn('flex items-center justify-center gap-3 py-3 text-ui text-ink-4', className)}
     >
       <span className="tabular-nums">
         {t('list.showing', {

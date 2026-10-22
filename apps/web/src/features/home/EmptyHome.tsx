@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronRight, FileArchive, Plus, Sparkle, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -89,8 +89,8 @@ export function EmptyHome() {
                   {way.icon}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[15px] font-medium">{way.title}</span>
-                  <span className="text-[13px] text-ink-3">{way.body}</span>
+                  <span className="text-lead font-medium">{way.title}</span>
+                  <span className="text-ui text-ink-3">{way.body}</span>
                 </span>
                 <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
               </button>
@@ -117,23 +117,23 @@ export function EmptyHome() {
               >
                 {way.icon}
               </span>
-              <span className="text-[15px] font-semibold">{way.title}</span>
-              <span className="text-[13.5px] text-ink-3">{way.body}</span>
+              <span className="text-lead font-semibold">{way.title}</span>
+              <span className="text-body text-ink-3">{way.body}</span>
             </button>
           ))}
         </div>
       )}
       <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface px-6 py-5">
-        <h2 className="text-[14px] font-semibold text-ink-2">{t('home.how')}</h2>
+        <h2 className="text-body font-semibold text-ink-2">{t('home.how')}</h2>
         <ol className="grid gap-5 sm:grid-cols-3">
           {steps.map(([title, body], i) => (
             <li key={title} className="flex gap-3">
-              <span className="font-mono text-[12.5px] text-brand-text">
+              <span className="font-mono text-ui text-brand-text">
                 {String(i + 1).padStart(2, '0')}
               </span>
               <span className="flex flex-col gap-1">
-                <span className="text-[14px] font-semibold">{title}</span>
-                <span className="text-[13px] text-ink-3">{body}</span>
+                <span className="text-body font-semibold">{title}</span>
+                <span className="text-ui text-ink-3">{body}</span>
               </span>
             </li>
           ))}

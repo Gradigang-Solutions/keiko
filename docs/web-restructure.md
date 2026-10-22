@@ -6,7 +6,7 @@ Design for restructuring `apps/web/src` in three stacked PRs. It comes from an i
 
 Today the web app has 201 files and 32,931 lines. 62 files are over 200 lines; the four largest are the topic page (852), the note type editor (843), the proposal review (764) and the stats screen (762). The same markup is written by hand again and again: the white bordered panel 51 times, the uppercase label 31 times, the divided list row 31 times. Text sizes are written as `text-[13px]` and the like 735 times, in 27 different sizes.
 
-- **PR (a), tokens and structural components.** 13 type roles replace every hand-written text size, display sizes included. Off-grid spacing moves to Tailwind's quarter steps, so compact density shrinks it. 30 other tokens cover radius, tracking, line height, shadows, widths, safe-area padding and flag colours, all named in `globals.css`. 77 new structural components in `components/` replace the repeated markup, with at most three options per prop; 4 existing pieces move there, and `Placeholder` becomes `page/NotFound`. A configured `cn` learns the new names. `packages/ui-web` gets two Button variants and a Kbd tone. Fewer sizes and options means some text and spacing change slightly, on purpose: §3 and §4 list every change, and the PR shows them before and after.
+- **PR (a), tokens and structural components.** 12 type roles replace every hand-written text size, display sizes included. Off-grid spacing moves to Tailwind's quarter steps, so compact density shrinks it. 30 other tokens cover radius, tracking, line height, shadows, widths, safe-area padding and flag colours, all named in `globals.css`. 77 new structural components in `components/` replace the repeated markup, with at most three options per prop; 4 existing pieces move there, and `Placeholder` becomes `page/NotFound`. A configured `cn` learns the new names. `packages/ui-web` gets two Button variants and a Kbd tone. Fewer sizes and options means some text and spacing change slightly, on purpose: §3 and §4 list every change, and the PR shows them before and after.
 - **PR (b), features by domain, and pages.** 16 domain features replace 19 screen folders: `home`, `browse`, `editor`, `create`, `export`, `import` and `shell` go away, and `library` is new. A new `pages/` layer holds 16 pages, one per route plus three that App renders outside the router. The app shell moves to `app/shell/`. The 126 feature files become 454, averaging 56 lines: a component and the hook only it uses share a file. The six small inconsistencies are fixed, and the three sync choices report failures the standard way.
 - **PR (c), folder grouping.** `lib/` (28 files) becomes 11 areas, `components/` 21 groups, `app/` (9 files, 1,382 lines) 7 areas. The worker-only code now in `lib/` (files, library registry, Anki, AI, library file) moves next to the worker in `app/worker/`.
 - **After:** about 720 files. No file is over 200 lines and no page is over 80.
@@ -68,15 +68,14 @@ These go into `CLAUDE.md` (Web app layout and UI) and `docs/design/design-system
 
 ### Type roles
 
-Thirteen roles replace every hand-written text size, display sizes included. Each role is a Tailwind `--text-*` token. UI roles carry no line height, so Tailwind emits only `font-size`, as `text-[13px]` does today; elements keep inheriting the body's 1.45 or their parent's `leading-*`. Weight and tracking are bundled only where they always go with the size.
+Twelve roles replace every hand-written text size, display sizes included. Each role is a Tailwind `--text-*` token that sets only the font size, in px (compact density shrinks spacing, not text), as `text-[13px]` did; elements keep their own line height, tracking and weight classes, or inherit the body's 1.45. Caps labels are `text-caption uppercase tracking-caps` with their weight; the components that draw them carry that list.
 
 Fewer sizes is the aim, so neighbouring sizes join one role and some text changes size. Every change is in the drift column and in the table at the end of this section.
 
 | Role (class) | Size phone / wide | Line height | Tracking | Weight | Replaces | Drift |
 |---|---|---|---|---|---|---|
 | `text-micro` | 10.5 | inherited | – | – | 10 ×3 (mono badges), 10.5 ×12 (status pills, chart ticks, M↓ marker), 11 ×12 not caps (mono counts, key hints, sidebar badges, review eyebrow) | 10 +0.5, 11 −0.5 |
-| `text-caption` | 11.5 | inherited | – (column heads add `tracking-column`) | – | 11.5 ×44 not caps: column heads, small notes, mono ids, avatar initial | 0 |
-| `text-label` | 11.5 | inherited | `tracking-caps`, bundled | 500, bundled; `uppercase` stays a class | the 24 caps labels: field labels, group headings (11 ×4, 11.5 ×10, 12 ×10) | 11 +0.5, 12 −0.5 |
+| `text-caption` | 11.5 | inherited | – (column heads add `tracking-column`, caps labels `tracking-caps`) | – | 11.5 ×54: column heads, small notes, mono ids, avatar initial, caps labels; the caps labels at 11 ×6 and 12 ×10 | 11 +0.5, 12 −0.5 |
 | `text-meta` | 12 | inherited | – | – | 12 ×110 | 0 |
 | `text-ui` | 13 | inherited | – | – | 13 ×157; 12.5 ×135 (secondary lines, mono paths, panel links, metric labels) | 12.5 +0.5 |
 | `text-body` | 14 | 1.45 (body) | – | – | 14 ×50; 13.5 ×53 (row titles, filter inputs, empty lines, radio labels, table rows) | 13.5 +0.5 |
@@ -113,7 +112,7 @@ Off-grid spacing moves to Tailwind's quarter steps on the 4 px base, so compact 
 | `rounded-swatch` (new `--radius-swatch`) | 3px | `rounded-[3px]` ×7: colour swatches, Home's progress track, the search highlight | 0 |
 | `rounded-3xl` (`--radius-3xl`, overrides Tailwind's unused 24 px) | 20px | the review card on phone | 0 |
 | existing `rounded-lg` 11, `rounded-md` 8, `rounded` 4, `rounded-xs` 2 | – | `rounded-[11px]` ×6, `[8px]` ×1, `[4px]` ×3, `[2px]` ×4 | 0 |
-| `tracking-caps` | 0.04em | `tracking-[0.04em]` ×31 (24 inside `text-label`, 7 in `Pill`) | 0 |
+| `tracking-caps` | 0.04em | `tracking-[0.04em]` ×31 (24 caps labels, 7 in `Pill`) | 0 |
 | `tracking-column` | 0.02em | ×6: column heads, sidebar group label, Home's date line | 0 |
 | `tracking-heading` | −0.01em | ×12: section headings, metric values, two h1, the wordmark | 0 |
 | `tracking-display` | −0.015em | ×5: SignIn, Connect, How to start titles | 0 |
@@ -132,7 +131,7 @@ Off-grid spacing moves to Tailwind's quarter steps on the 4 px base, so compact 
 | existing `max-w-xs` | 320px | `max-w-[320px]` ×3 | 0 |
 | `px-safe`, `pt-safe` (`@utility`) | the safe-area insets | ×8: full-height screens and the shell | 0 |
 | `pt-safe-frame`, `pb-safe-bar`, `pb-safe-sheet`, `pb-safe-page` (`@utility`) | inset, at least 1.25 / 0.5 / 0.75 / 2 rem | ×7: onboarding frame, tab bar, bulk bar, review answer bar, done screens | 0 |
-| `--color-flag-*`, 7 flag colours | today's hex values | `components/flags.ts` (review flag menu, custom session flag select) | 0 |
+| `--color-flag-*`, 7 flag colours | today's hex values | the values in `components/flags.ts`, which now name them (review flag menu, custom session flag select) | 0 |
 | existing `accent-brand` | `--accent` | `accent-[var(--accent)]` ×2 (sliders) | 0 |
 
 The sidebar width (232) and content width (1240) already exist in `globals.css` and stay there.
@@ -151,13 +150,13 @@ The sidebar width (232) and content width (1240) already exist in `globals.css` 
 - **All in `packages/ui-web/src/styles/globals.css`.** The type roles (size, and the bundled line height, tracking and weight), radius, tracking, line heights, shadows and widths are named in `@theme`. The roles whose size differs between phone and wide (`text-page-title`, `text-display`) sit in a non-inline `@theme` block, so Tailwind reads them through their variable, and a `@media (width >= 40rem)` rule on `:root` gives them their wide size.
 - The safe-area paddings and `mark-start` are `@utility` rules in the same file. The flag colours are `--color-flag-*` there too.
 - `packages/tokens` keeps only the colour themes. Nothing new is set at boot.
-- **Class merging.** The `cn` package (clsx with tailwind-merge's rules) doesn't know the new names. It reads `text-meta` as a text colour and drops it when a colour comes in the same call: `cn('text-meta text-ink-3')` gives `text-ink-3`, and `cn('shadow-raised', 'shadow-black/5')` gives `shadow-black/5`, where `text-[12px]` survives today. So `packages/ui-web/src/lib/utils.ts`, which shadcn's components already import `cn` from, exports a configured one: `createCn` from `cn/config`, with `extend.classGroups` for font size (the 13 roles), shadow (`raised`, `selected`, `overlay`, `float`, `review-card`), tracking (`caps`, `column`, `heading`, `display`), leading (`reading`, `prose`), max-w and w (`reading`, `review`, `overlay`) and rounded (`swatch`). Every file imports `cn` from `@keiko/ui-web/lib/utils`; a lint rule forbids importing the `cn` package directly, which also catches a shadcn component added later.
+- **Class merging.** The `cn` package (clsx with tailwind-merge's rules) doesn't know the new names. It reads `text-meta` as a text colour and drops it when a colour comes in the same call: `cn('text-meta text-ink-3')` gives `text-ink-3`, and `cn('shadow-raised', 'shadow-black/5')` gives `shadow-black/5`, where `text-[12px]` survives today. So `packages/ui-web/src/lib/utils.ts`, which shadcn's components already import `cn` from, exports a configured one: `createCn` from `cn/config`, with `extend.classGroups` for font size (the 12 roles), shadow (`raised`, `selected`, `overlay`, `float`, `review-card`), tracking (`caps`, `column`, `heading`, `display`), leading (`reading`, `prose`), max-w and w (`reading`, `review`, `overlay`) and rounded (`swatch`). Every file imports `cn` from `@keiko/ui-web/lib/utils`; a lint rule forbids importing the `cn` package directly, which also catches a shadcn component added later.
 - Naming rules: a role name never equals a colour name (`text-*` resolves colours first), and never reuses a Tailwind default that shadcn relies on (`text-sm`, `rounded-md`).
 
 ### The `design-system.md` change
 
 - **Intro:** tokens are named in `packages/ui-web/src/styles/globals.css` and used as the Tailwind classes in the tables; `packages/tokens` holds the colour themes.
-- **Typography:** one row per role, with class, font, size phone / wide, line height, weight, tracking and use, as in the table above. Card front 30 / 1.28 (mobile 25) and Logo stay. Page title "34–36" becomes 32 phone / 34 wide; Topic title "42 / 1.05" becomes `text-display`, 32 / 42 at 1.1; Reading "16–17" becomes 16.5; "Mono 11–13" becomes "mono takes the micro, caption, meta and ui sizes". Add: UI roles take their line height from the body or the parent; Section title is `text-lead` + 600; caps labels are `text-label uppercase`; no text size is written by hand.
+- **Typography:** one row per role, with class, font, size phone / wide and use, as in the table above. Card front 30 / 1.28 (mobile 25) and Logo stay. Page title "34–36" becomes 32 phone / 34 wide; Topic title "42 / 1.05" becomes `text-display`, 32 / 42 at 1.1; Reading "16–17" becomes 16.5; "Mono 11–13" becomes "mono takes the micro, caption, meta and ui sizes". Add: UI roles take their line height from the body or the parent; Section title is `text-lead` + 600; caps labels are `text-caption uppercase tracking-caps`; no text size is written by hand.
 - **Space:** keep the 4 px base; off-grid values use quarter steps, and compact density shrinks every step.
 - **Radius:** 2 marks (xs) · 3 swatches · 4 inline chips · 5 kbd · 7 nav, chips · 8 controls · 11 grade and sign-in buttons (lg) · 14 cards (xl) · 16 dialogs, review card (2xl) · 20 phone review card (3xl).
 - **Elevation:** keep "hairline borders first". List the named shadows: raised, selected, overlay, float, review-card, and `mark-start`.
@@ -179,6 +178,7 @@ The sidebar width (232) and content width (1240) already exist in `globals.css` 
 | How to start title | onboarding on phone | 34 → 32 |
 | Caught up and Session complete titles | on wide | 38 → 42 |
 | Off-grid spacing | compact density only | now shrinks with the rest |
+| Stats and topic page titles | Stats, the topic page | the line height their classes ask for (1.25, 1.1); `cn` used to drop it beside a px size |
 
 ## 4. Structural components (PR a)
 

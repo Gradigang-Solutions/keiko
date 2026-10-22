@@ -126,7 +126,7 @@ export function useFreshSignIn(): {
             )
           })}
           {error && (
-            <p role="alert" className="text-[12.5px] text-red">
+            <p role="alert" className="text-ui text-red">
               {error}
             </p>
           )}

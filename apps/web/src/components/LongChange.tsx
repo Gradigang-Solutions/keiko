@@ -172,7 +172,7 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
                 value={total ? (done / total) * 100 : 0}
                 aria-label={t('recalculate.running')}
               />
-              <span className="text-[12.5px] text-ink-4">
+              <span className="text-ui text-ink-4">
                 {total
                   ? t('recalculate.progress', { done: format.number(done), total })
                   : t('recalculate.starting')}

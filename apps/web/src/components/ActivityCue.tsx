@@ -1,5 +1,5 @@
 import { type Activity, commands, type Progress } from '@keiko/commands'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'

@@ -43,7 +43,7 @@ export function MaterialScreen({ materialId }: { materialId: string }) {
             href={material.url}
             target="_blank"
             rel="noreferrer noopener"
-            className="flex items-center gap-2 text-[15px] text-brand-text hover:underline"
+            className="flex items-center gap-2 text-lead text-brand-text hover:underline"
           >
             <ExternalLink className="size-4" />
             {material.url}
@@ -68,20 +68,20 @@ function Frame({
   const phone = usePhone()
   const back = () => run('nav.topic.open', { topicId })
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pt-1 pb-4 sm:px-7 sm:pt-7 sm:pb-7">
+    <div className="mx-auto flex w-full max-w-reading flex-col gap-5 px-4 pt-1 pb-4 sm:px-7 sm:pt-7 sm:pb-7">
       {phone ? (
         <PhoneBar back={{ label: t('screen.topic'), onBack: back }} />
       ) : (
         <button
           type="button"
-          className="flex items-center gap-1 self-start text-[13.5px] text-brand-text"
+          className="flex items-center gap-1 self-start text-body text-brand-text"
           onClick={back}
         >
           <ArrowLeft className="size-4 rtl:-scale-x-100" />
           {t('screen.topic')}
         </button>
       )}
-      <h1 dir="auto" className="font-serif text-[32px] leading-tight">
+      <h1 dir="auto" className="font-serif text-page-title leading-tight">
         {title}
       </h1>
       {children}
@@ -120,7 +120,7 @@ function NoteView({ id, markdown, drafted }: { id: string; markdown: string; dra
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         {drafted && (
-          <span className="flex items-center gap-1.5 text-[12.5px] text-ink-4">
+          <span className="flex items-center gap-1.5 text-ui text-ink-4">
             <Sparkle className="size-3 text-brand-text" />
             {t('material.drafted')}
           </span>
@@ -132,7 +132,7 @@ function NoteView({ id, markdown, drafted }: { id: string; markdown: string; dra
       </div>
       <div
         dir="auto"
-        className="card-face font-serif text-[17px] leading-[1.6]"
+        className="card-face font-serif text-reading leading-reading"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </div>
@@ -143,6 +143,6 @@ function ImageView({ blobId, title }: { blobId: string | null; title: string }) 
   const t = useT()
   const url = useFileUrl(blobId)
   if (url === undefined) return null
-  if (url === null) return <p className="text-[14px] text-ink-3">{t('material.unavailable')}</p>
+  if (url === null) return <p className="text-body text-ink-3">{t('material.unavailable')}</p>
   return <img src={url} alt={title} className="max-w-full rounded-lg border border-line" />
 }

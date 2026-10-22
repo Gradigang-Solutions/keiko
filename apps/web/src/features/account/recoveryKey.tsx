@@ -72,7 +72,7 @@ export function RecoveryKeyDialog() {
         </DialogHeader>
         <code
           dir="ltr"
-          className="rounded-md border border-line bg-pane px-3 py-2.5 text-center font-mono text-[14px] select-all"
+          className="rounded-md border border-line bg-pane px-3 py-2.5 text-center font-mono text-body select-all"
         >
           {key}
         </code>

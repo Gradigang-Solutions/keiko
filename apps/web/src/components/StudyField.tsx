@@ -29,7 +29,7 @@ export function Field({
         // What's shown unchanged is never wrong (no FSRS parameters: the defaults).
         aria-invalid={text !== value && parsed === null}
         placeholder={placeholder}
-        className={className ?? 'h-8 w-20 text-end font-mono text-[12.5px]'}
+        className={className ?? 'h-8 w-20 text-end font-mono text-ui'}
         onChange={(event) => setText(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
@@ -37,7 +37,7 @@ export function Field({
           if (event.key === 'Escape') setText(value)
         }}
       />
-      {suffix && <span className="text-[12px] text-ink-4">{suffix}</span>}
+      {suffix && <span className="text-meta text-ink-4">{suffix}</span>}
     </span>
   )
 }

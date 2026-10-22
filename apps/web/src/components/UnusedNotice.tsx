@@ -1,7 +1,7 @@
 import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
 import { useT } from '@/lib/language'
 
@@ -35,7 +35,7 @@ export function UnusedNotice({
     })
   return (
     <>
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-pane px-3 py-2 text-[13px] text-ink-2">
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-pane px-3 py-2 text-ui text-ink-2">
         <span className="min-w-0 flex-1">{text(items.length)}</span>
         <Button
           variant="outline"
@@ -61,7 +61,7 @@ export function UnusedNotice({
         <ul className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
           {items.map((item) => (
             <li key={item.id}>
-              <label className="flex items-center gap-2.5 text-[13px]">
+              <label className="flex items-center gap-2.5 text-ui">
                 <Checkbox checked={!kept.has(item.id)} onCheckedChange={() => toggle(item.id)} />
                 <span dir="auto" className={cn('min-w-0 truncate', mono && 'font-mono')}>
                   {item.label}

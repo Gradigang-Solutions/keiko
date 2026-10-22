@@ -16,7 +16,7 @@ function ChartBox({
 }) {
   return (
     <div className="flex w-[420px] max-w-[85%] flex-col gap-2 rounded-xl border border-line-soft bg-surface px-3.5 pt-3 pb-2">
-      <div className="flex items-baseline gap-2 text-[12px] text-ink-3">
+      <div className="flex items-baseline gap-2 text-meta text-ink-3">
         {title}
         {detail && <span className="ms-auto text-ink-4">{detail}</span>}
       </div>

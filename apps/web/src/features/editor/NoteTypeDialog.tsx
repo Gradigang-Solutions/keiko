@@ -48,7 +48,7 @@ function MapRows({
 }) {
   return names.map((name) => (
     <div key={name} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-      <span dir="auto" className="truncate text-[13px] font-medium">
+      <span dir="auto" className="truncate text-ui font-medium">
         {name}
       </span>
       <ArrowLeft className="size-3.5 text-ink-4 rtl:-scale-x-100" />
@@ -160,7 +160,7 @@ export function NoteTypeDialog({
         {to && (
           <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6">
             <div className="flex flex-col gap-2">
-              <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+              <span className="text-caption font-medium tracking-caps text-ink-4 uppercase">
                 {t('noteTypeChange.fields')}
               </span>
               <MapRows
@@ -173,7 +173,7 @@ export function NoteTypeDialog({
             </div>
             {mapsTemplates && to.kind !== 'cloze' && (
               <div className="flex flex-col gap-2">
-                <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+                <span className="text-caption font-medium tracking-caps text-ink-4 uppercase">
                   {t('noteTypeChange.cards')}
                 </span>
                 <MapRows

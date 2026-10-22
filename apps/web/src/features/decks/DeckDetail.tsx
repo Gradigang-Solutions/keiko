@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronRight, MoreHorizontal, Play } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -59,9 +59,7 @@ function Section({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <h2 className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-          {title}
-        </h2>
+        <h2 className="text-caption font-medium tracking-caps text-ink-4 uppercase">{title}</h2>
         {end && <div className="ms-auto">{end}</div>}
       </div>
       {children}
@@ -85,7 +83,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const fail = (error: unknown) => reportFailure(t, error)
   if (deck === null) {
     return (
-      <div className="rounded-xl border border-dashed border-line px-5 py-8 text-center text-[13.5px] text-ink-4">
+      <div className="rounded-xl border border-dashed border-line px-5 py-8 text-center text-body text-ink-4">
         {t('screen.notFound')}
       </div>
     )
@@ -123,11 +121,11 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       <div className="flex min-w-0 flex-1 flex-col">
         <h1
           dir="auto"
-          className={cn('font-semibold', phone ? 'text-[22px]' : 'truncate text-[17px]')}
+          className={cn('font-semibold', phone ? 'text-title' : 'truncate text-reading')}
         >
           {deck.name}
         </h1>
-        <p className="text-[12.5px] text-ink-4">
+        <p className="text-ui text-ink-4">
           {t('decks.meta', {
             created: format.date(deck.createdAt, { month: 'long', year: 'numeric' }),
             subdecks: subdecks,
@@ -171,10 +169,10 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
             key={i}
             className="flex flex-col items-center gap-0.5 border-line-soft py-2.5 not-first:border-s"
           >
-            <span className={cn('font-mono text-[17px] font-medium', tone as string)}>
+            <span className={cn('font-mono text-reading font-medium', tone as string)}>
               {value === undefined ? '–' : format.number(value as number)}
             </span>
-            <span className="text-[11.5px] text-ink-4">{label as string}</span>
+            <span className="text-caption text-ink-4">{label as string}</span>
           </div>
         ))}
       </div>
@@ -200,7 +198,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
           end={
             <button
               type="button"
-              className="text-[12.5px] text-brand-text hover:underline"
+              className="text-ui text-brand-text hover:underline"
               onClick={() => run('nav.topics.open', { deckId: deck.id })}
             >
               {t('decks.allTopics', { count: deck.topics })}
@@ -217,10 +215,10 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
                 className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane"
                 onClick={() => known && run('nav.topic.open', { topicId: known.id })}
               >
-                <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
+                <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-ui">
                   {topic.path}
                 </span>
-                <span className="text-[12px] text-ink-4">
+                <span className="text-meta text-ink-4">
                   {t('home.cards', { count: topic.cards })}
                 </span>
                 {known && (
@@ -249,13 +247,13 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
               className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane disabled:hover:bg-transparent"
               onClick={() => run('nav.noteType.open', { noteTypeId: type.id })}
             >
-              <span dir="auto" className="min-w-0 flex-1 truncate text-[13px]">
+              <span dir="auto" className="min-w-0 flex-1 truncate text-ui">
                 {type.name}
               </span>
               {type.builtIn && (
-                <span className="text-[12px] text-ink-4">{t('noteTypes.builtInGroup')}</span>
+                <span className="text-meta text-ink-4">{t('noteTypes.builtInGroup')}</span>
               )}
-              <span className="text-[12px] text-ink-4">
+              <span className="text-meta text-ink-4">
                 {t('settings.notesCount', { count: type.notes })}
               </span>
               {phone && !type.builtIn && (
@@ -545,17 +543,17 @@ function DeleteDeckDialog({
       }}
     >
       <RadioGroup value={cards} onValueChange={(v) => setCards(v as 'delete' | 'moveTo')}>
-        <label className="flex items-center gap-2.5 text-[13.5px]">
+        <label className="flex items-center gap-2.5 text-body">
           <RadioGroupItem value="delete" />
           {t('decks.deleteCards')}
         </label>
-        <label className="flex items-center gap-2.5 text-[13.5px]">
+        <label className="flex items-center gap-2.5 text-body">
           <RadioGroupItem value="moveTo" />
           {t('decks.moveCards')}
         </label>
       </RadioGroup>
       {cards === 'delete' && (
-        <label className="flex items-start gap-2.5 text-[13.5px]">
+        <label className="flex items-start gap-2.5 text-body">
           <Checkbox
             className="mt-0.5"
             checked={withHistory}
@@ -563,16 +561,14 @@ function DeleteDeckDialog({
           />
           <span className="flex flex-col gap-0.5">
             {t('decks.deleteHistory')}
-            <span className="text-[12.5px] text-ink-3">{t('decks.deleteHistoryHint')}</span>
-            {purge && (
-              <span className="text-[12.5px] font-medium text-red">{t('decks.cantUndo')}</span>
-            )}
+            <span className="text-ui text-ink-3">{t('decks.deleteHistoryHint')}</span>
+            {purge && <span className="text-ui font-medium text-red">{t('decks.cantUndo')}</span>}
           </span>
         </label>
       )}
       {purging && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] text-ink-3">{t('decks.purging')}</span>
+          <span className="text-ui text-ink-3">{t('decks.purging')}</span>
           <Progress value={purging.share === null ? null : purging.share * 100} />
         </div>
       )}
@@ -617,7 +613,7 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
           ))}
         </SelectContent>
       </Select>
-      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[12.5px]">
+      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-ui">
         {preset && (
           <>
             <button

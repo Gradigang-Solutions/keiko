@@ -8,7 +8,7 @@ import {
 } from '@keiko/ui-web/components/select'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { darkThemeIds, lightThemeIds, type ThemeId } from '@keiko/tokens'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useFormat } from '@/lib/format'
@@ -155,7 +155,7 @@ function RetentionSlider() {
         step={0.01}
         value={value}
         aria-valuetext={format.percent(value)}
-        className="w-40 accent-[var(--accent)]"
+        className="w-40 accent-brand"
         onChange={(event) => setShown(Number(event.target.value))}
         onPointerUp={commit}
         onKeyUp={commit}
@@ -163,7 +163,7 @@ function RetentionSlider() {
       />
       <span
         aria-label={t('settings.retention')}
-        className="w-14 rounded-md border border-line px-2 py-1 text-center font-mono text-[12.5px]"
+        className="w-14 rounded-md border border-line px-2 py-1 text-center font-mono text-ui"
       >
         {format.percent(value)}
       </span>
@@ -205,7 +205,7 @@ export function ReviewSettings() {
               value={steps.join(' ')}
               parse={listOf(settingSpecs['review.learningSteps'].schema)}
               onCommit={(value) => setSteps(value as string[])}
-              className="h-8 w-28 text-end font-mono text-[12.5px]"
+              className="h-8 w-28 text-end font-mono text-ui"
             />
           )}
         </Row>
@@ -268,8 +268,8 @@ export function ReviewSettings() {
           />
         </Row>
         <Row label={t('settings.sidePanel')} description={t('settings.sidePanelBody')}>
-          <span className="text-[13px] text-ink-2">{t('settings.overlay')}</span>
-          <span className="flex items-center gap-1 text-[12px] text-ink-4">
+          <span className="text-ui text-ink-2">{t('settings.overlay')}</span>
+          <span className="flex items-center gap-1 text-meta text-ink-4">
             <Lock className="size-3" />
             {t('settings.alwaysOn')}
           </span>
@@ -361,7 +361,7 @@ export function AppearanceSettings() {
         <Row label={t('settings.cardTextSize')} htmlFor="setting-size" stacked>
           <div className="flex w-full flex-col gap-3">
             <div className="flex items-center gap-3">
-              <span aria-hidden className="font-serif text-[13px] text-ink-3">
+              <span aria-hidden className="font-serif text-ui text-ink-3">
                 A
               </span>
               <input
@@ -371,10 +371,10 @@ export function AppearanceSettings() {
                 max={3}
                 step={1}
                 value={size ?? 0}
-                className="flex-1 accent-[var(--accent)]"
+                className="flex-1 accent-brand"
                 onChange={(event) => setSize(Number(event.target.value))}
               />
-              <span aria-hidden className="font-serif text-[20px] text-ink-3">
+              <span aria-hidden className="font-serif text-title text-ink-3">
                 A
               </span>
             </div>

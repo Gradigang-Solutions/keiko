@@ -18,7 +18,7 @@ import { Palette } from '@/features/palette'
 import { usePhone } from '@/lib/phone'
 import { usePersistentStorage } from './persist'
 import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
 import { Placeholder } from '@/components/Placeholder'
@@ -40,10 +40,7 @@ function Shell() {
   return (
     <PhoneBarProvider>
       <div
-        className={cn(
-          'flex h-dvh overflow-hidden bg-paper px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)]',
-          phone && 'flex-col',
-        )}
+        className={cn('flex h-dvh overflow-hidden bg-paper px-safe pt-safe', phone && 'flex-col')}
       >
         {!phone && <Sidebar />}
         {phone && <PhoneTopBar />}

@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useState } from 'react'
 

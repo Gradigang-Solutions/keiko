@@ -1,5 +1,5 @@
 import { Drawer, DrawerContent, DrawerTitle } from '@keiko/ui-web/components/drawer'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { AlignLeft, ArrowUpRight, FileText, Image, Link2, X } from 'lucide-react'
 import { TopicDot } from '@/components/Topic'
 import { useMaterial, type MaterialItem } from '@/features/topics'
@@ -27,7 +27,7 @@ export function MaterialPanel({
   const body = (
     <div className="flex flex-col gap-5 overflow-y-auto px-5 pt-5 pb-8">
       {card && topics && own.length === 0 && (
-        <p className="text-[13.5px] text-ink-3">{t('review.material.noTopics')}</p>
+        <p className="text-body text-ink-3">{t('review.material.noTopics')}</p>
       )}
       {own.map((topic) => (
         <TopicMaterial key={topic.id} topicId={topic.id} path={topic.path} />
@@ -58,7 +58,7 @@ export function MaterialPanel({
   return (
     <section
       aria-label={t('review.material')}
-      className="absolute end-0 top-14 bottom-0 z-20 flex w-[392px] max-w-full flex-col border-s border-line bg-surface shadow-[-12px_0_32px_rgba(20,20,30,0.06)]"
+      className="absolute end-0 top-14 bottom-0 z-20 flex w-overlay max-w-full flex-col border-s border-line bg-surface shadow-overlay"
     >
       {close}
       {body}
@@ -75,13 +75,13 @@ function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
       <div className="flex items-center gap-2 pe-8">
         <span className="flex min-w-0 items-center gap-1.5 rounded-md border border-line px-2 py-0.5">
           <TopicDot path={path} />
-          <span dir="auto" className="truncate font-mono text-[12px]">
+          <span dir="auto" className="truncate font-mono text-meta">
             {path}
           </span>
         </span>
         <button
           type="button"
-          className="ms-auto inline-flex shrink-0 items-center gap-1 text-[12.5px] text-brand-text hover:underline"
+          className="ms-auto inline-flex shrink-0 items-center gap-1 text-ui text-brand-text hover:underline"
           onClick={() => run('nav.topic.open', { topicId })}
         >
           {t('review.material.topicPage')}
@@ -89,7 +89,7 @@ function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
         </button>
       </div>
       {items && items.length === 0 && (
-        <p className="text-[12.5px] text-ink-4">{t('review.material.none')}</p>
+        <p className="text-ui text-ink-4">{t('review.material.none')}</p>
       )}
       <ul className="flex flex-col">
         {(items ?? []).map((item) => (
@@ -119,11 +119,11 @@ function MaterialRow({ item }: { item: MaterialItem }) {
       >
         <Icon />
         <span className="flex min-w-0 flex-col">
-          <span dir="auto" className="truncate text-[13.5px] text-ink-1">
+          <span dir="auto" className="truncate text-body text-ink-1">
             {item.title}
           </span>
           {item.kind === 'link' && item.url && (
-            <span dir="ltr" className="truncate text-start text-[12px] text-ink-4">
+            <span dir="ltr" className="truncate text-start text-meta text-ink-4">
               {new URL(item.url).host}
             </span>
           )}

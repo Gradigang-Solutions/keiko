@@ -9,7 +9,7 @@ import {
 } from '@keiko/ui-web/components/select'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
@@ -113,7 +113,7 @@ export function ExportForm({
                   <SelectLabel>{t('settings.exportTopics')}</SelectLabel>
                   {topics.map((topic) => (
                     <SelectItem key={topic.id} value={`topic:${topic.id}`}>
-                      <span dir="auto" className="font-mono text-[12.5px]">
+                      <span dir="auto" className="font-mono text-ui">
                         {topic.path}
                       </span>
                     </SelectItem>
@@ -151,7 +151,7 @@ export function ExportForm({
         event.preventDefault()
         if (!busy) void run()
       }}
-      className={cn(framed && 'flex flex-col gap-[18px]')}
+      className={cn(framed && 'flex flex-col gap-4.5')}
     >
       {framed ? <div className="overflow-hidden rounded-xl border border-line">{rows}</div> : rows}
       {footer(busy)}

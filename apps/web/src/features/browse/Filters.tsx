@@ -45,7 +45,7 @@ export function Pill({ term, onRemove }: { term: Filter; onRemove: () => void })
   const t = useT()
   const { negated } = term
   return (
-    <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface ps-2 pe-1 text-[12.5px]">
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface ps-2 pe-1 text-ui">
       <span className="text-ink-4">
         {negated && `${t('browse.not')} `}
         {t(`browse.field.${term.field}`)}
@@ -81,7 +81,7 @@ export function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-line px-2 text-[12.5px] text-ink-3 hover:bg-pane"
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-line px-2 text-ui text-ink-3 hover:bg-pane"
         >
           <Plus className="size-3.5" />
           {t('browse.addFilter')}
@@ -103,7 +103,7 @@ export function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
           <DropdownMenuSubContent className="max-h-80 overflow-y-auto">
             {(topics ?? []).map((topic) => (
               <DropdownMenuItem key={topic.id} onSelect={() => onAdd(queryTerm('tag', topic.path))}>
-                <span dir="auto" className="font-mono text-[12.5px]">
+                <span dir="auto" className="font-mono text-ui">
                   {topic.path}
                 </span>
               </DropdownMenuItem>
@@ -153,11 +153,11 @@ export function NoResults({
   )
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-12 text-center">
-      <p className="text-[15px] font-semibold">
+      <p className="text-lead font-semibold">
         {query.trim() ? t('browse.noMatch') : t('browse.noCards')}
       </p>
       {last && without !== undefined && without > 0 && (
-        <p className="text-[13.5px] text-ink-3">
+        <p className="text-body text-ink-3">
           {t('browse.withoutFilter', { count: without, filter: last.text })}
         </p>
       )}

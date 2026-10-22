@@ -106,7 +106,7 @@ function NewTopicForm({
   return (
     <form
       id="new-topic"
-      className="flex flex-col gap-[18px]"
+      className="flex flex-col gap-4.5"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
@@ -119,7 +119,7 @@ function NewTopicForm({
             value={parentId ?? NONE}
             onValueChange={(id) => setParentId(id === NONE ? null : id)}
           >
-            <SelectTrigger id="new-topic-parent" className="w-full font-mono text-[12.5px]">
+            <SelectTrigger id="new-topic-parent" className="w-full font-mono text-ui">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -128,7 +128,7 @@ function NewTopicForm({
               </SelectItem>
               {(topics ?? []).map((topic) => (
                 <SelectItem key={topic.id} value={topic.id}>
-                  <span dir="auto" className="font-mono text-[12.5px]">
+                  <span dir="auto" className="font-mono text-ui">
                     {topic.path}
                   </span>
                 </SelectItem>
@@ -142,7 +142,7 @@ function NewTopicForm({
             id="new-topic-name"
             dir="auto"
             autoFocus
-            className="font-mono text-[12.5px]"
+            className="font-mono text-ui"
             value={name}
             placeholder="krebs-cycle"
             aria-invalid={name.trim() !== '' && path === null}
@@ -150,7 +150,7 @@ function NewTopicForm({
           />
         </div>
       </div>
-      <div className="flex items-center gap-2 text-[12.5px] text-ink-4">
+      <div className="flex items-center gap-2 text-ui text-ink-4">
         {path ? (
           <>
             <span dir="auto" className="rounded-md bg-pane px-1.5 py-0.5 font-mono text-ink-2">
@@ -167,7 +167,7 @@ function NewTopicForm({
         <Input
           id="new-topic-title"
           dir="auto"
-          className="font-serif text-[16px]"
+          className="font-serif text-reading"
           value={title}
           placeholder={t('newTopic.titlePlaceholder')}
           onChange={(event) => setTitle(event.target.value)}
@@ -216,7 +216,7 @@ function NewTopicForm({
             ].map((entry) => (
               <li
                 key={entry.key}
-                className="flex items-center gap-2 rounded-md bg-pane px-2.5 py-1.5 text-[12.5px] text-ink-2"
+                className="flex items-center gap-2 rounded-md bg-pane px-2.5 py-1.5 text-ui text-ink-2"
               >
                 {entry.icon}
                 <span dir="auto" className="min-w-0 flex-1 truncate">
@@ -236,7 +236,7 @@ function NewTopicForm({
         )}
       </div>
       <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
-        <span className="text-[12px] text-ink-4">{t('newTopic.byTagging')}</span>
+        <span className="text-meta text-ink-4">{t('newTopic.byTagging')}</span>
         <Button type="button" variant="ghost" className="ms-auto" onClick={onClose}>
           {t('dialog.cancel')}
         </Button>

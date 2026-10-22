@@ -42,7 +42,7 @@ export function SignInDialog({
         {mode === 'add' && state.view === 'main' && !ceremony && (
           <button
             type="button"
-            className="self-center text-[13.5px] text-ink-3 underline-offset-4 hover:text-ink-1 hover:underline"
+            className="self-center text-body text-ink-3 underline-offset-4 hover:text-ink-1 hover:underline"
             onClick={() => void offline().catch((error: unknown) => reportFailure(t, error))}
           >
             {t('signIn.offline')}

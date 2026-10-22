@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useRun } from '@/lib/errors'
@@ -174,9 +174,7 @@ export function SidePanel({
     >
       <div className="flex h-12 shrink-0 items-center gap-1 px-2">
         <SidePanelToggle label={toggleLabel} open={open} />
-        <h2 className="ms-1 min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">
-          {title}
-        </h2>
+        <h2 className="ms-1 min-w-0 flex-1 truncate text-body font-semibold text-ink-1">{title}</h2>
         {actions}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>

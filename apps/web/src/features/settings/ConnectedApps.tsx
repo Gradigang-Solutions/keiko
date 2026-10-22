@@ -69,12 +69,12 @@ function ConnectionsGroups() {
     <>
       <Group title={t('settings.group.connect')}>
         <Row label={t('settings.mcpAddress')} description={t('settings.mcpAddressBody')} stacked>
-          {failed && <p className="text-[13px] text-ink-4">{t('settings.connectionsOffline')}</p>}
+          {failed && <p className="text-ui text-ink-4">{t('settings.connectionsOffline')}</p>}
           {listed && (
             <div className="flex w-full items-center gap-2">
               <code
                 dir="ltr"
-                className="min-w-0 flex-1 truncate rounded-lg border border-line-soft bg-pane px-3 py-2 font-mono text-[13px]"
+                className="min-w-0 flex-1 truncate rounded-lg border border-line-soft bg-pane px-3 py-2 font-mono text-ui"
               >
                 {listed.endpoint}
               </code>
@@ -99,7 +99,7 @@ function ConnectionsGroups() {
           : {})}
       >
         {listed?.connections.length === 0 && (
-          <p className="px-5 py-4 text-[13px] text-ink-4">{t('settings.noConnections')}</p>
+          <p className="px-5 py-4 text-ui text-ink-4">{t('settings.noConnections')}</p>
         )}
         {listed?.connections.map((app) => (
           <div
@@ -110,10 +110,10 @@ function ConnectionsGroups() {
               <Plug className="size-4" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span dir="auto" className="truncate text-[14px] font-medium">
+              <span dir="auto" className="truncate text-body font-medium">
                 {app.name}
               </span>
-              <span className="text-[12.5px] text-ink-3">
+              <span className="text-ui text-ink-3">
                 {t('settings.connectedAgo', { ago: format.ago(app.connectedAt, minute * 60_000) })}
               </span>
             </span>
@@ -187,7 +187,7 @@ function TimeZoneRow() {
             id="connected-time-zone"
             type="button"
             disabled={value === undefined}
-            className="flex h-9 w-60 max-w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 text-start text-[13px] disabled:opacity-50"
+            className="flex h-9 w-60 max-w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 text-start text-ui disabled:opacity-50"
           >
             <span dir="ltr" className="min-w-0 flex-1 truncate text-start">
               {value ? label(value) : t('settings.timeZoneUnset')}
@@ -204,7 +204,7 @@ function TimeZoneRow() {
                 <CommandItem
                   key={zone}
                   value={zone}
-                  className="gap-2.5 text-[13px]"
+                  className="gap-2.5 text-ui"
                   onSelect={() => {
                     setValue(zone)
                     setOpen(false)
@@ -214,7 +214,7 @@ function TimeZoneRow() {
                     {label(zone)}
                   </span>
                   {zone === here && (
-                    <span className="text-[11.5px] text-ink-4">{t('settings.timeZoneHere')}</span>
+                    <span className="text-caption text-ink-4">{t('settings.timeZoneHere')}</span>
                   )}
                   {zone === value && <Check aria-hidden className="size-3.5 text-ink-1" />}
                 </CommandItem>

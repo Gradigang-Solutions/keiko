@@ -164,8 +164,8 @@ export function CustomSessionDialog({
                 <label key={kind} className="flex cursor-pointer items-start gap-2.5">
                   <RadioGroupItem value={kind} className="mt-0.5" />
                   <span className="flex flex-col">
-                    <span className="text-[13.5px] font-medium">{t(`custom.preset.${kind}`)}</span>
-                    <span className="text-[12.5px] text-ink-4">{hint}</span>
+                    <span className="text-body font-medium">{t(`custom.preset.${kind}`)}</span>
+                    <span className="text-ui text-ink-4">{hint}</span>
                   </span>
                 </label>
               ))}
@@ -210,8 +210,8 @@ export function CustomSessionDialog({
           <label className="flex cursor-pointer items-start gap-3">
             <Switch checked={reschedule} onCheckedChange={setReschedule} className="mt-0.5" />
             <span className="flex flex-col">
-              <span className="text-[13.5px] font-medium">{t('custom.reschedule')}</span>
-              <span className="text-[12.5px] text-ink-4">{t('custom.rescheduleHint')}</span>
+              <span className="text-body font-medium">{t('custom.reschedule')}</span>
+              <span className="text-ui text-ink-4">{t('custom.rescheduleHint')}</span>
             </span>
           </label>
 

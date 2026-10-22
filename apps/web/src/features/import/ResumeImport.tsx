@@ -23,8 +23,8 @@ export function ResumeImport() {
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface px-6 py-4">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[14px] font-semibold">{t('home.importTitle')}</span>
-        <span dir="auto" className="truncate text-[13px] text-ink-3">
+        <span className="text-body font-semibold">{t('home.importTitle')}</span>
+        <span dir="auto" className="truncate text-ui text-ink-3">
           {[
             unfinished.name,
             t('settings.importProgress', {

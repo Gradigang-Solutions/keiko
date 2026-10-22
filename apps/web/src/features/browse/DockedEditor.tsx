@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react'
 import { CardEditor } from '@/features/editor'
 import { useFormat } from '@/lib/format'
@@ -60,7 +60,7 @@ export function DockedEditor({
         onClose={onClose}
         header={
           <>
-            <span className="text-[12.5px] text-ink-4">
+            <span className="text-ui text-ink-4">
               {t('browse.position', {
                 position: format.number(position),
                 total: format.number(total),

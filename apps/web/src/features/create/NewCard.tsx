@@ -157,7 +157,7 @@ function NewCardForm({
     <form
       ref={form}
       id="new-card"
-      className="flex flex-col gap-[18px]"
+      className="flex flex-col gap-4.5"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
@@ -215,8 +215,8 @@ function NewCardForm({
       ))}
       <TopicsInput label={t('newCard.topics')} value={shownTopics} onChange={setTopics} />
       <DialogFooter className="hidden items-center gap-3 sm:flex sm:justify-start">
-        <span className="text-[12px] text-ink-4">{t('editor.formats')}</span>
-        <label className="ms-auto flex items-center gap-2 text-[13px] text-ink-2">
+        <span className="text-meta text-ink-4">{t('editor.formats')}</span>
+        <label className="ms-auto flex items-center gap-2 text-ui text-ink-2">
           <Checkbox checked={keepOpen} onCheckedChange={(on) => setKeepOpen(on === true)} />
           {t('newCard.keepOpen')}
         </label>

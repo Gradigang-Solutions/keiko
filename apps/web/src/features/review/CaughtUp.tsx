@@ -19,18 +19,18 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
   const days = forecast?.days.slice(1)
   const wait = nextDueAt === null ? null : nextDueAt - Date.now()
   return (
-    <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
+    <div className="flex h-dvh px-safe pt-safe flex-col overflow-hidden bg-paper">
       <DoneBar label={t('review.allDecks')} onHome={() => run('nav.home.open')} />
-      <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-10 pb-[max(env(safe-area-inset-bottom),2rem)] sm:px-6 sm:pt-[72px] sm:pb-16">
+      <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-10 pb-safe-page sm:px-6 sm:pt-[72px] sm:pb-16">
         <div className="flex w-full max-w-[560px] flex-col gap-6">
           <div className="flex flex-col items-center gap-3 text-center">
             <span className="flex size-[52px] items-center justify-center rounded-full bg-brand-soft text-brand-text">
               <CheckCheck className="size-6" />
             </span>
-            <h1 className="font-serif text-[32px] font-normal tracking-[-0.02em] sm:text-[38px]">
+            <h1 className="font-serif text-display font-normal tracking-[-0.02em]">
               {t('review.caughtUpTitle')}
             </h1>
-            <p className="text-[15px] text-ink-3">
+            <p className="text-lead text-ink-3">
               {wait !== null && wait > 0
                 ? t('review.caughtUpNext', { wait: format.wait(wait) })
                 : t('review.caughtUpNothing')}
@@ -42,8 +42,8 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
             </Button>
           )}
           {days && (
-            <section className="rounded-xl border border-line bg-surface px-[18px] py-4">
-              <div className="mb-3 text-[13px] font-semibold">{t('review.comingUp')}</div>
+            <section className="rounded-xl border border-line bg-surface px-4.5 py-4">
+              <div className="mb-3 text-ui font-semibold">{t('review.comingUp')}</div>
               <BarSeries
                 height={104}
                 ticks="all"

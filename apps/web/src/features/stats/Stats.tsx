@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@keiko/ui-web/components/select'
 import { Button } from '@keiko/ui-web/components/button'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Download, Sparkle } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { useAskAi } from '@/lib/askAi'
@@ -125,7 +125,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
           role="radio"
           aria-checked={range === r}
           className={cn(
-            'h-7 rounded-md px-3 text-[12.5px] font-medium text-ink-3 max-sm:flex-1',
+            'h-7 rounded-md px-3 text-ui font-medium text-ink-3 max-sm:flex-1',
             range === r && 'bg-surface text-ink-1 shadow-xs',
           )}
           onClick={() => saveView('stats.range', r)}
@@ -164,7 +164,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
           <SelectItem value={NONE}>{t('stats.allTopics')}</SelectItem>
           {(topics ?? []).map((x) => (
             <SelectItem key={x.id} value={x.id}>
-              <span dir="auto" className="font-mono text-[12.5px]">
+              <span dir="auto" className="font-mono text-ui">
                 {x.path}
               </span>
             </SelectItem>
@@ -177,10 +177,8 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   return (
     <header className="flex flex-wrap items-end gap-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <h1 className={cn('font-serif leading-tight', phone ? 'text-[32px]' : 'text-[34px]')}>
-          {t('screen.stats')}
-        </h1>
-        <p dir="auto" className="text-[14px] text-ink-3">
+        <h1 className="font-serif text-page-title leading-tight">{t('screen.stats')}</h1>
+        <p dir="auto" className="text-body text-ink-3">
           {t('stats.subtitle', { range: rangeLabels[range], what })}
         </p>
       </div>
@@ -239,8 +237,8 @@ function Card({
       )}
     >
       <div className="flex items-baseline gap-2">
-        <h2 className="text-[15px] font-semibold">{title}</h2>
-        {detail && <span className="ms-auto text-[12px] text-ink-4">{detail}</span>}
+        <h2 className="text-lead font-semibold">{title}</h2>
+        {detail && <span className="ms-auto text-meta text-ink-4">{detail}</span>}
       </div>
       {children}
     </section>
@@ -315,11 +313,11 @@ function Kpis({
             key={cell.label}
             className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4"
           >
-            <span className="text-[12.5px] text-ink-3">{cell.label}</span>
-            <span className={cn('text-[26px] font-semibold tracking-[-0.01em]', cell.tone)}>
+            <span className="text-ui text-ink-3">{cell.label}</span>
+            <span className={cn('text-figure font-semibold tracking-heading', cell.tone)}>
               {cell.value}
             </span>
-            <span className="text-[12px] text-ink-4">{cell.detail}</span>
+            <span className="text-meta text-ink-4">{cell.detail}</span>
           </div>
         ))}
       </div>
@@ -332,16 +330,16 @@ function Kpis({
             key={cell.label}
             className="flex min-w-0 flex-col gap-1 border-e border-line-soft px-[clamp(12px,2cqi,16px)] py-4 last:border-e-0"
           >
-            <span className="truncate text-[12.5px] text-ink-3">{cell.label}</span>
+            <span className="truncate text-ui text-ink-3">{cell.label}</span>
             <span
               className={cn(
-                'text-[clamp(17px,2.9cqi,26px)] leading-tight font-semibold tracking-[-0.01em]',
+                'text-[clamp(17px,2.9cqi,26px)] leading-tight font-semibold tracking-heading',
                 cell.tone,
               )}
             >
               {cell.value}
             </span>
-            <span className="text-[12px] text-ink-4">{cell.detail}</span>
+            <span className="text-meta text-ink-4">{cell.detail}</span>
           </div>
         ))}
       </div>
@@ -405,7 +403,7 @@ function RetentionCard({ range, scope, goal }: { range: StatsRange; scope: Scope
       detail={t('stats.goalLine', { goal: format.percent(goal) })}
     >
       {known.length === 0 ? (
-        <p className="py-10 text-center text-[13px] text-ink-4">{t('stats.noRetention')}</p>
+        <p className="py-10 text-center text-ui text-ink-4">{t('stats.noRetention')}</p>
       ) : (
         <LineSeries
           points={trend!.map((point, i) => {
@@ -475,7 +473,7 @@ function Forecast({ scope, days }: { scope: Scope; days: number }) {
   const due = format.number(forecast.today)
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[12.5px] text-ink-3">
+      <p className="text-ui text-ink-3">
         {forecast.today === 0
           ? t('stats.nothingToday')
           : `${t('stats.today')}: ${
@@ -552,14 +550,14 @@ function AnswersCard({ range, scope }: { range: StatsRange; scope: Scope }) {
           ]}
         />
       ) : (
-        <p className="py-8 text-center text-[13px] text-ink-4">{t('stats.noAnswers')}</p>
+        <p className="py-8 text-center text-ui text-ink-4">{t('stats.noAnswers')}</p>
       )}
     </Card>
   )
 }
 
 const tableScroll = '-mx-5 max-h-[480px] overflow-auto'
-const tableHead = 'sticky top-0 border-b border-line-soft bg-surface text-[11.5px] text-ink-4'
+const tableHead = 'sticky top-0 border-b border-line-soft bg-surface text-caption text-ink-4'
 
 function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   const t = useT()
@@ -582,7 +580,7 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   return (
     <Card title={t('stats.byDeck')}>
       <div className={tableScroll}>
-        <table className="w-full min-w-[460px] text-[13px]">
+        <table className="w-full min-w-[460px] text-ui">
           <thead className={tableHead}>
             <tr>
               {header('deck', t('stats.col.deck'), 'px-5 text-start')}
@@ -602,21 +600,21 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
                 <td dir="auto" className="px-5 py-2.5">
                   {row.path.split('::').join(' · ')}
                 </td>
-                <td className="px-3 py-2.5 text-end font-mono text-[12px]">
+                <td className="px-3 py-2.5 text-end font-mono text-meta">
                   {format.number(row.reviews)}
                 </td>
                 <td
                   className={cn(
-                    'px-3 py-2.5 text-end font-mono text-[12px]',
+                    'px-3 py-2.5 text-end font-mono text-meta',
                     row.retention !== null && row.retention < goal && 'text-amber',
                   )}
                 >
                   {row.retention === null ? '–' : format.percent(row.retention, 1)}
                 </td>
-                <td className="px-3 py-2.5 text-end font-mono text-[12px] whitespace-nowrap">
+                <td className="px-3 py-2.5 text-end font-mono text-meta whitespace-nowrap">
                   {format.duration(row.minutes * 60_000)}
                 </td>
-                <td className="px-5 py-2.5 text-end font-mono text-[12px]">
+                <td className="px-5 py-2.5 text-end font-mono text-meta">
                   {format.percent(row.matureShare)}
                 </td>
               </tr>
@@ -679,7 +677,7 @@ function ByTopic({
   if (phone) {
     return (
       <section className="flex flex-col gap-2">
-        <h2 className="px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+        <h2 className="px-1 text-caption font-medium tracking-caps text-ink-4 uppercase">
           {t('stats.weakestTopics')}
         </h2>
         <ul className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -690,7 +688,7 @@ function ByTopic({
                 className="flex w-full items-center gap-3 px-4 py-3 text-start"
                 onClick={() => open(row.topicId)}
               >
-                <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-[13.5px]">
+                <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-body">
                   {row.path}
                 </span>
                 <MasteryBar mastery={row.mastery} className="w-[96px]" />
@@ -715,7 +713,7 @@ function ByTopic({
       }
     >
       <div className={tableScroll}>
-        <table className="w-full min-w-[380px] text-[13px]">
+        <table className="w-full min-w-[380px] text-ui">
           <thead className={tableHead}>
             <tr>
               {header('topic', t('stats.col.topic'), 'px-5 text-start')}
@@ -731,21 +729,21 @@ function ByTopic({
                 className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
                 onClick={() => open(row.topicId)}
               >
-                <td dir="auto" className="px-5 py-2.5 font-mono text-[12.5px]">
+                <td dir="auto" className="px-5 py-2.5 font-mono text-ui">
                   {row.path}
                 </td>
                 <td
                   className={cn(
-                    'px-3 py-2.5 text-end font-mono text-[12px]',
+                    'px-3 py-2.5 text-end font-mono text-meta',
                     row.retention !== null && row.retention < goal && 'text-amber',
                   )}
                 >
                   {row.retention === null ? '–' : format.percent(row.retention, 1)}
                 </td>
-                <td className="px-3 py-2.5 text-end font-mono text-[12px]">
+                <td className="px-3 py-2.5 text-end font-mono text-meta">
                   {format.number(row.again)}
                 </td>
-                <td className="px-5 py-2.5 text-end font-mono text-[12px]">
+                <td className="px-5 py-2.5 text-end font-mono text-meta">
                   {format.percent(row.mastery / 100)}
                 </td>
               </tr>
@@ -754,7 +752,7 @@ function ByTopic({
         </table>
         {pages && <ShowMore pages={pages} />}
         {pages && pages.total === 0 && (
-          <p className="py-6 text-center text-[13px] text-ink-4">{t('stats.noTopics')}</p>
+          <p className="py-6 text-center text-ui text-ink-4">{t('stats.noTopics')}</p>
         )}
       </div>
     </Card>

@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   BarChart3,
   Home,
@@ -41,7 +41,7 @@ const within = (pathname: string, path: string) =>
 
 function RailCount({ count }: { count: string }) {
   return (
-    <span className="absolute -end-2 -top-1 min-w-4 rounded-full bg-brand px-1 text-center font-mono text-[10px] leading-4 text-on-brand">
+    <span className="absolute -end-2 -top-1 min-w-4 rounded-full bg-brand px-1 text-center font-mono text-micro leading-4 text-on-brand">
       {count}
     </span>
   )
@@ -93,14 +93,14 @@ export function Sidebar() {
     <nav
       aria-label={t('shell.primaryNav')}
       className={cn(
-        'flex shrink-0 flex-col gap-[18px] overflow-x-hidden overflow-y-auto bg-sidebar py-3.5',
+        'flex shrink-0 flex-col gap-4.5 overflow-x-hidden overflow-y-auto bg-sidebar py-3.5',
         expanded ? 'w-sidebar px-2.5' : 'w-14 items-center px-2',
       )}
     >
       {expanded ? (
         <div className="flex items-center gap-2.5 ps-2">
           {toggle}
-          <div className="flex-1 font-serif text-lg leading-none font-medium tracking-[-0.01em] [text-box:trim-both_cap_alphabetic]">
+          <div className="flex-1 font-serif text-lg leading-none font-medium tracking-heading [text-box:trim-both_cap_alphabetic]">
             Keiko
           </div>
         </div>
@@ -139,7 +139,7 @@ export function Sidebar() {
               (rail ? (
                 <RailCount count={format.number(due)} />
               ) : (
-                <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-on-brand">
+                <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-micro leading-[18px] text-on-brand">
                   {format.number(due)}
                 </span>
               ))}
@@ -163,12 +163,12 @@ export function Sidebar() {
       {pinned && pinned.length > 0 && (
         <div className={cn('flex flex-col gap-px', rail && 'items-center')}>
           {rail ? (
-            <div aria-hidden className="flex w-6 items-center pb-1.5 text-[11.5px]">
+            <div aria-hidden className="flex w-6 items-center pb-1.5 text-caption">
               <span className="invisible">·</span>
               <span className="h-px flex-1 bg-line" />
             </div>
           ) : (
-            <div className="px-2.5 pb-1.5 text-[11.5px] font-medium tracking-[0.02em] text-ink-4">
+            <div className="px-2.5 pb-1.5 text-caption font-medium tracking-column text-ink-4">
               {t('shell.pinnedTopics')}
             </div>
           )}
@@ -181,7 +181,7 @@ export function Sidebar() {
                     href={pathOf(route)}
                     run={() => run('nav.topic.open', { topicId: topic.id })}
                     active={pathname === pathOf(route)}
-                    className="h-[30px] gap-[9px] font-mono text-[12.5px]"
+                    className="h-[30px] gap-2.25 font-mono text-ui"
                     icon={<TopicDot path={topic.path} />}
                     rail={rail}
                     label={topic.path}
@@ -216,7 +216,7 @@ export function Sidebar() {
               ) : (
                 <>
                   <span className="min-w-0 truncate text-start">{t('shell.pending')}</span>
-                  <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-on-brand">
+                  <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-micro leading-[18px] text-on-brand">
                     {format.number(pendingChanges)}
                   </span>
                 </>

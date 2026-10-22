@@ -249,7 +249,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
             className="relative min-w-0 flex-1 overflow-auto bg-[color-mix(in_srgb,var(--ink-1)_6%,var(--paper))] px-2 py-4 sm:px-6 sm:py-6"
           >
             {missing ? (
-              <p className="mx-auto max-w-[420px] pt-16 text-center text-[14px] text-ink-3">
+              <p className="mx-auto max-w-[420px] pt-16 text-center text-body text-ink-3">
                 {t('doc.unavailable')}
               </p>
             ) : pdf ? (
@@ -257,7 +257,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
                 <PdfPage ref={pageRef} pdf={pdf} page={page} width={width} marks={marks} />
               </div>
             ) : (
-              <p className="pt-16 text-center text-[13px] text-ink-4">{t('doc.loading')}</p>
+              <p className="pt-16 text-center text-ui text-ink-4">{t('doc.loading')}</p>
             )}
             {selection && (
               <SelectionMenu
@@ -277,9 +277,9 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
           {!phone && panelOpen && (
             <aside className="flex w-[300px] shrink-0 flex-col border-s border-line-soft bg-surface max-md:hidden">
               <div className="flex items-baseline gap-2 border-b border-line-soft px-4 py-3">
-                <h2 className="text-[14px] font-semibold">{t('doc.highlights')}</h2>
-                <span className="text-[12px] text-ink-4">{highlights?.length ?? 0}</span>
-                <span className="ms-auto text-[12px] text-ink-4">
+                <h2 className="text-body font-semibold">{t('doc.highlights')}</h2>
+                <span className="text-meta text-ink-4">{highlights?.length ?? 0}</span>
+                <span className="ms-auto text-meta text-ink-4">
                   {t('doc.madeIntoCards', { count: madeCards })}
                 </span>
               </div>
@@ -294,7 +294,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
           )}
         </div>
         {phone && (
-          <div className="flex h-11 shrink-0 items-center gap-3 border-t border-line-soft px-4 text-[13px] text-ink-3">
+          <div className="flex h-11 shrink-0 items-center gap-3 border-t border-line-soft px-4 text-ui text-ink-3">
             <button type="button" aria-label={t('doc.previousPage')} onClick={() => go(page - 1)}>
               <ChevronLeft className="size-4 rtl:-scale-x-100" />
             </button>

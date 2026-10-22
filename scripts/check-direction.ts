@@ -1,10 +1,13 @@
-// Fails on Tailwind classes tied to left or right; a class that must stay physical is allowed
-// with `direction-ok: <reason>` on its line or the line above.
+// Fails on Tailwind classes tied to left or right, and on text sizes written in px instead of a
+// type role (`text-meta`, `text-ui`…). A class that must stay is allowed with `direction-ok: <reason>`
+// or `type-ok: <reason>` on its line or the line above.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
 const dirs = ['apps/web/src', 'packages/ui-web/src'].map((dir) => join(root, dir))
+
+const pxText = /^text-\[\d+(\.\d+)?px\]$/
 
 const physical =
   /^-?(m[lr]|p[lr]|left|right|border-[lr]|rounded-[lr]|rounded-[tb][lr]|scroll-m[lr]|scroll-p[lr])(-|$)|^(text|float|clear)-(left|right)$/
@@ -18,17 +21,18 @@ function* files(dir: string): Generator<string> {
 }
 
 const problems: string[] = []
+const sizes: string[] = []
 for (const file of [...dirs].flatMap((dir) => [...files(dir)])) {
   const lines = readFileSync(file, 'utf8').split('\n')
   lines.forEach((line, i) => {
-    if (line.includes('direction-ok:') || lines[i - 1]?.includes('direction-ok:')) return
+    const allowed = (mark: string) => line.includes(mark) || lines[i - 1]?.includes(mark)
     if (/^\s*(\/\/|\/?\*)/.test(line)) return
     for (const [, text] of line.matchAll(/["'`]([^"'`]*)["'`]/g)) {
       for (const token of text!.split(/\s+/)) {
         const utility = token.slice(token.lastIndexOf(':') + 1)
-        if (physical.test(utility)) {
-          problems.push(`${relative(root, file)}:${i + 1}: ${token}`)
-        }
+        const where = `${relative(root, file)}:${i + 1}: ${token}`
+        if (physical.test(utility) && !allowed('direction-ok:')) problems.push(where)
+        if (pxText.test(utility) && !allowed('type-ok:')) sizes.push(where)
       }
     }
   })
@@ -38,6 +42,14 @@ if (problems.length > 0) {
   console.error(
     `Classes tied to left or right (use start/end: ms-, pe-, start-, text-start…):\n${problems
       .map((problem) => `  ${problem}`)
+      .join('\n')}`,
+  )
+  process.exit(1)
+}
+if (sizes.length > 0) {
+  console.error(
+    `Text sizes in px (use a type role: text-meta, text-ui, text-body…):\n${sizes
+      .map((size) => `  ${size}`)
       .join('\n')}`,
   )
   process.exit(1)

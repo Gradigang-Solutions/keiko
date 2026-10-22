@@ -14,7 +14,7 @@ import {
 } from '@keiko/core'
 import { renderHtml, renderMarkdown } from '@keiko/markdown'
 import { tags } from '@lezer/highlight'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useUiAction } from '@/lib/actions'
@@ -298,13 +298,9 @@ export function MarkdownField({
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       <div className="flex items-center gap-2">
-        <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-          {label}
-        </span>
+        <span className="text-caption font-medium tracking-caps text-ink-4 uppercase">{label}</span>
         {format === 'html' && (
-          <span className="rounded-[4px] bg-pane px-1 font-mono text-[10.5px] text-ink-4">
-            HTML
-          </span>
+          <span className="rounded bg-pane px-1 font-mono text-micro text-ink-4">HTML</span>
         )}
         <div role="radiogroup" aria-label={label} className="ms-auto flex gap-0.5">
           {modes.map((m) => (
@@ -315,7 +311,7 @@ export function MarkdownField({
               aria-checked={mode === m}
               onClick={() => setMode(m)}
               className={cn(
-                'rounded-md px-2 py-0.5 text-[11.5px]',
+                'rounded-md px-2 py-0.5 text-caption',
                 mode === m ? 'bg-pane font-medium text-ink-1' : 'text-ink-4 hover:text-ink-2',
               )}
             >
@@ -332,7 +328,7 @@ export function MarkdownField({
               <button
                 key={key.label}
                 type="button"
-                className="min-w-9 shrink-0 rounded-md border border-line bg-surface px-2 py-1 font-mono text-[13px]"
+                className="min-w-9 shrink-0 rounded-md border border-line bg-surface px-2 py-1 font-mono text-ui"
                 onMouseDown={(event) => {
                   // Keeps focus, so the phone keyboard stays up.
                   event.preventDefault()
@@ -349,7 +345,7 @@ export function MarkdownField({
             ref={setPreviewElement}
             dir="auto"
             className={cn(
-              'card-face min-h-[38px] px-3 py-2.5 font-serif text-[16px] leading-[1.5]',
+              'card-face min-h-[38px] px-3 py-2.5 font-serif text-reading leading-normal',
               mode === 'split' && 'border-t border-line-soft bg-paper',
             )}
             dangerouslySetInnerHTML={{ __html: preview }}

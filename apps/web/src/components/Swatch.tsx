@@ -1,5 +1,5 @@
 import type { DeckColor } from '@keiko/core'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 
 export function Swatch({ color, className }: { color: DeckColor; className?: string }) {
   return (

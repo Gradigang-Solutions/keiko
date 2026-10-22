@@ -68,15 +68,15 @@ export function NoteTypeSettings() {
         className="flex items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-2 text-[14px] font-medium">
+          <span className="flex items-center gap-2 text-body font-medium">
             {typeName(type)}
             {!phone && (
-              <span className="rounded-md bg-pane px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] text-ink-3 uppercase">
+              <span className="rounded-md bg-pane px-1.5 py-0.5 text-micro font-semibold tracking-caps text-ink-3 uppercase">
                 {t('settings.builtIn')}
               </span>
             )}
           </span>
-          <span className="text-[12.5px] text-ink-4">{counts(type)}</span>
+          <span className="text-ui text-ink-4">{counts(type)}</span>
         </span>
         <Button variant="outline" size="sm" onClick={() => setMaking({ from: type.id })}>
           <Copy />
@@ -91,15 +91,15 @@ export function NoteTypeSettings() {
         onClick={() => open(type.id)}
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-2 text-[14px] font-medium">
+          <span className="flex items-center gap-2 text-body font-medium">
             <span dir="auto" className="truncate">
               {type.name}
             </span>
             {type.imported && (
-              <span className="text-[12px] font-normal text-ink-4">{t('noteTypes.fromAnki')}</span>
+              <span className="text-meta font-normal text-ink-4">{t('noteTypes.fromAnki')}</span>
             )}
           </span>
-          <span className="text-[12.5px] text-ink-4">{counts(type)}</span>
+          <span className="text-ui text-ink-4">{counts(type)}</span>
         </span>
         <ChevronRight className="size-4 text-muted rtl:-scale-x-100" />
       </button>
@@ -113,7 +113,7 @@ export function NoteTypeSettings() {
           value={filter}
           aria-label={t('noteTypes.filter')}
           placeholder={t('noteTypes.filter')}
-          className="min-w-0 flex-1 bg-transparent text-[13.5px] text-ink-1 outline-none placeholder:text-ink-4"
+          className="min-w-0 flex-1 bg-transparent text-body text-ink-1 outline-none placeholder:text-ink-4"
           onChange={(event) => setFilter(event.target.value)}
         />
       </label>
@@ -124,7 +124,7 @@ export function NoteTypeSettings() {
       </Button>
     </div>
   )
-  const none = <p className="px-5 py-4 text-[13px] text-ink-4">{t('noteTypes.noMatch')}</p>
+  const none = <p className="px-5 py-4 text-ui text-ink-4">{t('noteTypes.noMatch')}</p>
 
   const unused = (types ?? []).filter((type) => !type.builtIn && type.notes === 0)
   const notice = (
@@ -219,7 +219,7 @@ export function NewNoteTypeDialog({
             void make()
           }}
         >
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+          <label className="flex flex-col gap-1.5 text-ui font-medium">
             {t('noteTypes.name')}
             <Input
               autoFocus
@@ -230,7 +230,7 @@ export function NewNoteTypeDialog({
               onChange={(event) => setName(event.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+          <label className="flex flex-col gap-1.5 text-ui font-medium">
             {t('noteTypes.startFrom')}
             <Select value={base} onValueChange={setBase}>
               <SelectTrigger aria-label={t('noteTypes.startFrom')}>

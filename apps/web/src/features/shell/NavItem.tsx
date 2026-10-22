@@ -1,6 +1,6 @@
 import { useDirection } from '@keiko/ui-web/components/direction'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactElement, ReactNode } from 'react'
 
 export function RailTip({
@@ -55,8 +55,7 @@ export function NavItem(props: {
         }}
         className={cn(
           'flex h-8 items-center gap-2.5 rounded-nav px-2.5 text-ink-2 transition-colors hover:bg-pane [&_svg]:size-4 [&_svg]:shrink-0',
-          props.active &&
-            'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(20,20,30,0.04)] hover:bg-surface',
+          props.active && 'bg-surface font-medium text-ink-1 shadow-selected hover:bg-surface',
           props.className,
           rail && 'w-9 justify-center gap-0 px-0',
         )}

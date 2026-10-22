@@ -17,7 +17,7 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { RadioGroup, RadioGroupItem } from '@keiko/ui-web/components/radio-group'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronDown, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -159,7 +159,7 @@ export function BulkBar({
               onSelect={action.run}
             >
               {action.label}
-              {action.off && <span className="max-w-60 text-[12px] text-ink-4">{action.off}</span>}
+              {action.off && <span className="max-w-60 text-meta text-ink-4">{action.off}</span>}
             </DropdownMenuItem>
           ))}
       </DropdownMenuContent>
@@ -169,19 +169,19 @@ export function BulkBar({
   return (
     <>
       {phone ? (
-        <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-line bg-surface px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+        <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-line bg-surface px-2 pt-2 pb-safe-sheet">
           {[...main, deleting].map((action) => (
             <button
               key={action.key}
               type="button"
-              className={cn('px-2 text-[13px] font-medium', action.tone ?? 'text-brand-text')}
+              className={cn('px-2 text-ui font-medium', action.tone ?? 'text-brand-text')}
               onClick={action.run}
             >
               {action.label}
             </button>
           ))}
           {more(
-            <button type="button" className="px-2 text-[13px] font-medium text-brand-text">
+            <button type="button" className="px-2 text-ui font-medium text-brand-text">
               {t('browse.more')}
             </button>,
           )}
@@ -189,8 +189,8 @@ export function BulkBar({
       ) : (
         <div className="absolute inset-x-0 bottom-6 z-10 flex justify-center px-4">
           <div className="flex max-w-full items-center gap-1 rounded-xl border border-line bg-surface p-1.5 ps-3 shadow-[0_8px_24px_rgba(20,20,30,0.12)]">
-            <span className="me-2 flex shrink-0 items-center gap-1.5 text-[13px] text-ink-3">
-              <span className="rounded-md bg-brand px-1.5 font-mono text-[12px] text-on-brand">
+            <span className="me-2 flex shrink-0 items-center gap-1.5 text-ui text-ink-3">
+              <span className="rounded-md bg-brand px-1.5 font-mono text-meta text-on-brand">
                 {format.number(cardIds.length)}
               </span>
               {t('browse.selectedShort')}
@@ -200,14 +200,14 @@ export function BulkBar({
                 key={action.key}
                 variant="ghost"
                 size="sm"
-                className={cn('h-8 text-[13px]', action.tone)}
+                className={cn('h-8 text-ui', action.tone)}
                 onClick={action.run}
               >
                 {action.label}
               </Button>
             ))}
             {more(
-              <Button variant="ghost" size="sm" className="h-8 text-[13px]">
+              <Button variant="ghost" size="sm" className="h-8 text-ui">
                 {t('browse.more')}
                 <ChevronDown className="size-3.5" />
               </Button>,
@@ -215,7 +215,7 @@ export function BulkBar({
             <Button
               variant="ghost"
               size="sm"
-              className={cn('h-8 text-[13px]', deleting.tone)}
+              className={cn('h-8 text-ui', deleting.tone)}
               onClick={deleting.run}
             >
               {deleting.label}
@@ -376,11 +376,11 @@ function RepositionDialog({
           <DialogDescription>{t('browse.repositionBody')}</DialogDescription>
         </DialogHeader>
         <RadioGroup value={order} onValueChange={(v) => setOrder(v as 'shown' | 'shuffle')}>
-          <label className="flex items-center gap-2.5 text-[13.5px]">
+          <label className="flex items-center gap-2.5 text-body">
             <RadioGroupItem value="shown" />
             {t('browse.repositionShown')}
           </label>
-          <label className="flex items-center gap-2.5 text-[13.5px]">
+          <label className="flex items-center gap-2.5 text-body">
             <RadioGroupItem value="shuffle" />
             {t('browse.repositionShuffle')}
           </label>

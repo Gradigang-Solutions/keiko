@@ -7,7 +7,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronRight, FileText, Play, Sparkles } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -105,22 +105,22 @@ function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean 
   const name = read.name || library.profile?.name || 'none'
   return (
     <section className="flex flex-col gap-1.5">
-      <div className="font-mono text-[12.5px] tracking-[0.02em] text-ink-4 uppercase">
+      <div className="font-mono text-ui tracking-column text-ink-4 uppercase">
         {format.day(today.day, {
           weekday: 'short',
           day: 'numeric',
           month: 'long',
         })}
       </div>
-      <h1 className="font-serif text-[36px] leading-[1.1] font-normal tracking-[-0.015em]">
+      <h1 className="font-serif text-page-title leading-[1.1] font-normal tracking-display">
         {empty ? t('home.welcome', { name }) : t('home.greeting', { time, name })}
       </h1>
       {empty ? (
-        <p className="text-[15px] text-ink-3">{t('home.emptyLead')}</p>
+        <p className="text-lead text-ink-3">{t('home.emptyLead')}</p>
       ) : (
         queue &&
         decks !== undefined && (
-          <p className="text-[15px] text-ink-3">
+          <p className="text-lead text-ink-3">
             {queue.total > 0
               ? t('home.summary', {
                   reviews: queue.total,
@@ -155,8 +155,8 @@ function Resume() {
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-xl border border-brand/30 bg-brand-soft px-6 py-4">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[14px] font-semibold">{t('home.resumeTitle')}</span>
-        <span className="text-[13px] text-ink-3">
+        <span className="text-body font-semibold">{t('home.resumeTitle')}</span>
+        <span className="text-ui text-ink-3">
           {t('home.resumeBody', { done: current.done, total: current.total })}
         </span>
       </div>
@@ -195,16 +195,16 @@ function DueToday({
     <div
       className={cn(
         'flex min-w-0 flex-wrap gap-7 rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,30,0.03)]',
-        phone ? 'px-5 py-[18px]' : 'flex-[2_1_460px] px-6 py-[22px]',
+        phone ? 'px-5 py-4.5' : 'flex-[2_1_460px] px-6 py-5.5',
       )}
     >
       <div className="flex flex-[1_1_240px] flex-col gap-4">
-        <div className="text-[13px] font-medium text-ink-3">{t('home.dueToday')}</div>
+        <div className="text-ui font-medium text-ink-3">{t('home.dueToday')}</div>
         <div className="flex items-baseline gap-2.5">
-          <div className="text-[56px] leading-none font-medium tracking-[-0.035em]">
+          <div className="text-jumbo leading-none font-medium tracking-[-0.035em]">
             {format.number(queue?.total ?? 0)}
           </div>
-          <div className="text-[13px] text-ink-4">
+          <div className="text-ui text-ink-4">
             {t('home.dueTotal', {
               cards: queue?.total ?? 0,
               minutes: queue?.estimatedMinutes ?? 0,
@@ -212,15 +212,15 @@ function DueToday({
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-[3px] bg-line-soft">
+          <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-swatch bg-line-soft">
             {kinds.map(({ kind, count, color }) =>
               count > 0 ? <div key={kind} className={color} style={{ flex: count }} /> : null,
             )}
           </div>
-          <div className="flex flex-wrap gap-4 text-[12.5px] text-ink-3">
+          <div className="flex flex-wrap gap-4 text-ui text-ink-3">
             {kinds.map(({ kind, count, color }) => (
               <span key={kind} className="flex items-center gap-1.5">
-                <span className={cn('size-[7px] rounded-[2px]', color)} />
+                <span className={cn('size-[7px] rounded-xs', color)} />
                 {t(`home.kind.${kind}`)}
                 <b className="font-mono font-medium text-ink-1">{format.number(count)}</b>
               </span>
@@ -235,7 +235,7 @@ function DueToday({
             <Play className="size-4 fill-current" />
             {t('home.startReview')}
             {!phone && (
-              <span className="rounded-[4px] bg-on-brand/20 px-[5px] py-0.5 font-mono text-[11px]">
+              <span className="rounded bg-on-brand/20 px-1.25 py-0.5 font-mono text-micro">
                 Space
               </span>
             )}
@@ -250,10 +250,10 @@ function DueToday({
       {!phone && (
         <div className="flex flex-[1_1_220px] flex-col gap-3 border-line-soft ps-6 sm:border-s">
           <div className="flex items-center justify-between">
-            <div className="text-[13px] font-medium text-ink-3">{t('home.next7Days')}</div>
+            <div className="text-ui font-medium text-ink-3">{t('home.next7Days')}</div>
             <button
               type="button"
-              className="text-[12.5px] text-brand-text hover:underline"
+              className="text-ui text-brand-text hover:underline"
               onClick={() => run('nav.stats.open')}
             >
               {t('home.forecast')}
@@ -290,18 +290,16 @@ function Streak() {
   return (
     <Card className="flex flex-col gap-3.5">
       <div className="flex items-center justify-between">
-        <div className="text-[13px] font-medium text-ink-3">{t('home.streak')}</div>
-        <div className="text-[12px] text-ink-4">
+        <div className="text-ui font-medium text-ink-3">{t('home.streak')}</div>
+        <div className="text-meta text-ink-4">
           {t('home.streakBest', { best: format.number(streak.best) })}
         </div>
       </div>
       <div className="flex items-baseline gap-2">
-        <div className="text-[34px] leading-none font-medium tracking-[-0.03em]">
+        <div className="text-page-title leading-none font-medium tracking-[-0.03em]">
           {format.number(streak.current)}
         </div>
-        <div className="text-[13px] text-ink-4">
-          {t('home.streakDays', { count: streak.current })}
-        </div>
+        <div className="text-ui text-ink-4">{t('home.streakDays', { count: streak.current })}</div>
       </div>
       <WeekStrip week={streak.week} today={today.inWeek} />
     </Card>
@@ -325,15 +323,15 @@ function Retention() {
   return (
     <Card className="flex items-center gap-4">
       <div className="flex flex-1 flex-col gap-1">
-        <div className="text-[13px] font-medium text-ink-3">{t('home.retention')}</div>
+        <div className="text-ui font-medium text-ink-3">{t('home.retention')}</div>
         <div className="flex items-baseline gap-2">
-          <div className="text-[26px] leading-none font-medium tracking-[-0.02em]">
+          <div className="text-figure leading-none font-medium tracking-[-0.02em]">
             {current === null ? '-' : format.percent(current, 1)}
           </div>
           {change !== null && (
             <div
               title={t('home.retentionChange')}
-              className={cn('font-mono text-[12px]', change < 0 ? 'text-red' : 'text-green')}
+              className={cn('font-mono text-meta', change < 0 ? 'text-red' : 'text-green')}
             >
               {change >= 0 ? '+' : '−'}
               {format.number(Math.round(Math.abs(change) * 10) / 10)}
@@ -352,7 +350,7 @@ function Retention() {
 
 function Card({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
-    <div className={cn('rounded-xl border border-line bg-surface px-5 py-[18px]', className)}>
+    <div className={cn('rounded-xl border border-line bg-surface px-5 py-4.5', className)}>
       {children}
     </div>
   )
@@ -367,11 +365,11 @@ function DecksTable({ decks, sort }: { decks: DeckNode[]; sort: DeckSort }) {
   return (
     <div className="min-w-0 flex-[2_1_560px] overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-5 py-4">
-        <div className="text-[15px] font-semibold tracking-[-0.01em]">{t('home.decks')}</div>
-        <div className="text-[12.5px] text-ink-4">{format.number(decks.length)}</div>
+        <div className="text-lead font-semibold tracking-heading">{t('home.decks')}</div>
+        <div className="text-ui text-ink-4">{format.number(decks.length)}</div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="ms-auto h-7 text-[12.5px] font-normal">
+            <Button variant="outline" size="sm" className="ms-auto h-7 text-ui font-normal">
               {t('home.sortBy', { sort: t(`home.sort.${sort}`) })}
             </Button>
           </DropdownMenuTrigger>
@@ -391,7 +389,7 @@ function DecksTable({ decks, sort }: { decks: DeckNode[]; sort: DeckSort }) {
         <Button
           variant="outline"
           size="sm"
-          className="h-7 text-[12.5px] font-normal"
+          className="h-7 text-ui font-normal"
           onClick={() => run('ui.newDeck.open')}
         >
           {t('home.newDeck')}
@@ -401,7 +399,7 @@ function DecksTable({ decks, sort }: { decks: DeckNode[]; sort: DeckSort }) {
         <div className="min-w-[640px]">
           <div
             className={cn(
-              'grid items-center gap-3 border-b border-line-soft px-5 py-2.5 text-[11.5px] font-medium tracking-[0.02em] text-ink-4',
+              'grid items-center gap-3 border-b border-line-soft px-5 py-2.5 text-caption font-medium tracking-column text-ink-4',
               COLUMNS,
             )}
           >
@@ -428,7 +426,7 @@ function DeckLine({ deck }: { deck: DeckNode }) {
   const run = useRun()
   const startReview = useStartReview()
   const count = (value: number | undefined, tone: string) => (
-    <div className={cn('text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
+    <div className={cn('text-end font-mono text-ui', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
     </div>
   )
@@ -445,7 +443,7 @@ function DeckLine({ deck }: { deck: DeckNode }) {
         onClick={() => run('nav.deck.open', { deckId: deck.id })}
       >
         <span
-          className="flex size-[30px] shrink-0 items-center justify-center rounded-lg text-[12px] font-semibold"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-lg text-meta font-semibold"
           style={{
             background: `var(--deck-${deck.color}-tint)`,
             color: `var(--deck-${deck.color}-ink)`,
@@ -457,7 +455,7 @@ function DeckLine({ deck }: { deck: DeckNode }) {
           <span dir="auto" className="truncate font-medium">
             {deck.name}
           </span>
-          <span className="text-[12px] text-ink-4">
+          <span className="text-meta text-ink-4">
             {t('home.deckMeta', { cards: deck.total, topics: deck.topics })}
           </span>
         </span>
@@ -472,11 +470,11 @@ function DeckLine({ deck }: { deck: DeckNode }) {
             style={{ width: `${deck.matureShare * 100}%` }}
           />
         </div>
-        <span className="w-7 text-end font-mono text-[11.5px] text-ink-3">
+        <span className="w-7 text-end font-mono text-caption text-ink-3">
           {format.percent(deck.matureShare)}
         </span>
       </div>
-      <div className="text-[12.5px] text-ink-3 first-letter:uppercase">
+      <div className="text-ui text-ink-3 first-letter:uppercase">
         {deck.lastStudied === null ? t('home.never') : format.daysAgo(deck.lastStudied, Date.now())}
       </div>
       <button
@@ -496,9 +494,9 @@ function PhoneDecks({ decks }: { decks: DeckNode[] }) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3 pe-11">
-        <h2 className="flex-1 text-[17px] font-semibold">{t('home.decks')}</h2>
+        <h2 className="flex-1 text-reading font-semibold">{t('home.decks')}</h2>
         {(['home.column.new', 'decks.lrn', 'home.column.due'] as const).map((key) => (
-          <span key={key} className="w-7 text-end text-[11px] text-ink-4">
+          <span key={key} className="w-7 text-end text-micro text-ink-4">
             {t(key)}
           </span>
         ))}
@@ -516,7 +514,7 @@ function PhoneDeckRow({ deck }: { deck: DeckNode }) {
   const format = useFormat()
   const run = useRun()
   const count = (value: number | undefined, tone: string) => (
-    <span className={cn('w-7 text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
+    <span className={cn('w-7 text-end font-mono text-ui', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
     </span>
   )
@@ -550,10 +548,10 @@ function RecentTopics({ phone }: { phone: boolean }) {
     return (
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline">
-          <h2 className="text-[17px] font-semibold">{t('home.recentTopicsShort')}</h2>
+          <h2 className="text-reading font-semibold">{t('home.recentTopicsShort')}</h2>
           <button
             type="button"
-            className="ms-auto text-[13px] text-brand-text"
+            className="ms-auto text-ui text-brand-text"
             onClick={() => run('nav.topics.open')}
           >
             {t('home.all')}
@@ -567,10 +565,10 @@ function RecentTopics({ phone }: { phone: boolean }) {
               className="flex w-[200px] shrink-0 snap-start flex-col gap-2 rounded-xl border border-line bg-surface p-3.5 text-start"
               onClick={() => open(topic.id)}
             >
-              <span dir="auto" className="truncate font-mono text-[12.5px]">
+              <span dir="auto" className="truncate font-mono text-ui">
                 {topic.path}
               </span>
-              <span className="text-[12px] text-ink-4">
+              <span className="text-meta text-ink-4">
                 {topic.materials > 0
                   ? t('home.materials', { count: topic.materials })
                   : t('home.noMaterial')}
@@ -579,7 +577,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
                 <span className="h-1 flex-1 overflow-hidden rounded-sm bg-line-soft">
                   <span className="block h-full bg-green" style={{ width: `${topic.mastery}%` }} />
                 </span>
-                <span className="font-mono text-[11.5px] text-ink-3">
+                <span className="font-mono text-caption text-ink-3">
                   {format.percent(topic.mastery / 100)}
                 </span>
               </span>
@@ -592,10 +590,10 @@ function RecentTopics({ phone }: { phone: boolean }) {
   return (
     <div className="min-w-0 flex-[1_1_320px] overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-5 py-4">
-        <div className="text-[15px] font-semibold tracking-[-0.01em]">{t('home.recentTopics')}</div>
+        <div className="text-lead font-semibold tracking-heading">{t('home.recentTopics')}</div>
         <button
           type="button"
-          className="ms-auto text-[12.5px] text-brand-text hover:underline"
+          className="ms-auto text-ui text-brand-text hover:underline"
           onClick={() => run('nav.topics.open')}
         >
           {t('home.allTopics')}
@@ -603,7 +601,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
       </div>
       <div className="flex flex-col p-2">
         {topics && recent.length === 0 && (
-          <p className="px-2.5 py-3 text-[13px] text-ink-4">{t('home.noRecentTopics')}</p>
+          <p className="px-2.5 py-3 text-ui text-ink-4">{t('home.noRecentTopics')}</p>
         )}
         {recent.map((topic) => {
           const tone = masteryTone(topic.mastery)
@@ -611,15 +609,15 @@ function RecentTopics({ phone }: { phone: boolean }) {
             <button
               key={topic.id}
               type="button"
-              className="flex flex-col gap-[7px] rounded-[9px] p-2.5 text-start hover:bg-pane"
+              className="flex flex-col gap-1.75 rounded-[9px] p-2.5 text-start hover:bg-pane"
               onClick={() => run('nav.topic.open', { topicId: topic.id })}
             >
               <div className="flex w-full items-center gap-2">
                 <TopicDot path={topic.path} />
-                <span dir="auto" className="truncate font-mono text-[12.5px]">
+                <span dir="auto" className="truncate font-mono text-ui">
                   {topic.path}
                 </span>
-                <span className={cn('ms-auto font-mono text-[11.5px]', tone.text)}>
+                <span className={cn('ms-auto font-mono text-caption', tone.text)}>
                   {format.percent(topic.mastery / 100)}
                 </span>
               </div>
@@ -628,7 +626,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
                   <div className={cn('h-full', tone.bar)} style={{ width: `${topic.mastery}%` }} />
                 </div>
               </div>
-              <div className="flex items-center gap-2.5 ps-4 text-[12px] text-ink-4">
+              <div className="flex items-center gap-2.5 ps-4 text-meta text-ink-4">
                 <span className="flex items-center gap-1.5">
                   {topic.materials > 0 ? (
                     <FileText className="size-3" />

@@ -69,7 +69,7 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
       <StatsStrip topic={topic} phone />
       {topic.subtopics.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+          <h2 className="px-1 text-caption font-medium tracking-caps text-ink-4 uppercase">
             {t('topic.subtopics')}
           </h2>
           <ul className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -81,10 +81,10 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
                   onClick={() => run('nav.topic.open', { topicId: sub.id })}
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span dir="auto" className="truncate font-mono text-[14px]">
+                    <span dir="auto" className="truncate font-mono text-body">
                       {topicName(sub.path)}
                     </span>
-                    <span className="text-[12.5px] text-ink-4">
+                    <span className="text-ui text-ink-4">
                       {[
                         t('home.cards', { count: sub.cards }),
                         ...(sub.hasMaterial ? [t('topics.hasMaterial')] : []),
@@ -141,7 +141,7 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
       </Section>
       <button
         type="button"
-        className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 text-[14px]"
+        className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 text-body"
         onClick={() => run('nav.browse.open', { query: queryTerm('tag', topic.path) })}
       >
         {t('home.cards', { count: topic.cards })}

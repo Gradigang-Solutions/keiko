@@ -8,7 +8,7 @@ import {
 } from '@keiko/ui-web/components/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { themes, type ThemeId } from '@keiko/tokens'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useT } from '@/lib/language'
@@ -65,7 +65,7 @@ export function ThemeSelect({
           id={id}
           type="button"
           disabled={!theme}
-          className="flex h-9 w-60 max-w-full items-center gap-2.5 rounded-lg border px-2.5 text-start text-[13px] disabled:opacity-50"
+          className="flex h-9 w-60 max-w-full items-center gap-2.5 rounded-lg border px-2.5 text-start text-ui disabled:opacity-50"
           style={
             theme
               ? {
@@ -99,7 +99,7 @@ export function ThemeSelect({
                     key={themeId}
                     value={themeId}
                     keywords={[themes[themeId].name]}
-                    className="gap-2.5 text-[13px]"
+                    className="gap-2.5 text-ui"
                     onSelect={() => {
                       onChange(themeId)
                       toggle(false)

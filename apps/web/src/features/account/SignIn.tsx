@@ -39,7 +39,7 @@ export interface SignInState {
   busy: boolean
 }
 
-const cardButton = 'h-[46px] w-full rounded-[11px] text-[15px]'
+const cardButton = 'h-[46px] w-full rounded-lg text-lead'
 
 export function SignInPanel({
   onDone,
@@ -141,7 +141,7 @@ export function SignInPanel({
           />
         </div>
         {error && (
-          <p role="alert" className="text-[13px] text-red">
+          <p role="alert" className="text-ui text-red">
             {error}
           </p>
         )}
@@ -191,7 +191,7 @@ export function SignInPanel({
       })}
       {passkeys && !signInUnderway() && (
         <>
-          <div className="my-1.5 flex items-center gap-3 text-[12px] text-ink-4">
+          <div className="my-1.5 flex items-center gap-3 text-meta text-ink-4">
             <span className="h-px flex-1 bg-line-soft" />
             {t('signIn.or')}
             <span className="h-px flex-1 bg-line-soft" />
@@ -212,14 +212,14 @@ export function SignInPanel({
         </>
       )}
       {error && (
-        <p role="alert" className="text-[13px] text-red">
+        <p role="alert" className="text-ui text-red">
           {error}
         </p>
       )}
       {passkeys && (
         <button
           type="button"
-          className="mt-1.5 self-center text-[13px] text-brand-text underline-offset-4 hover:underline"
+          className="mt-1.5 self-center text-ui text-brand-text underline-offset-4 hover:underline"
           disabled={busy}
           onClick={() => {
             setError(null)
@@ -243,16 +243,16 @@ export function SignInPage() {
         <div className="flex flex-col items-center gap-4 text-center">
           <div
             aria-hidden
-            className="flex size-11 items-center justify-center rounded-[11px] bg-brand font-logo text-2xl leading-none font-semibold text-on-brand"
+            className="flex size-11 items-center justify-center rounded-lg bg-brand font-logo text-2xl leading-none font-semibold text-on-brand"
           >
             稽
           </div>
-          <h1 className="font-serif text-[34px] leading-[1.1] tracking-[-0.015em]">
+          <h1 className="font-serif text-page-title leading-[1.1] tracking-display">
             {t('signIn.headline')}
           </h1>
-          <p className="text-[15px] text-ink-3">{t('signIn.promise')}</p>
+          <p className="text-lead text-ink-3">{t('signIn.promise')}</p>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-[22px] shadow-[0_12px_40px_rgba(20,20,30,0.06)]">
+        <div className="rounded-2xl border border-line bg-surface p-5.5 shadow-float">
           <SignInPanel onState={setState} />
         </div>
         {state.view === 'main' && !state.busy && <OfflineLink />}
@@ -267,7 +267,7 @@ function OfflineLink() {
   return (
     <button
       type="button"
-      className="self-center text-[13.5px] text-ink-3 underline-offset-4 hover:text-ink-1 hover:underline"
+      className="self-center text-body text-ink-3 underline-offset-4 hover:text-ink-1 hover:underline"
       onClick={() => void device.bus.execute('account.useOffline')}
     >
       {t('signIn.offline')}

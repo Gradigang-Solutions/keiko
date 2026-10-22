@@ -103,7 +103,7 @@ export function SearchBar({
         autoFocus
         value={search.text}
         placeholder={t('doc.searchPlaceholder')}
-        className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink-4"
+        className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-4"
         onChange={(event) => find(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
@@ -114,7 +114,7 @@ export function SearchBar({
           }
         }}
       />
-      <span className="font-mono text-[12px] text-ink-4">
+      <span className="font-mono text-meta text-ink-4">
         {search.text.trim()
           ? read
             ? t('doc.matches', {

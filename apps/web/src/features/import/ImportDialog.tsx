@@ -211,7 +211,7 @@ export function ImportDialog() {
           />
         )}
         {step.kind === 'reading' && (
-          <p className="py-8 text-center text-[14px] text-ink-3">
+          <p className="py-8 text-center text-body text-ink-3">
             {t('import.reading', { name: step.name })}
           </p>
         )}
@@ -234,12 +234,12 @@ export function ImportDialog() {
             <Progress
               value={progress && progress.total ? (100 * progress.done) / progress.total : 0}
             />
-            <p className="text-[13.5px] text-ink-2">
+            <p className="text-body text-ink-2">
               {progress
                 ? t('import.progress', { done: progress.done, total: progress.total })
                 : t('import.starting')}
             </p>
-            <p className="flex items-start gap-2 text-[12.5px] text-ink-4">
+            <p className="flex items-start gap-2 text-ui text-ink-4">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               {t('import.keepUsing')}
             </p>
@@ -247,7 +247,7 @@ export function ImportDialog() {
         )}
         {step.kind === 'done' && <Done importId={step.importId} onClose={close} />}
         {step.kind === 'failed' && (
-          <p role="alert" className="py-6 text-[13.5px] text-red">
+          <p role="alert" className="py-6 text-body text-red">
             {step.message}
           </p>
         )}
@@ -293,7 +293,7 @@ export function ImportDialog() {
     <Dialog open={open} onOpenChange={(on) => !on && close()}>
       <DialogContent
         showCloseButton={!running}
-        className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-[640px]"
+        className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-review"
       >
         {body}
       </DialogContent>
@@ -307,14 +307,14 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
   const { file, inspection } = step
   const totals = inspection.totals
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-body">
       <div className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
         <FileArchive className="size-5 text-ink-3" />
         <span className="flex min-w-0 flex-col">
-          <span dir="auto" className="truncate font-mono text-[13px]">
+          <span dir="auto" className="truncate font-mono text-ui">
             {file.name}
           </span>
-          <span className="text-[12px] text-ink-4">
+          <span className="text-meta text-ink-4">
             {sizeOf(file.size, format)} ·{' '}
             {/\.colpkg$/i.test(file.name) ? t('import.collection') : t('import.deckPackage')}
           </span>
@@ -330,18 +330,18 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="flex flex-col rounded-lg bg-pane px-3 py-2">
-            <dt className="text-[12px] text-ink-4">{t(label)}</dt>
-            <dd className="text-[17px] font-semibold">{format.number(value)}</dd>
+            <dt className="text-meta text-ink-4">{t(label)}</dt>
+            <dd className="text-reading font-semibold">{format.number(value)}</dd>
           </div>
         ))}
       </dl>
       {totals.media > 0 && (
-        <p className="text-[12.5px] text-ink-3">
+        <p className="text-ui text-ink-3">
           {t('import.mediaSize', { size: sizeOf(inspection.mediaBytes, format) })}
         </p>
       )}
       <div className="flex flex-col gap-1">
-        <span className="text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+        <span className="text-caption font-medium tracking-caps text-ink-4 uppercase">
           {t('import.noteTypes')}
         </span>
         <span dir="auto" className="text-ink-2">
@@ -359,7 +359,7 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
         {inspection.scheduler === 'fsrs' ? t('import.usedFsrs') : t('import.usedSm2')}
       </p>
       <div className="flex flex-col gap-1">
-        <span className="text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+        <span className="text-caption font-medium tracking-caps text-ink-4 uppercase">
           {t('import.notKept')}
         </span>
         <ul className="list-disc ps-5 text-ink-3">
@@ -367,7 +367,7 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
           <li>{t('import.notKeptRollover')}</li>
         </ul>
       </div>
-      <p className="rounded-lg bg-brand-soft px-3 py-2.5 text-[13px] text-ink-2">
+      <p className="rounded-lg bg-brand-soft px-3 py-2.5 text-ui text-ink-2">
         {t('import.dueWarning')}
       </p>
     </div>
@@ -428,18 +428,16 @@ function ChooseDecks({
                   }
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span dir="auto" className="truncate text-[13.5px]">
+                  <span dir="auto" className="truncate text-body">
                     {deck.path.at(-1)}
                   </span>
                   {merges && (
-                    <span dir="auto" className="text-[12px] text-ink-4">
+                    <span dir="auto" className="text-meta text-ink-4">
                       {t('import.merges', { deck: merges })}
                     </span>
                   )}
                 </span>
-                <span className="font-mono text-[12px] text-ink-4">
-                  {format.number(deck.cards)}
-                </span>
+                <span className="font-mono text-meta text-ink-4">{format.number(deck.cards)}</span>
               </label>
             </li>
           )
@@ -477,7 +475,7 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
     { key: 'media', count: done.media, label: 'import.figureMedia', icon: <ImageIcon /> },
   ]
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-body">
       <p className="flex items-center gap-2 font-medium text-green">
         <Check className="size-4" />
         {t('import.finished', { name: row.name })}
@@ -492,7 +490,7 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
               {figure.icon}
               {t(figure.label, { count: figure.count })}
             </dt>
-            <dd className="font-mono text-[14px] font-medium text-ink-1">
+            <dd className="font-mono text-body font-medium text-ink-1">
               {format.number(figure.count)}
             </dd>
           </div>

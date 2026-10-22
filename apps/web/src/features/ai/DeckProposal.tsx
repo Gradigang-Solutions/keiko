@@ -7,7 +7,7 @@ import {
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Input } from '@keiko/ui-web/components/input'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Pencil, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { DeckSelect } from '@/components/DeckSelect'
@@ -86,7 +86,7 @@ function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpac
             }
           />
         ) : (
-          <span dir="auto" className="py-1.5 text-[14px] text-ink-2">
+          <span dir="auto" className="py-1.5 text-body text-ink-2">
             {deck.parent ?? t('newDeck.topLevel')}
           </span>
         )}
@@ -127,9 +127,9 @@ function DeckTopics({
   if (deck.topics.length === 0) return null
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="flex items-baseline gap-2 text-[13px] font-semibold text-ink-1">
+      <h3 className="flex items-baseline gap-2 text-ui font-semibold text-ink-1">
         {t('ask.deck.topics')}
-        <span className="text-[12px] font-normal text-ink-4">{t('ask.deck.topicsHint')}</span>
+        <span className="text-meta font-normal text-ink-4">{t('ask.deck.topicsHint')}</span>
       </h3>
       <ul className="overflow-hidden rounded-lg border border-line">
         {deck.topics.map((topic) => (
@@ -138,19 +138,19 @@ function DeckTopics({
             className="flex flex-col gap-0.5 border-b border-line-soft px-3.5 py-2.5 last:border-b-0"
           >
             <span className="flex items-center gap-2">
-              <span dir="ltr" className="min-w-0 truncate font-mono text-[12.5px] text-ink-1">
+              <span dir="ltr" className="min-w-0 truncate font-mono text-ui text-ink-1">
                 {topic.path}
               </span>
               <span
                 className={cn(
-                  'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.04em] uppercase',
+                  'shrink-0 rounded px-1.5 py-0.5 font-mono text-micro font-medium tracking-caps uppercase',
                   topic.new ? 'bg-green/12 text-green' : 'bg-pane text-ink-4',
                 )}
               >
                 {t(topic.new ? 'ask.deck.newTopic' : 'ask.deck.existing')}
               </span>
             </span>
-            <span dir="auto" className="text-[12.5px] text-ink-3">
+            <span dir="auto" className="text-ui text-ink-3">
               {line(topic)}
             </span>
             <TopicItems
@@ -229,14 +229,14 @@ function CardRow({
         className="mt-1"
       />
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1', rejected && 'opacity-50')}>
-        <Markdown source={fields[0] ?? ''} className="font-serif text-[15px] text-ink-1" />
+        <Markdown source={fields[0] ?? ''} className="font-serif text-lead text-ink-1" />
         {fields
           .slice(1)
           .map((value, i) =>
-            value ? <Markdown key={i} source={value} className="text-[13px] text-ink-3" /> : null,
+            value ? <Markdown key={i} source={value} className="text-ui text-ink-3" /> : null,
           )}
         {tags.length > 0 && (
-          <span dir="ltr" className="self-start font-mono text-[11.5px] text-ink-4">
+          <span dir="ltr" className="self-start font-mono text-caption text-ink-4">
             {tags.join(' ')}
           </span>
         )}
@@ -265,13 +265,13 @@ function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-[13px] font-semibold text-ink-1">{t('ask.deck.cards')}</h3>
+        <h3 className="flex-1 text-ui font-semibold text-ink-1">{t('ask.deck.cards')}</h3>
         {(['all', 'unchecked'] as const).map((filter) => (
           <button
             key={filter}
             type="button"
             className={cn(
-              'rounded-full px-2.5 py-0.5 text-[12px]',
+              'rounded-full px-2.5 py-0.5 text-meta',
               only === filter ? 'bg-ink-1 text-surface' : 'text-ink-3 hover:bg-pane',
             )}
             onClick={() => setOnly(filter)}
@@ -283,7 +283,7 @@ function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact
         ))}
       </div>
       {shown.length === 0 ? (
-        <p className="px-1 py-2 text-[13px] text-ink-4">{t('ask.deck.noCards')}</p>
+        <p className="px-1 py-2 text-ui text-ink-4">{t('ask.deck.noCards')}</p>
       ) : (
         <ul className="overflow-hidden rounded-lg border border-line">
           {shown.map((item) => (
@@ -326,7 +326,7 @@ export function DeckProposal({
       <DeckCards proposal={proposal} impact={impact} />
       {others.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-ink-1">{t('ask.deck.otherChanges')}</h3>
+          <h3 className="text-ui font-semibold text-ink-1">{t('ask.deck.otherChanges')}</h3>
           <ol className="flex flex-col gap-2.5">
             {others.map((item, i) => {
               const effect = impact.items.find((entry) => entry.itemId === item.itemId)
@@ -394,7 +394,7 @@ export function DeckPanel({
   return (
     <aside className="flex w-[500px] shrink-0 flex-col border-s border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-5 py-3.5">
-        <h2 className="text-[15px] font-semibold">{t('ask.deck.title')}</h2>
+        <h2 className="text-lead font-semibold">{t('ask.deck.title')}</h2>
         <ProposalPill proposal={proposal} />
         <span className="flex-1" />
         <Button variant="ghost" size="icon-sm" aria-label={t('ask.deck.close')} onClick={onClose}>
@@ -405,7 +405,7 @@ export function DeckPanel({
         <DeckProposal proposal={proposal} impact={impact} onBrowse={onBrowse} />
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-line-soft px-5 py-3">
-        <span className="flex-1 text-[12.5px] text-ink-4">{summary(impact.deck)}</span>
+        <span className="flex-1 text-ui text-ink-4">{summary(impact.deck)}</span>
         <DeckActions proposal={proposal} deck={impact.deck} />
       </div>
     </aside>

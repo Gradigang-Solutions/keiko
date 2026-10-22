@@ -131,7 +131,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
           {phone && (selecting || selected.size > 0) && (
             <PhoneBar
               actions={
-                <div className="flex flex-1 items-center justify-between text-[15px]">
+                <div className="flex flex-1 items-center justify-between text-lead">
                   <button
                     type="button"
                     className="text-brand-text"
@@ -162,7 +162,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               spellCheck={false}
               aria-label={t('browse.query')}
               placeholder={t('browse.queryPlaceholder')}
-              className="min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-ink-4"
+              className="min-w-0 flex-1 bg-transparent font-mono text-ui outline-none placeholder:font-sans placeholder:text-ink-4"
               onChange={(event) => setTyped(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') setQuery(typed)
@@ -180,7 +180,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               />
             ))}
             <AddFilter onAdd={(term) => setTerms(withQueryTerm(query, term))} />
-            <span className="ms-auto text-[12.5px] text-ink-4">
+            <span className="ms-auto text-ui text-ink-4">
               {results?.error ? (
                 <span className="text-red">{results.error}</span>
               ) : (
@@ -191,7 +191,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               !selecting && (
                 <button
                   type="button"
-                  className="text-[13px] text-brand-text"
+                  className="text-ui text-brand-text"
                   onClick={() => setSelecting(true)}
                 >
                   {t('browse.select')}

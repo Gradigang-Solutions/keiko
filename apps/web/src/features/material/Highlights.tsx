@@ -7,7 +7,7 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, Highlighter, MoreHorizontal, Plus, Sparkle } from 'lucide-react'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -88,19 +88,19 @@ export function SelectionMenu({
       <button
         type="button"
         className={cn(
-          'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]',
+          'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-ui',
           phone ? 'hover:bg-white/10' : 'hover:bg-pane',
         )}
         onClick={onHighlight}
       >
-        <span className="size-2.5 rounded-[3px] bg-[rgb(250_210_80)]" />
+        <span className="size-2.5 rounded-swatch bg-[rgb(250_210_80)]" />
         {t('doc.highlight')}
         {!phone && <Kbd>H</Kbd>}
       </button>
       <button
         type="button"
         className={cn(
-          'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]',
+          'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-ui',
           phone ? 'hover:bg-white/10' : 'hover:bg-pane',
         )}
         onClick={onMakeCard}
@@ -112,7 +112,7 @@ export function SelectionMenu({
         <button
           type="button"
           className={cn(
-            'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]',
+            'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-ui',
             phone ? 'hover:bg-white/10' : 'hover:bg-pane',
           )}
           onClick={onExplain}
@@ -142,7 +142,7 @@ export function HighlightList({
   const [editing, setEditing] = useState<{ id: string; note: string } | null>(null)
   if (highlights.length === 0) {
     return (
-      <p className="flex items-start gap-2 px-4 py-6 text-[13px] text-ink-4">
+      <p className="flex items-start gap-2 px-4 py-6 text-ui text-ink-4">
         <Highlighter className="mt-0.5 size-4 shrink-0" />
         {t('doc.noHighlights')}
       </p>
@@ -159,7 +159,7 @@ export function HighlightList({
             <button
               type="button"
               dir="auto"
-              className="min-w-0 flex-1 border-s-[3px] border-[rgb(250_210_80)] ps-3 text-start font-serif text-[15px] leading-[1.45] text-ink-1"
+              className="min-w-0 flex-1 border-s-[3px] border-[rgb(250_210_80)] ps-3 text-start font-serif text-lead leading-[1.45] text-ink-1"
               onClick={() => onShow(h)}
             >
               {h.text}
@@ -192,7 +192,7 @@ export function HighlightList({
           </div>
           {editing?.id === h.id ? (
             <form
-              className="mt-2 flex flex-col gap-2 ps-[15px]"
+              className="mt-2 flex flex-col gap-2 ps-3.75"
               onSubmit={(event) => {
                 event.preventDefault()
                 bus
@@ -206,7 +206,7 @@ export function HighlightList({
                 autoFocus
                 rows={2}
                 value={editing.note}
-                className="rounded-md border border-line bg-surface px-2 py-1.5 text-[13px] outline-none focus:border-brand/60"
+                className="rounded-md border border-line bg-surface px-2 py-1.5 text-ui outline-none focus:border-brand/60"
                 onChange={(event) => setEditing({ id: h.id, note: event.target.value })}
               />
               <div className="flex justify-end gap-2">
@@ -219,7 +219,7 @@ export function HighlightList({
               </div>
             </form>
           ) : (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 ps-[15px] text-[12px] text-ink-4">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 ps-3.75 text-meta text-ink-4">
               <span>{t('doc.pageShort', { page: h.page })}</span>
               {h.note && (
                 <span dir="auto" className="text-ink-3">

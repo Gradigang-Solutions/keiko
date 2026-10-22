@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { flatDecks, type DeckNode } from '@/lib/decks'
@@ -57,7 +57,7 @@ export function DeckSelect({
           .map((deck) => (
             <SelectItem key={deck.id} value={deck.id}>
               <span
-                className="size-2.5 shrink-0 rounded-[3px]"
+                className="size-2.5 shrink-0 rounded-swatch"
                 style={{ background: `var(--deck-${deck.color}-dot)` }}
               />
               <span dir="auto">{deck.path}</span>

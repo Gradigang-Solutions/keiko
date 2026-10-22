@@ -1,6 +1,6 @@
 import { CommandKeys } from '@/components/CommandKeys'
 import type { ReviewRating, ReviewScope } from '@keiko/core'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowLeft, Check, ChevronRight, Sparkle, X } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useAskAi } from '@/lib/askAi'
@@ -70,7 +70,7 @@ export function DoneBar({
           <button
             type="button"
             onClick={onHome}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-[13px] font-medium text-ink-2 hover:bg-pane"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md ps-2 pe-2.5 text-ui font-medium text-ink-2 hover:bg-pane"
           >
             <ArrowLeft className="size-4 rtl:-scale-x-100" />
             {t('review.home')}
@@ -80,7 +80,7 @@ export function DoneBar({
       }
       center={
         label && (
-          <span dir="auto" className="max-w-[320px] truncate text-[13px] text-ink-3">
+          <span dir="auto" className="max-w-xs truncate text-ui text-ink-3">
             {label}
           </span>
         )
@@ -131,23 +131,23 @@ export function SessionComplete({
   }
 
   return (
-    <div className="flex h-dvh px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] flex-col overflow-hidden bg-paper">
+    <div className="flex h-dvh px-safe pt-safe flex-col overflow-hidden bg-paper">
       <DoneBar
         label={label}
         preview={session?.custom?.reschedule === false}
         onHome={() => void home()}
       />
-      <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-8 pb-[max(env(safe-area-inset-bottom),2rem)] sm:px-6 sm:pt-12 sm:pb-16">
+      <div className="flex flex-1 justify-center overflow-y-auto px-4 pt-8 pb-safe-page sm:px-6 sm:pt-12 sm:pb-16">
         {summary && (
-          <div className="flex h-fit w-full max-w-[640px] flex-col gap-[22px]">
+          <div className="flex h-fit w-full max-w-review flex-col gap-5.5">
             <div className="flex shrink-0 flex-col items-center gap-3 text-center">
               <span className="flex size-[52px] items-center justify-center rounded-full bg-brand text-on-brand">
                 <Check className="size-6" />
               </span>
-              <h1 className="font-serif text-[32px] font-normal tracking-[-0.02em] sm:text-[38px]">
+              <h1 className="font-serif text-display font-normal tracking-[-0.02em]">
                 {t(forNow ? 'review.forNowTitle' : 'review.completeTitle')}
               </h1>
-              <p className="text-[15px] text-ink-3">
+              <p className="text-lead text-ink-3">
                 {t('review.completeBody', {
                   cards: summary.answers,
                   minutes: Math.max(1, Math.round(summary.durationMs / 60_000)),
@@ -166,7 +166,7 @@ export function SessionComplete({
               <div className="flex justify-center">
                 <Button
                   variant="secondary"
-                  className="h-10 gap-2 bg-brand-soft px-3.5 text-[14px] text-brand-text hover:bg-brand-soft/80 max-sm:w-full"
+                  className="h-10 gap-2 bg-brand-soft px-3.5 text-body text-brand-text hover:bg-brand-soft/80 max-sm:w-full"
                   onClick={() => askAi.analyzeSession(summary)}
                 >
                   <Sparkle />
@@ -206,12 +206,12 @@ function Stat({
   tone?: string | undefined
 }) {
   return (
-    <div className="flex flex-1 flex-col gap-1 border-line-soft px-[18px] py-4 not-first:border-s">
-      <span className="text-[12.5px] text-ink-3">{label}</span>
+    <div className="flex flex-1 flex-col gap-1 border-line-soft px-4.5 py-4 not-first:border-s">
+      <span className="text-ui text-ink-3">{label}</span>
       <span className={`text-2xl font-medium tracking-[-0.02em] ${tone ?? 'text-ink-1'}`}>
         {value}
       </span>
-      {note && <span className="text-[12px] text-ink-4">{note}</span>}
+      {note && <span className="text-meta text-ink-4">{note}</span>}
     </div>
   )
 }
@@ -249,7 +249,7 @@ function Summary({ summary }: { summary: SessionSummary }) {
         />
       </div>
       {graded > 0 && (
-        <div className="flex flex-col gap-2.5 border-t border-line-soft px-[18px] pt-3.5 pb-4">
+        <div className="flex flex-col gap-2.5 border-t border-line-soft px-4.5 pt-3.5 pb-4">
           <div className="flex h-2 gap-0.5 overflow-hidden rounded">
             {ratings.map((r) =>
               summary.grades[r] ? (
@@ -257,10 +257,10 @@ function Summary({ summary }: { summary: SessionSummary }) {
               ) : null,
             )}
           </div>
-          <div className="flex flex-wrap gap-3.5 text-[12px] text-ink-3">
+          <div className="flex flex-wrap gap-3.5 text-meta text-ink-3">
             {ratings.map((r) => (
               <span key={r} className="inline-flex items-center gap-1.5">
-                <span className={`size-2 rounded-[2px] ${gradeColors[r]}`} />
+                <span className={`size-2 rounded-xs ${gradeColors[r]}`} />
                 {t(`review.rating.${r}`)}
                 <b className="font-mono font-medium text-ink-1">
                   {format.percent(summary.grades[r] / graded)}
@@ -280,9 +280,7 @@ function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone
   if (slipped.length === 0) return null
   return (
     <div className="flex min-w-[260px] flex-[1.3] flex-col overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="shrink-0 px-3.5 pt-3 pb-1.5 text-[13px] font-semibold">
-        {t('review.slipped')}
-      </div>
+      <div className="shrink-0 px-3.5 pt-3 pb-1.5 text-ui font-semibold">{t('review.slipped')}</div>
       <div className={cn(phone && 'max-h-[min(40dvh,184px)] overflow-y-auto')}>
         {slipped.map((topic) => (
           <button
@@ -291,11 +289,11 @@ function Slipped({ slipped, phone }: { slipped: SessionSummary['slipped']; phone
             onClick={() => run('nav.topic.open', { topicId: topic.topicId })}
             className="flex w-full items-center gap-2.5 border-line-soft px-3.5 py-2.5 text-start not-first:border-t hover:bg-pane"
           >
-            <span className="size-2 rounded-[2px] bg-ink-4" />
-            <span dir="auto" className="truncate font-mono text-[13px]">
+            <span className="size-2 rounded-xs bg-ink-4" />
+            <span dir="auto" className="truncate font-mono text-ui">
               {topic.path}
             </span>
-            <span className="ms-auto shrink-0 text-[12.5px] text-amber">
+            <span className="ms-auto shrink-0 text-ui text-amber">
               {t('review.lapses', { count: topic.lapses })}
             </span>
             <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
@@ -313,12 +311,10 @@ function ThisWeek() {
   const tomorrow = forecast?.days[1]?.count
   return (
     <div className="flex min-w-[220px] flex-1 flex-col gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-3">
-      <span className="text-[13px] font-semibold">{t('review.thisWeek')}</span>
+      <span className="text-ui font-semibold">{t('review.thisWeek')}</span>
       {streak && <WeekStrip week={streak.week} />}
       {tomorrow !== undefined && (
-        <span className="text-[12.5px] text-ink-3">
-          {t('review.tomorrow', { cards: tomorrow })}
-        </span>
+        <span className="text-ui text-ink-3">{t('review.tomorrow', { cards: tomorrow })}</span>
       )}
     </div>
   )

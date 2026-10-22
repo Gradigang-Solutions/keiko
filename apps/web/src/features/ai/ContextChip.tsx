@@ -1,5 +1,5 @@
 import type { ContextItem } from '@keiko/commands'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { FileText, Image, Layers, Play, Rows3, Tag, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useT } from '@/lib/language'
@@ -21,7 +21,7 @@ export function ContextChip({ item, onRemove }: { item: ContextItem; onRemove?: 
   return (
     <span
       className={cn(
-        'flex h-7 max-w-64 items-center gap-1.5 rounded-md bg-brand-soft ps-2 text-[12.5px] text-ink-1 [&_svg]:size-3.5 [&_svg]:shrink-0',
+        'flex h-7 max-w-64 items-center gap-1.5 rounded-md bg-brand-soft ps-2 text-ui text-ink-1 [&_svg]:size-3.5 [&_svg]:shrink-0',
         onRemove ? 'pe-1' : 'pe-2',
       )}
     >

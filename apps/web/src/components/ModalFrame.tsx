@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -50,15 +50,15 @@ export function ModalFrame({
     const body = (
       <>
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-          <button type="button" className="text-[15px] text-brand-text" onClick={onCancel}>
+          <button type="button" className="text-lead text-brand-text" onClick={onCancel}>
             {t('dialog.cancel')}
           </button>
-          <Title className="flex-1 text-center text-[15px] font-semibold">{title}</Title>
+          <Title className="flex-1 text-center text-lead font-semibold">{title}</Title>
           <button
             type="submit"
             form={form}
             disabled={!canSubmit}
-            className="text-[15px] font-semibold text-brand-text disabled:text-ink-4"
+            className="text-lead font-semibold text-brand-text disabled:text-ink-4"
           >
             {action}
           </button>
@@ -90,7 +90,7 @@ export function ModalFrame({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'top-14 max-h-[calc(100vh-7rem)] translate-y-0 gap-[18px] overflow-y-auto rounded-2xl',
+          'top-14 max-h-[calc(100vh-7rem)] translate-y-0 gap-4.5 overflow-y-auto rounded-2xl',
           width,
         )}
       >

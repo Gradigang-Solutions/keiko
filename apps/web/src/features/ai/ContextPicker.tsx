@@ -21,7 +21,7 @@ function Option({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-[13px] text-ink-2 hover:bg-pane [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-ink-4"
+      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-ui text-ink-2 hover:bg-pane [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-ink-4"
       onClick={onPick}
     >
       {icon}
@@ -57,7 +57,7 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={t('ask.contextSearch')}
-        className="mb-1 h-8 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand max-sm:h-10 max-sm:text-[15px]"
+        className="mb-1 h-8 w-full rounded-md border border-line bg-surface px-2.5 text-ui outline-none focus:border-brand max-sm:h-10 max-sm:text-lead"
       />
       <div className="flex max-h-72 flex-col overflow-y-auto max-sm:max-h-[50dvh]">
         {!settled && latest && (
@@ -94,7 +94,7 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
             icon={<Tag />}
             onPick={() => pick({ kind: 'topic', id: topic.id, label: topic.path })}
           >
-            <span className="font-mono text-[12.5px]">{topic.path}</span>
+            <span className="font-mono text-ui">{topic.path}</span>
           </Option>
         ))}
         {results?.material.map((material) => (
@@ -127,7 +127,7 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
             results.topics.length +
             results.material.length +
             results.cards.length ===
-            0 && <p className="px-2.5 py-2 text-[13px] text-ink-4">{t('ask.contextNone')}</p>}
+            0 && <p className="px-2.5 py-2 text-ui text-ink-4">{t('ask.contextNone')}</p>}
       </div>
     </>
   )
@@ -138,7 +138,7 @@ export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[13px] text-ink-3 hover:bg-pane hover:text-ink-1">
+      <PopoverTrigger className="flex h-7 items-center gap-1 rounded-md px-1.5 text-ui text-ink-3 hover:bg-pane hover:text-ink-1">
         <Plus className="size-3.5" />
         {t('ask.context')}
       </PopoverTrigger>

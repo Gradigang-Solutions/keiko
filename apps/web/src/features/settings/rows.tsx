@@ -4,7 +4,7 @@ import {
   type SettingKey,
   type SettingValue,
 } from '@keiko/commands'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { createContext, useContext, type ReactNode } from 'react'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -41,7 +41,7 @@ export function SettingsPage({
 }) {
   const phone = usePhone()
   const menu = useContext(SettingsMenu)
-  const header = <h1 className="font-serif text-[34px] leading-tight">{title}</h1>
+  const header = <h1 className="font-serif text-page-title leading-tight">{title}</h1>
   // Level with the first group on every page, and in view as the page scrolls.
   if (menu && !phone)
     return (
@@ -49,14 +49,14 @@ export function SettingsPage({
         <div className={cn('ps-[232px]', !wide && 'max-w-[992px]')}>{header}</div>
         <div className="flex items-start gap-8">
           <div className="sticky top-7 w-[200px] shrink-0">{menu}</div>
-          <div className={cn('flex min-w-0 flex-1 flex-col gap-7', !wide && 'max-w-[760px]')}>
+          <div className={cn('flex min-w-0 flex-1 flex-col gap-7', !wide && 'max-w-reading')}>
             {children}
           </div>
         </div>
       </div>
     )
   return (
-    <div className={cn('flex flex-col gap-7', !wide && 'max-w-[760px]')}>
+    <div className={cn('flex flex-col gap-7', !wide && 'max-w-reading')}>
       {!phone && header}
       {children}
     </div>
@@ -97,14 +97,14 @@ export function GroupHeading({
       <h2
         className={cn(
           phone
-            ? 'text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase'
-            : 'text-[15px] font-semibold',
+            ? 'text-caption font-medium tracking-caps text-ink-4 uppercase'
+            : 'text-lead font-semibold',
           tone === 'danger' && !phone && 'text-red',
         )}
       >
         {title}
       </h2>
-      {caption && <p className="text-[12.5px] text-ink-4">{caption}</p>}
+      {caption && <p className="text-ui text-ink-4">{caption}</p>}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import type { MessageKey } from '@keiko/i18n'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -100,7 +100,7 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
         dir="auto"
         value={title}
         aria-label={t('ask.rename')}
-        className="h-8 rounded-md border border-brand bg-surface px-2.5 text-[13px]"
+        className="h-8 rounded-md border border-brand bg-surface px-2.5 text-ui"
         onChange={(event) => setTitle(event.target.value)}
         onBlur={save}
         onKeyDown={(event) => {
@@ -117,8 +117,7 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
     <div
       className={cn(
         'group flex items-center gap-1 rounded-md pe-1 hover:bg-pane',
-        current &&
-          'bg-surface shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(20,20,30,0.04)] hover:bg-surface',
+        current && 'bg-surface shadow-selected hover:bg-surface',
         phone && 'border-b border-line-soft rounded-none py-1',
       )}
     >
@@ -126,8 +125,8 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
         href={`/ai/${encodeURIComponent(chat.id)}`}
         aria-current={current ? 'page' : undefined}
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-[13px] text-ink-1',
-          phone && 'text-[15px]',
+          'flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-ui text-ink-1',
+          phone && 'text-lead',
         )}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
@@ -139,7 +138,7 @@ function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean }) {
           {chat.title}
         </span>
         {phone && (
-          <span className="shrink-0 text-[12px] text-ink-4">
+          <span className="shrink-0 text-meta text-ink-4">
             {format.date(chat.updatedAt, { hour: 'numeric', minute: '2-digit' })}
           </span>
         )}
@@ -171,13 +170,13 @@ export function ChatList({
         <button
           type="button"
           onClick={() => run('nav.ai.open', { chatId: crypto.randomUUID() })}
-          className="-mb-1 flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium text-ink-1 hover:bg-pane"
+          className="-mb-1 flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-ui font-medium text-ink-1 hover:bg-pane"
         >
           <SquarePen className="size-3.5 text-ink-3" />
           {t('ask.newChat')}
         </button>
       )}
-      <label className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[13px]">
+      <label className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-ui">
         <Search className="size-3.5 shrink-0 text-ink-4" />
         <input
           ref={input}
@@ -190,11 +189,11 @@ export function ChatList({
         />
       </label>
       {chats && shown.length === 0 && (
-        <p className="px-2.5 text-[13px] text-ink-4">{t(needle ? 'ask.noMatch' : 'ask.noChats')}</p>
+        <p className="px-2.5 text-ui text-ink-4">{t(needle ? 'ask.noMatch' : 'ask.noChats')}</p>
       )}
       {groupsOf(shown, now).map((group) => (
         <section key={group.title} className="flex flex-col gap-px">
-          <h3 className="px-2.5 pb-1 text-[11px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+          <h3 className="px-2.5 pb-1 text-caption font-medium tracking-caps text-ink-4 uppercase">
             {t(group.title)}
           </h3>
           {group.chats.map((chat) => (

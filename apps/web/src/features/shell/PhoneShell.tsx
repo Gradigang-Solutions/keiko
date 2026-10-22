@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowLeft, Home, Layers, Menu, Plus, Search, Sparkles, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -23,7 +23,7 @@ export function PhoneTopBar() {
       {back && (
         <button
           type="button"
-          className="flex min-w-0 items-center gap-1 text-[15px] text-brand-text"
+          className="flex min-w-0 items-center gap-1 text-lead text-brand-text"
           onClick={back.onBack}
         >
           <ArrowLeft className="size-4 shrink-0 rtl:-scale-x-100" />
@@ -120,7 +120,7 @@ export function TabBar() {
   return (
     <nav
       aria-label={t('shell.primaryNav')}
-      className="flex shrink-0 justify-around border-t border-line bg-surface pt-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)]"
+      className="flex shrink-0 justify-around border-t border-line bg-surface pt-1.5 pb-safe-bar"
     >
       {tabs.map((tab) => (
         <a
@@ -128,7 +128,7 @@ export function TabBar() {
           href={tab.path}
           aria-current={current(tab.path) ? 'page' : undefined}
           className={cn(
-            'relative flex min-w-16 flex-col items-center gap-0.5 px-2 text-[10.5px] [&_svg]:size-[22px]',
+            'relative flex min-w-16 flex-col items-center gap-0.5 px-2 text-micro [&_svg]:size-[22px]',
             current(tab.path) ? 'text-brand-text' : 'text-ink-4',
           )}
           onClick={(event) => {
@@ -139,7 +139,7 @@ export function TabBar() {
           {tab.icon}
           {tab.label}
           {tab.badge !== undefined && (
-            <span className="absolute -top-1 start-1/2 ms-2 rounded-full bg-brand px-1.5 font-mono text-[10px] leading-4 text-on-brand">
+            <span className="absolute -top-1 start-1/2 ms-2 rounded-full bg-brand px-1.5 font-mono text-micro leading-4 text-on-brand">
               {format.number(tab.badge)}
             </span>
           )}

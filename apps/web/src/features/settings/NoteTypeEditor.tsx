@@ -20,7 +20,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   ArrowLeft,
   Braces,
@@ -232,21 +232,21 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             key={template.id}
             type="button"
             className={cn(
-              'flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-[13.5px]',
+              'flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-body',
               template.id === active.id
                 ? 'border-brand font-medium text-ink-1'
                 : 'border-transparent text-ink-3 hover:text-ink-1',
             )}
             onClick={() => setTemplateId(template.id)}
           >
-            <span className="font-mono text-[11px] text-ink-4">{i + 1}</span>
+            <span className="font-mono text-micro text-ink-4">{i + 1}</span>
             <span dir="auto">{template.name}</span>
           </button>
         ))}
         {type.kind === 'normal' && (
           <button
             type="button"
-            className="flex h-10 shrink-0 items-center gap-1 text-[13px] text-brand-text"
+            className="flex h-10 shrink-0 items-center gap-1 text-ui text-brand-text"
             onClick={() => setDialog({ kind: 'addCard' })}
           >
             <Plus className="size-3.5" />
@@ -295,7 +295,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
         />
         <div className="ms-auto flex items-center gap-2">
           {!phone && side !== 'styling' && (
-            <span className="text-[12px] text-ink-4">{t('noteTypes.templateLanguage')}</span>
+            <span className="text-meta text-ink-4">{t('noteTypes.templateLanguage')}</span>
           )}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -336,12 +336,12 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       </div>
       {side !== 'styling' && (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line-soft px-4 py-2.5 sm:px-5">
-          <span className="me-1 shrink-0 text-[12px] text-ink-4">{t('noteTypes.insert')}</span>
+          <span className="me-1 shrink-0 text-meta text-ink-4">{t('noteTypes.insert')}</span>
           {insert.map((name) => (
             <button
               key={name}
               type="button"
-              className="h-6 shrink-0 rounded-md border border-line bg-surface px-2 font-mono text-[11.5px] text-ink-2 hover:bg-pane"
+              className="h-6 shrink-0 rounded-md border border-line bg-surface px-2 font-mono text-caption text-ink-2 hover:bg-pane"
               onClick={() => code.current?.insert(`{{${name}}}`)}
             >
               {name}
@@ -357,12 +357,12 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       >
         {dirty ? (
           <>
-            <span className="rounded-md bg-warn-tint px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] text-amber uppercase">
+            <span className="rounded-md bg-warn-tint px-1.5 py-0.5 text-micro font-semibold tracking-caps text-amber uppercase">
               {t('noteTypes.notSaved')}
             </span>
             <span
               className={cn(
-                'min-w-0 flex-[1_1_220px] text-[13px]',
+                'min-w-0 flex-[1_1_220px] text-ui',
                 refused ? 'text-red' : 'text-ink-2',
               )}
             >
@@ -380,9 +380,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           </>
         ) : (
           <>
-            <span className="min-w-0 flex-1 text-[12.5px] text-ink-4">
-              {t('noteTypes.saveHint')}
-            </span>
+            <span className="min-w-0 flex-1 text-ui text-ink-4">{t('noteTypes.saveHint')}</span>
             <Button disabled>{t('noteTypes.save')}</Button>
           </>
         )}
@@ -410,10 +408,10 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
         >
           {!phone && <GripVertical className="size-4 shrink-0 cursor-grab text-muted" />}
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span dir="auto" className="text-[13.5px] font-medium">
+            <span dir="auto" className="text-body font-medium">
               {field.name}
             </span>
-            <span className="text-[12px] text-ink-4">{shownOn(field.name)}</span>
+            <span className="text-meta text-ink-4">{shownOn(field.name)}</span>
           </span>
           <Button
             variant="ghost"
@@ -437,7 +435,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       ))}
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-4 py-3 text-[13.5px] text-brand-text hover:bg-pane sm:px-5"
+        className="flex w-full items-center gap-2 px-4 py-3 text-body text-brand-text hover:bg-pane sm:px-5"
         onClick={() => setDialog({ kind: 'addField' })}
       >
         <Plus className="size-4" />
@@ -526,7 +524,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       ) : (
         <button
           type="button"
-          className="flex items-center gap-1 self-start text-[13px] text-ink-3 hover:text-ink-1"
+          className="flex items-center gap-1 self-start text-ui text-ink-3 hover:text-ink-1"
           onClick={backToList}
         >
           <ArrowLeft className="size-3.5 rtl:-scale-x-100" />
@@ -534,7 +532,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
         </button>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 dir="auto" className="font-serif text-[30px] leading-tight sm:text-[34px]">
+        <h1 dir="auto" className="font-serif text-page-title leading-tight">
           {type.name}
         </h1>
         <Button
@@ -552,7 +550,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           </Button>
         </span>
       </div>
-      <span className="text-[13px] text-ink-4">
+      <span className="text-ui text-ink-4">
         {type.notes === 0
           ? t('noteTypes.noNotes')
           : t('settings.notesCount', { count: type.notes })}

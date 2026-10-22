@@ -92,7 +92,7 @@ export function ShortcutSettings() {
   return (
     <SettingsPage title={t('settings.shortcuts')}>
       {inTab && tabKeys && (
-        <p className="flex items-start gap-2.5 rounded-lg border border-line bg-pane px-3.5 py-2.5 text-[13px] text-ink-2">
+        <p className="flex items-start gap-2.5 rounded-lg border border-line bg-pane px-3.5 py-2.5 text-ui text-ink-2">
           <Info className="mt-0.5 size-4 shrink-0 text-ink-4" />
           {t('shortcuts.inTab', {
             first: isApple ? '⌘1' : 'Ctrl+1',
@@ -108,7 +108,7 @@ export function ShortcutSettings() {
             dir="auto"
             value={filter}
             placeholder={t('shortcuts.filter')}
-            className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink-4"
+            className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-4"
             onChange={(event) => setFilter(event.target.value)}
           />
           <Kbd>/</Kbd>
@@ -130,20 +130,20 @@ export function ShortcutSettings() {
                 key={command.id}
                 className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft px-4 py-2 last:border-b-0 sm:px-5"
               >
-                <span className="text-[14px] text-ink-1">{titleOf(command)}</span>
+                <span className="text-body text-ink-1">{titleOf(command)}</span>
                 {read.custom.has(command.id) && (
-                  <span className="text-[12px] font-medium text-brand-text">
+                  <span className="text-meta font-medium text-brand-text">
                     {t('shortcuts.custom')}
                   </span>
                 )}
                 {refusal?.commandId === command.id && (
-                  <span role="alert" className="text-[12px] text-red">
+                  <span role="alert" className="text-meta text-red">
                     {refusal.message}
                   </span>
                 )}
                 <span className="ms-auto flex items-center gap-1.5">
                   {recording === command.id ? (
-                    <span className="rounded-md border border-dashed border-brand px-2 py-0.5 text-[12px] text-brand-text">
+                    <span className="rounded-md border border-dashed border-brand px-2 py-0.5 text-meta text-brand-text">
                       {t('shortcuts.pressKeys')}
                     </span>
                   ) : (

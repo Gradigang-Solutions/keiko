@@ -12,7 +12,7 @@ import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, Laptop, LoaderCircle, RefreshCw, Smartphone, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SignInDialog, useFreshSignIn } from '@/features/account'
@@ -120,18 +120,15 @@ function AccountGroup() {
           <Avatar name={name} image={account.image} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span dir="auto" className="truncate text-[15px] font-semibold">
+          <span dir="auto" className="truncate text-lead font-semibold">
             {name}
           </span>
           {account.email && (
-            <span dir="auto" className="truncate text-[13px] text-ink-3">
+            <span dir="auto" className="truncate text-ui text-ink-3">
               {account.email}
             </span>
           )}
-          <code
-            dir="ltr"
-            className="truncate text-start font-mono text-[12px] text-ink-4 select-all"
-          >
+          <code dir="ltr" className="truncate text-start font-mono text-meta text-ink-4 select-all">
             {account.userId}
           </code>
         </span>
@@ -186,16 +183,16 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
             {warn ? <TriangleAlert className="size-4" /> : <Check className="size-4" />}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[14px] font-medium">
+            <span className="text-body font-medium">
               {statusLine(view, since, t, format.number)}
             </span>
-            <span className="text-[12.5px] text-ink-3">
+            <span className="text-ui text-ink-3">
               {[
                 t('home.cards', { count: cards ?? 0 }),
                 t('topics.countTopics', { count: topics?.length ?? 0 }),
               ].join(' · ')}
             </span>
-            {view.reason && <span className="text-[12px] text-ink-4">{view.reason}</span>}
+            {view.reason && <span className="text-meta text-ink-4">{view.reason}</span>}
           </span>
           <Button
             variant="outline"
@@ -273,7 +270,7 @@ function DevicesGroup() {
       title={t('settings.group.devices')}
       {...(devices ? { caption: t('settings.devicesCount', { count: devices.length }) } : {})}
     >
-      {failed && <p className="px-5 py-4 text-[13px] text-ink-4">{t('settings.devicesOffline')}</p>}
+      {failed && <p className="px-5 py-4 text-ui text-ink-4">{t('settings.devicesOffline')}</p>}
       {devices?.map((other) => {
         const here = other.deviceId === device.deviceId
         const Icon = /ios|android|phone/i.test(other.platform) ? Smartphone : Laptop
@@ -286,17 +283,17 @@ function DevicesGroup() {
               <Icon className="size-4" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="flex items-center gap-2 text-[14px] font-medium">
+              <span className="flex items-center gap-2 text-body font-medium">
                 <span dir="auto" className="truncate">
                   {other.name}
                 </span>
                 {here && (
-                  <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] text-brand-text uppercase">
+                  <span className="rounded bg-brand-soft px-1.5 py-0.5 text-micro font-semibold tracking-caps text-brand-text uppercase">
                     {t('settings.thisDevice')}
                   </span>
                 )}
               </span>
-              <span className="text-[12.5px] text-ink-3">
+              <span className="text-ui text-ink-3">
                 {[
                   other.platform,
                   here
@@ -446,7 +443,7 @@ function DangerZone() {
               />
             </DialogDescription>
           </DialogHeader>
-          <label className="flex items-start gap-2.5 text-[13.5px]">
+          <label className="flex items-start gap-2.5 text-body">
             <Checkbox
               className="mt-0.5"
               checked={keep}
@@ -454,13 +451,11 @@ function DangerZone() {
             />
             <span className="flex flex-col gap-0.5">
               {t('settings.deleteAccountKeep')}
-              <span className="text-[12.5px] text-ink-3">
-                {t('settings.deleteAccountKeepBody')}
-              </span>
+              <span className="text-ui text-ink-3">{t('settings.deleteAccountKeepBody')}</span>
             </span>
           </label>
           {!keep && (
-            <div className="flex flex-col items-start gap-2.5 rounded-lg border border-red/30 bg-red/5 px-3.5 py-3 text-[13px] text-ink-2">
+            <div className="flex flex-col items-start gap-2.5 rounded-lg border border-red/30 bg-red/5 px-3.5 py-3 text-ui text-ink-2">
               <span className="flex gap-2">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red" />
                 {t('settings.deleteAccountWarning')}

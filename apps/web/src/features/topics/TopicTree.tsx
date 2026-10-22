@@ -1,7 +1,7 @@
 import type { TopicNode } from '@keiko/commands'
 import { isWithinTopic } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronRight, FileText, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
@@ -104,7 +104,7 @@ export function TopicTree({
           dir="auto"
           value={filter}
           placeholder={t('topics.filter')}
-          className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-4"
+          className="min-w-0 flex-1 bg-transparent text-ui outline-none placeholder:text-ink-4"
           onChange={(event) => setFilter(event.target.value)}
         />
         <Kbd>/</Kbd>
@@ -123,7 +123,7 @@ export function TopicTree({
               <TopicContextMenu topic={node}>
                 <div
                   className={cn(
-                    'group flex h-[31px] items-center gap-1.5 rounded-md pe-2 text-[12.5px] hover:bg-pane',
+                    'group flex h-[31px] items-center gap-1.5 rounded-md pe-2 text-ui hover:bg-pane',
                     node.id === currentId &&
                       'border border-line bg-surface shadow-xs hover:bg-surface',
                   )}
@@ -169,7 +169,7 @@ export function TopicTree({
                   )}
                   <span
                     className={cn(
-                      'min-w-8 text-end font-mono text-[11px]',
+                      'min-w-8 text-end font-mono text-micro',
                       node.cards > 0 ? masteryTone(node.mastery).text : 'text-ink-4',
                     )}
                   >
@@ -182,7 +182,7 @@ export function TopicTree({
         })}
       </ul>
       {tree && rows.length === 0 && (
-        <p className="px-2 py-3 text-[12.5px] text-ink-4">
+        <p className="px-2 py-3 text-ui text-ink-4">
           {tree.length === 0 ? t('topics.none') : t('topics.noMatch')}
         </p>
       )}

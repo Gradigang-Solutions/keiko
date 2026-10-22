@@ -1,12 +1,12 @@
 import { topicColor } from '@keiko/core'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useFormat } from '@/lib/format'
 
 export function TopicDot({ path, className }: { path: string; className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn('size-2 shrink-0 rounded-[2px]', className)}
+      className={cn('size-2 shrink-0 rounded-xs', className)}
       style={{ background: `var(--deck-${topicColor(path)}-dot)` }}
     />
   )
@@ -36,7 +36,7 @@ export function MasteryBar({
       <span className={cn('h-1 flex-1 overflow-hidden rounded-sm bg-line-soft', barClassName)}>
         <span className={cn('block h-full', tone.bar)} style={{ width: `${mastery}%` }} />
       </span>
-      <span className={cn('font-mono text-[11.5px]', tone.text)}>
+      <span className={cn('font-mono text-caption', tone.text)}>
         {format.percent(mastery / 100)}
       </span>
     </span>

@@ -16,7 +16,7 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { AlignLeft, ExternalLink, FileText, Link2, MoreHorizontal } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -199,8 +199,8 @@ export function Section({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-        {count !== undefined && <span className="text-[12.5px] text-ink-4">{count}</span>}
+        <h2 className="text-lead font-semibold tracking-heading">{title}</h2>
+        {count !== undefined && <span className="text-ui text-ink-4">{count}</span>}
         {note}
         {action && <div className="ms-auto">{action}</div>}
       </div>
@@ -217,7 +217,7 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
       {items.map((item) => (
         <div
           key={item.id}
-          className="flex min-w-0 flex-[1_1_240px] items-start gap-3 rounded-xl border border-line bg-surface p-3 sm:max-w-[320px]"
+          className="flex min-w-0 flex-[1_1_240px] items-start gap-3 rounded-xl border border-line bg-surface p-3 sm:max-w-xs"
         >
           <button
             type="button"
@@ -232,10 +232,10 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
               )}
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <span dir="auto" className="line-clamp-2 text-[13.5px] font-medium text-ink-1">
+              <span dir="auto" className="line-clamp-2 text-body font-medium text-ink-1">
                 {item.title}
               </span>
-              <span className="text-[12px] text-ink-4">
+              <span className="text-meta text-ink-4">
                 {item.kind === 'note'
                   ? t(item.drafted ? 'material.drafted' : 'material.note')
                   : t('material.pdfHighlights', { count: item.highlights })}
@@ -268,10 +268,10 @@ export function LinkRows({ items }: { items: readonly MaterialItem[] }) {
               rel="noreferrer noopener"
               className="flex min-w-0 flex-1 flex-col hover:underline"
             >
-              <span dir="auto" className="truncate text-[13.5px] font-medium">
+              <span dir="auto" className="truncate text-body font-medium">
                 {item.title}
               </span>
-              <span className="truncate text-[12px] text-ink-4">{host}</span>
+              <span className="truncate text-meta text-ink-4">{host}</span>
             </a>
             <ExternalLink className="size-3.5 shrink-0 text-ink-4" />
             <MaterialMenu item={item} />
@@ -296,13 +296,13 @@ export function ImageFigure({ item }: { item: MaterialItem }) {
         {url ? (
           <img src={url} alt={item.title} className="size-full object-cover" />
         ) : (
-          <span className="text-[12px] text-ink-4">
+          <span className="text-meta text-ink-4">
             {url === null ? t('material.unavailable') : '…'}
           </span>
         )}
       </button>
       <figcaption className="flex items-center gap-2 px-3 py-2">
-        <span dir="auto" className="min-w-0 flex-1 truncate text-[12.5px] text-ink-2">
+        <span dir="auto" className="min-w-0 flex-1 truncate text-ui text-ink-2">
           {item.title}
         </span>
         <MaterialMenu item={item} />

@@ -41,8 +41,8 @@ export function AttachDialog({ count, onClose }: { count: number; onClose: () =>
       onClick={() => void choose(merge)}
       className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 text-start transition-colors hover:bg-pane"
     >
-      <span className="text-[14px] font-semibold">{t(title)}</span>
-      <span className="text-[13px] text-ink-3">{t(hint)}</span>
+      <span className="text-body font-semibold">{t(title)}</span>
+      <span className="text-ui text-ink-3">{t(hint)}</span>
     </button>
   )
   return (
@@ -100,10 +100,10 @@ export function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
       onClick={() => void choose(stay)}
       className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 text-start transition-colors hover:bg-pane"
     >
-      <span dir="auto" className="text-[14px] font-semibold">
+      <span dir="auto" className="text-body font-semibold">
         {title}
       </span>
-      <span className="text-[13px] text-ink-3">{hint}</span>
+      <span className="text-ui text-ink-3">{hint}</span>
     </button>
   )
   return (

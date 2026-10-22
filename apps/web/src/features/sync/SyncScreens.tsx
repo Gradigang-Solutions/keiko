@@ -9,7 +9,7 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Button } from '@keiko/ui-web/components/button'
 import { Progress } from '@keiko/ui-web/components/progress'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from '@keiko/ui-web/components/sonner'
@@ -102,7 +102,7 @@ function SyncingDialog({
             <DialogTitle>{t('syncing.title')}</DialogTitle>
           </div>
         </DialogHeader>
-        <p role="status" className="text-[13px] text-ink-3">
+        <p role="status" className="text-ui text-ink-3">
           {line}
         </p>
         <Progress
@@ -111,7 +111,7 @@ function SyncingDialog({
         />
         {watching && (
           <>
-            <p className="text-[12.5px] text-ink-4">{t('syncing.keepUsing')}</p>
+            <p className="text-ui text-ink-4">{t('syncing.keepUsing')}</p>
             <DialogFooter>
               <Button variant="outline" onClick={onHide}>
                 {t('syncing.hide')}
@@ -137,8 +137,8 @@ function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void
       onClick={() => drastic.ask(word)}
       className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 text-start transition-colors hover:bg-pane"
     >
-      <span className="text-[14px] font-semibold">{t(title)}</span>
-      <span className="text-[13px] text-ink-3">{t(hint)}</span>
+      <span className="text-body font-semibold">{t(title)}</span>
+      <span className="text-ui text-ink-3">{t(hint)}</span>
     </button>
   )
   return (

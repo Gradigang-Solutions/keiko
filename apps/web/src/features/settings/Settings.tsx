@@ -1,7 +1,7 @@
 import type { SettingsSection } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PhoneBar } from '@/components/PhoneBar'
@@ -72,7 +72,7 @@ export function Settings({
     return (
       <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
         <PhoneBar back={back} />
-        <h1 className="font-serif text-[30px] leading-tight">{t(title)}</h1>
+        <h1 className="font-serif text-page-title leading-tight">{t(title)}</h1>
         {pages[section]()}
       </div>
     )
@@ -87,7 +87,7 @@ export function Settings({
           href={pathOf({ screen: 'settings', section: s })}
           aria-current={s === current ? 'page' : undefined}
           className={cn(
-            'flex h-9 items-center rounded-nav px-3 text-[13.5px] text-ink-2 hover:bg-pane',
+            'flex h-9 items-center rounded-nav px-3 text-body text-ink-2 hover:bg-pane',
             s === current &&
               'bg-surface font-medium text-ink-1 shadow-[0_0_0_1px_var(--line)] hover:bg-surface',
           )}
@@ -124,8 +124,8 @@ function IndexRow({
       className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0"
       onClick={onClick}
     >
-      <span className="flex-1 text-[15px]">{label}</span>
-      {value !== undefined && <span className="text-[14px] text-ink-3">{value}</span>}
+      <span className="flex-1 text-lead">{label}</span>
+      {value !== undefined && <span className="text-body text-ink-3">{value}</span>}
       <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
     </button>
   )
@@ -142,10 +142,10 @@ function PhoneIndex() {
   const [intervals, setIntervals] = useSetting('review.showIntervals')
   const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   const card = 'overflow-hidden rounded-xl border border-line bg-surface'
-  const heading = 'px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase'
+  const heading = 'px-1 text-caption font-medium tracking-caps text-ink-4 uppercase'
   return (
     <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-      <h1 className="font-serif text-[32px] leading-tight">{t('screen.settings')}</h1>
+      <h1 className="font-serif text-page-title leading-tight">{t('screen.settings')}</h1>
       <section className="flex flex-col gap-2">
         <h2 className={heading}>{t('settings.group.scheduling')}</h2>
         <div className={card}>
@@ -165,7 +165,7 @@ function PhoneIndex() {
             onClick={() => open(run, 'review')}
           />
           <label className="flex items-center gap-3 px-4 py-3">
-            <span className="flex-1 text-[15px]">{t('settings.buryRelated')}</span>
+            <span className="flex-1 text-lead">{t('settings.buryRelated')}</span>
             <Switch
               checked={bury ?? settingDefault('review.buryRelated')}
               onCheckedChange={setBury}
@@ -177,14 +177,14 @@ function PhoneIndex() {
         <h2 className={heading}>{t('settings.group.reviewScreen')}</h2>
         <div className={card}>
           <label className="flex items-center gap-3 px-4 py-3">
-            <span className="flex-1 text-[15px]">{t('settings.showIntervals')}</span>
+            <span className="flex-1 text-lead">{t('settings.showIntervals')}</span>
             <Switch
               checked={intervals ?? settingDefault('review.showIntervals')}
               onCheckedChange={setIntervals}
             />
           </label>
           <label className="flex items-center gap-3 px-4 py-3">
-            <span className="flex-1 text-[15px]">{t('settings.autoplayAudio')}</span>
+            <span className="flex-1 text-lead">{t('settings.autoplayAudio')}</span>
             <Switch
               checked={autoplay ?? settingDefault('review.autoplayAudio')}
               onCheckedChange={setAutoplay}

@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowUpRight, Check, CornerDownRight, Pencil, Terminal, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useLongChanges } from '@/components/LongChange'
@@ -173,9 +173,9 @@ function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (query: str
   const moving = changed.includes('deck')
   return (
     <div className="border-t border-line-soft">
-      <table className="w-full text-[12.5px]">
+      <table className="w-full text-ui">
         <thead>
-          <tr className="text-start text-[11px] tracking-[0.04em] text-ink-4 uppercase">
+          <tr className="text-start text-caption tracking-caps text-ink-4 uppercase">
             <th className="px-4 py-1.5 text-start font-medium">{t('ask.impact.card')}</th>
             {!moving && (
               <th className="px-4 py-1.5 text-start font-medium max-sm:hidden">
@@ -188,10 +188,7 @@ function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (query: str
         <tbody>
           {(all ? lines : lines.slice(0, FIRST)).map((line) => (
             <tr key={line.cardId} className="border-t border-line-soft align-top">
-              <td
-                dir="auto"
-                className="max-w-[300px] px-4 py-2 font-serif text-[14.5px] text-ink-1"
-              >
+              <td dir="auto" className="max-w-[300px] px-4 py-2 font-serif text-lead text-ink-1">
                 {questionOf({ id: line.cardId, front: line.front }) || '-'}
               </td>
               {!moving && (
@@ -214,7 +211,7 @@ function CardTable({ item, onBrowse }: { item: ItemImpact; onBrowse: (query: str
           ))}
         </tbody>
       </table>
-      <div className="flex flex-wrap gap-4 border-t border-line-soft px-4 py-2 text-[13px]">
+      <div className="flex flex-wrap gap-4 border-t border-line-soft px-4 py-2 text-ui">
         {!all && total > FIRST && (
           <button
             type="button"
@@ -252,14 +249,14 @@ function NoteTags({ item }: { item: ItemImpact }) {
           key={line.noteId}
           className="flex flex-wrap items-baseline gap-2 border-b border-line-soft px-4 py-2 last:border-b-0"
         >
-          <span dir="auto" className="me-2 font-serif text-[14.5px] text-ink-1">
+          <span dir="auto" className="me-2 font-serif text-lead text-ink-1">
             {questionOf({ id: line.noteId, front: line.front }) || '-'}
           </span>
           {line.added.map((tag) => (
             <span
               key={`+${tag}`}
               dir="auto"
-              className="rounded bg-green/12 px-1.5 font-mono text-[12px] text-green"
+              className="rounded bg-green/12 px-1.5 font-mono text-meta text-green"
             >
               + {tag}
             </span>
@@ -268,7 +265,7 @@ function NoteTags({ item }: { item: ItemImpact }) {
             <span
               key={`-${tag}`}
               dir="auto"
-              className="rounded bg-red/10 px-1.5 font-mono text-[12px] text-red line-through"
+              className="rounded bg-red/10 px-1.5 font-mono text-meta text-red line-through"
             >
               {tag}
             </span>
@@ -304,7 +301,7 @@ export function KindTag({ item, role }: { item: ItemImpact; role?: SplitRole | u
   return (
     <span
       className={cn(
-        'shrink-0 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-[0.04em] uppercase',
+        'shrink-0 rounded px-1.5 py-0.5 font-mono text-micro font-medium tracking-caps uppercase',
         fresh
           ? 'bg-green/12 text-green'
           : item.kind === 'reset'
@@ -366,14 +363,14 @@ export function NoteEdit({
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
       {Object.entries(fields).map(([name, value]) => (
-        <label key={name} className="flex flex-col gap-1 text-[12px] text-ink-4">
+        <label key={name} className="flex flex-col gap-1 text-meta text-ink-4">
           <span dir="auto">{name}</span>
           <textarea
             dir="auto"
             value={value}
             rows={2}
             onChange={(event) => setFields({ ...fields, [name]: event.target.value })}
-            className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[14px] text-ink-1"
+            className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-body text-ink-1"
           />
         </label>
       ))}
@@ -406,15 +403,15 @@ function CommandCall({ item, titled = true }: { item: ProposalItem; titled?: boo
   const key = `command.${item.commandId}` as MessageKey
   return (
     <div className="flex flex-col gap-1">
-      <span className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+      <span className="flex flex-wrap items-baseline gap-x-2 text-ui">
         {titled && <span className="text-ink-2">{t(key) === key ? item.commandId : t(key)}</span>}
-        <code dir="ltr" className="font-mono text-[12px] text-ink-4">
+        <code dir="ltr" className="font-mono text-meta text-ink-4">
           {item.commandId}
         </code>
       </span>
       <pre
         dir="ltr"
-        className="max-h-48 overflow-auto rounded-md bg-pane px-2.5 py-2 font-mono text-[11.5px] break-words whitespace-pre-wrap text-ink-3"
+        className="max-h-48 overflow-auto rounded-md bg-pane px-2.5 py-2 font-mono text-caption break-words whitespace-pre-wrap text-ink-3"
       >
         {JSON.stringify(item.params, null, 2)}
       </pre>
@@ -434,10 +431,10 @@ export function CommandLog({ proposal }: { proposal: ProposalRow }) {
             item.status === 'rejected' && 'opacity-50',
           )}
         >
-          <span className="pt-px font-mono text-[12px] text-ink-4">{i + 1}</span>
+          <span className="pt-px font-mono text-meta text-ink-4">{i + 1}</span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {item.status === 'rejected' && (
-              <span className="text-[11.5px] text-ink-4 uppercase">{t('ask.leftOut')}</span>
+              <span className="text-caption text-ink-4 uppercase">{t('ask.leftOut')}</span>
             )}
             <CommandCall item={item} />
           </div>
@@ -461,7 +458,7 @@ export function CommandLogToggle({
       aria-pressed={on}
       title={t('ask.commandLogHint')}
       className={cn(
-        'flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px]',
+        'flex items-center gap-1.5 rounded-md px-2 py-1 text-ui',
         on ? 'bg-ink-1 text-surface' : 'text-ink-3 hover:bg-pane hover:text-ink-1',
       )}
       onClick={() => onChange(!on)}
@@ -478,10 +475,10 @@ function TextChange({ text }: { text: NonNullable<ItemImpact['text']> }) {
       {text.before && (
         <Markdown
           source={text.before}
-          className="text-[13.5px] text-ink-4 line-through decoration-ink-4/50"
+          className="text-body text-ink-4 line-through decoration-ink-4/50"
         />
       )}
-      <Markdown source={text.after} className="font-serif text-[15px] leading-[1.55] text-ink-1" />
+      <Markdown source={text.after} className="font-serif text-lead leading-prose text-ink-1" />
     </div>
   )
 }
@@ -518,7 +515,7 @@ export function ItemView({
         role === 'part' && 'ms-6',
       )}
     >
-      <div className="flex items-center gap-2.5 border-b border-line-soft px-3.5 py-2 text-[12.5px]">
+      <div className="flex items-center gap-2.5 border-b border-line-soft px-3.5 py-2 text-ui">
         {role === 'part' ? (
           <CornerDownRight className="size-3.5 text-ink-4 rtl:-scale-x-100" />
         ) : (
@@ -545,7 +542,7 @@ export function ItemView({
         <div className={cn(rejected && 'opacity-50')}>
           {fields?.before && (
             <div className="border-b border-line-soft px-4 py-2.5 text-ink-4 line-through">
-              <Markdown source={fields.before[0] ?? ''} className="font-serif text-[15px]" />
+              <Markdown source={fields.before[0] ?? ''} className="font-serif text-lead" />
             </div>
           )}
           <div className="flex gap-3 px-4 py-2.5">
@@ -561,24 +558,24 @@ export function ItemView({
                 <>
                   <Markdown
                     source={fields.after[0] ?? ''}
-                    className="font-serif text-[15px] text-ink-1"
+                    className="font-serif text-lead text-ink-1"
                   />
                   {fields.after
                     .slice(1)
                     .map((value, i) =>
                       value ? (
-                        <Markdown key={i} source={value} className="text-[13px] text-ink-3" />
+                        <Markdown key={i} source={value} className="text-ui text-ink-3" />
                       ) : null,
                     )}
                 </>
               ) : (
                 <>
-                  <span dir="auto" className="font-serif text-[16px] text-ink-1">
+                  <span dir="auto" className="font-serif text-reading text-ink-1">
                     {headline(impact, '')}
                   </span>
-                  {note && <span className="text-[12.5px] text-ink-3">{note}</span>}
+                  {note && <span className="text-ui text-ink-3">{note}</span>}
                   {impact.error && (
-                    <span className="text-[12.5px] text-red">{t('ask.impact.fails')}</span>
+                    <span className="text-ui text-red">{t('ask.impact.fails')}</span>
                   )}
                   {impact.text && <TextChange text={impact.text} />}
                   {impact.kind === 'change' && <CommandCall item={item} titled={false} />}
@@ -625,7 +622,7 @@ export function ProposalPill({ proposal }: { proposal: ProposalRow }) {
   return (
     <span
       className={cn(
-        'rounded px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] uppercase',
+        'rounded px-1.5 py-0.5 text-micro font-semibold tracking-caps uppercase',
         proposal.status === 'pending' && 'bg-amber/15 text-amber',
         proposal.status === 'applied' && 'bg-green/12 text-green',
         proposal.status === 'discarded' && 'bg-pane text-ink-4',
@@ -716,22 +713,20 @@ export function ProposalReview({
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-[760px]">
+      <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-reading">
         <div className="flex items-center gap-2.5 border-b border-line-soft py-4 ps-5 pe-12">
-          <DialogTitle className="shrink-0 text-[15px] font-semibold">
+          <DialogTitle className="shrink-0 text-lead font-semibold">
             {t(data?.impact.deck ? 'ask.deck.title' : 'ask.proposed')}
           </DialogTitle>
           {data && (
-            <span className="min-w-0 truncate text-[13px] text-ink-4">
+            <span className="min-w-0 truncate text-ui text-ink-4">
               {count(data.proposal, data.impact)}
             </span>
           )}
           <span className="flex-1" />
           {data && <ProposalPill proposal={data.proposal} />}
         </div>
-        <DialogDescription
-          className={cn('px-5 pt-3 text-[12.5px] text-ink-4', !chatTitle && 'sr-only')}
-        >
+        <DialogDescription className={cn('px-5 pt-3 text-ui text-ink-4', !chatTitle && 'sr-only')}>
           {chatTitle ? t('ask.fromChat', { title: chatTitle }) : t('ask.proposed')}
         </DialogDescription>
         {data && log ? (

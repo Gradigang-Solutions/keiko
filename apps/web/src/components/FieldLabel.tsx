@@ -4,7 +4,7 @@ export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: 
   return (
     <label
       htmlFor={htmlFor}
-      className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase"
+      className="text-caption font-medium tracking-caps text-ink-4 uppercase"
     >
       {children}
     </label>

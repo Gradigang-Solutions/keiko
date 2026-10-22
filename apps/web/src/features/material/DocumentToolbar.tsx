@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   ArrowLeft,
   ChevronLeft,
@@ -54,7 +54,7 @@ export function DocumentToolbar({
       {!phone && !panel.open && <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />}
       <button
         type="button"
-        className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-ink-3 hover:bg-pane max-sm:text-brand-text"
+        className="flex items-center gap-1 rounded-md px-1.5 py-1 text-ui text-ink-3 hover:bg-pane max-sm:text-brand-text"
         onClick={() => run('nav.topic.open', { topicId: doc.topicId })}
       >
         <ArrowLeft className="size-4 rtl:-scale-x-100" />
@@ -65,13 +65,13 @@ export function DocumentToolbar({
           <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-red/10 text-red">
             <FileText className="size-3.5" />
           </span>
-          <span dir="auto" className="truncate text-[13.5px] font-medium">
+          <span dir="auto" className="truncate text-body font-medium">
             {doc.title}
           </span>
         </span>
       )}
       {phone && (
-        <span className="min-w-0 flex-1 truncate text-center text-[14px] font-medium">
+        <span className="min-w-0 flex-1 truncate text-center text-body font-medium">
           {t('doc.pageShort', { page })}
         </span>
       )}
@@ -97,7 +97,7 @@ export function DocumentToolbar({
             <IconButton label={t('doc.zoomOut')} onClick={() => zoomBy(-1)}>
               <Minus />
             </IconButton>
-            <span className="w-11 text-center font-mono text-[12px]">{format.percent(zoom)}</span>
+            <span className="w-11 text-center font-mono text-meta">{format.percent(zoom)}</span>
             <IconButton label={t('doc.zoomIn')} onClick={() => zoomBy(1)}>
               <Plus />
             </IconButton>
@@ -164,7 +164,7 @@ function PageField({
   useEffect(() => setText(String(page)), [page])
   return (
     <form
-      className="flex items-center gap-1.5 text-[13px] text-ink-3"
+      className="flex items-center gap-1.5 text-ui text-ink-3"
       onSubmit={(event) => {
         event.preventDefault()
         const n = Number(text)
@@ -176,11 +176,11 @@ function PageField({
         inputMode="numeric"
         aria-label={t('doc.page')}
         value={text}
-        className="h-8 w-11 rounded-md border border-line bg-surface text-center font-mono text-[12.5px] outline-none focus:border-brand/60"
+        className="h-8 w-11 rounded-md border border-line bg-surface text-center font-mono text-ui outline-none focus:border-brand/60"
         onChange={(event) => setText(event.target.value)}
         onBlur={() => setText(String(page))}
       />
-      <span className="font-mono text-[12.5px]">/ {pages || '–'}</span>
+      <span className="font-mono text-ui">/ {pages || '–'}</span>
     </form>
   )
 }

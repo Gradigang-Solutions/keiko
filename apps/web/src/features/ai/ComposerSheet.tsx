@@ -34,8 +34,8 @@ function Row({
     >
       {icon}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[15px] text-ink-1">{title}</span>
-        {hint && <span className="truncate text-[13px] text-ink-4">{hint}</span>}
+        <span className="truncate text-lead text-ink-1">{title}</span>
+        {hint && <span className="truncate text-ui text-ink-4">{hint}</span>}
       </span>
       {end}
     </button>
@@ -86,7 +86,7 @@ export function ComposerSheet({
             >
               <ChevronLeft className="size-5 rtl:-scale-x-100" />
             </button>
-            <DrawerTitle className="text-[15px] font-semibold">{t('ask.context')}</DrawerTitle>
+            <DrawerTitle className="text-lead font-semibold">{t('ask.context')}</DrawerTitle>
           </div>
         )}
         <DrawerDescription className="sr-only">{t('ask.addToHint')}</DrawerDescription>

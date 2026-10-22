@@ -9,7 +9,7 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   AlignLeft,
   CornerDownLeft,
@@ -55,7 +55,7 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + needle.length)) {
     if (at > from) parts.push(text.slice(from, at))
     parts.push(
-      <mark key={at} className="rounded-[3px] bg-brand-soft-2 px-px text-inherit">
+      <mark key={at} className="rounded-swatch bg-brand-soft-2 px-px text-inherit">
         {text.slice(at, at + needle.length)}
       </mark>,
     )
@@ -177,7 +177,7 @@ export function SearchDialog() {
           .join(' · '),
         end:
           topic.cards > 0 ? (
-            <span className={cn('font-mono text-[12px]', tone.text)}>
+            <span className={cn('font-mono text-meta', tone.text)}>
               {format.percent(topic.mastery / 100)}
             </span>
           ) : undefined,
@@ -334,7 +334,7 @@ export function SearchDialog() {
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0',
           phone
-            ? 'inset-0 h-dvh max-w-none translate-0 rounded-none border-0 pt-[env(safe-area-inset-top)]'
+            ? 'inset-0 h-dvh max-w-none translate-0 rounded-none border-0 pt-safe'
             : 'top-24 max-h-[min(720px,calc(100dvh-8rem))] translate-y-0 sm:max-w-[660px]',
         )}
       >
@@ -355,7 +355,7 @@ export function SearchDialog() {
             aria-label={t('search.title')}
             className={cn(
               'min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-4',
-              phone ? 'text-[16px]' : 'text-[18px]',
+              phone ? 'text-reading' : 'text-reading',
             )}
             onChange={(event) => {
               openWhenCurrent.current = false
@@ -385,7 +385,7 @@ export function SearchDialog() {
           {phone ? (
             <button
               type="button"
-              className="text-[15px] text-brand-text"
+              className="text-lead text-brand-text"
               onClick={() => setOpen(false)}
             >
               {t('dialog.cancel')}
@@ -407,7 +407,7 @@ export function SearchDialog() {
                 type="button"
                 aria-pressed={filter === f}
                 className={cn(
-                  'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-ink-3',
+                  'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-ui text-ink-3',
                   filter === f ? 'bg-pane font-medium text-ink-1' : 'hover:bg-pane/60',
                   phone && filter === f && 'bg-brand text-on-brand',
                 )}
@@ -415,7 +415,7 @@ export function SearchDialog() {
               >
                 {t(`search.filter.${f}`)}
                 {counts[f] !== undefined && (
-                  <span className="font-mono text-[11px] opacity-70">
+                  <span className="font-mono text-micro opacity-70">
                     {format.number(counts[f])}
                   </span>
                 )}
@@ -434,7 +434,7 @@ export function SearchDialog() {
             return (
               <div key={row.key}>
                 {heading && (
-                  <div className="px-3 pt-3.5 pb-1.5 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+                  <div className="px-3 pt-3.5 pb-1.5 text-caption font-medium tracking-caps text-ink-4 uppercase">
                     {titles[row.group]}
                   </div>
                 )}
@@ -456,21 +456,21 @@ export function SearchDialog() {
                     <span
                       dir="auto"
                       className={cn(
-                        'truncate text-[14px] text-ink-1',
-                        row.mono && 'font-mono text-[13.5px]',
+                        'truncate text-body text-ink-1',
+                        row.mono && 'font-mono text-body',
                       )}
                     >
                       {row.title}
                     </span>
                     {row.detail && (
-                      <span dir="auto" className="truncate text-[12.5px] text-ink-4">
+                      <span dir="auto" className="truncate text-ui text-ink-4">
                         {row.detail}
                       </span>
                     )}
                   </span>
                   {row.end}
                   {i === active && !phone && (
-                    <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
+                    <span className="flex items-center gap-1.5 text-meta text-ink-3">
                       {t('search.open')}
                       <Kbd>
                         <CornerDownLeft className="size-3" />
@@ -482,16 +482,16 @@ export function SearchDialog() {
             )
           })}
           {needle && results && rows.length === 0 && (
-            <p className="px-3 py-10 text-center text-[14px] text-ink-4">
+            <p className="px-3 py-10 text-center text-body text-ink-4">
               {t('search.nothing', { query: settled.trim() })}
             </p>
           )}
           {!needle && rows.length === 0 && (
-            <p className="px-3 py-10 text-center text-[14px] text-ink-4">{t('search.hint')}</p>
+            <p className="px-3 py-10 text-center text-body text-ink-4">{t('search.hint')}</p>
           )}
         </div>
         {!phone && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft bg-pane/50 px-4 py-2.5 text-[12px] text-ink-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft bg-pane/50 px-4 py-2.5 text-meta text-ink-3">
             <span className="flex items-center gap-1.5">
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>

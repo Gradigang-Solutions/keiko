@@ -12,7 +12,7 @@ import {
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { AlignLeft, Info, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
@@ -166,13 +166,13 @@ function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) 
     <>
       <span className="flex min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5">
         <TopicDot path={topic.path} />
-        <span dir="auto" className="truncate font-mono text-[12px]">
+        <span dir="auto" className="truncate font-mono text-meta">
           {topic.path}
         </span>
       </span>
       <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
       {!phone && <TopicMenu topic={topic} />}
-      <span className="min-w-0 truncate text-[12.5px] text-ink-4">
+      <span className="min-w-0 truncate text-ui text-ink-4">
         {[
           ...(topic.subtopics.length > 0
             ? [t('topic.subtopicCount', { count: topic.subtopics.length })]
@@ -206,13 +206,7 @@ export function TopicHeader({
         </div>
       )}
       <div className="group flex items-start gap-2">
-        <h1
-          dir="auto"
-          className={cn(
-            'font-serif leading-[1.1] tracking-[-0.01em]',
-            phone ? 'text-[32px]' : 'text-[42px]',
-          )}
-        >
+        <h1 dir="auto" className="font-serif text-display leading-[1.1] tracking-heading">
           {topic.title ?? topicName(topic.path)}
         </h1>
         <button
@@ -229,7 +223,7 @@ export function TopicHeader({
           dir="auto"
           className={cn(
             'max-w-[720px] font-serif text-ink-2',
-            phone ? 'text-[16.5px] leading-[1.55]' : 'text-[18px] leading-[1.55]',
+            phone ? 'text-reading leading-prose' : 'text-reading leading-prose',
           )}
         >
           {topic.description}
@@ -286,22 +280,22 @@ function DetailsDialog({
               .catch((error: unknown) => reportFailure(t, error))
           }}
         >
-          <label className="flex flex-col gap-1.5 text-[12px] text-ink-4">
+          <label className="flex flex-col gap-1.5 text-meta text-ink-4">
             {t('newTopic.displayTitle')}
             <Input
               dir="auto"
-              className="font-serif text-[16px] text-ink-1"
+              className="font-serif text-reading text-ink-1"
               value={title}
               placeholder={topicName(topic.path)}
               onChange={(event) => setTitle(event.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] text-ink-4">
+          <label className="flex flex-col gap-1.5 text-meta text-ink-4">
             {t('topic.description')}
             <textarea
               dir="auto"
               rows={3}
-              className="rounded-md border border-line bg-surface px-3 py-2 text-[14px] text-ink-1 outline-none focus:border-brand/60"
+              className="rounded-md border border-line bg-surface px-3 py-2 text-body text-ink-1 outline-none focus:border-brand/60"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
             />
@@ -338,7 +332,7 @@ export function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boo
           <span className="flex items-baseline gap-2">
             <span className={tone.text}>{format.percent(topic.mastery / 100)}</span>
             {change !== 0 && (
-              <span className="text-[12.5px] font-normal text-ink-4">
+              <span className="text-ui font-normal text-ink-4">
                 {t('topic.masteryWeek', { change: `${change > 0 ? '+' : '−'}${Math.abs(change)}` })}
               </span>
             )}
@@ -379,9 +373,9 @@ export function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boo
             key={cell.label}
             className="flex w-[132px] shrink-0 snap-start flex-col gap-1 rounded-xl border border-line bg-surface p-3"
           >
-            <span className="text-[12px] text-ink-3">{cell.label}</span>
-            <span className="text-[22px] font-semibold">{cell.value}</span>
-            <span className="truncate text-[11.5px] text-ink-4">{cell.detail}</span>
+            <span className="text-meta text-ink-3">{cell.label}</span>
+            <span className="text-title font-semibold">{cell.value}</span>
+            <span className="truncate text-caption text-ink-4">{cell.detail}</span>
           </div>
         ))}
       </div>
@@ -397,9 +391,9 @@ export function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boo
             cell.wide && 'min-w-[260px] flex-[2_1_260px]',
           )}
         >
-          <span className="text-[12.5px] text-ink-3">{cell.label}</span>
-          <span className="text-[24px] font-semibold tracking-[-0.01em]">{cell.value}</span>
-          <span className="text-[12px] text-ink-4">{cell.detail}</span>
+          <span className="text-ui text-ink-3">{cell.label}</span>
+          <span className="text-figure font-semibold tracking-heading">{cell.value}</span>
+          <span className="text-meta text-ink-4">{cell.detail}</span>
         </div>
       ))}
     </div>
@@ -426,7 +420,7 @@ function MasteryStates({ states }: { states: Topic['states'] }) {
             ) : null,
           )}
       </span>
-      <span className="flex flex-wrap gap-x-3 text-[11.5px] text-ink-3">
+      <span className="flex flex-wrap gap-x-3 text-caption text-ink-3">
         {parts.map(([key, count]) => (
           <span key={key}>
             {t(`topic.state.${key}`)} {format.number(count)}
@@ -457,7 +451,7 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
       note={
         draft === null &&
         topic.summary && (
-          <span className="flex items-center gap-1.5 text-[12px] text-ink-4">
+          <span className="flex items-center gap-1.5 text-meta text-ink-4">
             {topic.summaryDrafted ? (
               <>
                 <Sparkle className="size-3 text-brand-text" />
@@ -512,11 +506,11 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
         </div>
       ) : topic.summary ? (
         <div className="rounded-xl border border-line bg-surface px-6 py-5">
-          <div className="mx-auto max-w-[640px]">
+          <div className="mx-auto max-w-review">
             <div
               dir="auto"
               className={cn(
-                'card-face font-serif text-[17px] leading-[1.6]',
+                'card-face font-serif text-reading leading-reading',
                 phone && !full && 'line-clamp-5',
               )}
               // Card faces are centred (card.css, outside Tailwind's layers).
@@ -526,7 +520,7 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
             {phone && !full && (
               <button
                 type="button"
-                className="mt-2 text-[14px] text-brand-text"
+                className="mt-2 text-body text-brand-text"
                 onClick={() => setFull(true)}
               >
                 {t('topic.readFull')}
@@ -535,7 +529,7 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
           </div>
         </div>
       ) : (
-        <p className="text-[13.5px] text-ink-4">{t('topic.noSummary')}</p>
+        <p className="text-body text-ink-4">{t('topic.noSummary')}</p>
       )}
     </Section>
   )
@@ -580,7 +574,7 @@ function MaterialSections({ topicId }: { topicId: string }) {
           <DocumentCards items={documents} />
           <DropZone
             accept={MATERIAL_TYPES}
-            className="min-w-[240px] flex-[1_1_240px] sm:max-w-[320px]"
+            className="min-w-[240px] flex-[1_1_240px] sm:max-w-xs"
             title={t('topic.dropFiles')}
             detail={t('topic.dropDetail')}
             onFiles={addFiles}
@@ -633,11 +627,11 @@ function TopicCards({ topic }: { topic: Topic }) {
   return (
     <Section title={t('topic.cards')} count={found.total}>
       {found.cards.length === 0 ? (
-        <p className="text-[13.5px] text-ink-4">{t('topic.noCards')}</p>
+        <p className="text-body text-ink-4">{t('topic.noCards')}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full text-[13px]">
-            <thead className="border-b border-line-soft text-[11.5px] text-ink-4">
+          <table className="w-full text-ui">
+            <thead className="border-b border-line-soft text-caption text-ink-4">
               <tr>
                 <th className="px-4 py-2.5 text-start font-medium">{t('browse.column.front')}</th>
                 <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.status')}</th>
@@ -654,7 +648,7 @@ function TopicCards({ topic }: { topic: Topic }) {
                     className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
                     onClick={() => run('ui.cardEditor.open', { cardId: card.id })}
                   >
-                    <td dir="auto" className="max-w-0 truncate px-4 py-3 font-serif text-[15px]">
+                    <td dir="auto" className="max-w-0 truncate px-4 py-3 font-serif text-lead">
                       {questionOf(card)}
                     </td>
                     <td className={cn('px-3 py-3', shown.tone)}>{shown.text}</td>
@@ -675,7 +669,7 @@ function TopicCards({ topic }: { topic: Topic }) {
                 )
               })}
               <tr className="cursor-pointer text-brand-text hover:bg-pane" onClick={openBrowse}>
-                <td colSpan={4} className="px-4 py-2.5 text-[12.5px]">
+                <td colSpan={4} className="px-4 py-2.5 text-ui">
                   <button type="button" className="hover:underline">
                     {more > 0 ? t('topic.moreInBrowse', { count: more }) : t('topic.openInBrowse')}
                   </button>
@@ -698,17 +692,17 @@ function WeakSpots({ topic }: { topic: Topic }) {
   return (
     <RailCard title={t('topic.weakSpots')} hint={t('topic.weakSpotsHint')}>
       {weak.length === 0 ? (
-        <p className="text-[13px] text-ink-4">{t('topic.noWeakSpots')}</p>
+        <p className="text-ui text-ink-4">{t('topic.noWeakSpots')}</p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {weak.slice(0, 3).map((spot) => (
             <li key={spot.cardId}>
               <button
                 type="button"
-                className="flex w-full items-baseline gap-2 text-start text-[13px] hover:underline"
+                className="flex w-full items-baseline gap-2 text-start text-ui hover:underline"
                 onClick={() => run('ui.cardEditor.open', { cardId: spot.cardId })}
               >
-                <span className="shrink-0 font-mono text-[12px] text-amber">
+                <span className="shrink-0 font-mono text-meta text-amber">
                   {t('topic.lapses', { count: spot.again })} {t('review.rating.again')}
                 </span>
                 <span dir="auto" className="min-w-0 truncate">
@@ -722,7 +716,7 @@ function WeakSpots({ topic }: { topic: Topic }) {
       {askAi && weak.length > 0 && (
         <button
           type="button"
-          className="flex items-center gap-1.5 self-start text-[13px] font-medium text-brand-text hover:underline [&_svg]:size-3.5"
+          className="flex items-center gap-1.5 self-start text-ui font-medium text-brand-text hover:underline [&_svg]:size-3.5"
           onClick={() => askAi.analyzeWeakSpots(topic)}
         >
           <Sparkle />
@@ -740,23 +734,21 @@ function InDecks({ topic }: { topic: Topic }) {
   return (
     <RailCard title={t('topic.inDecksTitle')} count={topic.decks.length}>
       {topic.decks.length === 0 ? (
-        <p className="text-[13px] text-ink-4">{t('topic.noDecks')}</p>
+        <p className="text-ui text-ink-4">{t('topic.noDecks')}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {topic.decks.map((deck) => (
             <li key={deck.id}>
               <button
                 type="button"
-                className="flex w-full items-center gap-2.5 rounded-md py-1 text-start text-[13px] hover:bg-pane"
+                className="flex w-full items-center gap-2.5 rounded-md py-1 text-start text-ui hover:bg-pane"
                 onClick={() => run('nav.deck.open', { deckId: deck.id })}
               >
                 <DeckTile deck={deck} size={24} />
                 <span dir="auto" className="min-w-0 flex-1 truncate">
                   {deck.name}
                 </span>
-                <span className="font-mono text-[12px] text-ink-4">
-                  {format.number(deck.cards)}
-                </span>
+                <span className="font-mono text-meta text-ink-4">{format.number(deck.cards)}</span>
               </button>
             </li>
           ))}
@@ -812,8 +804,8 @@ function RailCard({
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex items-center gap-2">
-        <h2 className="text-[14px] font-semibold">{title}</h2>
-        {count !== undefined && <span className="text-[12px] text-ink-4">{count}</span>}
+        <h2 className="text-body font-semibold">{title}</h2>
+        {count !== undefined && <span className="text-meta text-ink-4">{count}</span>}
         {hint && <InfoHint label={title} text={hint} />}
       </div>
       {children}
@@ -837,16 +829,14 @@ function InfoHint({ label, text }: { label: string; text: string }) {
     return (
       <Popover>
         <PopoverTrigger asChild>{mark}</PopoverTrigger>
-        <PopoverContent className="w-72 text-[12.5px] leading-relaxed text-ink-2">
-          {text}
-        </PopoverContent>
+        <PopoverContent className="w-72 text-ui leading-relaxed text-ink-2">{text}</PopoverContent>
       </Popover>
     )
   }
   return (
     <Tooltip>
       <TooltipTrigger asChild>{mark}</TooltipTrigger>
-      <TooltipContent className="max-w-72 text-[12.5px] leading-relaxed">{text}</TooltipContent>
+      <TooltipContent className="max-w-72 text-ui leading-relaxed">{text}</TooltipContent>
     </Tooltip>
   )
 }

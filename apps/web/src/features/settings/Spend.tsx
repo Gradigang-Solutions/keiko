@@ -36,15 +36,15 @@ export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-xl border border-line bg-surface px-5 py-4">
       <div className="flex min-w-[200px] flex-1 flex-col gap-1">
-        <span className="text-[12.5px] text-ink-3">{t('settings.costTotal')}</span>
-        <span className="text-[28px] font-semibold tracking-[-0.01em] tabular-nums">
+        <span className="text-ui text-ink-3">{t('settings.costTotal')}</span>
+        <span className="text-figure font-semibold tracking-heading tabular-nums">
           {format.usd(cost.total)}
         </span>
-        <span className="text-[12px] text-ink-4">
+        <span className="text-meta text-ink-4">
           {t('settings.costBody', { date: format.day(asOf, { dateStyle: 'medium' }) })}
         </span>
         {cost.unpriced > 0 && (
-          <span className="text-[12px] text-ink-4">
+          <span className="text-meta text-ink-4">
             {t('settings.costUnpriced', { count: cost.unpriced })}
           </span>
         )}
@@ -76,19 +76,19 @@ export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
               </Pie>
             </PieChart>
           </ChartContainer>
-          <ul className="flex min-w-[240px] flex-col gap-1.5 text-[13px]">
+          <ul className="flex min-w-[240px] flex-col gap-1.5 text-ui">
             {points.map((point) => (
               <li key={point.label} className="flex items-center gap-2.5">
                 <span
                   aria-hidden
-                  className="size-2.5 shrink-0 rounded-[3px]"
+                  className="size-2.5 shrink-0 rounded-swatch"
                   style={{ background: point.color }}
                 />
                 <span className="flex-1 text-ink-2">{point.label}</span>
                 <span className="text-end text-ink-1 tabular-nums">
                   {format.usd(point.value ?? 0)}
                 </span>
-                <span className="w-11 text-end font-mono text-[12px] text-ink-3">
+                <span className="w-11 text-end font-mono text-meta text-ink-3">
                   {format.percent(share(point.value ?? 0))}
                 </span>
               </li>

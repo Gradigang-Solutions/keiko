@@ -13,7 +13,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import type { MessageKey } from '@keiko/i18n'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowLeft, ArrowUpRight, ChevronRight, Lock, Plug } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -58,15 +58,15 @@ function McpInstead() {
       <div className="flex gap-3">
         <Plug aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-text" />
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-[14px] font-semibold text-ink-1">{t('settings.mcpInstead')}</h2>
-          <p className="text-[13px] text-ink-2">{t('settings.mcpInsteadBody')}</p>
+          <h2 className="text-body font-semibold text-ink-1">{t('settings.mcpInstead')}</h2>
+          <p className="text-ui text-ink-2">{t('settings.mcpInsteadBody')}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 ps-7">
         {endpoint && (
           <code
             dir="ltr"
-            className="min-w-0 truncate rounded-lg border border-line-soft bg-surface px-2.5 py-1.5 font-mono text-[12.5px] select-all"
+            className="min-w-0 truncate rounded-lg border border-line-soft bg-surface px-2.5 py-1.5 font-mono text-ui select-all"
           >
             {endpoint}
           </code>
@@ -149,7 +149,7 @@ export function AiSettings() {
                 onChange={(model) => setModel(kind.feature, model)}
               />
             ) : (
-              <span className="text-[13px] text-ink-4">{t('settings.providerNotConnected')}</span>
+              <span className="text-ui text-ink-4">{t('settings.providerNotConnected')}</span>
             )}
           </Row>
         ))}
@@ -157,7 +157,7 @@ export function AiSettings() {
 
       <Group title={t('settings.group.behaviour')}>
         <Row label={t('settings.previewChanges')} description={t('settings.previewChangesBody')}>
-          <span className="flex items-center gap-1.5 text-[13px] text-ink-3">
+          <span className="flex items-center gap-1.5 text-ui text-ink-3">
             <Lock className="size-3.5" />
             {t('settings.alwaysOn')}
           </span>
@@ -383,7 +383,7 @@ export function AiLogSettings() {
         {!phone && (
           <button
             type="button"
-            className="flex items-center gap-1 text-[13.5px] text-brand-text"
+            className="flex items-center gap-1 text-body text-brand-text"
             onClick={() => run('nav.settings.open', { section: 'ai' })}
           >
             <ArrowLeft className="size-4 rtl:-scale-x-100" />
@@ -425,11 +425,11 @@ export function AiLogSettings() {
       )}
       {usage && usage.requests > 0 && <Spend cost={usage.cost} asOf={usage.pricesAsOf} />}
       {log && log.total === 0 ? (
-        <p className="text-[13.5px] text-ink-4">{t('settings.logEmpty')}</p>
+        <p className="text-body text-ink-4">{t('settings.logEmpty')}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full text-[13px]">
-            <thead className="text-[11.5px] text-ink-4 uppercase">
+          <table className="w-full text-ui">
+            <thead className="text-caption text-ink-4 uppercase">
               <tr className="border-b border-line">
                 <th className="whitespace-nowrap px-4 py-2 text-start font-medium">
                   {t('settings.logTime')}
@@ -497,12 +497,12 @@ export function AiLogSettings() {
                           <span dir="auto" className="truncate">
                             {group.context}
                           </span>
-                          <span className="shrink-0 rounded bg-pane px-1.5 text-[11.5px] text-ink-3 tabular-nums">
+                          <span className="shrink-0 rounded bg-pane px-1.5 text-caption text-ink-3 tabular-nums">
                             {format.number(group.requests.length)}
                           </span>
                         </button>
                         {(group.errors > 0 || group.stopped > 0) && (
-                          <span className="shrink-0 text-[11.5px] text-ink-4">
+                          <span className="shrink-0 text-caption text-ink-4">
                             {t('settings.logProblems', {
                               errors: group.errors,
                               stopped: group.stopped,
@@ -553,13 +553,13 @@ export function AiLogSettings() {
                         </td>
                         <td className="px-2 py-1.5 text-ink-3">
                           {request.task && (
-                            <code dir="ltr" className="font-mono text-[11.5px]">
+                            <code dir="ltr" className="font-mono text-caption">
                               {request.task}
                             </code>
                           )}
                           {request.outcome !== 'done' && (
                             <span
-                              className="ms-2 rounded bg-pane px-1.5 py-0.5 text-[11px] text-ink-3 uppercase"
+                              className="ms-2 rounded bg-pane px-1.5 py-0.5 text-caption text-ink-3 uppercase"
                               title={request.error}
                             >
                               {t(
@@ -571,7 +571,7 @@ export function AiLogSettings() {
                           )}
                           {request.cacheNote && (
                             <span
-                              className="ms-2 text-[12px] text-amber"
+                              className="ms-2 text-meta text-amber"
                               title={JSON.stringify(request.fingerprint)}
                             >
                               {cacheNote(request.cacheNote)}
@@ -611,7 +611,7 @@ export function AiLogSettings() {
         </div>
       )}
       {log && log.total > LOG_PAGE && (
-        <div className="flex items-center justify-end gap-3 text-[13px] text-ink-3">
+        <div className="flex items-center justify-end gap-3 text-ui text-ink-3">
           <span className="tabular-nums">
             {t('settings.logPage', {
               from: format.number(log.offset + 1),
@@ -649,11 +649,11 @@ function Totals({ cells }: { cells: { label: string; value: string; detail?: str
           key={cell.label}
           className="flex min-w-[150px] flex-[1_1_150px] flex-col gap-1 border-e border-line-soft px-4 py-3.5 last:border-e-0"
         >
-          <span className="text-[12.5px] text-ink-3">{cell.label}</span>
-          <span className="text-[22px] font-semibold tracking-[-0.01em] tabular-nums">
+          <span className="text-ui text-ink-3">{cell.label}</span>
+          <span className="text-title font-semibold tracking-heading tabular-nums">
             {cell.value}
           </span>
-          {cell.detail && <span className="text-[12px] text-ink-4">{cell.detail}</span>}
+          {cell.detail && <span className="text-meta text-ink-4">{cell.detail}</span>}
         </div>
       ))}
     </div>

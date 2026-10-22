@@ -1,6 +1,6 @@
 import { STRUGGLING_LAPSES } from '@keiko/core'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useRef } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -68,10 +68,10 @@ export function CardList({
                 </span>
               )}
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span dir="auto" className="truncate font-serif text-[16px] text-ink-1">
+                <span dir="auto" className="truncate font-serif text-reading text-ink-1">
                   {questionOf(card)}
                 </span>
-                <span className="flex items-center gap-1.5 text-[12px] text-ink-4">
+                <span className="flex items-center gap-1.5 text-meta text-ink-4">
                   {card.tags[0] && (
                     <span dir="auto" className="truncate font-mono">
                       {card.tags[0].split('::').at(-1)}
@@ -86,7 +86,7 @@ export function CardList({
               </span>
               <span
                 className={cn(
-                  'shrink-0 text-[12px]',
+                  'shrink-0 text-meta',
                   card.lapses >= STRUGGLING_LAPSES ? 'text-amber' : 'text-ink-4',
                 )}
               >

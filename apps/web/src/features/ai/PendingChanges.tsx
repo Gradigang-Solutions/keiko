@@ -50,7 +50,7 @@ function Section({
   const { chatId } = proposal.source
   return (
     <section className="flex shrink-0 flex-col gap-2.5 border-b border-line-soft px-5 py-4 last:border-b-0">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ui text-ink-4">
         {chatId && chat ? (
           <button
             type="button"
@@ -140,19 +140,17 @@ export function PendingChanges() {
   }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-[760px]">
+      <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-reading">
         <div className="flex items-center gap-2.5 border-b border-line-soft py-4 ps-5 pe-12">
-          <DialogTitle className="text-[15px] font-semibold">{t('ask.pending')}</DialogTitle>
+          <DialogTitle className="text-lead font-semibold">{t('ask.pending')}</DialogTitle>
           {data && data.length > 0 && (
-            <span className="text-[13px] text-ink-4">
-              {t('ask.proposals', { count: data.length })}
-            </span>
+            <span className="text-ui text-ink-4">{t('ask.proposals', { count: data.length })}</span>
           )}
         </div>
         <DialogDescription className="sr-only">{t('ask.pendingHint')}</DialogDescription>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {data?.length === 0 && (
-            <p className="px-5 py-8 text-center text-[13.5px] text-ink-4">{t('ask.pendingNone')}</p>
+            <p className="px-5 py-8 text-center text-body text-ink-4">{t('ask.pendingNone')}</p>
           )}
           {data?.map(({ proposal, impact, chat }) => (
             <Section

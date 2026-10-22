@@ -1,6 +1,6 @@
 import { colorsOf, renderCard, type CardRow, type NoteRow, type NoteType } from '@keiko/core'
 import { fieldToHtml, renderHtml, themeColors as fitColors, type ColorFit } from '@keiko/markdown'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'

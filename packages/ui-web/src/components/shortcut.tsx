@@ -1,7 +1,7 @@
 import { ArrowBigUp, ChevronUp, Command, Option } from 'lucide-react'
 import { useDirection } from '@keiko/ui-web/components/direction'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { cn } from 'cn'
+import { cn } from '../lib/utils'
 
 export const isApple =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
