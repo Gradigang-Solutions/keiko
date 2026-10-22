@@ -2,19 +2,13 @@ import { CONVERSATION_CACHE_MS } from '@keiko/ai'
 import type { StoredMessage } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  BarChart3,
-  ChevronRight,
-  FileText,
-  Flag,
-  Hash,
-  Inbox,
-  Plus,
-  Sparkle,
-  Tag,
-} from 'lucide-react'
+import { BarChart3, FileText, Flag, Hash, Inbox, Plus, Sparkle, Tag } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { CalloutButton } from '@/components/buttons/CalloutButton'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { Page } from '@/components/page/Page'
+import { PageHeader } from '@/components/page/PageHeader'
 import { PhoneBar } from '@/components/PhoneBar'
 import { SidePanel } from '@/components/SidePanel'
 import { useUiAction } from '@/lib/actions'
@@ -122,27 +116,19 @@ function Welcome({
       </div>
       <div className="grid w-full gap-2.5 text-start sm:grid-cols-2">
         {latest && (
-          <button
-            type="button"
-            className="flex items-center gap-3.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3.5 text-start sm:col-span-2"
-            onClick={() => onAnalysis({ kind: 'session', session: latest })}
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand">
-              <BarChart3 className="size-4" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-lead font-semibold text-ink-1">{t('ask.suggest.session')}</span>
-              <span className="text-ui text-ink-3">
-                {t('ask.sessionSummary', {
-                  when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
-                  cards: latest.answers,
-                  minutes: Math.max(1, Math.round(latest.durationMs / 60_000)),
-                  lapses: latest.lapses,
-                })}
-              </span>
-            </span>
-            <ChevronRight className="size-4 shrink-0 text-brand-text rtl:-scale-x-100" />
-          </button>
+          <div className="sm:col-span-2">
+            <CalloutButton
+              icon={<BarChart3 />}
+              title={t('ask.suggest.session')}
+              hint={t('ask.sessionSummary', {
+                when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
+                cards: latest.answers,
+                minutes: Math.max(1, Math.round(latest.durationMs / 60_000)),
+                lapses: latest.lapses,
+              })}
+              onClick={() => onAnalysis({ kind: 'session', session: latest })}
+            />
+          </div>
         )}
         <Suggestion
           icon={<FileText />}
@@ -194,13 +180,15 @@ function Unavailable({ off }: { off: boolean }) {
   const t = useT()
   const run = useRun()
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-5 py-4 text-center">
-      <p className="text-body font-semibold text-ink-1">{t(off ? 'ask.off' : 'ask.noProvider')}</p>
-      <p className="text-ui text-ink-3">{t(off ? 'ask.offBody' : 'ask.noProviderBody')}</p>
-      <Button size="sm" onClick={() => run('nav.settings.open', { section: 'ai' })}>
-        {t('ask.openSettings')}
-      </Button>
-    </div>
+    <EmptyState
+      title={t(off ? 'ask.off' : 'ask.noProvider')}
+      body={t(off ? 'ask.offBody' : 'ask.noProviderBody')}
+      actions={
+        <Button size="sm" onClick={() => run('nav.settings.open', { section: 'ai' })}>
+          {t('ask.openSettings')}
+        </Button>
+      }
+    />
   )
 }
 
@@ -379,31 +367,30 @@ export function AskAi({ chatId }: { chatId?: string }) {
 
   if (phone && !chatId) {
     return (
-      <div className="flex flex-col gap-4 px-4 pb-6">
-        <div className="flex items-center justify-between">
-          <h1 className="font-serif text-figure font-medium">{t('screen.ai')}</h1>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => run('nav.ai.open', { chatId: draftId })}
-          >
-            <Plus />
-            {t('ask.newChat')}
-          </Button>
-        </div>
+      <Page layout="phone" gap="tight" top="bar" bottom="roomy">
+        <PageHeader
+          title={t('screen.ai')}
+          actions={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => run('nav.ai.open', { chatId: draftId })}
+            >
+              <Plus />
+              {t('ask.newChat')}
+            </Button>
+          }
+        />
         {pendingChanges > 0 && (
-          <button
-            type="button"
-            className="flex items-center gap-2.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3 text-start text-lead text-ink-1"
+          <CalloutButton
+            dense
+            icon={<Inbox />}
+            title={t('ask.pendingCount', { count: pendingChanges })}
             onClick={() => run('ui.pendingChanges.open')}
-          >
-            <Inbox className="size-4 text-brand-text" />
-            <span className="flex-1">{t('ask.pendingCount', { count: pendingChanges })}</span>
-            <ChevronRight className="size-4 text-brand-text rtl:-scale-x-100" />
-          </button>
+          />
         )}
         <ChatList currentId={null} />
-      </div>
+      </Page>
     )
   }
   return (

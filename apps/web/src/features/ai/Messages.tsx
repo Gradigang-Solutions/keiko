@@ -9,7 +9,6 @@ import {
   type StoredMessage,
   type ToolView,
 } from '@keiko/commands'
-import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Collapsible,
@@ -18,35 +17,21 @@ import {
 } from '@keiko/ui-web/components/collapsible'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, ChevronDown, CornerDownLeft, Globe, Sparkle } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { MarkdownView } from '@/components/cards/MarkdownView'
+import { Shimmer } from '@/components/feedback/Shimmer'
+import { Panel } from '@/components/panel/Panel'
 import { useT } from '@/lib/language'
 import type { Segment } from './live'
 import { SessionChart, TrendChart } from './Charts'
 import { ContextChip } from './ContextChip'
 import { ProposalCard } from './ProposalCard'
 
-function AnswerText({ text }: { text: string }) {
-  const html = useMemo(() => renderMarkdown(text), [text])
-  return (
-    <div
-      dir="auto"
-      className="card-face font-serif text-reading leading-reading"
-      // Card faces are centred (card.css, outside Tailwind's layers): answers aren't.
-      style={{ textAlign: 'start' }}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  )
-}
-
 function ThinkingText({ text }: { text: string }) {
-  const html = useMemo(() => renderMarkdown(text), [text])
   return (
-    <div
-      dir="auto"
-      className="card-face mt-1.5 border-s-2 border-line ps-3 text-ui leading-prose"
-      style={{ textAlign: 'start' }}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <div className="mt-1.5 border-s-2 border-line ps-3">
+      <MarkdownView source={text} size="ui" />
+    </div>
   )
 }
 
@@ -55,7 +40,7 @@ function Thinking({ text, live }: { text: string; live: boolean }) {
   return (
     <Collapsible className="text-ui text-ink-3">
       <CollapsibleTrigger className="group flex items-center gap-1.5 hover:text-ink-1">
-        <span className={cn(live && 'ai-shimmer')}>{t(live ? 'ask.thinking' : 'ask.thought')}</span>
+        <Shimmer active={live}>{t(live ? 'ask.thinking' : 'ask.thought')}</Shimmer>
         <ChevronDown className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -92,38 +77,40 @@ function ToolRow({ tool }: { tool: ToolView }) {
   const summary = useResultSummary()
   const failed = tool.result?.error === true
   return (
-    <Collapsible className="rounded-lg border border-line bg-surface text-ui">
-      <CollapsibleTrigger className="group flex w-full items-center gap-2 px-3 py-2 text-start">
-        <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-ui text-ink-2">
-          {tool.name}
-          <span className="text-ink-4">({argsOf(tool.input)})</span>
-        </span>
-        <span
-          className={cn(
-            'flex shrink-0 items-center gap-1 text-meta',
-            // A call sent back (a card that broke a rule) is the checks at work, not a failure.
-            failed ? 'text-ink-4' : tool.result ? 'text-green' : 'text-ink-4',
-          )}
-        >
-          {tool.result &&
-            (failed ? (
-              <CornerDownLeft className="size-3.5 rtl:-scale-x-100" />
-            ) : (
-              <Check className="size-3.5" />
-            ))}
-          <span className={cn(!tool.result && 'ai-shimmer')}>{summary(tool.result)}</span>
-        </span>
-        <ChevronDown className="size-3.5 shrink-0 text-ink-4 transition-transform group-data-[state=open]:rotate-180" />
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <pre
-          dir="ltr"
-          className="max-h-64 overflow-auto border-t border-line-soft px-3 py-2 font-mono text-caption break-all whitespace-pre-wrap text-ink-3"
-        >
-          {JSON.stringify(tool.input, null, 2)}
-          {tool.result ? `\n\n${tool.result.content}` : ''}
-        </pre>
-      </CollapsibleContent>
+    <Collapsible asChild>
+      <Panel size="sm">
+        <CollapsibleTrigger className="group flex w-full items-center gap-2 px-3 py-2 text-start">
+          <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-ui text-ink-2">
+            {tool.name}
+            <span className="text-ink-4">({argsOf(tool.input)})</span>
+          </span>
+          <span
+            className={cn(
+              'flex shrink-0 items-center gap-1 text-meta',
+              // A call sent back (a card that broke a rule) is the checks at work, not a failure.
+              failed ? 'text-ink-4' : tool.result ? 'text-green' : 'text-ink-4',
+            )}
+          >
+            {tool.result &&
+              (failed ? (
+                <CornerDownLeft className="size-3.5 rtl:-scale-x-100" />
+              ) : (
+                <Check className="size-3.5" />
+              ))}
+            <Shimmer active={!tool.result}>{summary(tool.result)}</Shimmer>
+          </span>
+          <ChevronDown className="size-3.5 shrink-0 text-ink-4 transition-transform group-data-[state=open]:rotate-180" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <pre
+            dir="ltr"
+            className="max-h-64 overflow-auto border-t border-line-soft px-3 py-2 font-mono text-caption break-all whitespace-pre-wrap text-ink-3"
+          >
+            {JSON.stringify(tool.input, null, 2)}
+            {tool.result ? `\n\n${tool.result.content}` : ''}
+          </pre>
+        </CollapsibleContent>
+      </Panel>
     </Collapsible>
   )
 }
@@ -212,7 +199,7 @@ function Activity({ pieces, working }: { pieces: readonly Piece[]; working: bool
   return (
     <Collapsible className="text-ui text-ink-3">
       <CollapsibleTrigger className="group flex max-w-full items-center gap-1.5 text-start hover:text-ink-1">
-        {working && <span className="ai-shimmer shrink-0">{t('ask.activity.working')}</span>}
+        {working && <Shimmer className="shrink-0">{t('ask.activity.working')}</Shimmer>}
         {working && summary && <span className="text-ink-4">·</span>}
         <span className="truncate">
           {working ? summary : summary.charAt(0).toLocaleUpperCase() + summary.slice(1)}
@@ -279,7 +266,7 @@ function Pieces({ pieces, working }: { pieces: readonly Piece[]; working: boolea
           case 'thinking':
             return <Thinking key={i} text={piece.text} live={piece.live} />
           case 'text':
-            return <AnswerText key={i} text={piece.text} />
+            return <MarkdownView key={i} source={piece.text} />
           case 'tool':
             return <ToolRow key={piece.tool.id} tool={piece.tool} />
           case 'search':
@@ -573,5 +560,5 @@ function useQuiet(running: boolean, lastAt: number): boolean {
 
 function Working() {
   const t = useT()
-  return <span className="ai-shimmer self-start text-lead">{t('ask.thinking')}…</span>
+  return <Shimmer className="self-start text-lead">{t('ask.thinking')}…</Shimmer>
 }

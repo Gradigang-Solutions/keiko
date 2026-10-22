@@ -1,8 +1,9 @@
 import type { StoredMessage } from '@keiko/commands'
-import { Drawer, DrawerContent, DrawerTitle } from '@keiko/ui-web/components/drawer'
-import { cn } from '@keiko/ui-web/lib/utils'
-import { ArrowUp, ArrowUpRight, ChevronRight, Plus, Sparkle, Square, X } from 'lucide-react'
+import { ArrowUp, Plus, Sparkle, Square } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { CalloutButton } from '@/components/buttons/CalloutButton'
+import { TextLink } from '@/components/buttons/TextLink'
+import { OverlayPanel } from '@/components/sidePanel/OverlayPanel'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -51,15 +52,12 @@ export function Explanation({
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-meta text-ink-4">
       {t('ask.sources')}
       {sources.map((source) => (
-        <button
+        <TextLink
           key={source.id}
-          type="button"
-          dir="auto"
-          className="text-ui text-brand-text hover:underline"
           onClick={() => run('nav.material.open', { materialId: source.id })}
         >
-          {source.title}
-        </button>
+          <span dir="auto">{source.title}</span>
+        </TextLink>
       ))}
     </div>
   )
@@ -95,9 +93,10 @@ export function Explanation({
           </div>
         )}
         {answered && (
-          <button
-            type="button"
-            className="flex items-center gap-1 self-start text-ui text-ink-4 hover:text-ink-1"
+          <TextLink
+            tone="muted"
+            icon="out"
+            className="self-start"
             onClick={() =>
               void bus
                 .execute('ai.chat.keep', { chatId })
@@ -106,26 +105,17 @@ export function Explanation({
             }
           >
             {t('ask.continueInAskAi')}
-            <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
-          </button>
+          </TextLink>
         )}
       </div>
       {messages.length === 0 && !running && empty && (
         <div className="p-3">
-          <button
-            type="button"
-            className="flex w-full items-center gap-3.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3.5 text-start hover:border-brand/50"
+          <CalloutButton
+            icon={<Sparkle />}
+            title={empty.action}
+            hint={empty.hint}
             onClick={empty.onAction}
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand">
-              <Sparkle className="size-4" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-lead font-semibold text-ink-1">{empty.action}</span>
-              <span className="text-ui text-ink-3">{empty.hint}</span>
-            </span>
-            <ChevronRight className="size-4 shrink-0 text-brand-text rtl:-scale-x-100" />
-          </button>
+          />
         </div>
       )}
       {(answered || running) && (
@@ -198,36 +188,16 @@ export function ExplainPanel({
   children: ReactNode
 }) {
   const t = useT()
-  const close = (
-    <button
-      type="button"
-      aria-label={t('ask.closeExplain')}
-      onClick={onClose}
-      className="absolute end-3 top-3 z-10 flex size-8 items-center justify-center rounded-full text-ink-3 hover:bg-pane"
-    >
-      <X className="size-4" />
-    </button>
-  )
-  if (phone)
-    return (
-      <Drawer open onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent aria-describedby={undefined} className="has-[[data-expanded]]:h-[85dvh]">
-          <DrawerTitle className="sr-only">{t('ask.explain')}</DrawerTitle>
-          {close}
-          {children}
-        </DrawerContent>
-      </Drawer>
-    )
   return (
-    <section
-      aria-label={t('ask.explain')}
-      className={cn(
-        'absolute end-0 bottom-0 z-20 flex w-overlay max-w-full flex-col border-s border-line bg-surface shadow-overlay',
-        className ?? 'top-0',
-      )}
+    <OverlayPanel
+      label={t('ask.explain')}
+      closeLabel={t('ask.closeExplain')}
+      phone={phone}
+      onClose={onClose}
+      className={className ?? ''}
+      drawerClassName="has-[[data-expanded]]:h-[85dvh]"
     >
-      {close}
       {children}
-    </section>
+    </OverlayPanel>
   )
 }

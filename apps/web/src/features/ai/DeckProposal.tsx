@@ -10,19 +10,20 @@ import { Input } from '@keiko/ui-web/components/input'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Pencil, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { MarkdownView } from '@/components/cards/MarkdownView'
+import { Pill } from '@/components/controls/Pill'
 import { DeckSelect } from '@/components/DeckSelect'
-import { FieldLabel } from '@/components/FieldLabel'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { FormField } from '@/components/forms/FormField'
 import { useLongChanges } from '@/components/LongChange'
+import { HeaderBar } from '@/components/page/HeaderBar'
+import { Panel } from '@/components/panel/Panel'
+import { Section } from '@/components/panel/Section'
+import { ListRow } from '@/components/rows/ListRow'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import {
-  ItemView,
-  Markdown,
-  NoteEdit,
-  ProposalPill,
-  useToggle,
-  type Impact,
-} from './ProposalReview'
+import { ItemView, NoteEdit, ProposalPill, useToggle, type Impact } from './ProposalReview'
 
 type DeckImpact = NonNullable<Impact['deck']>
 type ItemImpact = Impact['items'][number]
@@ -55,8 +56,7 @@ function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpac
   }
   return (
     <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-      <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor="deck-proposal-name">{t('ask.deck.name')}</FieldLabel>
+      <FormField label={t('ask.deck.name')} htmlFor="deck-proposal-name">
         <Input
           id="deck-proposal-name"
           dir="auto"
@@ -69,9 +69,8 @@ function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpac
             if (event.key === 'Enter') event.currentTarget.blur()
           }}
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <FieldLabel htmlFor="deck-proposal-parent">{t('ask.deck.inside')}</FieldLabel>
+      </FormField>
+      <FormField label={t('ask.deck.inside')} htmlFor="deck-proposal-parent">
         {pending ? (
           <DeckSelect
             id="deck-proposal-parent"
@@ -90,7 +89,7 @@ function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpac
             {deck.parent ?? t('newDeck.topLevel')}
           </span>
         )}
-      </div>
+      </FormField>
     </div>
   )
 }
@@ -126,29 +125,21 @@ function DeckTopics({
   const line = useTopicLine()
   if (deck.topics.length === 0) return null
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="flex items-baseline gap-2 text-ui font-semibold text-ink-1">
-        {t('ask.deck.topics')}
-        <span className="text-meta font-normal text-ink-4">{t('ask.deck.topicsHint')}</span>
-      </h3>
-      <ul className="overflow-hidden rounded-lg border border-line">
+    <Section
+      title={t('ask.deck.topics')}
+      heading="small"
+      note={<span className="text-meta text-ink-4">{t('ask.deck.topicsHint')}</span>}
+    >
+      <Panel as="ul" clip="hidden" size="sm">
         {deck.topics.map((topic) => (
-          <li
-            key={topic.path}
-            className="flex flex-col gap-0.5 border-b border-line-soft px-3.5 py-2.5 last:border-b-0"
-          >
+          <ListRow as="li" key={topic.path} className="flex flex-col gap-0.5 px-3.5 py-2.5">
             <span className="flex items-center gap-2">
               <span dir="ltr" className="min-w-0 truncate font-mono text-ui text-ink-1">
                 {topic.path}
               </span>
-              <span
-                className={cn(
-                  'shrink-0 rounded px-1.5 py-0.5 font-mono text-micro font-medium tracking-caps uppercase',
-                  topic.new ? 'bg-green/12 text-green' : 'bg-pane text-ink-4',
-                )}
-              >
+              <Pill mono caps tone={topic.new ? 'ok' : 'neutral'}>
                 {t(topic.new ? 'ask.deck.newTopic' : 'ask.deck.existing')}
-              </span>
+              </Pill>
             </span>
             <span dir="auto" className="text-ui text-ink-3">
               {line(topic)}
@@ -158,10 +149,10 @@ function DeckTopics({
               items={impact.items.filter((item) => topicOf(deck, item) === topic.path)}
               onBrowse={onBrowse}
             />
-          </li>
+          </ListRow>
         ))}
-      </ul>
-    </section>
+      </Panel>
+    </Section>
   )
 }
 
@@ -215,12 +206,12 @@ function CardRow({
   const tags = ((item.params as { tags?: unknown }).tags ?? []) as string[]
   if (editing)
     return (
-      <li className="border-b border-line-soft last:border-b-0">
+      <ListRow as="li">
         <NoteEdit proposal={proposal} item={item} onDone={() => setEditing(false)} />
-      </li>
+      </ListRow>
     )
   return (
-    <li className="flex gap-3 border-b border-line-soft px-3.5 py-2.5 last:border-b-0">
+    <ListRow as="li" className="flex gap-3 px-3.5 py-2.5">
       <Checkbox
         checked={!rejected}
         disabled={!pending}
@@ -229,11 +220,11 @@ function CardRow({
         className="mt-1"
       />
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1', rejected && 'opacity-50')}>
-        <Markdown source={fields[0] ?? ''} className="font-serif text-lead text-ink-1" />
+        <MarkdownView source={fields[0] ?? ''} size="lead" tone="strong" />
         {fields
           .slice(1)
           .map((value, i) =>
-            value ? <Markdown key={i} source={value} className="text-ui text-ink-3" /> : null,
+            value ? <MarkdownView key={i} source={value} size="ui" tone="muted" /> : null,
           )}
         {tags.length > 0 && (
           <span dir="ltr" className="self-start font-mono text-caption text-ink-4">
@@ -242,16 +233,11 @@ function CardRow({
         )}
       </div>
       {pending && (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={t('ask.edit')}
-          onClick={() => setEditing(true)}
-        >
+        <IconButton size="sm" label={t('ask.edit')} onClick={() => setEditing(true)}>
           <Pencil />
-        </Button>
+        </IconButton>
       )}
-    </li>
+    </ListRow>
   )
 }
 
@@ -263,29 +249,33 @@ function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact
   const unchecked = cards.filter((item) => item.status === 'rejected')
   const shown = only === 'all' ? cards : unchecked
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-ui font-semibold text-ink-1">{t('ask.deck.cards')}</h3>
-        {(['all', 'unchecked'] as const).map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            className={cn(
-              'rounded-full px-2.5 py-0.5 text-meta',
-              only === filter ? 'bg-ink-1 text-surface' : 'text-ink-3 hover:bg-pane',
-            )}
-            onClick={() => setOnly(filter)}
-          >
-            {t(filter === 'all' ? 'ask.deck.all' : 'ask.deck.unchecked', {
-              count: filter === 'all' ? cards.length : unchecked.length,
-            })}
-          </button>
-        ))}
-      </div>
+    <Section
+      title={t('ask.deck.cards')}
+      heading="small"
+      end={
+        <div className="flex items-center gap-2">
+          {(['all', 'unchecked'] as const).map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              className={cn(
+                'rounded-full px-2.5 py-0.5 text-meta',
+                only === filter ? 'bg-ink-1 text-surface' : 'text-ink-3 hover:bg-pane',
+              )}
+              onClick={() => setOnly(filter)}
+            >
+              {t(filter === 'all' ? 'ask.deck.all' : 'ask.deck.unchecked', {
+                count: filter === 'all' ? cards.length : unchecked.length,
+              })}
+            </button>
+          ))}
+        </div>
+      }
+    >
       {shown.length === 0 ? (
-        <p className="px-1 py-2 text-ui text-ink-4">{t('ask.deck.noCards')}</p>
+        <EmptyNote align="start">{t('ask.deck.noCards')}</EmptyNote>
       ) : (
-        <ul className="overflow-hidden rounded-lg border border-line">
+        <Panel as="ul" clip="hidden" size="sm">
           {shown.map((item) => (
             <CardRow
               key={item.itemId}
@@ -294,9 +284,9 @@ function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact
               impact={impact.items.find((entry) => entry.itemId === item.itemId)}
             />
           ))}
-        </ul>
+        </Panel>
       )}
-    </section>
+    </Section>
   )
 }
 
@@ -325,8 +315,7 @@ export function DeckProposal({
       <DeckTopics proposal={proposal} impact={impact} deck={deck} onBrowse={onBrowse} />
       <DeckCards proposal={proposal} impact={impact} />
       {others.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-ui font-semibold text-ink-1">{t('ask.deck.otherChanges')}</h3>
+        <Section title={t('ask.deck.otherChanges')} heading="small">
           <ol className="flex flex-col gap-2.5">
             {others.map((item, i) => {
               const effect = impact.items.find((entry) => entry.itemId === item.itemId)
@@ -342,7 +331,7 @@ export function DeckProposal({
               ) : null
             })}
           </ol>
-        </section>
+        </Section>
       )}
     </div>
   )
@@ -393,14 +382,14 @@ export function DeckPanel({
   if (!impact.deck) return null
   return (
     <aside className="flex w-[500px] shrink-0 flex-col border-s border-line bg-surface">
-      <div className="flex items-center gap-2.5 border-b border-line-soft px-5 py-3.5">
+      <HeaderBar border>
         <h2 className="text-lead font-semibold">{t('ask.deck.title')}</h2>
         <ProposalPill proposal={proposal} />
         <span className="flex-1" />
-        <Button variant="ghost" size="icon-sm" aria-label={t('ask.deck.close')} onClick={onClose}>
+        <IconButton label={t('ask.deck.close')} onClick={onClose}>
           <X />
-        </Button>
-      </div>
+        </IconButton>
+      </HeaderBar>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         <DeckProposal proposal={proposal} impact={impact} onBrowse={onBrowse} />
       </div>

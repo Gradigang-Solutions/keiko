@@ -7,8 +7,11 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import type { MessageKey } from '@keiko/i18n'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from 'lucide-react'
+import { MoreHorizontal, Pencil, SquarePen, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { FilterField } from '@/components/forms/FilterField'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -45,11 +48,16 @@ function ChatMenu({ chat, onRename }: { chat: ChatSummary; onRename: () => void 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label={t('ask.chatMenu')}
-          className="flex size-6 shrink-0 items-center justify-center rounded text-ink-4 opacity-0 group-hover:opacity-100 hover:text-ink-1 focus-visible:opacity-100 data-[state=open]:opacity-100 max-sm:opacity-100"
-        >
-          <MoreHorizontal className="size-4" />
+        <DropdownMenuTrigger asChild>
+          <IconButton
+            label={t('ask.chatMenu')}
+            size="sm"
+            inkOnHover
+            reveal="hover"
+            className="data-[state=open]:opacity-100"
+          >
+            <MoreHorizontal />
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={onRename}>
@@ -176,20 +184,19 @@ export function ChatList({
           {t('ask.newChat')}
         </button>
       )}
-      <label className="flex h-8 shrink-0 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-ui">
-        <Search className="size-3.5 shrink-0 text-ink-4" />
-        <input
-          ref={input}
-          value={filter}
-          placeholder={t('ask.filter')}
-          aria-label={t('ask.filter')}
-          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-4"
-          onChange={(event) => setFilter(event.target.value)}
-          onKeyDown={(event) => event.key === 'Escape' && input.current?.blur()}
-        />
-      </label>
+      <FilterField
+        size="sm"
+        inputRef={input}
+        value={filter}
+        label={t('ask.filter')}
+        placeholder={t('ask.filter')}
+        onChange={setFilter}
+        onKeyDown={(event) => event.key === 'Escape' && input.current?.blur()}
+      />
       {chats && shown.length === 0 && (
-        <p className="px-2.5 text-ui text-ink-4">{t(needle ? 'ask.noMatch' : 'ask.noChats')}</p>
+        <EmptyNote align="start" className="px-2.5">
+          {t(needle ? 'ask.noMatch' : 'ask.noChats')}
+        </EmptyNote>
       )}
       {groupsOf(shown, now).map((group) => (
         <section key={group.title} className="flex flex-col gap-px">

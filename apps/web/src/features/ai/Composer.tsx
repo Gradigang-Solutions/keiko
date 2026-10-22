@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/component
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowUp, Globe, Paperclip, Square } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -164,16 +165,15 @@ export function Composer({
             />
             <ModelEffort />
             {search && (
-              <button
-                type="button"
-                aria-pressed
-                aria-label={t('ask.search')}
+              <IconButton
+                label={t('ask.search')}
                 title={t('ask.searchHint')}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-text"
+                shape="round"
+                pressed
                 onClick={() => setSearch(false)}
               >
-                <Globe className="size-4" />
-              </button>
+                <Globe />
+              </IconButton>
             )}
             <div className="ms-auto me-1 flex min-w-0 items-center">
               {coldTokens !== null && <ColdChat tokens={coldTokens} short />}
@@ -181,15 +181,14 @@ export function Composer({
           </>
         ) : (
           <>
-            <button
-              type="button"
-              aria-label={t('ask.attach')}
-              title={t('ask.attach')}
-              className="flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1"
+            <IconButton
+              label={t('ask.attach')}
+              size="sm"
+              inkOnHover
               onClick={() => fileInput.current?.click()}
             >
-              <Paperclip className="size-4" />
-            </button>
+              <Paperclip />
+            </IconButton>
             <ContextPicker onPick={(item) => void ensureChat().then(() => add([item]))} />
             <button
               type="button"

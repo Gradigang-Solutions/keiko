@@ -1,5 +1,7 @@
 import type { ChatIntent } from '@keiko/commands'
 import type { ReactNode } from 'react'
+import { Panel } from '@/components/panel/Panel'
+import { PanelTitle } from '@/components/panel/PanelTitle'
 import { BarSeries, LineSeries } from '@/components/Series'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -15,13 +17,10 @@ function ChartBox({
   children: ReactNode
 }) {
   return (
-    <div className="flex w-[420px] max-w-[85%] flex-col gap-2 rounded-xl border border-line-soft bg-surface px-3.5 pt-3 pb-2">
-      <div className="flex items-baseline gap-2 text-meta text-ink-3">
-        {title}
-        {detail && <span className="ms-auto text-ink-4">{detail}</span>}
-      </div>
+    <Panel pad="compact" className="w-[420px] max-w-[85%]">
+      <PanelTitle title={title} size="ui" {...(detail ? { detail } : {})} />
       {children}
-    </div>
+    </Panel>
   )
 }
 

@@ -2,9 +2,12 @@ import type { ContextItem } from '@keiko/commands'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { FileText, Layers, Play, Plus, Rows3, Tag } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { FilterField } from '@/components/forms/FilterField'
 import { questionOf } from '@/lib/cards'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
 import { usePages, useQuery } from '@/lib/read'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
@@ -35,6 +38,7 @@ function Option({
 export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const format = useFormat()
+  const phone = usePhone()
   const [text, setText] = useState('')
   const [settled, setSettled] = useState('')
   useEffect(() => {
@@ -52,12 +56,14 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const latest = sessions?.[0]
   return (
     <>
-      <input
+      <FilterField
         autoFocus
+        size={phone ? 'md' : 'sm'}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        label={t('ask.contextSearch')}
         placeholder={t('ask.contextSearch')}
-        className="mb-1 h-8 w-full rounded-md border border-line bg-surface px-2.5 text-ui outline-none focus:border-brand max-sm:h-10 max-sm:text-lead"
+        onChange={setText}
+        className="mb-1"
       />
       <div className="flex max-h-72 flex-col overflow-y-auto max-sm:max-h-[50dvh]">
         {!settled && latest && (
@@ -127,7 +133,11 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
             results.topics.length +
             results.material.length +
             results.cards.length ===
-            0 && <p className="px-2.5 py-2 text-ui text-ink-4">{t('ask.contextNone')}</p>}
+            0 && (
+            <EmptyNote align="start" className="px-2.5">
+              {t('ask.contextNone')}
+            </EmptyNote>
+          )}
       </div>
     </>
   )

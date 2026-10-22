@@ -6,8 +6,11 @@ import {
   DrawerTitle,
 } from '@keiko/ui-web/components/drawer'
 import { Switch } from '@keiko/ui-web/components/switch'
-import { ChevronLeft, ChevronRight, Globe, Paperclip, Plus } from 'lucide-react'
+import { Globe, Paperclip, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { ChevronBack } from '@/components/rows/ChevronBack'
+import { ChevronForward } from '@/components/rows/ChevronForward'
 import { useT } from '@/lib/language'
 import { ContextSearch } from './ContextPicker'
 
@@ -65,27 +68,23 @@ export function ComposerSheet({
         if (next) setView('menu')
       }}
     >
-      <button
-        type="button"
-        aria-label={t('ask.addTo')}
-        className="flex size-8 items-center justify-center rounded-full border border-line text-ink-2 active:bg-pane"
-        onClick={() => setOpen(true)}
-      >
-        <Plus className="size-4" />
-      </button>
+      <IconButton label={t('ask.addTo')} shape="round" tone="normal" onClick={() => setOpen(true)}>
+        <Plus />
+      </IconButton>
       <DrawerContent className="px-2">
         {view === 'menu' ? (
           <DrawerTitle className="sr-only">{t('ask.addTo')}</DrawerTitle>
         ) : (
           <div className="flex items-center gap-1 pb-1">
-            <button
-              type="button"
-              aria-label={t('ask.back')}
-              className="flex size-9 items-center justify-center rounded-full text-ink-2 active:bg-pane"
+            <IconButton
+              label={t('ask.back')}
+              size="lg"
+              shape="round"
+              tone="normal"
               onClick={() => setView('menu')}
             >
-              <ChevronLeft className="size-5 rtl:-scale-x-100" />
-            </button>
+              <ChevronBack className="text-current" />
+            </IconButton>
             <DrawerTitle className="text-lead font-semibold">{t('ask.context')}</DrawerTitle>
           </div>
         )}
@@ -105,7 +104,7 @@ export function ComposerSheet({
                 icon={<Plus />}
                 title={t('ask.context')}
                 hint={t('ask.contextHint')}
-                end={<ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />}
+                end={<ChevronForward />}
                 onPick={() => setView('context')}
               />
               <Row

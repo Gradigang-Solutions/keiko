@@ -7,6 +7,9 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { useEffect, useRef, useState } from 'react'
+import { TextLink } from '@/components/buttons/TextLink'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { ListRow } from '@/components/rows/ListRow'
 import { useUiAction } from '@/lib/actions'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -28,7 +31,7 @@ export function usePendingCount(): number {
   return pending?.reduce((sum, proposal) => sum + proposal.items, 0) ?? 0
 }
 
-function Section({
+function ProposalEntry({
   proposal,
   impact,
   chat,
@@ -49,17 +52,12 @@ function Section({
   const count = useProposalCount()
   const { chatId } = proposal.source
   return (
-    <section className="flex shrink-0 flex-col gap-2.5 border-b border-line-soft px-5 py-4 last:border-b-0">
+    <ListRow as="section" className="flex shrink-0 flex-col gap-2.5 px-5 py-4">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ui text-ink-4">
         {chatId && chat ? (
-          <button
-            type="button"
-            dir="auto"
-            className="font-medium text-brand-text hover:underline"
-            onClick={() => onOpenChat(chatId)}
-          >
-            {t('ask.fromChat', { title: chat.title ?? t('ask.aChat') })}
-          </button>
+          <TextLink onClick={() => onOpenChat(chatId)}>
+            <span dir="auto">{t('ask.fromChat', { title: chat.title ?? t('ask.aChat') })}</span>
+          </TextLink>
         ) : chatId ? (
           <span className="font-medium text-ink-2">{t('ask.fromChatNotHere')}</span>
         ) : (
@@ -90,7 +88,7 @@ function Section({
           <ProposalActions proposal={proposal} />
         )}
       </div>
-    </section>
+    </ListRow>
   )
 }
 
@@ -149,11 +147,9 @@ export function PendingChanges() {
         </div>
         <DialogDescription className="sr-only">{t('ask.pendingHint')}</DialogDescription>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {data?.length === 0 && (
-            <p className="px-5 py-8 text-center text-body text-ink-4">{t('ask.pendingNone')}</p>
-          )}
+          {data?.length === 0 && <EmptyNote inset>{t('ask.pendingNone')}</EmptyNote>}
           {data?.map(({ proposal, impact, chat }) => (
-            <Section
+            <ProposalEntry
               key={proposal.id}
               proposal={proposal}
               impact={impact}

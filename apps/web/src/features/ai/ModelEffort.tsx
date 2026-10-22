@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import {
   Drawer,
   DrawerContent,
@@ -22,6 +22,10 @@ import {
   DrawerTrigger,
 } from '@keiko/ui-web/components/drawer'
 import { Fragment, useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { Pill } from '@/components/controls/Pill'
+import { ChevronBack } from '@/components/rows/ChevronBack'
+import { ChevronForward } from '@/components/rows/ChevronForward'
 import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -50,11 +54,7 @@ const trigger =
 
 function Recommended() {
   const t = useT()
-  return (
-    <span className="rounded-full bg-brand-soft px-1.5 py-px text-micro font-medium text-brand-text">
-      {t('ask.recommended')}
-    </span>
-  )
+  return <Pill tone="brand">{t('ask.recommended')}</Pill>
 }
 
 export function ModelEffort() {
@@ -102,14 +102,15 @@ export function ModelEffort() {
         <DrawerContent className="px-2">
           {levelsShown ? (
             <div className="flex items-center gap-1 pb-1">
-              <button
-                type="button"
-                aria-label={t('ask.back')}
-                className="flex size-9 items-center justify-center rounded-full text-ink-2 active:bg-pane"
+              <IconButton
+                label={t('ask.back')}
+                size="lg"
+                shape="round"
+                tone="normal"
                 onClick={() => setLevelsShown(false)}
               >
-                <ChevronLeft className="size-5 rtl:-scale-x-100" />
-              </button>
+                <ChevronBack className="text-current" />
+              </IconButton>
               <DrawerTitle className="text-lead font-semibold">{t('ask.effortTitle')}</DrawerTitle>
             </div>
           ) : (
@@ -175,7 +176,7 @@ export function ModelEffort() {
                     >
                       <span className="flex-1">{t('ask.effortTitle')}</span>
                       <span className="text-ui text-ink-4">{level}</span>
-                      <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
+                      <ChevronForward />
                     </button>
                   </>
                 )}
