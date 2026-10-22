@@ -6,7 +6,6 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, Highlighter, MoreHorizontal, Plus, Sparkle } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
@@ -15,9 +14,10 @@ import { Shimmer } from '@/components/feedback/Shimmer'
 import { ListRow } from '@/components/rows/ListRow'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
+import { reportFailure, useBusy, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { useProposalToast } from '@/lib/ai/useProposalToast'
 
 export type Highlight = NonNullable<ReturnType<typeof useHighlights>>[number]
 
@@ -26,30 +26,20 @@ export const useHighlights = (materialId: string) => useQuery('doc.highlight.lis
 export function DraftCards({ materialId }: { materialId: string }) {
   const t = useT()
   const { bus } = useDevice()
-  const run = useRun()
-  const [busy, setBusy] = useState(false)
-  const draft = () => {
-    setBusy(true)
-    const note = toast.loading(t('doc.drafting'))
-    bus
-      .execute('ai.card.draftFromHighlights', { materialId })
-      .then((result) =>
-        result.proposalId
-          ? toast.success(t('doc.draftedCards'), {
-              id: note,
-              action: {
-                label: t('doc.reviewDrafted'),
-                onClick: () => run('ui.pendingChanges.open'),
-              },
-            })
-          : toast(t('doc.draftedNone'), { id: note }),
-      )
-      .catch((error: unknown) => {
-        toast.dismiss(note)
-        reportFailure(t, error)
-      })
-      .finally(() => setBusy(false))
-  }
+  const proposalToast = useProposalToast()
+  const [busy, during] = useBusy()
+  const draft = () =>
+    void during(() =>
+      proposalToast(
+        {
+          working: 'doc.drafting',
+          proposed: 'doc.draftedCards',
+          none: 'doc.draftedNone',
+          review: 'doc.reviewDrafted',
+        },
+        () => bus.execute('ai.card.draftFromHighlights', { materialId }),
+      ),
+    )
   return (
     <div className="border-t border-line-soft px-4 py-3">
       <Button variant="outline" size="sm" className="w-full" disabled={busy} onClick={draft}>

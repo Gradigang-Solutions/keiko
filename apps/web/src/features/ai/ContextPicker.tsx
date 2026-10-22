@@ -1,7 +1,7 @@
 import type { ContextItem } from '@keiko/commands'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { FileText, Layers, Play, Plus, Rows3, Tag } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { FilterField } from '@/components/forms/FilterField'
 import { questionOf } from '@/lib/cards'
@@ -9,6 +9,7 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { usePages, useQuery } from '@/lib/read'
+import { useSettled } from '@/lib/screen/useSettled'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
 
@@ -40,11 +41,7 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const format = useFormat()
   const phone = usePhone()
   const [text, setText] = useState('')
-  const [settled, setSettled] = useState('')
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(text.trim()), 150)
-    return () => clearTimeout(timer)
-  }, [text])
+  const [settled] = useSettled(text.trim())
   const results = useQuery('search.results.get', settled ? { query: settled } : null)
   const sessions = usePages('review.session.list', !settled ? {} : null, (page) => page.sessions, {
     pageSize: 1,

@@ -3,7 +3,7 @@ import { useDevice } from './deviceContext'
 import { reportFailure, useRun } from './errors'
 import { useFormat } from './format'
 import { useT } from './language'
-import { useSettingValue } from './read'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 // Null while AI is off, so no screen shows a way in.
 export function useAskAi() {
@@ -11,7 +11,7 @@ export function useAskAi() {
   const format = useFormat()
   const { bus } = useDevice()
   const run = useRun()
-  const on = useSettingValue('ai.enabled') === true
+  const on = useAiEnabled()
   if (!on) return null
   const start = (work: (chatId: string) => Promise<unknown>) => {
     const chatId = crypto.randomUUID()

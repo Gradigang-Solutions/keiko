@@ -12,7 +12,7 @@ import { Copy, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { UnusedNotice } from '@/components/UnusedNotice'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
+import { useBusy, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useNoteTypeName } from '@/lib/noteTypes'
 import { usePhone } from '@/lib/phone'
@@ -26,19 +26,20 @@ import { FormField } from '@/components/forms/FormField'
 import { Panel } from '@/components/panel/Panel'
 import { ItemRow } from '@/components/rows/ItemRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 type NoteTypeRow = QueryMap['noteType.list']['result'][number]
 
 function useCounts() {
   const t = useT()
   return (type: NoteTypeRow) =>
-    [
+    metaLine([
       t('noteTypes.fieldCount', { count: type.fields.length }),
       type.kind === 'cloze'
         ? t('noteTypes.clozeCards')
         : t('noteTypes.cardCount', { count: type.templates.length }),
       type.notes === 0 ? t('noteTypes.noNotes') : t('settings.notesCount', { count: type.notes }),
-    ].join(' · ')
+    ])
 }
 
 export function NoteTypeSettings() {
@@ -181,23 +182,17 @@ export function NewNoteTypeDialog({
   const [base, setBase] = useState(from)
   const source = types?.find((type) => type.id === base)
   const [name, setName] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const suggested = source ? t('noteTypes.copyName', { name: typeName(source) }) : ''
-  const make = async () => {
-    setBusy(true)
-    try {
+  const make = () =>
+    during(async () => {
       const { noteTypeId } = await bus.execute('noteType.create', {
         name: name.trim() || suggested,
         from: base,
       })
       onClose()
       onMade(noteTypeId)
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
-  }
+    })
   return (
     <FormDialog
       onClose={onClose}

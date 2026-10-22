@@ -22,19 +22,18 @@ import { TextLink } from '@/components/buttons/TextLink'
 import { FormError } from '@/components/forms/FormError'
 import { LabeledDivider } from '@/components/page/LabeledDivider'
 import { LogoMark } from '@/components/page/LogoMark'
-import { useSync } from '@/lib/syncContext'
+import { useSync } from '@/lib/sync/context'
 import { reloadIntoSplash } from '@/lib/splash'
-import { isAnotherLibrary, routeSignIn } from './flow'
+import { isAnotherLibrary, routeSignIn } from '@/lib/account/finishSignIn'
 import { providerStyle } from './providerIcons'
 import { showRecoveryKey } from './recoveryKey'
+import { messageOf, useBusy } from '@/lib/errors'
 
 export const providerNames: Record<Provider, string> = {
   google: 'Google',
   github: 'GitHub',
   discord: 'Discord',
 }
-
-const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure))
 
 type View = 'main' | 'recover'
 
@@ -54,7 +53,7 @@ export function SignInPanel({
   const device = useDevice()
   const sync = useSync()
   const [view, setView] = useState<View>('main')
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   useEffect(() => onState?.({ view, busy }), [view, busy, onState])
   const [error, setError] = useState<string | null>(null)
   const passkeys = hasPasskeys()
@@ -80,7 +79,7 @@ export function SignInPanel({
       } else if (reload) reloadIntoSplash()
       return where
     } catch (failure) {
-      setError(isAnotherLibrary(failure) ? t('signIn.anotherLibrary') : message(failure))
+      setError(isAnotherLibrary(failure) ? t('signIn.anotherLibrary') : messageOf(failure))
       return null
     }
   }
@@ -105,16 +104,14 @@ export function SignInPanel({
     then: (result: T) => Promise<unknown> | void,
   ) {
     if (!navigator.onLine) return setError(t('signIn.needsConnection'))
-    setBusy(true)
     setError(null)
-    try {
-      const result = await ceremony()
-      if (result !== null) await then(result)
-    } catch (failure) {
-      setError(message(failure))
-    } finally {
-      setBusy(false)
-    }
+    await during(
+      async () => {
+        const result = await ceremony()
+        if (result !== null) await then(result)
+      },
+      (failure) => setError(messageOf(failure)),
+    )
   }
 
   if (view === 'recover') {

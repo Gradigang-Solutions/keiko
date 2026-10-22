@@ -12,9 +12,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { squarePicture } from '@/lib/files'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
 import { Avatar } from '@/components/Avatar'
 import { DialogActions } from '@/components/dialogs/DialogActions'
+import { useAccount } from '@/lib/account/useAccount'
+import { messageOf, useBusy } from '@/lib/errors'
 
 export function ProfileDialog({
   name: current,
@@ -27,10 +28,10 @@ export function ProfileDialog({
 }) {
   const t = useT()
   const device = useDevice()
-  const account = useQuery('account.get', undefined)
+  const { account } = useAccount()
   const [name, setName] = useState(current)
   const [picture, setPicture] = useState<{ hash: string; preview: string } | null | undefined>()
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (open) {
@@ -45,28 +46,27 @@ export function ProfileDialog({
       const blob = await squarePicture(file)
       setPicture({ hash: await device.files.put(blob), preview: URL.createObjectURL(blob) })
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      toast.error(messageOf(error))
     }
   }
   const renamed = name.trim() !== current
-  const save = async () => {
-    if (!account?.userId || !name.trim()) return
-    setBusy(true)
-    try {
-      await device.bus.execute('account.profile.update', {
-        ...(renamed ? { name: name.trim() } : {}),
-        ...(picture !== undefined ? { image: picture?.hash ?? null } : {}),
-      })
-      const saved = await device.bus.query('account.get')
-      const profile = { name: name.trim(), email: account.email, image: saved?.image ?? null }
-      await device.registry.setProfile(account.userId, profile)
-      device.library.profile = profile
-      onClose()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      setBusy(false)
-    }
+  const save = () => {
+    const userId = account?.userId
+    if (!userId || !name.trim()) return
+    return during(
+      async () => {
+        await device.bus.execute('account.profile.update', {
+          ...(renamed ? { name: name.trim() } : {}),
+          ...(picture !== undefined ? { image: picture?.hash ?? null } : {}),
+        })
+        const saved = await device.bus.query('account.get')
+        const profile = { name: name.trim(), email: account.email, image: saved?.image ?? null }
+        await device.registry.setProfile(userId, profile)
+        device.library.profile = profile
+        onClose()
+      },
+      (error) => toast.error(messageOf(error)),
+    )
   }
   const shown = picture === undefined ? account?.image : (picture?.preview ?? null)
   return (

@@ -1,10 +1,10 @@
-import type { MessageKey } from '@keiko/i18n'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
 import { onUndoNotice } from '@/lib/undoNotice'
 
 export function UndoToasts() {
@@ -12,11 +12,11 @@ export function UndoToasts() {
   const format = useFormat()
   const { bus } = useDevice()
   const run = useRun()
+  const commandTitle = useCommandTitle()
   useEffect(
     () =>
       onUndoNotice(({ kind, status, commandId, at }) => {
-        const key = `command.${commandId}` as MessageKey
-        const what = t(key) === key ? commandId : t(key)
+        const what = commandTitle(commandId)
         const undone = kind === 'undo'
         if (status === 'old') {
           toast(t('undo.old', { what, when: format.ago(at ?? 0, Date.now()) }), {
@@ -40,7 +40,7 @@ export function UndoToasts() {
           },
         })
       }),
-    [bus, run, t, format],
+    [bus, run, t, format, commandTitle],
   )
   return null
 }

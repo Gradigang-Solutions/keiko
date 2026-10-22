@@ -7,7 +7,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
-import { MarkdownField } from '@/features/editor'
+import { MarkdownField } from '@/components/markdownField/MarkdownField'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -58,6 +58,7 @@ import { useStatus } from '@/components/cardStatus'
 import { DeckTile } from '@/components/DeckTile'
 import { BarSeries } from '@/components/Series'
 import { PhoneTopic } from './PhoneTopic'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 export type Topic = NonNullable<ReturnType<typeof useTopic>>
 
@@ -171,12 +172,12 @@ function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) 
       <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
       {!phone && <TopicMenu topic={topic} />}
       <span className="min-w-0 truncate text-ui text-ink-4">
-        {[
+        {metaLine([
           ...(topic.subtopics.length > 0
             ? [t('topic.subtopicCount', { count: topic.subtopics.length })]
             : []),
           t('topic.updated', { when: format.daysAgo(topic.updatedAt, Date.now()) }),
-        ].join(' · ')}
+        ])}
       </span>
     </>
   )

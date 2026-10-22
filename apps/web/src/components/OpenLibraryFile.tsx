@@ -11,8 +11,8 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { useSync } from '@/lib/syncContext'
+import { useSync } from '@/lib/sync/context'
+import { useAccount } from '@/lib/account/useAccount'
 
 export function useOpenLibraryFile(onOpened?: () => void): {
   choose: () => void
@@ -21,12 +21,11 @@ export function useOpenLibraryFile(onOpened?: () => void): {
   const t = useT()
   const { bus, libraryFiles } = useDevice()
   const sync = useSync()
-  const account = useQuery('account.get', undefined)
+  const { signedIn } = useAccount()
   const input = useRef<HTMLInputElement>(null)
   const [opening, setOpening] = useState<{ name: string; share: number | null } | null>(null)
 
   const open = async (file: File) => {
-    const signedIn = Boolean(account?.userId)
     setOpening({ name: file.name, share: null })
     let picked: string | null = null
     try {

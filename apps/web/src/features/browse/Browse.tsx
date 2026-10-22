@@ -23,6 +23,7 @@ import { DockedEditor } from './DockedEditor'
 import { AddFilter, filtersOf, NoResults, Pill } from './Filters'
 import { allCardIds, useCardPages } from './cards'
 import { type CardSummary } from '@/lib/cards'
+import { useSettled } from '@/lib/screen/useSettled'
 
 /** Filters are views of the query: the query is the only state. */
 export function Browse({ initialQuery }: { initialQuery: string }) {
@@ -30,16 +31,13 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   const phone = usePhone()
   const { bus } = useDevice()
   const run = useRun()
-  const [query, setQuery] = useState(initialQuery)
   const [typed, setTyped] = useState(initialQuery)
+  const [query, settleQuery] = useSettled(typed, 250)
   useEffect(() => {
-    setQuery(initialQuery)
     setTyped(initialQuery)
+    settleQuery(initialQuery)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- when the route's query changes
   }, [initialQuery])
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(typed), 250)
-    return () => clearTimeout(timer)
-  }, [typed])
 
   const sort = useView('browse.sort')
   const columns = useView('browse.columns')
@@ -63,7 +61,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
 
   const setTerms = (next: string) => {
     setTyped(next)
-    setQuery(next)
+    settleQuery(next)
   }
   const step = (by: 1 | -1) => {
     const i = cards.findIndex((c) => c.id === shown)
@@ -157,7 +155,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
             label={t('browse.query')}
             placeholder={t('browse.queryPlaceholder')}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') setQuery(typed)
+              if (event.key === 'Enter') settleQuery()
               if (event.key === 'Escape') input.current?.blur()
             }}
             {...(phone ? {} : { end: <CommandKeys id="ui.pageFilter.focus" /> })}

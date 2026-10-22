@@ -6,7 +6,7 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, ChevronDown, Sparkle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
+import { reportFailure, useBusy, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
@@ -17,6 +17,8 @@ import { ModalForm } from '@/components/dialogs/modal/ModalForm'
 import { Notice } from '@/components/feedback/Notice'
 import { FormField } from '@/components/forms/FormField'
 import { Swatch } from '@/components/Swatch'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
+import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 
 function ColorPicker({
   value,
@@ -73,7 +75,6 @@ export function NewDeckDialog({
   onClose: () => void
 }) {
   const t = useT()
-  const [canSubmit, setCanSubmit] = useState(false)
   const [building, setBuilding] = useState(false)
   return (
     <ModalFrame
@@ -84,14 +85,13 @@ export function NewDeckDialog({
       phoneLayout="sheet"
       form="new-deck"
       action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
-      canSubmit={canSubmit}
       onCancel={onClose}
     >
       {request && (
         <NewDeckForm
           parentId={request.parentId ?? null}
           onClose={onClose}
-          onReady={setCanSubmit}
+
           onBuilding={setBuilding}
         />
       )}
@@ -102,12 +102,10 @@ export function NewDeckDialog({
 function NewDeckForm({
   parentId: initial,
   onClose,
-  onReady,
   onBuilding,
 }: {
   parentId: string | null
   onClose: () => void
-  onReady: (ready: boolean) => void
   onBuilding: (building: boolean) => void
 }) {
   const t = useT()
@@ -121,8 +119,8 @@ function NewDeckForm({
   const color = chosen ?? (parentId && parent ? parent.color : DEFAULT_DECK_COLOR)
   const presets = useQuery('preset.list', undefined)
   const retention = useSettingValue('review.retention')
-  const [busy, setBusy] = useState(false)
-  const ai = useSettingValue('ai.enabled') === true
+  const [busy, during] = useBusy()
+  const ai = useAiEnabled()
   const [start, setStart] = useState<'empty' | 'ai'>('empty')
   const building = ai && start === 'ai'
 
@@ -138,10 +136,10 @@ function NewDeckForm({
         : null
 
   const ready = Boolean(name.trim()) && !busy
-  useEffect(() => onReady(ready), [ready, onReady])
+  useModalReady(ready)
   useEffect(() => onBuilding(building), [building, onBuilding])
 
-  const submit = async () => {
+  const submit = () => {
     if (!name.trim() || busy) return
     if (building) {
       const chatId = crypto.randomUUID()
@@ -155,8 +153,7 @@ function NewDeckForm({
       run('nav.ai.open', { chatId })
       return
     }
-    setBusy(true)
-    try {
+    return during(async () => {
       const { deckId } = await bus.execute('deck.create', {
         name: name.trim(),
         color,
@@ -164,11 +161,7 @@ function NewDeckForm({
       })
       onClose()
       await bus.execute('nav.deck.open', { deckId })
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (

@@ -6,13 +6,13 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { FileArchive, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
+import { reportFailure, useBusy, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import'
 import { ExportForm } from '@/features/export'
 import { useT } from '@/lib/language'
 import { useAsync, useQuery } from '@/lib/read'
-import { useSync } from '@/lib/syncContext'
+import { useSync } from '@/lib/sync/context'
 import { SettingsPage } from './rows'
 import { IconTile } from '@/components/controls/IconTile'
 import { ItemRow } from '@/components/rows/ItemRow'
@@ -22,17 +22,19 @@ import { DropZone } from '@/components/DropZone'
 import { useOpenLibrary } from '@/lib/openLibrary'
 import { reloadIntoSplash } from '@/lib/splash'
 import { TypedConfirm } from '@/components/TypedConfirm'
+import { useAccount } from '@/lib/account/useAccount'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 export function ImportExportSettings() {
   const t = useT()
-  const account = useQuery('account.get', undefined)
+  const { signedIn, known } = useAccount()
   return (
     <SettingsPage title={t('settings.data')}>
       <ImportGroup />
       <ExportGroup />
-      {account !== undefined && (
+      {known && (
         <>
-          <DangerZone signedIn={Boolean(account?.userId)} />
+          <DangerZone signedIn={signedIn} />
         </>
       )}
     </SettingsPage>
@@ -83,7 +85,7 @@ function ImportGroup() {
             const onDevice = here?.has(row.blobId) ?? false
             const unfinished = row.status === 'running'
             const finished = row.status === 'finished'
-            const meta = [
+            const meta = metaLine([
               format.date(row.startedAt, { day: 'numeric', month: 'short' }),
               t('home.cards', { count: row.totals.cards }),
               unfinished
@@ -93,9 +95,7 @@ function ImportGroup() {
                   })
                 : null,
               unfinished && !onDevice ? t('settings.importElsewhere') : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')
+            ])
             const icon = <IconTile icon={<FileArchive />} />
             if (finished)
               return (
@@ -299,19 +299,13 @@ function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const { bus, libraryFiles } = useDevice()
   const sync = useSync()
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const [picked, setPicked] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const pick = async (file: File) => {
-    setBusy(true)
-    try {
+  const pick = (file: File) =>
+    during(async () => {
       setPicked(await libraryFiles.pick(file))
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
-  }
+    })
   const replace = async () => {
     if (!picked) return
     try {

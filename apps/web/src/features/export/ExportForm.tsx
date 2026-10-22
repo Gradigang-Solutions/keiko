@@ -12,7 +12,7 @@ import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useBusy } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -50,10 +50,9 @@ export function ExportForm({
   const [kind, setKind] = useState<'keiko' | 'apkg' | 'csv'>('keiko')
   const [history, setHistory] = useState(true)
   const [media, setMedia] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const run = async () => {
-    setBusy(true)
-    try {
+  const [busy, during] = useBusy()
+  const run = () =>
+    during(async () => {
       if (kind === 'keiko') {
         const file = await bus.execute('library.export', { media })
         await saveFile(exports, file)
@@ -68,12 +67,7 @@ export function ExportForm({
         toast.success(t('settings.exported', { name: file.name, notes: format.number(file.notes) }))
       }
       onDone?.()
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
-  }
+    })
   const rows = (
     <>
       <Row

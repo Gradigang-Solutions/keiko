@@ -1,32 +1,29 @@
 import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import { Check, Copy, Plug } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Row } from '@/components/SettingRow'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery } from '@/lib/read'
-import { SettingsPage, useSetting } from './rows'
+import { useMinute } from '@/lib/read'
+import { SettingsPage } from './rows'
+import { useSetting } from '@/components/settings/useSetting'
 import { IconTile } from '@/components/controls/IconTile'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { SearchSelect } from '@/components/forms/select/SearchSelect'
 import { ItemRow } from '@/components/rows/ItemRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-
-interface Connections {
-  endpoint: string
-  connections: { clientId: string; name: string; connectedAt: number }[]
-}
+import { useAccount } from '@/lib/account/useAccount'
+import { useServiceQuery } from '@/lib/read/useServiceQuery'
 
 export function ConnectedAppsSettings() {
   const t = useT()
-  const account = useQuery('account.get', undefined)
-  const signedIn = Boolean(account?.userId)
+  const { signedIn, known } = useAccount()
   return (
     <SettingsPage title={t('settings.connectedApps')}>
-      {account !== undefined &&
+      {known &&
         (signedIn ? (
           <ConnectionsGroups />
         ) : (
@@ -46,22 +43,9 @@ function ConnectionsGroups() {
   const format = useFormat()
   const device = useDevice()
   const minute = useMinute()
-  const [listed, setListed] = useState<Connections | null>(null)
-  const [failed, setFailed] = useState(false)
+  const { data: listed, failed, reload } = useServiceQuery('connection.list', undefined)
   const [copied, setCopied] = useState(false)
   const [removing, setRemoving] = useState<{ clientId: string; name: string } | null>(null)
-  const load = () =>
-    device.bus
-      .query('connection.list')
-      .then((list) => {
-        setListed(list)
-        setFailed(false)
-      })
-      .catch(() => setFailed(true))
-  useEffect(() => {
-    void load()
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, and after a disconnection
-  }, [])
   return (
     <>
       <SettingsGroup title={t('settings.group.connect')}>
@@ -124,7 +108,7 @@ function ConnectionsGroups() {
             if (!removing) return
             device.bus
               .execute('connection.remove', { clientId: removing.clientId }, { confirmed: true })
-              .then(load)
+              .then(reload)
               .catch((error: unknown) => reportFailure(t, error))
           }}
         />

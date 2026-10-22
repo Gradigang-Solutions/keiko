@@ -14,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowLeft, BookOpen, Flag, MoreHorizontal, Sparkle, X } from 'lucide-react'
 import { createContext, type ReactNode, useContext, useRef, useState } from 'react'
@@ -39,17 +38,13 @@ import { Pill } from '@/components/controls/Pill'
 import { Meter } from '@/components/figures/Meter'
 import { FullScreen } from '@/components/page/FullScreen'
 import { LabeledDivider } from '@/components/page/LabeledDivider'
+import { gradeColors } from '@/components/figures/gradeColors'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
+import { useProposalToast } from '@/lib/ai/useProposalToast'
 
 const reviewIds = createUuidV7Ids()
 
 const SCOPE = 'review-card'
-
-const ratingColors: Record<ReviewRating, string> = {
-  again: 'text-red',
-  hard: 'text-brown',
-  good: 'text-brand-text',
-  easy: 'text-green',
-}
 
 export function ReviewScreen({ sessionId }: { sessionId: string }) {
   useKeyboard()
@@ -152,7 +147,7 @@ function Studying({ current }: { current: Current }) {
   const [panel, setPanel] = useState<{ kind: Panel; cardId: string | null } | null>(null)
   const togglePanel = (kind: Panel) =>
     setPanel((open) => (open?.kind === kind ? null : { kind, cardId: null }))
-  const ai = useSettingValue('ai.enabled') === true
+  const ai = useAiEnabled()
   const panelCardId = panel?.cardId ?? cardId
   // Nothing is sent until the user asks.
   const explain = () => run('ai.card.explain', { cardId: panelCardId })
@@ -556,7 +551,9 @@ function Grades({
             phone ? 'h-[62px]' : 'h-[60px]',
           )}
         >
-          <span className={cn('flex items-center gap-2 text-sm font-medium', ratingColors[rating])}>
+          <span
+            className={cn('flex items-center gap-2 text-sm font-medium', gradeColors[rating].text)}
+          >
             {t(`review.rating.${rating}`)}
             {!phone && <Kbd>{i + 1}</Kbd>}
           </span>
@@ -631,20 +628,12 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const noteCardIds = async (noteId: string) =>
     (await bus.query('card.list', { noteIds: [noteId] })).flatMap((c) => (c ? [c.id] : []))
   const fail = (error: unknown) => reportFailure(t, error)
-  const fix = (reason: (typeof fixReasons)[number]) => {
-    const note = toast.loading(t('review.fixing'))
-    void bus
-      .execute('ai.card.fix', { cardId, reason })
-      .then((result) =>
-        result.proposalId
-          ? toast.success(t('review.fixProposed'), { id: note })
-          : toast(t('review.fixNone'), { id: note }),
-      )
-      .catch((error: unknown) => {
-        toast.dismiss(note)
-        fail(error)
-      })
-  }
+  const proposalToast = useProposalToast()
+  const fix = (reason: (typeof fixReasons)[number]) =>
+    void proposalToast(
+      { working: 'review.fixing', proposed: 'review.fixProposed', none: 'review.fixNone' },
+      () => bus.execute('ai.card.fix', { cardId, reason }),
+    )
   const forNote = async (id: 'card.bury' | 'card.suspend') => {
     if (!card) return
     await bus.execute(id, { cardIds: await noteCardIds(card.noteId) }, step).catch(fail)

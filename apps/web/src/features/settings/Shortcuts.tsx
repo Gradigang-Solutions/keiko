@@ -4,13 +4,14 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { isApple, Shortcut } from '@keiko/ui-web/components/shortcut'
 import { Info, Pencil, RotateCcw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
-import { keysOf } from '@/lib/shortcuts'
+import { useKeyRecorder } from '@/lib/keys/useKeyRecorder'
+import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
 import { SettingsPage } from './rows'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { IconButton } from '@/components/buttons/IconButton'
@@ -46,24 +47,15 @@ export function ShortcutSettings() {
   const input = useRef<HTMLInputElement>(null)
   useUiAction('pageFilter.focus', () => input.current?.focus())
 
-  const titleOf = (command: Pick<CommandListItem, 'id' | 'title'>) => {
-    const key = `command.${command.id}` as MessageKey
-    const title = t(key)
-    return title === key ? command.title : title
-  }
+  const commandTitle = useCommandTitle()
+  const titleOf = (command: Pick<CommandListItem, 'id' | 'title'>) =>
+    commandTitle(command.id, command.title)
 
-  useEffect(() => {
-    if (!recording) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.key === 'Escape') {
-        setRecording(null)
-        return
-      }
-      const keys = keysOf(event)
-      if (!keys) return
+  useKeyRecorder(recording !== null, {
+    cancel: () => setRecording(null),
+    keys: (keys) => {
       const commandId = recording
+      if (!commandId) return
       setRecording(null)
       bus.execute('shortcut.update', { commandId, keys }).catch((error: unknown) => {
         if (error instanceof CommandError && error.data?.['conflictWith']) {
@@ -77,11 +69,8 @@ export function ShortcutSettings() {
           })
         } else reportFailure(t, error)
       })
-    }
-    window.addEventListener('keydown', onKeyDown, { capture: true })
-    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the recording is what changes
-  }, [recording])
+    },
+  })
 
   if (!read) return null
   const needle = filter.trim().toLowerCase()

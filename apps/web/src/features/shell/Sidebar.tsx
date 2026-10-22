@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import { useT } from '@/lib/language'
-import { useQueries, useSettingValue } from '@/lib/read'
+import { useQueries } from '@/lib/read'
 import { pathOf } from '@/lib/routes'
 import { useFormat } from '@/lib/format'
 import { useStartReview } from '@/features/review'
@@ -28,6 +28,7 @@ import { usePendingCount } from '@/features/ai'
 import { useUiAction } from '@/lib/actions'
 import { saveView, useView } from '@/lib/views'
 import { useRun } from '@/lib/errors'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 const items = [
   { command: 'nav.home.open', label: 'screen.home', icon: <Home />, path: '/' },
@@ -70,7 +71,7 @@ export function Sidebar() {
   const due = useDueToday()
   // One line in every language: a short label, the full one in its tooltip.
   const pendingChanges = usePendingCount()
-  const aiOn = useSettingValue('ai.enabled') === true
+  const aiOn = useAiEnabled()
   const shownItems = items.filter((item) => aiOn || item.command !== 'nav.ai.open')
   const startReview = useStartReview()
   const pinned = useQueries(

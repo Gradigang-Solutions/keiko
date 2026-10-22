@@ -8,10 +8,11 @@ import { BackLink } from '@/components/page/BackLink'
 import { usePhoneBar } from '@/components/PhoneBar'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery, useSettingValue } from '@/lib/read'
+import { useMinute, useQuery } from '@/lib/read'
 import { AccountStatus } from './AccountStatus'
 import { usePendingCount } from '@/features/ai'
 import { useRun } from '@/lib/errors'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 export function useDueToday(): number | undefined {
   return useQuery('review.queue.get', {}, [useMinute()])?.total
@@ -62,7 +63,7 @@ export function TabBar() {
   const { pathname } = useLocation()
   const due = useDueToday()
   const pendingChanges = usePendingCount()
-  const aiOn = useSettingValue('ai.enabled') === true
+  const aiOn = useAiEnabled()
   const tabs: { label: string; icon: ReactNode; path: string; run: () => void; badge?: number }[] =
     [
       {

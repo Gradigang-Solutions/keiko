@@ -15,7 +15,7 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { Braces, Copy, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
+import { messageOf, reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -117,7 +117,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
         .preview('noteType.update', changes)
         .then(({ result, cards }) => live && setEffect({ ...cards, restyled: result.restyled }))
         .catch((error: unknown) => {
-          if (live) setEffect({ error: error instanceof Error ? error.message : String(error) })
+          if (live) setEffect({ error: messageOf(error) })
         })
     }, EFFECT_DELAY)
     return () => {
@@ -295,9 +295,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
                       // the toast gives Prettier's first line, not the code frame.
                       code.current?.reindent()
                       toast(t('noteTypes.formatFailed'), {
-                        description: String(error instanceof Error ? error.message : error).split(
-                          '\n',
-                        )[0],
+                        description: messageOf(error).split('\n')[0],
                       })
                     })
                 }

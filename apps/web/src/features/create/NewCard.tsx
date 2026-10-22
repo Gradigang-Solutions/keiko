@@ -11,8 +11,9 @@ import {
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { MarkdownField, TopicsInput } from '@/features/editor'
-import { reportFailure, useRun } from '@/lib/errors'
+import { TopicsInput } from '@/features/editor'
+import { MarkdownField } from '@/components/markdownField/MarkdownField'
+import { useBusy, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
@@ -23,6 +24,7 @@ import { ModalFooter } from '@/components/dialogs/modal/ModalFooter'
 import { ModalForm } from '@/components/dialogs/modal/ModalForm'
 import { FormField } from '@/components/forms/FormField'
 import { useNoteTypeName } from '@/lib/noteTypes'
+import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 
 export interface NewCardRequest {
   deckId?: string | undefined
@@ -39,7 +41,6 @@ export function NewCardDialog({
   onClose: () => void
 }) {
   const t = useT()
-  const [canSubmit, setCanSubmit] = useState(false)
   return (
     <ModalFrame
       open={request !== null}
@@ -49,23 +50,14 @@ export function NewCardDialog({
       phoneLayout="full"
       form="new-card"
       action={t('newCard.addShort')}
-      canSubmit={canSubmit}
       onCancel={onClose}
     >
-      {request && <NewCardForm request={request} onClose={onClose} onReady={setCanSubmit} />}
+      {request && <NewCardForm request={request} onClose={onClose} />}
     </ModalFrame>
   )
 }
 
-function NewCardForm({
-  request,
-  onClose,
-  onReady,
-}: {
-  request: NewCardRequest
-  onClose: () => void
-  onReady: (ready: boolean) => void
-}) {
+function NewCardForm({ request, onClose }: { request: NewCardRequest; onClose: () => void }) {
   const t = useT()
   const { bus } = useDevice()
   const run = useRun()
@@ -81,7 +73,7 @@ function NewCardForm({
   // Only the first note comes from the highlight; later ones (kept open) don't.
   const [source, setSource] = useState(request.highlightId)
   const [keepOpen, setKeepOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   // Bumped per added note so the editors start over.
   const [round, setRound] = useState(0)
   const noteType = useQuery('noteType.get', { noteTypeId })
@@ -113,11 +105,10 @@ function NewCardForm({
 
   const filled = Object.values(values).some((value) => value.trim() !== '')
   const ready = Boolean(deckId) && filled && !busy
-  useEffect(() => onReady(ready), [ready, onReady])
-  const submit = async () => {
+  useModalReady(ready)
+  const submit = () => {
     if (!deckId || !noteType || !filled || busy) return
-    setBusy(true)
-    try {
+    return during(async () => {
       const fields = Object.fromEntries(
         noteType.fields.map((field) => [field.name, values[field.name] ?? '']),
       )
@@ -138,11 +129,7 @@ function NewCardForm({
       } else {
         onClose()
       }
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
   useScreenKeys(
     'cardForm',

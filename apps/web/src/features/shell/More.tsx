@@ -5,16 +5,17 @@ import { Panel } from '@/components/panel/Panel'
 import { LinkRow } from '@/components/rows/LinkRow'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useQuery, useSettingValue } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { usePendingCount } from '@/features/ai'
 import { AccountStatus } from './AccountStatus'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 export function More() {
   const t = useT()
   const format = useFormat()
   const cards = useQuery('card.count', { query: '' })
   const pending = usePendingCount()
-  const aiOn = useSettingValue('ai.enabled') === true
+  const aiOn = useAiEnabled()
   return (
     <Page layout="phone" top="bar" bottom="roomy">
       <PageHeader title={t('shell.more')} />

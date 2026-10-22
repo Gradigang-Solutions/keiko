@@ -10,8 +10,9 @@ import { Input } from '@keiko/ui-web/components/input'
 import { useState, useSyncExternalStore } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
 import { useRecoveryKeyShown } from './recoveryKey'
+import { useAccount } from '@/lib/account/useAccount'
+import { useBusy } from '@/lib/errors'
 
 /** In session storage, so the question survives the reload into the new library. */
 const asked = 'keiko:askName'
@@ -35,27 +36,27 @@ export function NameDialog() {
   const device = useDevice()
   const userId = useSyncExternalStore(subscribe, () => sessionStorage.getItem(asked))
   const keyShown = useRecoveryKeyShown()
-  const account = useQuery('account.get', undefined)
+  const { account } = useAccount()
   const [name, setName] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const [failed, setFailed] = useState(false)
   if (userId === null || keyShown || account?.userId !== userId) return null
 
-  const save = async () => {
-    setBusy(true)
+  const save = () => {
     setFailed(false)
-    try {
-      await device.bus.execute('account.profile.update', { name })
-      const profile = { name: name.trim(), email: account.email, image: account.image }
-      await device.registry.setProfile(userId, profile)
-      device.library.profile = profile
-      set(null)
-    } catch (error) {
-      console.error(error)
-      setFailed(true)
-    } finally {
-      setBusy(false)
-    }
+    return during(
+      async () => {
+        await device.bus.execute('account.profile.update', { name })
+        const profile = { name: name.trim(), email: account.email, image: account.image }
+        await device.registry.setProfile(userId, profile)
+        device.library.profile = profile
+        set(null)
+      },
+      (error) => {
+        console.error(error)
+        setFailed(true)
+      },
+    )
   }
 
   return (

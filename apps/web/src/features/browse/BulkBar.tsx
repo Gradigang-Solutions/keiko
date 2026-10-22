@@ -18,12 +18,13 @@ import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQueries, useQuery, useSettingValue } from '@/lib/read'
+import { useQueries, useQuery } from '@/lib/read'
 import { useView } from '@/lib/views'
 import { DeckSelect } from '@/components/DeckSelect'
 import { IconButton } from '@/components/buttons/IconButton'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { RadioOption } from '@/components/forms/RadioOption'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 type Open = 'retag' | 'move' | 'dueDate' | 'reposition' | 'noteType' | 'delete' | null
 
@@ -56,7 +57,7 @@ export function BulkBar({
   const suspended = cards.length > 0 && cards.every((card) => card.suspended)
   const buried = cards.length > 0 && cards.every((card) => card.buried)
   const fail = (error: unknown) => reportFailure(t, error)
-  const ai = useSettingValue('ai.enabled') === true
+  const ai = useAiEnabled()
   const editWithAi = () => {
     if (cardIds.length > CONTEXT_CARDS_MAX) {
       toast(t('browse.editWithAiLimit', { count: CONTEXT_CARDS_MAX }))

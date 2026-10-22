@@ -15,7 +15,6 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useSettingValue } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { ExplainPanel, Explanation } from '@/features/ai'
 import { TopicTreePanel, useSidePanel } from '@/features/topics'
@@ -25,6 +24,7 @@ import { DocumentToolbar } from './DocumentToolbar'
 import { DraftCards, HighlightList, SelectionMenu, useHighlights } from './Highlights'
 import { openPdf } from './pdf'
 import { PdfPage, type PageMark, type PageSelection, type PdfPageHandle } from './PdfPage'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 export interface ViewedDocument {
   id: string
@@ -104,7 +104,7 @@ export function DocumentViewer({ document: doc }: { document: ViewedDocument }) 
   const [page, setPage] = useState(1)
   const [active, setActive] = useState<string | null>(null)
   const [explaining, setExplaining] = useState<string | null>(null)
-  const ai = useSettingValue('ai.enabled') === true
+  const ai = useAiEnabled()
   const [listOpen, setListOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
   const [surfaceWidth, setSurfaceWidth] = useState(0)

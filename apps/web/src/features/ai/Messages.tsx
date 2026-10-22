@@ -26,6 +26,7 @@ import type { Segment } from './live'
 import { SessionChart, TrendChart } from './Charts'
 import { ContextChip } from './ContextChip'
 import { ProposalCard } from './ProposalCard'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 function ThinkingText({ text }: { text: string }) {
   return (
@@ -188,14 +189,13 @@ function tallyOf(pieces: readonly Piece[]) {
 function Activity({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
   const t = useT()
   const tally = tallyOf(pieces)
-  const said = [
+  const summary = metaLine([
     tally.reads > 0 && t('ask.activity.reads', { count: tally.reads }),
     tally.searches > 0 && t('ask.activity.searches', { count: tally.searches }),
     tally.proposed > 0 && t('ask.activity.proposed', { count: tally.proposed }),
     tally.applied > 0 && t('ask.activity.applied', { count: tally.applied }),
     tally.refused > 0 && t('ask.activity.refused', { count: tally.refused }),
-  ].filter((part): part is string => Boolean(part))
-  const summary = said.join(' · ')
+  ])
   return (
     <Collapsible className="text-ui text-ink-3">
       <CollapsibleTrigger className="group flex max-w-full items-center gap-1.5 text-start hover:text-ink-1">

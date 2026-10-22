@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { useCallback, useState } from 'react'
-import { openNewLibrary } from './flow'
+import { openNewLibrary } from '@/lib/account/switchAccount'
 import { SignInPanel, type SignInState } from './SignIn'
 import { TextLink } from '@/components/buttons/TextLink'
 import { reportFailure } from '@/lib/errors'

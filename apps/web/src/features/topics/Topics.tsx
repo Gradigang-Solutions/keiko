@@ -39,6 +39,8 @@ import { MaterialIcon } from '@/components/topics/MaterialIcon'
 import { TopicChip } from '@/components/topics/TopicChip'
 import { TopicRow } from '@/components/topics/TopicRow'
 import { useRun } from '@/lib/errors'
+import { metaLine } from '@/lib/i18n/metaLine'
+import { firstPlainLine } from '@keiko/markdown'
 
 type ListedTopic = QueryMap['topic.list']['page']['topics'][number]
 
@@ -236,11 +238,6 @@ function ViewToggle({ view }: { view: 'grid' | 'list' }) {
   )
 }
 
-const plainLine = (markdown: string) =>
-  (markdown.split('\n').find((line) => line.trim()) ?? '')
-    .replace(/[#>*_`$~]|\[(.*?)\]\(.*?\)/g, (match, label?: string) => label ?? '')
-    .trim()
-
 function MaterialCounts({
   kinds,
   className,
@@ -275,11 +272,11 @@ function MaterialCounts({
 function useMeta() {
   const t = useT()
   return (topic: { cards: number; decks: number; due: number }) =>
-    [
+    metaLine([
       t('home.cards', { count: topic.cards }),
       t('topics.decks', { count: topic.decks }),
       topic.due > 0 ? t('topics.due', { count: topic.due }) : t('topics.nothingDue'),
-    ].join(' · ')
+    ])
 }
 
 function TopicGrid({ topics }: { topics: readonly ListedTopic[] }) {
@@ -312,7 +309,7 @@ function TopicGrid({ topics }: { topics: readonly ListedTopic[] }) {
             <>
               {topic.summary && (
                 <span dir="auto" className="line-clamp-2 text-ui text-ink-2">
-                  {plainLine(topic.summary)}
+                  {firstPlainLine(topic.summary)}
                 </span>
               )}
               <MaterialCounts kinds={topic.kinds} />
@@ -472,16 +469,16 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
           dot: node.path,
           detail:
             node.children.length > 0
-              ? [
+              ? metaLine([
                   t('topics.countTopics', { count: under }),
                   material > 0
                     ? t('topics.withMaterialCount', { count: material })
                     : t('topics.noneWithMaterial'),
-                ].join(' · ')
-              : [
+                ])
+              : metaLine([
                   t('home.cards', { count: node.cards }),
                   ...(node.hasMaterial ? [t('topics.hasMaterial')] : []),
-                ].join(' · '),
+                ]),
           mastery: node.mastery,
           onOpen: () =>
             node.children.length > 0 ? setTrail((current) => [...current, node]) : open(node.id),

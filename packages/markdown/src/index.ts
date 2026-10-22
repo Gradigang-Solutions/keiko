@@ -342,3 +342,4 @@ function drawn(options: RenderOptions) {
     }
   }
 }
+export { firstPlainLine } from './plain.ts'

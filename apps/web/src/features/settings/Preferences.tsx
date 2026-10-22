@@ -1,67 +1,30 @@
 import { settingSpecs } from '@keiko/commands'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@keiko/ui-web/components/select'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { darkThemeIds, lightThemeIds, type ThemeId } from '@keiko/tokens'
-import { cn } from '@keiko/ui-web/lib/utils'
 import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useSettingOptions } from '@/lib/settingOptions'
 import { useChosenThemes } from '@/theme/theme'
-import { SettingsPage, useSetting } from './rows'
+import { SettingsPage } from './rows'
+import { Choice } from '@/components/settings/Choice'
+import { SettingChoice } from '@/components/settings/SettingChoice'
+import { SettingNumber } from '@/components/settings/SettingNumber'
+import { SettingSegmented } from '@/components/settings/SettingSegmented'
+import { SettingSwitch } from '@/components/settings/SettingSwitch'
+import { useSetting } from '@/components/settings/useSetting'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { ThemeSelect } from './ThemeSelect'
-import { Row, Segmented } from '@/components/SettingRow'
-import { Field, listOf, numberOf } from '@/components/StudyField'
+import { Row } from '@/components/SettingRow'
+import { Field, listOf } from '@/components/StudyField'
 import { settingDefault } from '@/lib/read'
 import { useRun } from '@/lib/errors'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
 
-export function Choice<V extends string>({
-  id,
-  value,
-  options,
-  onChange,
-  mono = false,
-}: {
-  id?: string
-  value: V | undefined
-  options: readonly { value: V; label: string }[]
-  onChange: (value: V) => void
-  mono?: boolean
-}) {
-  return (
-    <Select value={value ?? ''} onValueChange={(v) => onChange(v as V)}>
-      <SelectTrigger id={id} size="sm" className={cn('min-w-28', mono && 'font-mono')}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent align="end">
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-
 export function GeneralSettings() {
   const t = useT()
-  const options = useSettingOptions()
-  const [language, setLanguage] = useSetting('general.language')
-  const [weekStart, setWeekStart] = useSetting('general.weekStart')
   const [dayStart, setDayStart] = useSetting('general.dayStart')
-  const [startScreen, setStartScreen] = useSetting('general.startScreen')
-  const [resume, setResume] = useSetting('general.resumeSession')
   return (
     <SettingsPage title={t('settings.general')}>
       <SettingsGroup title={t('settings.group.language')}>
@@ -70,24 +33,14 @@ export function GeneralSettings() {
           description={t('settings.languageBody')}
           htmlFor="setting-language"
         >
-          <Choice
-            id="setting-language"
-            value={language}
-            onChange={setLanguage}
-            options={options['general.language']}
-          />
+          <SettingChoice id="setting-language" setting="general.language" />
         </Row>
         <Row
           label={t('settings.weekStart')}
           description={t('settings.weekStartBody')}
           htmlFor="setting-week"
         >
-          <Choice
-            id="setting-week"
-            value={weekStart}
-            onChange={setWeekStart}
-            options={options['general.weekStart']}
-          />
+          <SettingChoice id="setting-week" setting="general.weekStart" />
         </Row>
         <Row
           label={t('settings.dayStart')}
@@ -111,23 +64,14 @@ export function GeneralSettings() {
           description={t('settings.startScreenBody')}
           htmlFor="setting-start"
         >
-          <Choice
-            id="setting-start"
-            value={startScreen}
-            onChange={setStartScreen}
-            options={options['general.startScreen']}
-          />
+          <SettingChoice id="setting-start" setting="general.startScreen" />
         </Row>
         <Row
           label={t('settings.resumeSession')}
           description={t('settings.resumeSessionBody')}
           htmlFor="setting-resume"
         >
-          <Switch
-            id="setting-resume"
-            checked={resume ?? settingDefault('general.resumeSession')}
-            onCheckedChange={setResume}
-          />
+          <SettingSwitch id="setting-resume" setting="general.resumeSession" />
         </Row>
       </SettingsGroup>
     </SettingsPage>
@@ -174,14 +118,7 @@ function RetentionSlider() {
 
 export function ReviewSettings() {
   const t = useT()
-  const options = useSettingOptions()
-  const [scheduler, setScheduler] = useSetting('review.scheduler')
   const [steps, setSteps] = useSetting('review.learningSteps')
-  const [maxInterval, setMaxInterval] = useSetting('review.maxInterval')
-  const [bury, setBury] = useSetting('review.buryRelated')
-  const [learnAhead, setLearnAhead] = useSetting('review.learnAhead')
-  const [showIntervals, setShowIntervals] = useSetting('review.showIntervals')
-  const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   return (
     <SettingsPage title={t('settings.review')}>
       <SettingsGroup
@@ -189,12 +126,7 @@ export function ReviewSettings() {
         caption={t('settings.group.schedulingBody')}
       >
         <Row label={t('settings.scheduler')} description={t('settings.schedulerBody')}>
-          <Segmented
-            label={t('settings.scheduler')}
-            value={scheduler}
-            onChange={setScheduler}
-            options={options['review.scheduler']}
-          />
+          <SettingSegmented setting="review.scheduler" label={t('settings.scheduler')} />
         </Row>
         <Row
           label={t('settings.retention')}
@@ -214,35 +146,17 @@ export function ReviewSettings() {
           )}
         </Row>
         <Row label={t('settings.maxInterval')} description={t('settings.maxIntervalBody')}>
-          {maxInterval !== undefined && (
-            <Field
-              value={String(maxInterval)}
-              parse={numberOf(settingSpecs['review.maxInterval'].schema)}
-              onCommit={(value) => setMaxInterval(value as number)}
-              suffix={t('settings.days')}
-            />
-          )}
+          <SettingNumber setting="review.maxInterval" suffix={t('settings.days')} />
         </Row>
         <Row
           label={t('settings.buryRelated')}
           description={t('settings.buryRelatedBody')}
           htmlFor="setting-bury"
         >
-          <Switch
-            id="setting-bury"
-            checked={bury ?? settingDefault('review.buryRelated')}
-            onCheckedChange={setBury}
-          />
+          <SettingSwitch id="setting-bury" setting="review.buryRelated" />
         </Row>
         <Row label={t('settings.learnAhead')} description={t('settings.learnAheadBody')}>
-          {learnAhead !== undefined && (
-            <Field
-              value={String(learnAhead)}
-              parse={numberOf(settingSpecs['review.learnAhead'].schema)}
-              onCommit={(value) => setLearnAhead(value as number)}
-              suffix={t('settings.minutes')}
-            />
-          )}
+          <SettingNumber setting="review.learnAhead" suffix={t('settings.minutes')} />
         </Row>
       </SettingsGroup>
       <SettingsGroup
@@ -254,22 +168,14 @@ export function ReviewSettings() {
           description={t('settings.showIntervalsBody')}
           htmlFor="setting-intervals"
         >
-          <Switch
-            id="setting-intervals"
-            checked={showIntervals ?? settingDefault('review.showIntervals')}
-            onCheckedChange={setShowIntervals}
-          />
+          <SettingSwitch id="setting-intervals" setting="review.showIntervals" />
         </Row>
         <Row
           label={t('settings.autoplayAudio')}
           description={t('settings.autoplayAudioBody')}
           htmlFor="setting-autoplay"
         >
-          <Switch
-            id="setting-autoplay"
-            checked={autoplay ?? settingDefault('review.autoplayAudio')}
-            onCheckedChange={setAutoplay}
-          />
+          <SettingSwitch id="setting-autoplay" setting="review.autoplayAudio" />
         </Row>
         <Row label={t('settings.sidePanel')} description={t('settings.sidePanelBody')}>
           <span className="text-ui text-ink-2">{t('settings.overlay')}</span>
@@ -351,11 +257,7 @@ function ThemePicker() {
 
 export function AppearanceSettings() {
   const t = useT()
-  const options = useSettingOptions()
   const [size, setSize] = useSetting('appearance.cardTextSize')
-  const [font, setFont] = useSetting('appearance.cardFont')
-  const [density, setDensity] = useSetting('appearance.density')
-  const [motion, setMotion] = useSetting('appearance.reduceMotion')
   return (
     <SettingsPage title={t('settings.appearance')}>
       <SettingsGroup title={t('settings.group.theme')}>
@@ -388,33 +290,19 @@ export function AppearanceSettings() {
           </div>
         </Row>
         <Row label={t('settings.cardFont')} description={t('settings.cardFontBody')}>
-          <Segmented
-            label={t('settings.cardFont')}
-            value={font}
-            onChange={setFont}
-            options={options['appearance.cardFont']}
-          />
+          <SettingSegmented setting="appearance.cardFont" label={t('settings.cardFont')} />
         </Row>
       </SettingsGroup>
       <SettingsGroup title={t('settings.group.interface')}>
         <Row label={t('settings.density')} description={t('settings.densityBody')}>
-          <Segmented
-            label={t('settings.density')}
-            value={density}
-            onChange={setDensity}
-            options={options['appearance.density']}
-          />
+          <SettingSegmented setting="appearance.density" label={t('settings.density')} />
         </Row>
         <Row
           label={t('settings.reduceMotion')}
           description={t('settings.reduceMotionBody')}
           htmlFor="setting-motion"
         >
-          <Switch
-            id="setting-motion"
-            checked={motion ?? settingDefault('appearance.reduceMotion')}
-            onCheckedChange={setMotion}
-          />
+          <SettingSwitch id="setting-motion" setting="appearance.reduceMotion" />
         </Row>
       </SettingsGroup>
     </SettingsPage>

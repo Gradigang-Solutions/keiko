@@ -31,6 +31,7 @@ import { LinkRow } from '@/components/rows/LinkRow'
 import { TopicRow } from '@/components/topics/TopicRow'
 import { PhoneBar } from '@/components/PhoneBar'
 import { StatsStrip, Summary, TopicHeader, type Topic } from './TopicPage'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 export function PhoneTopic({ topic }: { topic: Topic }) {
   const t = useT()
@@ -78,10 +79,10 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
               <TopicRow
                 key={sub.id}
                 name={topicName(sub.path)}
-                detail={[
+                detail={metaLine([
                   t('home.cards', { count: sub.cards }),
                   ...(sub.hasMaterial ? [t('topics.hasMaterial')] : []),
-                ].join(' · ')}
+                ])}
                 mastery={sub.mastery}
                 onOpen={() => run('nav.topic.open', { topicId: sub.id })}
               />

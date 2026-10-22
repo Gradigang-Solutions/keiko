@@ -21,6 +21,7 @@ import { Segmented } from '@/components/SettingRow'
 import { Pill } from '@/components/controls/Pill'
 import { Panel } from '@/components/panel/Panel'
 import { PanelHeader } from '@/components/panel/PanelHeader'
+import { useSettled } from '@/lib/screen/useSettled'
 
 const SCOPE = 'note-type-preview'
 const PICKER_CARDS = 20
@@ -105,7 +106,6 @@ export function NoteTypePreview({
   const [theme, setTheme] = useState<ThemeMode>(appTheme)
   const [platform, setPlatform] = useState<Platform>(devicePlatform)
   const [query, setQuery] = useState('')
-  const [searched, setSearched] = useState('')
   const [picking, setPicking] = useState(false)
   const [at, setAt] = useState(0)
   const slot = noteType.kind === 'cloze' ? undefined : templateId
@@ -118,10 +118,7 @@ export function NoteTypePreview({
   useEffect(() => {
     if (shown && !current && at > 0) setAt(0)
   }, [shown, current, at])
-  useEffect(() => {
-    const timer = setTimeout(() => setSearched(query.trim()), SEARCH_DELAY)
-    return () => clearTimeout(timer)
-  }, [query])
+  const [searched] = useSettled(query.trim(), SEARCH_DELAY)
   const list = useQuery(
     'noteType.card.list',
     picking ? { ...base, ...(searched ? { query: searched } : {}), limit: PICKER_CARDS } : null,

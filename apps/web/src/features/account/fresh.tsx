@@ -22,6 +22,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { providerStyle } from './providerIcons'
 import { providerNames } from './SignIn'
+import { messageOf, useBusy } from '@/lib/errors'
 
 /** A provider's sign-in leaves the page: the action is then tried again by hand. */
 export function useFreshSignIn(): {
@@ -35,7 +36,7 @@ export function useFreshSignIn(): {
     done: (value: unknown) => void
     fail: (error: unknown) => void
   } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const [error, setError] = useState<string | null>(null)
   const [available, setAvailable] = useState<Provider[]>([])
   useEffect(() => {
@@ -62,30 +63,28 @@ export function useFreshSignIn(): {
         }),
     )
 
-  const withPasskey = async () => {
+  const withPasskey = () => {
     if (!pending) return
-    setBusy(true)
     setError(null)
-    try {
-      const account = await signInWithPasskey()
-      if (!account) return
-      // Another account's passkey doesn't count.
-      if (account.userId !== device.library.accountId) {
-        const own = (await deviceSessions()).find(
-          (session) => session.account.userId === device.library.accountId,
-        )
-        if (own) await makeActive(own.token)
-        setError(t('fresh.otherAccount'))
-        return
-      }
-      const value = await pending.action()
-      pending.done(value)
-      setPending(null)
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure))
-    } finally {
-      setBusy(false)
-    }
+    return during(
+      async () => {
+        const account = await signInWithPasskey()
+        if (!account) return
+        // Another account's passkey doesn't count.
+        if (account.userId !== device.library.accountId) {
+          const own = (await deviceSessions()).find(
+            (session) => session.account.userId === device.library.accountId,
+          )
+          if (own) await makeActive(own.token)
+          setError(t('fresh.otherAccount'))
+          return
+        }
+        const value = await pending.action()
+        pending.done(value)
+        setPending(null)
+      },
+      (failure) => setError(messageOf(failure)),
+    )
   }
 
   const dialog = (
@@ -117,7 +116,7 @@ export function useFreshSignIn(): {
                 disabled={busy}
                 onClick={() =>
                   void signInWithProvider(provider).catch((failure: unknown) =>
-                    setError(failure instanceof Error ? failure.message : String(failure)),
+                    setError(messageOf(failure)),
                   )
                 }
               >

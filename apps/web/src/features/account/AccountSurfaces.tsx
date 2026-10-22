@@ -3,15 +3,16 @@ import { useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { replaceRecoveryKey } from '@/lib/auth'
 import { useDevice } from '@/lib/deviceContext'
-import { useQuery } from '@/lib/read'
 import { useFreshSignIn } from './fresh'
 import { ProfileDialog } from './ProfileDialog'
 import { showRecoveryKey } from './recoveryKey'
+import { useAccount } from '@/lib/account/useAccount'
+import { messageOf } from '@/lib/errors'
 
 export function AccountSurfaces() {
   const device = useDevice()
   const fresh = useFreshSignIn()
-  const account = useQuery('account.get', undefined)
+  const { account } = useAccount()
   const [editing, setEditing] = useState(false)
   useUiAction('profileEditor.open', () => {
     if (account?.userId) setEditing(true)
@@ -21,9 +22,7 @@ export function AccountSurfaces() {
     void fresh
       .run(replaceRecoveryKey)
       .then((key) => key && showRecoveryKey(key))
-      .catch((error: unknown) =>
-        toast.error(error instanceof Error ? error.message : String(error)),
-      )
+      .catch((error: unknown) => toast.error(messageOf(error)))
   })
   const name = account?.name || device.library.profile?.name || ''
   return (

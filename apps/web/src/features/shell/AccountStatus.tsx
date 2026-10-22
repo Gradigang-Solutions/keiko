@@ -9,18 +9,20 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { LogIn, RefreshCw, TriangleAlert, UserCog, UserPlus, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { SignInDialog, switchAccount } from '@/features/account'
+import { SignInDialog } from '@/features/account'
+import { switchAccount } from '@/lib/account/switchAccount'
 import { useDevice } from '@/lib/deviceContext'
 import { libraryLabel, type Library } from '@/lib/libraries'
 import { useOpenLibrary } from '@/lib/openLibrary'
 import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { statusLine, syncShare, useSince, useSyncView } from '@/features/sync'
+import { statusLine, syncShare, useSince } from '@/lib/sync/status'
+import { useSyncView } from '@/lib/sync/view'
 import { useFormat } from '@/lib/format'
-import { useSync } from '@/lib/syncContext'
+import { useSync } from '@/lib/sync/context'
 import { Avatar } from '@/components/Avatar'
 import { Meter } from '@/components/figures/Meter'
 import { reportFailure, useRun } from '@/lib/errors'
+import { useAccount } from '@/lib/account/useAccount'
 
 function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
@@ -43,10 +45,9 @@ export function AccountStatus({
   const sync = useSync()
   const view = useSyncView(sync)
   const since = useSince(view.lastSyncedAt)
-  const account = useQuery('account.get', undefined)
+  const { account, signedIn } = useAccount()
   const [others, setOthers] = useState<Library[]>([])
   const [dialog, setDialog] = useState<null | 'signIn' | 'add'>(null)
-  const signedIn = Boolean(account?.userId)
   const library = useOpenLibrary()
   const name = account?.name || libraryLabel(library, t('library.unnamed'))
   const line = signedIn

@@ -17,9 +17,9 @@ import { ChoiceOption } from '@/components/dialogs/ChoiceOption'
 import { RequiredDialog } from '@/components/dialogs/RequiredDialog'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { stepLabels, stepShare } from './status'
-import { useSync } from '@/lib/syncContext'
-import { useSyncView } from './controller'
+import { progressLine, stepShare } from '@/lib/sync/status'
+import { useSync } from '@/lib/sync/context'
+import { useSyncView } from '@/lib/sync/view'
 import { AnotherAccountDialog, AttachDialog } from './Accounts'
 import { useDrastic } from './Drastic'
 
@@ -74,16 +74,7 @@ function SyncingDialog({
     const timer = setTimeout(() => setShown(true), OVERLAY_DELAY)
     return () => clearTimeout(timer)
   }, [wanted])
-  const line = progress
-    ? `${t(stepLabels[progress.step])}${
-        progress.total
-          ? ` · ${t('syncing.count', {
-              done: format.number(progress.done),
-              total: format.number(progress.total),
-            })}`
-          : ''
-      }`
-    : t('syncing.starting')
+  const line = progress ? progressLine(progress, t, format.number) : t('syncing.starting')
   const keep = (event: Event) => {
     if (!watching) event.preventDefault()
   }

@@ -1,4 +1,4 @@
-import { settingSpecs, type QueryMap } from '@keiko/commands'
+import { type QueryMap } from '@keiko/commands'
 import {
   modelOf,
   providerNames,
@@ -15,16 +15,18 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import type { MessageKey } from '@keiko/i18n'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowUpRight, ChevronRight, Lock, Plug } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
+import { reportFailure, useBusy, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useAsync, useLastAnswer, useQuery, settingDefault } from '@/lib/read'
-import { Choice } from './Preferences'
-import { SettingsPage, useSetting } from './rows'
+import { useAsync, useLastAnswer, settingDefault } from '@/lib/read'
+import { Choice } from '@/components/settings/Choice'
+import { SettingsPage } from './rows'
+import { SettingNumber } from '@/components/settings/SettingNumber'
+import { useSetting } from '@/components/settings/useSetting'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { Pill } from '@/components/controls/Pill'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
@@ -35,8 +37,9 @@ import { Panel } from '@/components/panel/Panel'
 import { DataTable } from '@/components/table/DataTable'
 import { TableHead } from '@/components/table/TableHead'
 import { Row, Segmented } from '@/components/SettingRow'
-import { Field, numberOf } from '@/components/StudyField'
 import { Spend } from './Spend'
+import { useAccount } from '@/lib/account/useAccount'
+import { useServiceQuery } from '@/lib/read/useServiceQuery'
 
 const kinds = [
   { feature: 'explain', label: 'settings.modelExplain', body: 'settings.modelExplainBody' },
@@ -50,18 +53,9 @@ const kinds = [
 
 function McpInstead() {
   const t = useT()
-  const { bus } = useDevice()
   const run = useRun()
-  const account = useQuery('account.get', undefined)
-  const signedIn = Boolean(account?.userId)
-  const [endpoint, setEndpoint] = useState<string | null>(null)
-  useEffect(() => {
-    if (!signedIn) return
-    bus
-      .query('connection.list')
-      .then((listed) => setEndpoint(listed.endpoint))
-      .catch(() => {})
-  }, [bus, signedIn])
+  const { signedIn } = useAccount()
+  const endpoint = useServiceQuery('connection.list', signedIn ? undefined : null).data?.endpoint
   return (
     <Panel as="section" pad="normal" tone="brand">
       <div className="flex gap-3">
@@ -99,17 +93,19 @@ export function AiSettings() {
   const { bus } = useDevice()
   const run = useRun()
   const [enabled, setEnabled] = useSetting('ai.enabled')
-  const [steps, setSteps] = useSetting('ai.stepLimit')
   const [chosen] = useSetting('ai.model')
   const [asking, setAsking] = useState(false)
-  const [version, setVersion] = useState(0)
-  const reload = useCallback(() => setVersion((v) => v + 1), [])
-  // The AI service isn't in the store: read again on `version`.
-  const connections = useLastAnswer(useAsync(() => bus.query('ai.provider.list'), [version]))
-  const models = useLastAnswer(
-    useAsync(() => bus.query('ai.model.list'), [version, JSON.stringify(chosen ?? null)]),
-  )
-  const usage = useLastAnswer(useAsync(() => bus.query('ai.usage.get', { days: 30 }), [version]))
+  const providers = useServiceQuery('ai.provider.list', undefined)
+  const chosenModels = useServiceQuery('ai.model.list', undefined, [JSON.stringify(chosen ?? null)])
+  const used = useServiceQuery('ai.usage.get', { days: 30 })
+  const connections = providers.data
+  const models = chosenModels.data
+  const usage = used.data
+  const reload = () => {
+    providers.reload()
+    chosenModels.reload()
+    used.reload()
+  }
 
   const setModel = (feature: (typeof kinds)[number]['feature'], model: string) =>
     void bus
@@ -172,14 +168,7 @@ export function AiSettings() {
           </span>
         </Row>
         <Row label={t('settings.stepLimit')} description={t('settings.stepLimitBody')}>
-          {steps !== undefined && (
-            <Field
-              value={String(steps)}
-              parse={numberOf(settingSpecs['ai.stepLimit'].schema)}
-              onCommit={(value) => setSteps(value as number)}
-              suffix={t('settings.steps')}
-            />
-          )}
+          <SettingNumber setting="ai.stepLimit" suffix={t('settings.steps')} />
         </Row>
       </SettingsGroup>
 
@@ -227,20 +216,14 @@ function ProviderRow({
   const phone = usePhone()
   const { bus } = useDevice()
   const [key, setKey] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const [disconnecting, setDisconnecting] = useState(false)
   const name = providerNames[provider]
-  const act = async (work: () => Promise<unknown>) => {
-    setBusy(true)
-    try {
+  const act = (work: () => Promise<unknown>) =>
+    during(async () => {
       await work()
       onChange()
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
-  }
+    })
   return (
     <Row
       label={name}

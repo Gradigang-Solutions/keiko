@@ -1,6 +1,5 @@
 import { CommandError, type CommandListItem, type SettingsSection } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
-import type { MessageKey } from '@keiko/i18n'
 import { useDirection } from '@keiko/ui-web/components/direction'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { themes, type ThemeId } from '@keiko/tokens'
@@ -17,7 +16,6 @@ import { useT } from '@/lib/language'
 import { setPreview } from '@/lib/preview'
 import { useQuery } from '@/lib/read'
 import { useSettingOptions } from '@/lib/settingOptions'
-import { keysOf } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import {
   fuzzy,
@@ -35,6 +33,11 @@ import {
   type Group,
   type Picker,
 } from './items'
+import { launcherKey } from '@/components/launcher/launcherKeys'
+import { useScrollActive } from '@/components/launcher/useScrollActive'
+import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
+import { useKeyRecorder } from '@/lib/keys/useKeyRecorder'
+import { useAccount } from '@/lib/account/useAccount'
 
 export interface Row {
   item: CommandListItem
@@ -96,7 +99,7 @@ export function usePalette() {
   const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
   const presets = useQuery('preset.list', open ? undefined : null)
   const noteTypes = useQuery('noteType.list', open ? undefined : null)
-  const account = useQuery('account.get', undefined)
+  const { signedIn } = useAccount()
   const [recording, setRecording] = useState<CommandListItem | null>(null)
   const startReview = useStartReview()
   const recent = useView('palette.recent')
@@ -104,12 +107,9 @@ export function usePalette() {
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
-  const titleOf = (item: CommandListItem, picker?: Picker) => {
-    if (picker?.title) return t(picker.title)
-    const key = `command.${item.id}` as MessageKey
-    const title = t(key)
-    return title === key ? item.title : title
-  }
+  const commandTitle = useCommandTitle()
+  const titleOf = (item: CommandListItem, picker?: Picker) =>
+    picker?.title ? t(picker.title) : commandTitle(item.id, item.title)
   const locationOf = (item: CommandListItem) => {
     const section = item.setting?.section
     if (!section) return null
@@ -125,7 +125,7 @@ export function usePalette() {
   }
 
   const rows = useMemo<Row[]>(() => {
-    const offered = (commands ?? []).filter((item) => account?.userId || !paletteOf(item).account)
+    const offered = (commands ?? []).filter((item) => signedIn || !paletteOf(item).account)
     const all: Listed[] = offered.filter((item) => paletteOf(item).listed).map((item) => ({ item }))
     for (const item of offered) {
       const kind = paletteOf(item).picks
@@ -183,7 +183,7 @@ export function usePalette() {
       .toSorted((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group))
     return [...recentRows, ...rest]
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `titleOf` follows the language
-  }, [commands, text, recent, account])
+  }, [commands, text, recent, signedIn])
 
   const choicesOf = (item: CommandListItem | null, filter: string) =>
     (item?.options ?? []).filter((value) =>
@@ -222,9 +222,7 @@ export function usePalette() {
     setText(next)
     setActive(startOn(options, next))
   }
-  useEffect(() => {
-    list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
-  }, [active])
+  useScrollActive(list, active)
   useEffect(() => {
     const key = options ? settingKey(options) : null
     const value = shownChoices[active]
@@ -366,62 +364,39 @@ export function usePalette() {
     input.current?.focus()
   }
 
-  useEffect(() => {
-    if (!recording || !open) return
-    let saving = false
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (saving) return
-      if (event.key === 'Escape') return back()
-      const commandId = recording.id
-      const done = (work: Promise<unknown>) => {
-        saving = true
-        return work
-          .then(() => {
-            toast.success(t('palette.shortcutSaved', { command: titleOf(recording) }))
-            close()
-          })
-          .catch((error: unknown) => {
-            saving = false
-            const other =
-              error instanceof CommandError && error.data?.['conflictWith']
-                ? commands?.find((c) => c.id === error.data!['conflictWith'])
-                : undefined
-            if (other) toast.error(t('palette.shortcutTaken', { command: titleOf(other) }))
-            else reportFailure(t, error)
-          })
-      }
-      if (event.key === 'Backspace') {
-        void done(bus.execute('shortcut.reset', { commandId }))
-        return
-      }
-      const keys = keysOf(event)
-      // A modifier alone: wait for the key it goes with.
-      if (keys) void done(bus.execute('shortcut.update', { commandId, keys }))
-    }
-    window.addEventListener('keydown', onKeyDown, { capture: true })
-    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- while this command is recorded
-  }, [recording, open])
+  const saveShortcut = (item: CommandListItem, work: Promise<unknown>) =>
+    work
+      .then(() => {
+        toast.success(t('palette.shortcutSaved', { command: titleOf(item) }))
+        close()
+      })
+      .catch((error: unknown) => {
+        const other =
+          error instanceof CommandError && error.data?.['conflictWith']
+            ? commands?.find((c) => c.id === error.data!['conflictWith'])
+            : undefined
+        if (other) toast.error(t('palette.shortcutTaken', { command: titleOf(other) }))
+        else reportFailure(t, error)
+      })
+  useKeyRecorder(recording !== null && open, {
+    cancel: back,
+    reset: () =>
+      recording &&
+      saveShortcut(recording, bus.execute('shortcut.reset', { commandId: recording.id })),
+    keys: (keys) =>
+      recording &&
+      saveShortcut(recording, bus.execute('shortcut.update', { commandId: recording.id, keys })),
+  })
 
+  const openActive = () => {
+    if (options) apply(shownChoices[active])
+    else if (typing) applyTyped()
+    else if (picking) pick(picks[active])
+    else choose(rows[active])
+  }
   const onInputKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setActive((i) => Math.min(count - 1, i + 1))
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setActive((i) => Math.max(0, i - 1))
-    } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault()
-      askAboutText()
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      if (options) apply(shownChoices[active])
-      else if (typing) applyTyped()
-      else if (picking) pick(picks[active])
-      else choose(rows[active])
-    } else if (event.key === forward && !options && !typing && !picking && text === '') {
+    if (launcherKey(event, { count, setActive, open: openActive, ask: askAboutText })) return
+    if (event.key === forward && !options && !typing && !picking && text === '') {
       const row = rows[active]
       if (row && (row.picker || row.shortcut || settingKey(row.item))) {
         event.preventDefault()

@@ -10,14 +10,13 @@ import {
 import { Confirm } from '@/components/Confirm'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Input } from '@keiko/ui-web/components/input'
-import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Check, Laptop, LoaderCircle, RefreshCw, Smartphone, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { SignInDialog, useFreshSignIn } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
+import { messageOf, reportFailure, useBusy, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { libraryLabel } from '@/lib/libraries'
 import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
@@ -25,10 +24,14 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, settingDefault } from '@/lib/read'
-import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
-import { useSync } from '@/lib/syncContext'
+import { useDrastic } from '@/features/sync'
+import { statusLine, useSince } from '@/lib/sync/status'
+import { useSyncView } from '@/lib/sync/view'
+import { useSync } from '@/lib/sync/context'
 import { reloadIntoSplash } from '@/lib/splash'
-import { SettingsPage, useSetting } from './rows'
+import { SettingsPage } from './rows'
+import { SettingSwitch } from '@/components/settings/SettingSwitch'
+import { useSetting } from '@/components/settings/useSetting'
 import { IconTile } from '@/components/controls/IconTile'
 import { Pill } from '@/components/controls/Pill'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
@@ -37,15 +40,17 @@ import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { Row } from '@/components/SettingRow'
 import { Avatar } from '@/components/Avatar'
 import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
+import { useAccount } from '@/lib/account/useAccount'
+import { useServiceQuery } from '@/lib/read/useServiceQuery'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 export function SyncAccountSettings() {
   const t = useT()
-  const account = useQuery('account.get', undefined)
-  const signedIn = Boolean(account?.userId)
+  const { signedIn, known } = useAccount()
   const [signingIn, setSigningIn] = useState(false)
   return (
     <SettingsPage title={t('settings.sync')}>
-      {account !== undefined &&
+      {known &&
         (signedIn ? (
           <AccountGroup />
         ) : (
@@ -108,7 +113,7 @@ function AccountGroup() {
   const device = useDevice()
   const run = useRun()
   const sync = useSync()
-  const account = useQuery('account.get', undefined)
+  const { account } = useAccount()
   if (!account?.userId) return null
   const name = account.name || device.library.profile?.name || ''
   const signOut = () =>
@@ -163,9 +168,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const since = useSince(view.lastSyncedAt)
   const cards = useQuery('card.count', { query: '' })
   const topics = useQuery('topic.paths.list', undefined)
-  const [auto, setAuto] = useSetting('sync.auto')
-  const [live, setLive] = useSetting('sync.live')
-  const [media, setMedia] = useSetting('sync.media')
+  const [auto] = useSetting('sync.auto')
   const ok = view.state === 'idle' && view.phase === 'idle' && view.pending === 0
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'replaced'
   return (
@@ -185,10 +188,10 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
           title={statusLine(view, since, t, format.number)}
           meta={
             <>
-              {[
+              {metaLine([
                 t('home.cards', { count: cards ?? 0 }),
                 t('topics.countTopics', { count: topics?.length ?? 0 }),
-              ].join(' · ')}
+              ])}
               {view.reason && <span className="block text-meta text-ink-4">{view.reason}</span>}
             </>
           }
@@ -206,12 +209,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
         />
       )}
       <Row label={t('setting.sync.auto')} description={t('settings.autoBody')} htmlFor="sync-auto">
-        <Switch
-          id="sync-auto"
-          disabled={!signedIn}
-          checked={auto ?? settingDefault('sync.auto')}
-          onCheckedChange={setAuto}
-        />
+        <SettingSwitch id="sync-auto" setting="sync.auto" disabled={!signedIn} />
       </Row>
       {(auto ?? settingDefault('sync.auto')) && (
         <Row
@@ -219,12 +217,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
           description={t('settings.liveBody')}
           htmlFor="sync-live"
         >
-          <Switch
-            id="sync-live"
-            disabled={!signedIn}
-            checked={live ?? settingDefault('sync.live')}
-            onCheckedChange={setLive}
-          />
+          <SettingSwitch id="sync-live" setting="sync.live" disabled={!signedIn} />
         </Row>
       )}
       <Row
@@ -232,12 +225,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
         description={t('settings.mediaBody')}
         htmlFor="sync-media"
       >
-        <Switch
-          id="sync-media"
-          disabled={!signedIn}
-          checked={media ?? settingDefault('sync.media')}
-          onCheckedChange={setMedia}
-        />
+        <SettingSwitch id="sync-media" setting="sync.media" disabled={!signedIn} />
       </Row>
     </SettingsGroup>
   )
@@ -248,23 +236,8 @@ function DevicesGroup() {
   const format = useFormat()
   const device = useDevice()
   const minute = useMinute()
-  const [devices, setDevices] = useState<
-    { deviceId: string; name: string; platform: string; lastSyncAt: number | null }[] | null
-  >(null)
-  const [failed, setFailed] = useState(false)
+  const { data: devices, failed, reload } = useServiceQuery('device.list', undefined)
   const [removing, setRemoving] = useState<{ deviceId: string; name: string } | null>(null)
-  const load = () =>
-    device.bus
-      .query('device.list')
-      .then((list) => {
-        setDevices(list)
-        setFailed(false)
-      })
-      .catch(() => setFailed(true))
-  useEffect(() => {
-    void load()
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, and after a removal
-  }, [])
   return (
     <SettingsGroup
       title={t('settings.group.devices')}
@@ -290,14 +263,14 @@ function DevicesGroup() {
                 </Pill>
               )
             }
-            meta={[
+            meta={metaLine([
               other.platform,
               here
                 ? t('settings.activeNow')
                 : other.lastSyncAt === null
                   ? t('settings.neverSynced')
                   : format.ago(other.lastSyncAt, minute * 60_000),
-            ].join(' · ')}
+            ])}
             end={
               !here && (
                 <Button variant="ghost" size="sm" onClick={() => setRemoving(other)}>
@@ -319,7 +292,7 @@ function DevicesGroup() {
           if (!removing) return
           device.bus
             .execute('device.remove', { deviceId: removing.deviceId }, { confirmed: true })
-            .then(load)
+            .then(reload)
             .catch((error: unknown) => reportFailure(t, error))
         }}
       />
@@ -368,7 +341,7 @@ function DangerZone() {
   const [asking, setAsking] = useState(false)
   const [typed, setTyped] = useState('')
   const [keep, setKeep] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const [exporting, setExporting] = useState(false)
   const word = 'delete'
   const exportLibrary = async () => {
@@ -383,32 +356,29 @@ function DangerZone() {
       setExporting(false)
     }
   }
-  const remove = async () => {
-    setBusy(true)
-    try {
-      const done = await fresh.run(async () => {
-        await device.bus.execute('account.delete', undefined, { confirmed: true })
-        return true
-      })
-      if (!done) return
-      await device.bus.execute('account.signOut', undefined, { confirmed: true }).catch(() => {})
-      if (!keep) {
-        await device.registry.remove(device.library.id)
-        reloadIntoSplash()
-        return
-      }
-      await device.bus.execute('library.detach')
-      await device.registry.detach(device.library.id)
-      await reloadLibrary(device)
-      setAsking(false)
-      await sync.accountChanged()
-      toast(t('settings.accountDeleted'))
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const remove = () =>
+    during(
+      async () => {
+        const done = await fresh.run(async () => {
+          await device.bus.execute('account.delete', undefined, { confirmed: true })
+          return true
+        })
+        if (!done) return
+        await device.bus.execute('account.signOut', undefined, { confirmed: true }).catch(() => {})
+        if (!keep) {
+          await device.registry.remove(device.library.id)
+          reloadIntoSplash()
+          return
+        }
+        await device.bus.execute('library.detach')
+        await device.registry.detach(device.library.id)
+        await reloadLibrary(device)
+        setAsking(false)
+        await sync.accountChanged()
+        toast(t('settings.accountDeleted'))
+      },
+      (error) => toast.error(messageOf(error)),
+    )
   return (
     <SettingsGroup title={t('settings.group.danger')} tone="danger">
       <Row label={t('settings.deleteAccount')} description={t('settings.deleteAccountBody')}>

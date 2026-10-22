@@ -22,7 +22,7 @@ import {
   ProposalActions,
   useProposalCount,
 } from './ProposalReview'
-import { useRun } from '@/lib/errors'
+import { useRunAndClose } from '@/lib/errors'
 
 type Impact = QueryMap['proposal.impact.get']['result']
 
@@ -94,7 +94,6 @@ function ProposalEntry({
 
 export function PendingChanges() {
   const t = useT()
-  const run = useRun()
   const [open, setOpen] = useState(false)
   const [log, setLog] = useState(false)
   useUiAction('pendingChanges.open', () => setOpen(true))
@@ -132,10 +131,7 @@ export function PendingChanges() {
     else if (data && data.length > 0) hadChanges.current = true
     else if (data?.length === 0 && hadChanges.current) setOpen(false)
   }, [open, data])
-  const go: typeof run = (...call) => {
-    setOpen(false)
-    run(...call)
-  }
+  const go = useRunAndClose(() => setOpen(false))
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-reading">

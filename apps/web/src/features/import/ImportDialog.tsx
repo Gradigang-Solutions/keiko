@@ -45,7 +45,7 @@ import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
 import { ItemRow } from '@/components/rows/ItemRow'
 import { ListRow } from '@/components/rows/ListRow'
-import { reportFailure, useRun } from '@/lib/errors'
+import { messageOf, reportFailure, useRun, useRunAndClose } from '@/lib/errors'
 
 export const ANKI_TYPES = '.apkg,.colpkg'
 
@@ -89,7 +89,7 @@ type Step =
 
 const failed = (error: unknown): Step => ({
   kind: 'failed',
-  message: error instanceof Error ? error.message : String(error),
+  message: messageOf(error),
 })
 
 const sizeOf = (bytes: number, format: ReturnType<typeof useFormat>) =>
@@ -448,7 +448,7 @@ function ChooseDecks({
 function Done({ importId, onClose }: { importId: string; onClose: () => void }) {
   const t = useT()
   const format = useFormat()
-  const run = useRun()
+  const go = useRunAndClose(onClose)
   const row = useQuery('import.get', { importId })
   if (!row) return null
   const { done, created } = row
@@ -487,10 +487,7 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
         onCancel={onClose}
         cancel={t('import.done')}
         action={t('import.goToDecks')}
-        onAction={() => {
-          onClose()
-          run('nav.decks.open')
-        }}
+        onAction={() => go('nav.decks.open')}
       />
     </div>
   )

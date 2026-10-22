@@ -3,7 +3,7 @@ import type { MessageKey } from '@keiko/i18n'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useT } from '@/lib/language'
-import type { SyncView } from './controller'
+import type { SyncView } from './view'
 
 export function useSince(at: number | null): string | null {
   const t = useT()
@@ -23,7 +23,7 @@ export function useSince(at: number | null): string | null {
   return intl.formatRelativeTime(Math.round(hours / 24), 'day')
 }
 
-export const stepLabels: Record<SyncProgress['step'], MessageKey> = {
+const stepLabels: Record<SyncProgress['step'], MessageKey> = {
   download: 'syncing.download',
   prepare: 'syncing.prepare',
   media: 'syncing.media',
@@ -40,19 +40,30 @@ export function syncShare(view: SyncView): number | null {
   return null
 }
 
+type T = ReturnType<typeof useT>
+
+const countOf = (
+  { done, total }: { done: number; total?: number | null },
+  t: T,
+  number: (value: number) => string,
+) => (total ? ` · ${t('syncing.count', { done: number(done), total: number(total) })}` : '')
+
+/** The step a sync is at, with how far it is when that's known. */
+export const progressLine = (
+  progress: SyncProgress,
+  t: T,
+  number: (value: number) => string = String,
+): string => `${t(stepLabels[progress.step])}${countOf(progress, t, number)}`
+
 export function statusLine(
   view: SyncView,
   since: string | null,
-  t: ReturnType<typeof useT>,
+  t: T,
   number: (value: number) => string = String,
 ): string {
-  const count = ({ done, total }: { done: number; total?: number | null }) =>
-    total ? ` · ${t('syncing.count', { done: number(done), total: number(total) })}` : ''
   switch (view.state) {
     case 'syncing':
-      return view.progress
-        ? `${t(stepLabels[view.progress.step])}${count(view.progress)}`
-        : t('sync.syncing')
+      return view.progress ? progressLine(view.progress, t, number) : t('sync.syncing')
     case 'offline':
       return t('sync.offline')
     case 'blocked':
@@ -63,7 +74,7 @@ export function statusLine(
       return t(view.expired ? 'sync.signInAgain' : 'sync.signedOut')
   }
   if (view.phase === 'replaced') return t('sync.replaced')
-  if (view.media) return `${t('sync.downloadingMedia')}${count(view.media)}`
+  if (view.media) return `${t('sync.downloadingMedia')}${countOf(view.media, t, number)}`
   if (view.pending > 0) return t('sync.waiting', { count: view.pending })
   return since ? t('sync.synced', { when: since }) : t('sync.notYet')
 }

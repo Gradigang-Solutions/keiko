@@ -33,7 +33,7 @@ export type Ask = {
 }
 
 // Without paging params: those would answer with a page (`usePages` reads them).
-type WholeParams<K extends QueryId> = K extends PagedQueryId
+export type WholeParams<K extends QueryId> = K extends PagedQueryId
   ? QueryMap[K]['params'] extends infer P
     ? P extends object
       ? P & { limit?: undefined; cursor?: undefined }

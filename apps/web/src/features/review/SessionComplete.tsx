@@ -27,13 +27,7 @@ import { Panel } from '@/components/panel/Panel'
 import { PanelRow } from '@/components/panel/PanelRow'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { ChevronForward } from '@/components/rows/ChevronForward'
-
-const gradeColors: Record<ReviewRating, string> = {
-  again: 'bg-red',
-  hard: 'bg-brown',
-  good: 'bg-brand',
-  easy: 'bg-green',
-}
+import { gradeColors } from '@/components/figures/gradeColors'
 
 function useScopeLabel(scope: ReviewScope | undefined): string | undefined {
   const t = useT()
@@ -249,14 +243,14 @@ function Summary({ summary }: { summary: SessionSummary }) {
             segments={ratings.map((r) => ({
               key: r,
               value: summary.grades[r],
-              className: gradeColors[r],
+              className: gradeColors[r].fill,
             }))}
           />
           <div className="flex flex-wrap gap-3.5 text-meta text-ink-3">
             {ratings.map((r) => (
               <LegendItem
                 key={r}
-                swatch={gradeColors[r]}
+                swatch={gradeColors[r].fill}
                 label={t(`review.rating.${r}`)}
                 value={format.percent(summary.grades[r] / graded)}
               />

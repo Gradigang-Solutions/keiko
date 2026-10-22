@@ -19,14 +19,15 @@ import { MaterialIcon } from '@/components/topics/MaterialIcon'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
-import { useQuery, useSettingValue } from '@/lib/read'
+import { useQuery } from '@/lib/read'
 import { useFileUrl } from '@/lib/media'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 export type MaterialItem = NonNullable<ReturnType<typeof useMaterial>>[number]
 
 export function useDraftMaterial(): ((topicId: string) => void) | null {
   const run = useRun()
-  const on = useSettingValue('ai.enabled') === true
+  const on = useAiEnabled()
   if (!on) return null
   return (topicId) => {
     const chatId = crypto.randomUUID()

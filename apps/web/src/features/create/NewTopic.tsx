@@ -3,10 +3,10 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { SelectItem } from '@keiko/ui-web/components/select'
 import { FileText, Link2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { MarkdownField } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { MarkdownField } from '@/components/markdownField/MarkdownField'
+import { useBusy } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { AddLinkForm, MATERIAL_TYPES, useAddMaterial } from '@/features/topics'
@@ -17,6 +17,7 @@ import { ModalFooter } from '@/components/dialogs/modal/ModalFooter'
 import { ModalForm } from '@/components/dialogs/modal/ModalForm'
 import { FormField } from '@/components/forms/FormField'
 import { NullableSelect } from '@/components/forms/select/NullableSelect'
+import { useModalReady } from '@/components/dialogs/modal/useModalReady'
 
 export function NewTopicDialog({
   request,
@@ -26,7 +27,6 @@ export function NewTopicDialog({
   onClose: () => void
 }) {
   const t = useT()
-  const [canSubmit, setCanSubmit] = useState(false)
   return (
     <ModalFrame
       open={request !== null}
@@ -36,16 +36,9 @@ export function NewTopicDialog({
       phoneLayout="sheet"
       form="new-topic"
       action={t('newTopic.createShort')}
-      canSubmit={canSubmit}
       onCancel={onClose}
     >
-      {request && (
-        <NewTopicForm
-          parentId={request.parentId ?? null}
-          onClose={onClose}
-          onReady={setCanSubmit}
-        />
-      )}
+      {request && <NewTopicForm parentId={request.parentId ?? null} onClose={onClose} />}
     </ModalFrame>
   )
 }
@@ -53,11 +46,9 @@ export function NewTopicDialog({
 function NewTopicForm({
   parentId: initial,
   onClose,
-  onReady,
 }: {
   parentId: string | null
   onClose: () => void
-  onReady: (ready: boolean) => void
 }) {
   const t = useT()
   const { bus } = useDevice()
@@ -68,7 +59,7 @@ function NewTopicForm({
   const [summary, setSummary] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [links, setLinks] = useState<string[]>([])
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const material = useAddMaterial()
   const parent = topics?.find((topic) => topic.id === parentId)
   const path = name.trim()
@@ -77,12 +68,11 @@ function NewTopicForm({
   const existing = path ? topics?.find((topic) => topic.path === path) : undefined
 
   const ready = path !== null && !busy
-  useEffect(() => onReady(ready), [ready, onReady])
+  useModalReady(ready)
 
-  const submit = async () => {
+  const submit = () => {
     if (!path || busy) return
-    setBusy(true)
-    try {
+    return during(async () => {
       const { topicId } = await bus.execute('topic.create', {
         path,
         ...(title.trim() ? { title: title.trim() } : {}),
@@ -92,11 +82,7 @@ function NewTopicForm({
       for (const link of links) await material.addLink(topicId, link)
       onClose()
       await bus.execute('nav.topic.open', { topicId })
-    } catch (error) {
-      reportFailure(t, error)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (

@@ -1,6 +1,5 @@
 import type { SettingsSection } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
-import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 import { PhoneBar } from '@/components/PhoneBar'
@@ -17,11 +16,12 @@ import { ImportExportSettings } from './ImportExport'
 import { NoteTypeEditor } from './NoteTypeEditor'
 import { NoteTypeSettings } from './NoteTypes'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
-import { SettingsMenu, useSetting } from './rows'
+import { SettingsMenu } from './rows'
+import { SettingSwitch } from '@/components/settings/SettingSwitch'
+import { useSetting } from '@/components/settings/useSetting'
 import { ShortcutSettings } from './Shortcuts'
 import { ConnectedAppsSettings } from './ConnectedApps'
 import { SyncAccountSettings } from './SyncAccount'
-import { settingDefault } from '@/lib/read'
 import { useRun } from '@/lib/errors'
 
 const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey }[] = [
@@ -118,9 +118,6 @@ function PhoneIndex() {
   const [scheduler] = useSetting('review.scheduler')
   const [retention] = useSetting('review.retention')
   const [steps] = useSetting('review.learningSteps')
-  const [bury, setBury] = useSetting('review.buryRelated')
-  const [intervals, setIntervals] = useSetting('review.showIntervals')
-  const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   return (
     <Page layout="phone" top="bar">
       <PageHeader title={t('screen.settings')} />
@@ -142,26 +139,17 @@ function PhoneIndex() {
         />
         <label className="flex items-center gap-3 px-4 py-3">
           <span className="flex-1 text-lead">{t('settings.buryRelated')}</span>
-          <Switch
-            checked={bury ?? settingDefault('review.buryRelated')}
-            onCheckedChange={setBury}
-          />
+          <SettingSwitch setting="review.buryRelated" />
         </label>
       </SettingsGroup>
       <SettingsGroup title={t('settings.group.reviewScreen')}>
         <label className="flex items-center gap-3 px-4 py-3">
           <span className="flex-1 text-lead">{t('settings.showIntervals')}</span>
-          <Switch
-            checked={intervals ?? settingDefault('review.showIntervals')}
-            onCheckedChange={setIntervals}
-          />
+          <SettingSwitch setting="review.showIntervals" />
         </label>
         <label className="flex items-center gap-3 px-4 py-3">
           <span className="flex-1 text-lead">{t('settings.autoplayAudio')}</span>
-          <Switch
-            checked={autoplay ?? settingDefault('review.autoplayAudio')}
-            onCheckedChange={setAutoplay}
-          />
+          <SettingSwitch setting="review.autoplayAudio" />
         </label>
       </SettingsGroup>
       <SettingsGroup title={t('settings.group.app')}>

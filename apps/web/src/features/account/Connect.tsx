@@ -25,6 +25,7 @@ import {
 import { useT } from '@/lib/language'
 import { providerStyle } from './providerIcons'
 import { providerNames } from './SignIn'
+import { messageOf, useBusy } from '@/lib/errors'
 
 export const CONNECT_PATH = '/connect'
 
@@ -34,8 +35,6 @@ type Step =
   | { step: 'signIn'; app: ConnectingApp }
   | { step: 'allow'; app: ConnectingApp; account: SignedInAccount; others: DeviceSession[] }
   | { step: 'leaving'; app: ConnectingApp; accepted: boolean }
-
-const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure))
 
 const signedQuery = () => location.search.replace(/^\?/, '')
 
@@ -58,7 +57,7 @@ async function signedIn(): Promise<{ account: SignedInAccount; others: DeviceSes
 export function ConnectPage() {
   const t = useT()
   const [state, setState] = useState<Step>({ step: 'loading' })
-  const [busy, setBusy] = useState(false)
+  const [busy, during] = useBusy()
   const [error, setError] = useState<string | null>(null)
 
   async function load() {
@@ -70,21 +69,14 @@ export function ConnectPage() {
 
   useEffect(() => {
     load().catch((failure: unknown) => {
-      setError(message(failure))
+      setError(messageOf(failure))
       setState({ step: 'invalid' })
     })
   }, [])
 
-  async function attempt(action: () => Promise<unknown>) {
-    setBusy(true)
+  function attempt(action: () => Promise<unknown>) {
     setError(null)
-    try {
-      await action()
-    } catch (failure) {
-      setError(message(failure))
-    } finally {
-      setBusy(false)
-    }
+    return during(action, (failure) => setError(messageOf(failure)))
   }
 
   function answer(app: ConnectingApp, accepted: boolean) {

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useDevice } from '@/lib/deviceContext'
-import { useSync } from '@/lib/syncContext'
+import { useSync } from '@/lib/sync/context'
 import { TypedConfirm } from '@/components/TypedConfirm'
+import { messageOf } from '@/lib/errors'
 
 export function useDrastic(onDone: () => void) {
   const { bus } = useDevice()
@@ -24,7 +25,7 @@ export function useDrastic(onDone: () => void) {
       await sync.refresh()
       void sync.syncNow()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
+      toast.error(messageOf(error))
     }
   }
   const dialog = asking && (

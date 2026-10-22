@@ -1,33 +1,7 @@
-import {
-  type CommandMap,
-  settingCommandId,
-  type SettingKey,
-  type SettingValue,
-} from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { createContext, useContext, type ReactNode } from 'react'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useSettingValue } from '@/lib/read'
-import { useLongChanges } from '@/components/LongChange'
 import { PageHeader } from '@/components/page/PageHeader'
-
-type SettingParams<K extends SettingKey> = CommandMap[`settings.${K}.set`]['params']
-
-export function useSetting<K extends SettingKey>(
-  key: K,
-): [SettingValue<K> | undefined, (value: SettingParams<K>['value']) => void] {
-  const t = useT()
-  const long = useLongChanges()
-  const value = useSettingValue(key)
-  const set = (next: SettingParams<K>['value']) => {
-    long
-      .run(settingCommandId(key), { value: next })
-      .catch((error: unknown) => reportFailure(t, error))
-  }
-  return [value, set]
-}
 
 export const SettingsMenu = createContext<ReactNode>(null)
 

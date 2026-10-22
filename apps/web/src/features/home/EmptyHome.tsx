@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useSettingValue } from '@/lib/read'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 import { reportFailure, useRun } from '@/lib/errors'
 import { IconTile } from '@/components/controls/IconTile'
@@ -14,6 +13,7 @@ import { PanelGrid } from '@/components/panel/PanelGrid'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { ItemRow } from '@/components/rows/ItemRow'
 import { ListRow } from '@/components/rows/ListRow'
+import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 export function EmptyHome() {
   const t = useT()
@@ -21,7 +21,7 @@ export function EmptyHome() {
   const { bus } = useDevice()
   const run = useRun()
   const library = useOpenLibraryFile()
-  const ai = useSettingValue('ai.enabled') === true
+  const ai = useAiEnabled()
   const ways: {
     key: string
     icon: ReactNode

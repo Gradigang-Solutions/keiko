@@ -25,6 +25,8 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
 import { DeckActions, DeckProposal, useDeckSummary } from './DeckProposal'
+import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 export type Impact = QueryMap['proposal.impact.get']['result']
 type ItemImpact = Impact['items'][number]
@@ -60,6 +62,7 @@ function shown(value: JsonValue | null, t?: (key: MessageKey) => string): string
 
 function useHeadline() {
   const t = useT()
+  const commandTitle = useCommandTitle()
   return (item: ItemImpact, title: string): string => {
     const count = item.cards.total
     switch (item.kind) {
@@ -105,10 +108,10 @@ function useHeadline() {
         return t('ask.impact.rewriteNote', { title: item.text?.title ?? '' })
       case 'setting':
         return item.value && typeof item.value.after !== 'object'
-          ? `${t(`command.${item.commandId}` as MessageKey)}: ${shown(item.value.before, t)} → ${shown(item.value.after, t)}`
-          : t(`command.${item.commandId}` as MessageKey)
+          ? `${commandTitle(item.commandId)}: ${shown(item.value.before, t)} → ${shown(item.value.after, t)}`
+          : commandTitle(item.commandId)
       case 'change':
-        return t(`command.${item.commandId}` as MessageKey)
+        return commandTitle(item.commandId)
     }
   }
 }
@@ -158,7 +161,7 @@ function useFacts() {
       if (key === 'position' && facts.position != null)
         words.push(t('ask.impact.position', { position: facts.position }))
     }
-    return words.join(' · ')
+    return metaLine(words)
   }
 }
 
@@ -374,12 +377,11 @@ export function NoteEdit({
 }
 
 function CommandCall({ item, titled = true }: { item: ProposalItem; titled?: boolean }) {
-  const t = useT()
-  const key = `command.${item.commandId}` as MessageKey
+  const commandTitle = useCommandTitle()
   return (
     <div className="flex flex-col gap-1">
       <span className="flex flex-wrap items-baseline gap-x-2 text-ui">
-        {titled && <span className="text-ink-2">{t(key) === key ? item.commandId : t(key)}</span>}
+        {titled && <span className="text-ink-2">{commandTitle(item.commandId)}</span>}
         <code dir="ltr" className="font-mono text-meta text-ink-4">
           {item.commandId}
         </code>

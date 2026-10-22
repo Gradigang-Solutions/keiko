@@ -8,7 +8,6 @@ import {
   indentUnit,
   syntaxHighlighting,
 } from '@codemirror/language'
-import { Annotation, EditorState } from '@codemirror/state'
 import {
   Decoration,
   EditorView,
@@ -20,7 +19,9 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
+import { useImperativeHandle, type Ref } from 'react'
+import { codeTheme } from '@/components/code/codeTheme'
+import { useCodeMirror } from '@/components/code/useCodeMirror'
 
 const highlight = HighlightStyle.define([
   { tag: [tags.tagName, tags.angleBracket], color: 'var(--deck-teal-ink)' },
@@ -31,36 +32,17 @@ const highlight = HighlightStyle.define([
   { tag: tags.comment, color: 'var(--ink-4)', fontStyle: 'italic' },
 ])
 
-const theme = EditorView.theme({
-  // Long code scrolls inside the editor, keeping the Save bar and preview in reach.
-  '&': {
-    fontSize: '12.5px',
-    backgroundColor: 'transparent',
-    minHeight: '196px',
-    maxHeight: 'min(480px, 60dvh)',
-  },
-  '&.cm-focused': { outline: 'none' },
+// Long code scrolls inside the editor, keeping the Save bar and preview in reach.
+const theme = codeTheme({
+  '&': { fontSize: '12.5px', minHeight: '196px', maxHeight: 'min(480px, 60dvh)' },
   '.cm-scroller': { lineHeight: '1.75', overflow: 'auto' },
-  '.cm-content': {
-    fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
-    padding: '12px 0 14px',
-    caretColor: 'var(--ink-1)',
-  },
+  '.cm-content': { padding: '12px 0 14px' },
   '.cm-line': { padding: '0 14px 0 4px' },
-  '.cm-gutters': {
-    backgroundColor: 'transparent',
-    border: 'none',
-    color: 'var(--muted)',
-    fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
-    paddingInlineStart: '8px',
-  },
+  '.cm-gutters': { color: 'var(--muted)', paddingInlineStart: '8px' },
   '.cm-template-field': {
     color: 'var(--accent-text)',
     backgroundColor: 'var(--accent-soft)',
     borderRadius: '4px',
-  },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
-    backgroundColor: 'var(--accent-soft) !important',
   },
 })
 
@@ -93,8 +75,6 @@ const tabKeys = keymap.of([
   { key: 'Tab', run: insertTab, shift: indentLess },
 ])
 
-const fromOutside = Annotation.define<boolean>()
-
 export interface TemplateCodeHandle {
   insert(text: string): void
   replace(text: string): void
@@ -114,10 +94,26 @@ export function TemplateCode({
   label: string
   ref?: Ref<TemplateCodeHandle>
 }) {
-  const parent = useRef<HTMLDivElement>(null)
-  const view = useRef<EditorView | null>(null)
-  const latest = useRef(onChange)
-  latest.current = onChange
+  const { parent, view } = useCodeMirror({
+    value,
+    onChange,
+    deps: [language],
+    undoOutside: true,
+    extensions: () => [
+      history(),
+      tabKeys,
+      keymap.of([...defaultKeymap, ...historyKeymap]),
+      indentUnit.of('\t'),
+      indentOnInput(),
+      language === 'css' ? css() : html(),
+      syntaxHighlighting(highlight),
+      fields,
+      lineNumbers(),
+      EditorView.lineWrapping,
+      EditorView.contentAttributes.of({ 'aria-label': label, dir: 'ltr' }),
+      theme,
+    ],
+  })
 
   useImperativeHandle(ref, () => ({
     insert(text) {
@@ -142,51 +138,6 @@ export function TemplateCode({
       if (!changes.empty) editor.dispatch({ changes })
     },
   }))
-
-  useEffect(() => {
-    if (!parent.current) return
-    const editor = new EditorView({
-      parent: parent.current,
-      state: EditorState.create({
-        doc: value,
-        extensions: [
-          history(),
-          tabKeys,
-          keymap.of([...defaultKeymap, ...historyKeymap]),
-          indentUnit.of('\t'),
-          indentOnInput(),
-          language === 'css' ? css() : html(),
-          syntaxHighlighting(highlight),
-          fields,
-          lineNumbers(),
-          EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ 'aria-label': label, dir: 'ltr' }),
-          EditorView.updateListener.of((update) => {
-            const typed = update.transactions.some(
-              (transaction) => transaction.docChanged && !transaction.annotation(fromOutside),
-            )
-            if (typed) latest.current(update.state.doc.toString())
-          }),
-          theme,
-        ],
-      }),
-    })
-    view.current = editor
-    return () => {
-      editor.destroy()
-      view.current = null
-    }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- made per language; value follows below
-  }, [language])
-
-  useEffect(() => {
-    const editor = view.current
-    if (!editor || editor.state.doc.toString() === value) return
-    editor.dispatch({
-      changes: { from: 0, to: editor.state.doc.length, insert: value },
-      annotations: fromOutside.of(true),
-    })
-  }, [value])
 
   return <div ref={parent} dir="ltr" className="bg-pane/60" />
 }

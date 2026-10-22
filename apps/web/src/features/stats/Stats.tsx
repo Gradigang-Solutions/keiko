@@ -38,6 +38,7 @@ import { DataTable } from '@/components/table/DataTable'
 import { NumberCell } from '@/components/table/NumberCell'
 import { TableHead } from '@/components/table/TableHead'
 import { TopicRow } from '@/components/topics/TopicRow'
+import { gradeColors } from '@/components/figures/gradeColors'
 
 export function Stats() {
   const t = useT()
@@ -501,10 +502,14 @@ function AnswersCard({ range, scope }: { range: StatsRange; scope: Scope }) {
       {answers && answers.total > 0 ? (
         <Shares
           rows={[
-            { label: t('review.rating.again'), share: answers.again, color: 'bg-red' },
-            { label: t('review.rating.hard'), share: answers.hard, color: 'bg-amber' },
-            { label: t('review.rating.good'), share: answers.good, color: 'bg-brand' },
-            { label: t('review.rating.easy'), share: answers.easy, color: 'bg-green' },
+            {
+              label: t('review.rating.again'),
+              share: answers.again,
+              color: gradeColors.again.fill,
+            },
+            { label: t('review.rating.hard'), share: answers.hard, color: gradeColors.hard.fill },
+            { label: t('review.rating.good'), share: answers.good, color: gradeColors.good.fill },
+            { label: t('review.rating.easy'), share: answers.easy, color: gradeColors.easy.fill },
           ]}
         />
       ) : (

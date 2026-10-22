@@ -16,7 +16,7 @@ import type { DeckNode } from '@/lib/decks'
 import { masteryTone } from '@/components/Topic'
 import { questionOf } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
-import { useRun } from '@/lib/errors'
+import { useRunAndClose } from '@/lib/errors'
 import { PhoneTextButton } from '@/components/buttons/PhoneTextButton'
 import { IconTile } from '@/components/controls/IconTile'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
@@ -28,6 +28,10 @@ import { LauncherHeading } from '@/components/launcher/LauncherHeading'
 import { LauncherInput } from '@/components/launcher/LauncherInput'
 import { LauncherOption } from '@/components/launcher/LauncherOption'
 import { MaterialIcon } from '@/components/topics/MaterialIcon'
+import { launcherKey } from '@/components/launcher/launcherKeys'
+import { useScrollActive } from '@/components/launcher/useScrollActive'
+import { useSettled } from '@/lib/screen/useSettled'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 type Results = QueryMap['search.results.get']['result']
 
@@ -60,27 +64,17 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   return <>{parts}</>
 }
 
-/** Searching scans every card, so not on each key. */
-function useSettled(value: string, ms = 150): [settled: string, now: () => void] {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms)
-    return () => clearTimeout(timer)
-  }, [value, ms])
-  return [settled, () => setSettled(value)]
-}
-
 export function SearchDialog() {
   const t = useT()
   const phone = usePhone()
   const format = useFormat()
-  const run = useRun()
   const askAi = useAskAi()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<SearchFilter>('all')
   const [active, setActive] = useState(0)
   const list = useRef<HTMLDivElement>(null)
+  // Searching scans every card, so not on each key.
   const [settled, settleNow] = useSettled(query)
   const needle = settled.trim().toLowerCase()
   const minute = useMinute()
@@ -99,10 +93,7 @@ export function SearchDialog() {
   const topics = useQuery('topic.list', open && !needle ? { sort: 'studied' } : null)
   const decks = useQuery('deck.list', open && !needle ? undefined : null)
 
-  const go: typeof run = (...call) => {
-    setOpen(false)
-    run(...call)
-  }
+  const go = useRunAndClose(() => setOpen(false))
   const askAboutQuery = () => {
     const text = query.trim()
     if (!askAi || !text) return
@@ -162,14 +153,12 @@ export function SearchDialog() {
         icon: <Hash />,
         mono: true,
         title: <Highlight text={topic.path} needle={words} />,
-        detail: [
+        detail: metaLine([
           topic.title,
           t('home.cards', { count: topic.cards }),
           topic.documents ? t('search.documents', { count: topic.documents }) : null,
           topic.materialNotes ? t('topics.notes', { count: topic.materialNotes }) : null,
-        ]
-          .filter(Boolean)
-          .join(' · '),
+        ]),
         end:
           topic.cards > 0 ? (
             <span className={cn('font-mono text-meta', tone.text)}>
@@ -273,9 +262,7 @@ export function SearchDialog() {
   }, [needle, found, topics, decks, minute, settled, askAi === null])
 
   useEffect(() => setActive(0), [rows.length, needle, filter])
-  useEffect(() => {
-    list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
-  }, [active])
+  useScrollActive(list, active)
 
   // What's shown now, so Enter acts on it.
   const current =
@@ -341,19 +328,9 @@ export function SearchDialog() {
             setQuery(event.target.value)
           }}
           onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault()
-              setActive((i) => Math.min(rows.length - 1, i + 1))
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault()
-              setActive((i) => Math.max(0, i - 1))
-            } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault()
-              askAboutQuery()
-            } else if (event.key === 'Enter') {
-              event.preventDefault()
-              openResult()
-            } else if (event.key === 'Tab') {
+            const keys = { count: rows.length, setActive, open: openResult, ask: askAboutQuery }
+            if (launcherKey(event, keys)) return
+            if (event.key === 'Tab') {
               event.preventDefault()
               setFilter(
                 (was) => searchFilters[(searchFilters.indexOf(was) + 1) % searchFilters.length]!,

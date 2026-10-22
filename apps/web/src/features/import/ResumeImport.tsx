@@ -7,6 +7,7 @@ import { useT } from '@/lib/language'
 import { useAsync, useQuery } from '@/lib/read'
 import { Banner } from '@/components/feedback/Banner'
 import { useAbortImport } from './ImportDialog'
+import { metaLine } from '@/lib/i18n/metaLine'
 
 export function ResumeImport() {
   const t = useT()
@@ -25,16 +26,14 @@ export function ResumeImport() {
     <Banner
       title={t('home.importTitle')}
       detailTruncate
-      detail={[
+      detail={metaLine([
         unfinished.name,
         t('settings.importProgress', {
           done: unfinished.done.notes,
           total: unfinished.totals.notes,
         }),
         here ? null : t('settings.importElsewhere'),
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+      ])}
     >
       {here && (
         <Button onClick={() => run('ui.import.open', { importId: unfinished.id })}>
