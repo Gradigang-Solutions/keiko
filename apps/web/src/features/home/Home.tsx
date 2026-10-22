@@ -23,11 +23,9 @@ import { usePhone } from '@/lib/phone'
 import { CustomSessionDialog } from './CustomSession'
 import { EmptyHome } from './EmptyHome'
 import { ResumeImport } from '@/features/import'
+import { RecentRetention, Streak, WeekForecast } from '@/features/stats'
 import { masteryTone, TopicDot } from '@/components/Topic'
 import { DeckTile } from '@/components/DeckTile'
-import { BarSeries } from '@/components/Series'
-import { Sparkline } from '@/components/Sparkline'
-import { WeekStrip } from '@/components/WeekStrip'
 import { IconButton } from '@/components/buttons/IconButton'
 import { TextLink } from '@/components/buttons/TextLink'
 import { Banner } from '@/components/feedback/Banner'
@@ -77,7 +75,7 @@ export function Home() {
               <DueToday minute={minute} onCustom={() => setCustom(true)} phone />
               <PanelGrid cols={2} gap={3}>
                 <Streak />
-                <Retention />
+                <RecentRetention />
               </PanelGrid>
               <PhoneDecks decks={decks} />
               <RecentTopics phone />
@@ -88,7 +86,7 @@ export function Home() {
                 <DueToday minute={minute} onCustom={() => setCustom(true)} phone={false} />
                 <PanelColumn basis={260} min gap={4}>
                   <Streak />
-                  <Retention />
+                  <RecentRetention />
                 </PanelColumn>
               </PanelRow>
               <PanelRow align="start">
@@ -183,11 +181,8 @@ function DueToday({
 }) {
   const t = useT()
   const format = useFormat()
-  const run = useRun()
   const startReview = useStartReview()
   const queue = useQuery('review.queue.get', {}, [minute], true)
-  // Today's count shows beside the chart.
-  const forecast = useQuery('review.forecast.get', { days: 8 }, [minute], true)?.days.slice(1)
   const kinds = [
     { key: 'review', value: queue?.review ?? 0, className: 'bg-ink-1' },
     { key: 'learning', value: queue?.learning ?? 0, className: 'bg-amber' },
@@ -240,94 +235,8 @@ function DueToday({
       </PanelColumn>
       {!phone && (
         <PanelColumn basis={220} gap={3} className="border-line-soft ps-6 sm:border-s">
-          <div className="flex items-center justify-between">
-            <div className="text-ui font-medium text-ink-3">{t('home.next7Days')}</div>
-            <TextLink onClick={() => run('nav.stats.open')}>{t('home.forecast')}</TextLink>
-          </div>
-          <BarSeries
-            height={120}
-            ticks="all"
-            values
-            minHeight={2}
-            color="var(--muted)"
-            points={(forecast ?? []).map((day) => {
-              const label = format.day(day.date, { weekday: 'short' })
-              return {
-                label,
-                value: day.count,
-                tooltip: `${label}: ${t('stats.reviewsCount', { count: day.count })}`,
-              }
-            })}
-          />
+          <WeekForecast />
         </PanelColumn>
-      )}
-    </Panel>
-  )
-}
-
-function Streak() {
-  const t = useT()
-  const format = useFormat()
-  const minute = useMinute()
-  const streak = useQuery('review.streak.get', undefined, [minute], true)
-  const today = useQuery('review.today.get', undefined, [minute], true)
-  if (!streak || !today) return <Pending height={132} framed />
-  return (
-    <Panel pad="normal">
-      <div className="flex items-center justify-between">
-        <div className="text-ui font-medium text-ink-3">{t('home.streak')}</div>
-        <div className="text-meta text-ink-4">
-          {t('home.streakBest', { best: format.number(streak.best) })}
-        </div>
-      </div>
-      <BigNumber
-        size="page"
-        value={format.number(streak.current)}
-        unit={t('home.streakDays', { count: streak.current })}
-      />
-      <WeekStrip week={streak.week} today={today.inWeek} />
-    </Panel>
-  )
-}
-
-/** The least span that fills the height, so a drift of a few tenths stays flat. */
-const SPARK_SPAN = 0.05
-
-function Retention() {
-  const t = useT()
-  const format = useFormat()
-  const recent = useQuery('stats.retention.recent.get', undefined, [useMinute()], true)
-  if (!recent) return <Pending height={84} framed />
-  const { current, previous } = recent
-  const change = current !== null && previous !== null ? (current - previous) * 100 : null
-  const rolling = recent.trend.map(({ day, retention: value }) => {
-    const label = format.day(day, { day: 'numeric', month: 'short' })
-    return { label, value, tooltip: `${label}: ${value === null ? '–' : format.percent(value, 1)}` }
-  })
-  return (
-    <Panel pad="normal" className="flex-row items-center">
-      <div className="flex flex-1 flex-col gap-1">
-        <div className="text-ui font-medium text-ink-3">{t('home.retention')}</div>
-        <BigNumber
-          size="figure"
-          value={current === null ? '-' : format.percent(current, 1)}
-          unit={
-            change !== null && (
-              <span
-                title={t('home.retentionChange')}
-                className={cn('font-mono text-meta', change < 0 ? 'text-red' : 'text-green')}
-              >
-                {change >= 0 ? '+' : '−'}
-                {format.number(Math.round(Math.abs(change) * 10) / 10)}
-              </span>
-            )
-          }
-        />
-      </div>
-      {rolling.filter((point) => point.value !== null).length > 1 && (
-        <span className="hidden sm:block">
-          <Sparkline points={rolling} minSpan={SPARK_SPAN} width={140} height={32} />
-        </span>
       )}
     </Panel>
   )

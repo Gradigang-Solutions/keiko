@@ -1,7 +1,7 @@
 import { ChartTooltip } from '@keiko/ui-web/components/chart'
 import { Line, LineChart, YAxis } from 'recharts'
-import { Hovered, type ChartPoint } from './ChartTooltip'
-import { ChartFrame } from './charts/ChartFrame'
+import { Hovered, type ChartPoint } from '@/components/ChartTooltip'
+import { ChartFrame } from '@/components/charts/ChartFrame'
 
 export function Sparkline({
   points,

@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFormat } from '@/lib/format'
 import { TooltipBox } from '@/components/charts/TooltipBox'
-import { Meter } from '@/components/figures/Meter'
 
 /** Fixed steps, so a busy day reads the same in any range. */
 const shadeSteps = [1, 50, 100, 200] as const
@@ -144,32 +143,5 @@ function DayBox({
       {children}
     </TooltipBox>,
     document.body,
-  )
-}
-
-export function Shares({
-  rows,
-}: {
-  rows: readonly { label: string; share: number; color: string }[]
-}) {
-  const format = useFormat()
-  return (
-    <div className="flex flex-col gap-3">
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-center gap-3 text-ui">
-          <span className="w-14 shrink-0 text-ink-2">{row.label}</span>
-          <Meter
-            value={row.share}
-            fill={row.color}
-            height="thick"
-            round="full"
-            className="flex-1"
-          />
-          <span className="w-11 text-end font-mono text-meta text-ink-3">
-            {format.percent(row.share)}
-          </span>
-        </div>
-      ))}
-    </div>
   )
 }

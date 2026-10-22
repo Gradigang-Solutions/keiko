@@ -25,7 +25,7 @@ import { CaughtUp, ReviewScreen } from '@/features/review'
 import { FullScreen } from '@/components/page/FullScreen'
 import { NotFound } from '@/components/page/NotFound'
 import { Settings } from '@/features/settings'
-import { Stats } from '@/features/stats'
+import { StatsPage } from '@/pages/StatsPage'
 import { PhoneBarProvider } from '@/components/PhoneBar'
 import { TopicPage, Topics } from '@/features/topics'
 
@@ -154,7 +154,7 @@ const tree = root.addChildren([
         typeof search['q'] === 'string' ? { q: search['q'] } : {},
       component: BrowsePage,
     }),
-    createRoute({ getParentRoute: () => shell, path: '/stats', component: Stats }),
+    createRoute({ getParentRoute: () => shell, path: '/stats', component: StatsPage }),
     createRoute({ getParentRoute: () => shell, path: '/ai', component: ChatPage }),
     createRoute({ getParentRoute: () => shell, path: '/ai/$chatId', component: ChatPage }),
     settings.addChildren([settingsSection]),
