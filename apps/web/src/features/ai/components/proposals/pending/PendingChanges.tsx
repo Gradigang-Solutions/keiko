@@ -29,7 +29,7 @@ export function PendingChanges() {
   const go = useRunAndClose(() => setOpen(false))
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-reading">
+      <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-editor">
         <div className="flex items-center gap-2.5 border-b border-line-soft py-4 ps-5 pe-12">
           <DialogTitle className="text-lead font-semibold">{t('ask.pending')}</DialogTitle>
           {data && data.length > 0 && (

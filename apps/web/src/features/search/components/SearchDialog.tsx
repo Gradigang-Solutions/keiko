@@ -22,7 +22,6 @@ export function SearchDialog() {
       phone={phone}
       title={t('search.title')}
       description={t('shell.searchPlaceholder')}
-      width="search"
     >
       <SearchBar
         query={search.query}

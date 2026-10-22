@@ -80,7 +80,7 @@ export function PresetDialog({
       >
         <DialogContent
           showCloseButton={false}
-          className="max-h-[85vh] overflow-y-auto sm:max-w-lg"
+          className="max-h-[85vh] overflow-y-auto sm:max-w-form"
           onInteractOutside={(event) => {
             if (!edited) return
             event.preventDefault()

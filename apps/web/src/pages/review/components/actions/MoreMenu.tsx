@@ -106,7 +106,7 @@ export function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
         {...(step.undoScope ? { undoScope: step.undoScope } : {})}
       />
       <Dialog open={info} onOpenChange={setInfo}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-prompt">
           <DialogHeader>
             <DialogTitle>{t('editor.info')}</DialogTitle>
           </DialogHeader>

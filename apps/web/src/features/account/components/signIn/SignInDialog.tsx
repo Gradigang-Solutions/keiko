@@ -32,7 +32,7 @@ export function SignInDialog({
   }
   return (
     <Dialog open={mode !== null} onOpenChange={(open) => !ceremony && !open && onClose()}>
-      <DialogContent className="max-w-md" showCloseButton={!ceremony}>
+      <DialogContent showCloseButton={!ceremony}>
         <DialogHeader>
           <DialogTitle>{t(mode === 'add' ? 'switcher.addTitle' : 'signIn.title')}</DialogTitle>
           <DialogDescription>

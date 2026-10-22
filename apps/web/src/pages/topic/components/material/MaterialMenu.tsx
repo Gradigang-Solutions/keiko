@@ -55,7 +55,6 @@ export function MaterialMenu({ item }: { item: MaterialItem }) {
         onClose={() => setRenaming(false)}
         onOpen={() => setTitle(item.title)}
         title={t('material.renameTitle')}
-        width="sm"
         gap="4"
         submitLabel={t('material.rename')}
         submitDisabled={!title.trim() || title.trim() === item.title}

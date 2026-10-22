@@ -89,7 +89,6 @@ export function PresetPicker({ deckId, presetId }: { deckId: string; presetId: s
         onClose={() => setOpen(null)}
         title={t('decks.newPreset')}
         description={t('decks.newPresetBody')}
-        width="sm"
         gap="4"
         submitLabel={t('decks.createPreset')}
         submitDisabled={!name.trim()}

@@ -18,11 +18,13 @@ import { usePhone } from '@/shared/hooks/usePhone'
 import { SheetBar } from './SheetBar'
 import { ModalReady } from '@/shared/hooks/useModalReady'
 
+const widths = { form: 'sm:max-w-form', editor: 'sm:max-w-editor' }
+
 export function ModalFrame({
   open,
   title,
   description,
-  width,
+  size,
   phoneLayout,
   form,
   action,
@@ -33,7 +35,7 @@ export function ModalFrame({
   open: boolean
   title: string
   description: string
-  width: string
+  size: keyof typeof widths
   phoneLayout: 'full' | 'sheet'
   form: string
   action: string
@@ -87,7 +89,7 @@ export function ModalFrame({
       <DialogContent
         className={cn(
           'top-14 max-h-[calc(100vh-7rem)] translate-y-0 gap-4.5 overflow-y-auto rounded-2xl',
-          width,
+          widths[size],
         )}
       >
         <DialogHeader>

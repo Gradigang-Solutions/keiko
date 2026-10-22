@@ -23,7 +23,6 @@ export function Palette() {
       phone={phone}
       title={t('palette.title')}
       description={t('palette.placeholder')}
-      width="palette"
       peek={palette.peeking}
       onEscapeKeyDown={(event) => {
         if (inside) {

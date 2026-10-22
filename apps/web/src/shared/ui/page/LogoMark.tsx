@@ -1,7 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 
 const sizes = {
-  sm: 'size-[26px] rounded-nav text-base',
+  sm: 'size-mark rounded-nav text-base',
   md: 'size-8 rounded-md text-lg',
   lg: 'size-11 rounded-lg text-2xl',
 }

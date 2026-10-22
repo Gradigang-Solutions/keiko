@@ -74,7 +74,7 @@ export function ProfileDialog({
   const shown = picture === undefined ? account?.image : (picture?.preview ?? null)
   return (
     <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-prompt">
         <DialogHeader>
           <DialogTitle>{t('settings.editProfile')}</DialogTitle>
           <DialogDescription>{t('settings.editProfileBody')}</DialogDescription>

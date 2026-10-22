@@ -9,8 +9,6 @@ import {
 import { cn } from '@keiko/ui-web/lib/utils'
 import { DialogActions } from './DialogActions'
 
-const widths = { sm: 'sm:max-w-sm', md: 'sm:max-w-md' }
-
 const gaps = { '3': 'gap-3', '4': 'gap-4' }
 
 /** Without a `description`, the title is read as one; `hideDescription` keeps it for screen readers. */
@@ -21,7 +19,6 @@ export function FormDialog({
   title,
   description,
   hideDescription = false,
-  width = 'md',
   submitLabel,
   submitDisabled = false,
   onSubmit,
@@ -34,7 +31,6 @@ export function FormDialog({
   title: ReactNode
   description?: ReactNode
   hideDescription?: boolean
-  width?: keyof typeof widths
   submitLabel: string
   submitDisabled?: boolean
   onSubmit: () => void
@@ -43,7 +39,7 @@ export function FormDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className={widths[width]} onOpenAutoFocus={onOpen}>
+      <DialogContent className="sm:max-w-prompt" onOpenAutoFocus={onOpen}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className={cn((hideDescription || !description) && 'sr-only')}>

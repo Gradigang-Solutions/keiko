@@ -26,7 +26,7 @@ export function OpeningLibrary({ opener }: { opener: LibraryOpener }) {
         }}
       />
       <Dialog open={opening !== null}>
-        <DialogContent showCloseButton={false} className="max-w-md">
+        <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>
               <span dir="auto">{t('libraryOpen.title', { name: opening?.name ?? '' })}</span>

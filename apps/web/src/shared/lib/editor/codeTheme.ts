@@ -2,7 +2,7 @@ import { EditorView } from '@codemirror/view'
 
 type Styles = Record<string, Record<string, string>>
 
-const mono = "'Geist Mono Variable', ui-monospace, monospace"
+const mono = 'var(--font-mono)'
 
 const shared: Styles = {
   '&': { backgroundColor: 'transparent' },

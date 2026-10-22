@@ -7,15 +7,12 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { cn } from '@keiko/ui-web/lib/utils'
 
-const widths = { search: 'sm:max-w-[660px]', palette: 'sm:max-w-review' }
-
 export function LauncherDialog({
   open,
   onClose,
   phone,
   title,
   description,
-  width,
   peek = false,
   onEscapeKeyDown,
   children,
@@ -25,7 +22,6 @@ export function LauncherDialog({
   phone: boolean
   title: string
   description: string
-  width: keyof typeof widths
   peek?: boolean
   onEscapeKeyDown?: (event: KeyboardEvent) => void
   children: ReactNode
@@ -40,7 +36,7 @@ export function LauncherDialog({
           peek && 'pointer-events-none opacity-0',
           phone
             ? 'inset-0 h-dvh max-w-none translate-0 rounded-none border-0 pt-safe'
-            : ['top-24 max-h-[min(720px,calc(100dvh-8rem))] translate-y-0', widths[width]],
+            : 'top-24 max-h-[min(720px,calc(100dvh-8rem))] translate-y-0 sm:max-w-review',
         )}
         {...(onEscapeKeyDown && { onEscapeKeyDown })}
       >

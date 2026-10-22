@@ -150,6 +150,12 @@
   --container-review: 640px;
   --spacing-overlay: 392px;
 
+  --container-prompt: 448px;
+  --container-dialog: 512px;
+  --container-form: 600px;
+  --container-editor: 720px;
+  --spacing-mark: 26px;
+
   --color-flag-red: #d9483b;
   --color-flag-orange: #e8862a;
   --color-flag-green: #3e9b5e;

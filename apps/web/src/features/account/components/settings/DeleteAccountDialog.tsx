@@ -65,7 +65,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => !busy && !next && onClose()}>
-        <DialogContent className="max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('settings.deleteAccountTitle')}</DialogTitle>
             <DialogDescription>

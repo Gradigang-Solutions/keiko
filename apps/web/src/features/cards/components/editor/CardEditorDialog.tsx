@@ -21,7 +21,7 @@ export function CardEditorDialog({
           'gap-0 p-0',
           fullScreen
             ? 'inset-0 h-dvh w-full max-w-none translate-x-0 translate-y-0 rounded-none'
-            : 'top-10 flex h-[calc(100vh-5rem)] translate-y-0 flex-col overflow-hidden sm:max-w-[720px]',
+            : 'top-10 flex h-[calc(100vh-5rem)] translate-y-0 flex-col overflow-hidden sm:max-w-editor',
         )}
       >
         <DialogTitle className="sr-only">{t('editor.card')}</DialogTitle>

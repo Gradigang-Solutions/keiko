@@ -17,7 +17,7 @@ export function NewDeckDialog({
       open={request !== null}
       title={t('newDeck.title')}
       description={t('newDeck.body')}
-      width="sm:max-w-[560px]"
+      size="form"
       phoneLayout="sheet"
       form="new-deck"
       action={t(building ? 'newDeck.build' : 'newDeck.createShort')}

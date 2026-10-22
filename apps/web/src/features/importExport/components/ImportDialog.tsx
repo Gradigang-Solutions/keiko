@@ -71,7 +71,7 @@ export function ImportDialog() {
     <Dialog open={flow.open} onOpenChange={(on) => !on && close()}>
       <DialogContent
         showCloseButton={!running}
-        className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-review"
+        className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-editor"
       >
         {body}
       </DialogContent>

@@ -6,13 +6,13 @@ export function Avatar({ name, image }: { name: string; image: string | null | u
     <img
       src={image}
       alt=""
-      className="size-[26px] shrink-0 rounded-full"
+      className="size-mark shrink-0 rounded-full"
       onError={() => setFailed(image)}
     />
   ) : (
     <span
       aria-hidden
-      className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-brand-soft-2 text-caption font-semibold text-brand-text"
+      className="flex size-mark shrink-0 items-center justify-center rounded-full bg-brand-soft-2 text-caption font-semibold text-brand-text"
     >
       {name.slice(0, 1).toUpperCase()}
     </span>
