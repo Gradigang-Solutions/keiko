@@ -1,7 +1,7 @@
 import { CommandKeys } from '@/components/CommandKeys'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
-import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
+import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import {
   Select,
   SelectContent,
@@ -13,7 +13,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField, TopicsInput } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
@@ -40,20 +40,19 @@ export function NewCardDialog({
   const t = useT()
   const [canSubmit, setCanSubmit] = useState(false)
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <ModalFrame
-        title={t('newCard.title')}
-        description={t('newCard.body')}
-        width="sm:max-w-[720px]"
-        phoneLayout="full"
-        form="new-card"
-        action={t('newCard.addShort')}
-        canSubmit={canSubmit}
-        onCancel={onClose}
-      >
-        {request && <NewCardForm request={request} onClose={onClose} onReady={setCanSubmit} />}
-      </ModalFrame>
-    </Dialog>
+    <ModalFrame
+      open={request !== null}
+      title={t('newCard.title')}
+      description={t('newCard.body')}
+      width="sm:max-w-[720px]"
+      phoneLayout="full"
+      form="new-card"
+      action={t('newCard.addShort')}
+      canSubmit={canSubmit}
+      onCancel={onClose}
+    >
+      {request && <NewCardForm request={request} onClose={onClose} onReady={setCanSubmit} />}
+    </ModalFrame>
   )
 }
 
@@ -68,6 +67,7 @@ function NewCardForm({
 }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const form = useRef<HTMLFormElement>(null)
   const decks = useDeckOptions()
   const lastDeck = useView('newCard.deck')
@@ -147,7 +147,7 @@ function NewCardForm({
     'cardForm',
     {
       'note.create': () => void submit(),
-      'ui.editor.preview.set': () => void bus.execute('ui.editor.preview.set').catch(console.error),
+      'ui.editor.preview.set': () => run('ui.editor.preview.set'),
     },
     {},
     form,

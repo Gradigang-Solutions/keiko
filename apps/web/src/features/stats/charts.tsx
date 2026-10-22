@@ -1,17 +1,8 @@
+import { addDays, daysBetween, weekday } from '@keiko/core'
 import { cn } from 'cn'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFormat } from '@/lib/format'
-
-export function addDay(day: string, days: number): string {
-  const [y, m, d] = day.split('-').map(Number)
-  const date = new Date(Date.UTC(y!, m! - 1, d! + days))
-  return date.toISOString().slice(0, 10)
-}
-
-export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
-}
 
 /** Fixed steps, so a busy day reads the same in any range. */
 const shadeSteps = [1, 50, 100, 200] as const
@@ -34,11 +25,10 @@ export function Heatmap({
   const format = useFormat()
   const scroller = useRef<HTMLDivElement>(null)
   const [hovered, setHovered] = useState<{ day: string; square: DOMRect } | null>(null)
-  const weekday = new Date(`${start}T00:00:00Z`).getUTCDay()
-  const first = addDay(start, -((weekday - weekStart + 7) % 7))
+  const first = addDays(start, -((weekday(start) - weekStart + 7) % 7))
   const weeks = Math.floor(daysBetween(first, today) / 7) + 1
   const columns = Array.from({ length: weeks }, (_week, w) =>
-    Array.from({ length: 7 }, (_day, d) => addDay(first, w * 7 + d)),
+    Array.from({ length: 7 }, (_day, d) => addDays(first, w * 7 + d)),
   )
   // Not in the last two columns or just before the next month (a first week mostly the month before).
   const starts = columns.flatMap((days, w) =>

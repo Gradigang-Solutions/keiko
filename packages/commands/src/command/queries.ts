@@ -58,7 +58,7 @@ function listedOf(command: AnyCommand, item: CommandListItem): boolean {
   return item.params !== 'required' && !item.confirm
 }
 
-export const commandList = defineQuery({
+const commandList = defineQuery({
   id: 'command.list',
   title: 'Commands',
   schema: z.object({
@@ -117,3 +117,5 @@ export const commandList = defineQuery({
   // What the palette needs isn't the AI's to read.
   forAi: (items) => items.map(({ palette: _p, setting: _s, effects: _e, ...item }) => item),
 })
+
+export const queries = [commandList] as const

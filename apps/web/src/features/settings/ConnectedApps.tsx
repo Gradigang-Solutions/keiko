@@ -1,13 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Command,
@@ -131,35 +122,21 @@ function ConnectionsGroups() {
             </Button>
           </div>
         ))}
-        <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t('settings.disconnectAppTitle', { app: removing?.name ?? '' })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>{t('settings.disconnectAppBody')}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-              <AlertDialogAction
-                className="bg-red text-on-red hover:bg-red/90"
-                onClick={() => {
-                  if (!removing) return
-                  device.bus
-                    .execute(
-                      'connection.remove',
-                      { clientId: removing.clientId },
-                      { confirmed: true },
-                    )
-                    .then(load)
-                    .catch((error: unknown) => reportFailure(t, error))
-                }}
-              >
-                {t('settings.disconnect')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <Confirm
+          open={removing !== null}
+          onOpenChange={(open) => !open && setRemoving(null)}
+          title={t('settings.disconnectAppTitle', { app: removing?.name ?? '' })}
+          body={t('settings.disconnectAppBody')}
+          action={t('settings.disconnect')}
+          destructive
+          onConfirm={() => {
+            if (!removing) return
+            device.bus
+              .execute('connection.remove', { clientId: removing.clientId }, { confirmed: true })
+              .then(load)
+              .catch((error: unknown) => reportFailure(t, error))
+          }}
+        />
       </Group>
     </>
   )

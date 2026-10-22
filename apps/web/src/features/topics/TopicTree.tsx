@@ -5,13 +5,13 @@ import { cn } from 'cn'
 import { ChevronRight, FileText, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { PinToggle, TopicContextMenu } from './TopicMenu'
 import { masteryTone } from '@/components/Topic'
+import { useRun } from '@/lib/errors'
 
 export type TreeNode = TopicNode
 
@@ -47,7 +47,7 @@ export function TopicTree({
 }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const tree = useQuery('topic.tree.get', {})
   const saved = useView('topicTree.open')
   const [filter, setFilter] = useState('')
@@ -83,9 +83,8 @@ export function TopicTree({
   const rows = useMemo(() => (tree ? rowsOf(tree, open, filter) : []), [tree, open, filter])
 
   useUiAction('pageFilter.focus', () => input.current?.focus())
-  useUiAction('topics.filter.set', ({ text }) => setFilter(text))
-  useUiAction('topicTree.node.set', ({ topicId, open: wanted }) => {
-    const next = wanted ?? !open.has(topicId)
+  const toggle = (topicId: string) => {
+    const next = !open.has(topicId)
     const kept = saved.filter((id) => id !== topicId)
     saveView('topicTree.open', next ? [...kept, topicId] : kept)
     setClosed((before) => {
@@ -94,7 +93,7 @@ export function TopicTree({
       else changed.add(topicId)
       return changed
     })
-  })
+  }
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
@@ -106,11 +105,7 @@ export function TopicTree({
           value={filter}
           placeholder={t('topics.filter')}
           className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-4"
-          onChange={(event) =>
-            void bus
-              .execute('ui.topics.filter.set', { text: event.target.value })
-              .catch(console.error)
-          }
+          onChange={(event) => setFilter(event.target.value)}
         />
         <Kbd>/</Kbd>
       </label>
@@ -139,11 +134,7 @@ export function TopicTree({
                       type="button"
                       aria-label={t(expanded ? 'topics.collapse' : 'topics.expand')}
                       className="flex size-5 shrink-0 items-center justify-center rounded text-ink-4 hover:text-ink-1"
-                      onClick={() =>
-                        void bus
-                          .execute('ui.topicTree.node.set', { topicId: node.id })
-                          .catch(console.error)
-                      }
+                      onClick={() => toggle(node.id)}
                     >
                       <ChevronRight
                         className={cn(
@@ -163,7 +154,7 @@ export function TopicTree({
                       depth === 0 ? 'font-semibold text-ink-1' : 'text-ink-2',
                     )}
                     onClick={() => {
-                      void bus.execute('nav.topic.open', { topicId: node.id }).catch(console.error)
+                      run('nav.topic.open', { topicId: node.id })
                       onOpen?.()
                     }}
                   >

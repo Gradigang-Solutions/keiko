@@ -17,7 +17,7 @@ export type ReviewScope = z.infer<typeof reviewScope>
 
 const days = z.number().int().min(1).max(365)
 
-export const customPreset = z.discriminatedUnion('kind', [
+const customPreset = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('due') }),
   z.object({ kind: z.literal('forgotten'), days }),
   z.object({ kind: z.literal('ahead'), days }),

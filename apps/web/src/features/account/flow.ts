@@ -15,7 +15,7 @@ import { reloadLibrary } from '@/lib/openLibrary'
 import { reloadIntoSplash } from '@/lib/splash'
 import type { WebDevice } from '@/app/device'
 
-export function deviceName(): string {
+function deviceName(): string {
   const agent = navigator.userAgent
   const browser = /Edg\//.test(agent)
     ? 'Edge'
@@ -45,7 +45,7 @@ export function deviceName(): string {
 export const isAnotherLibrary = (error: unknown) =>
   error instanceof CommandError && error.data?.['reason'] === 'anotherLibrary'
 
-export async function finishSignIn(device: WebDevice, account: SignedInAccount): Promise<void> {
+async function finishSignIn(device: WebDevice, account: SignedInAccount): Promise<void> {
   const { bus } = device
   await bus.execute('account.signIn', { account })
   signInSettled()

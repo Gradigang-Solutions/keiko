@@ -1,14 +1,5 @@
 import { type DeckColor, deckColors, queryTerm, sameJson } from '@keiko/core'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import {
@@ -43,7 +34,7 @@ import { cn } from 'cn'
 import { ChevronRight, MoreHorizontal, Play } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
@@ -81,7 +72,7 @@ function Section({
 export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const long = useLongChanges()
   const minute = useMinute()
   const startReview = useStartReview()
@@ -164,7 +155,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
         <PhoneBar
           back={{
             label: t('screen.decks'),
-            onBack: () => void bus.execute('nav.decks.open').catch(console.error),
+            onBack: () => run('nav.decks.open'),
           }}
         />
       )}
@@ -198,9 +189,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
         <Button
           variant="outline"
           className="flex-1"
-          onClick={() =>
-            void bus.execute('nav.browse.open', { query: queryTerm('deck', deck.path) }).catch(fail)
-          }
+          onClick={() => run('nav.browse.open', { query: queryTerm('deck', deck.path) })}
         >
           {t(phone ? 'decks.cards' : 'decks.browse')}
         </Button>
@@ -212,9 +201,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
             <button
               type="button"
               className="text-[12.5px] text-brand-text hover:underline"
-              onClick={() =>
-                void bus.execute('nav.topics.open', { deckId: deck.id }).catch(console.error)
-              }
+              onClick={() => run('nav.topics.open', { deckId: deck.id })}
             >
               {t('decks.allTopics', { count: deck.topics })}
             </button>
@@ -228,10 +215,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
                 type="button"
                 disabled={!known}
                 className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane"
-                onClick={() =>
-                  known &&
-                  void bus.execute('nav.topic.open', { topicId: known.id }).catch(console.error)
-                }
+                onClick={() => known && run('nav.topic.open', { topicId: known.id })}
               >
                 <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
                   {topic.path}
@@ -263,9 +247,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
               type="button"
               disabled={type.builtIn}
               className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane disabled:hover:bg-transparent"
-              onClick={() =>
-                void bus.execute('nav.noteType.open', { noteTypeId: type.id }).catch(fail)
-              }
+              onClick={() => run('nav.noteType.open', { noteTypeId: type.id })}
             >
               <span dir="auto" className="min-w-0 flex-1 truncate text-[13px]">
                 {type.name}
@@ -314,8 +296,8 @@ function DeckMenu({
 }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const [open, setOpen] = useState<'rename' | 'move' | 'delete' | null>(null)
-  const fail = (error: unknown) => reportFailure(t, error)
   return (
     <>
       <DropdownMenu>
@@ -340,9 +322,7 @@ function DeckMenu({
                   key={color}
                   aria-label={t(`color.${color}`)}
                   className={cn('justify-center p-1', color === deck.color && 'bg-pane')}
-                  onSelect={() =>
-                    void bus.execute('deck.color.set', { deckId: deck.id, color }).catch(fail)
-                  }
+                  onSelect={() => run('deck.color.set', { deckId: deck.id, color })}
                 >
                   <Swatch color={color} className="size-7" />
                 </DropdownMenuItem>
@@ -520,96 +500,86 @@ function DeleteDeckDialog({
   const ready =
     cards === 'delete' || (target !== null && doomed !== undefined && !doomed.has(target))
   return (
-    <AlertDialog open={open} onOpenChange={(on) => !on && !purging && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('decks.deleteTitle', { deck: deck.name })}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t(purge ? 'decks.purgeBody' : 'decks.deleteBody')}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <RadioGroup value={cards} onValueChange={(v) => setCards(v as 'delete' | 'moveTo')}>
-          <label className="flex items-center gap-2.5 text-[13.5px]">
-            <RadioGroupItem value="delete" />
-            {t('decks.deleteCards')}
-          </label>
-          <label className="flex items-center gap-2.5 text-[13.5px]">
-            <RadioGroupItem value="moveTo" />
-            {t('decks.moveCards')}
-          </label>
-        </RadioGroup>
-        {cards === 'delete' && (
-          <label className="flex items-start gap-2.5 text-[13.5px]">
-            <Checkbox
-              className="mt-0.5"
-              checked={withHistory}
-              onCheckedChange={(state) => setWithHistory(state === true)}
-            />
-            <span className="flex flex-col gap-0.5">
-              {t('decks.deleteHistory')}
-              <span className="text-[12.5px] text-ink-3">{t('decks.deleteHistoryHint')}</span>
-              {purge && (
-                <span className="text-[12.5px] font-medium text-red">{t('decks.cantUndo')}</span>
-              )}
-            </span>
-          </label>
-        )}
-        {purging && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] text-ink-3">{t('decks.purging')}</span>
-            <Progress value={purging.share === null ? null : purging.share * 100} />
-          </div>
-        )}
-        {cards === 'moveTo' && (
-          <DeckSelect value={target} onChange={setTarget} exclude={doomed ?? new Set([deck.id])} />
-        )}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={purging !== null}>{t('dialog.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={!ready || purging !== null}
-            className="bg-red text-on-red hover:bg-red/90"
-            onClick={(event) => {
-              if (!purge) {
-                void bus
-                  .execute(
-                    'deck.delete',
-                    {
-                      deckId: deck.id,
-                      cards,
-                      ...(cards === 'moveTo' && target ? { targetDeckId: target } : {}),
-                    },
-                    { confirmed: true },
-                  )
-                  .then(() => bus.execute('nav.decks.open'))
-                  .catch((error: unknown) => reportFailure(t, error))
-                return
-              }
-              // The dialog stays, with its progress, until the purge is done.
-              event.preventDefault()
-              setPurging({ share: null })
-              void bus
-                .execute(
-                  'deck.purge',
-                  { deckId: deck.id },
-                  {
-                    confirmed: true,
-                    onProgress: ({ done, total }) =>
-                      setPurging({ share: total ? done / total : null }),
-                  },
-                )
-                .then(() => bus.execute('nav.decks.open'))
-                .catch((error: unknown) => reportFailure(t, error))
-                .finally(() => {
-                  setPurging(null)
-                  onClose()
-                })
-            }}
-          >
-            {t('decks.delete')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Confirm
+      open={open}
+      onOpenChange={(on) => !on && onClose()}
+      title={t('decks.deleteTitle', { deck: deck.name })}
+      body={t(purge ? 'decks.purgeBody' : 'decks.deleteBody')}
+      action={t('decks.delete')}
+      destructive
+      disabled={!ready}
+      busy={purging !== null}
+      stay={purge}
+      onConfirm={() => {
+        if (!purge) {
+          void bus
+            .execute(
+              'deck.delete',
+              {
+                deckId: deck.id,
+                cards,
+                ...(cards === 'moveTo' && target ? { targetDeckId: target } : {}),
+              },
+              { confirmed: true },
+            )
+            .then(() => bus.execute('nav.decks.open'))
+            .catch((error: unknown) => reportFailure(t, error))
+          return
+        }
+        setPurging({ share: null })
+        void bus
+          .execute(
+            'deck.purge',
+            { deckId: deck.id },
+            {
+              confirmed: true,
+              onProgress: ({ done, total }) => setPurging({ share: total ? done / total : null }),
+            },
+          )
+          .then(() => bus.execute('nav.decks.open'))
+          .catch((error: unknown) => reportFailure(t, error))
+          .finally(() => {
+            setPurging(null)
+            onClose()
+          })
+      }}
+    >
+      <RadioGroup value={cards} onValueChange={(v) => setCards(v as 'delete' | 'moveTo')}>
+        <label className="flex items-center gap-2.5 text-[13.5px]">
+          <RadioGroupItem value="delete" />
+          {t('decks.deleteCards')}
+        </label>
+        <label className="flex items-center gap-2.5 text-[13.5px]">
+          <RadioGroupItem value="moveTo" />
+          {t('decks.moveCards')}
+        </label>
+      </RadioGroup>
+      {cards === 'delete' && (
+        <label className="flex items-start gap-2.5 text-[13.5px]">
+          <Checkbox
+            className="mt-0.5"
+            checked={withHistory}
+            onCheckedChange={(state) => setWithHistory(state === true)}
+          />
+          <span className="flex flex-col gap-0.5">
+            {t('decks.deleteHistory')}
+            <span className="text-[12.5px] text-ink-3">{t('decks.deleteHistoryHint')}</span>
+            {purge && (
+              <span className="text-[12.5px] font-medium text-red">{t('decks.cantUndo')}</span>
+            )}
+          </span>
+        </label>
+      )}
+      {purging && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] text-ink-3">{t('decks.purging')}</span>
+          <Progress value={purging.share === null ? null : purging.share * 100} />
+        </div>
+      )}
+      {cards === 'moveTo' && (
+        <DeckSelect value={target} onChange={setTarget} exclude={doomed ?? new Set([deck.id])} />
+      )}
+    </Confirm>
   )
 }
 
@@ -698,31 +668,17 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
         />
       )}
       {preset && (
-        <AlertDialog open={open === 'delete'} onOpenChange={(on) => !on && setOpen(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t('decks.deletePresetTitle', { preset: preset.name })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t('decks.deletePresetBody', { count: preset.decks })}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-              <AlertDialogAction
-                className="bg-red text-on-red hover:bg-red/90"
-                onClick={() =>
-                  void long
-                    .run('preset.delete', { presetId: preset.id }, { confirmed: true })
-                    .catch(fail)
-                }
-              >
-                {t('decks.delete')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <Confirm
+          open={open === 'delete'}
+          onOpenChange={(on) => !on && setOpen(null)}
+          title={t('decks.deletePresetTitle', { preset: preset.name })}
+          body={t('decks.deletePresetBody', { count: preset.decks })}
+          action={t('decks.delete')}
+          destructive
+          onConfirm={() =>
+            void long.run('preset.delete', { presetId: preset.id }, { confirmed: true }).catch(fail)
+          }
+        />
       )}
       <Dialog open={open === 'new'} onOpenChange={(on) => !on && setOpen(null)}>
         <DialogContent className="sm:max-w-sm">

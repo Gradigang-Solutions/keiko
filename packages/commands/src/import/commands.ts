@@ -19,7 +19,8 @@ import {
   type ScheduleChange,
 } from '@keiko/core'
 import { z } from 'zod'
-import { defineCommand, type AnkiService, type CommandContext } from '../define.ts'
+import { defineCommand, type CommandContext } from '../define.ts'
+import type { AnkiService } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import {
   allNoteTypes,
@@ -34,6 +35,7 @@ import { settingsChanges } from '../content/decks.ts'
 import { keepMedia } from '../content/media.ts'
 import { deleteTopic, ensureTopics } from '../content/topics.ts'
 import { markDeleted } from '../content/writes.ts'
+import { groupBy } from '../groupBy.ts'
 import {
   ankiDueOf,
   decksToCreate,
@@ -51,7 +53,7 @@ import {
 export const importedDeckName = (name: string) => name.trim().slice(0, 100) || 'Untitled'
 
 // The driver calls again until none are left.
-export const ABORT_BATCH = 200
+const ABORT_BATCH = 200
 
 const noTotals: ImportTotals = { notes: 0, cards: 0, reviews: 0, media: 0 }
 const noneCreated = (): ImportCreated => ({ noteTypes: [], decks: [], presets: [], topics: [] })
@@ -150,7 +152,7 @@ const importStep = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('finish') }),
 ])
 
-export const importRun = defineCommand({
+const importRun = defineCommand({
   id: 'import.run',
   // The last step lets go of the package.
   effects: ({ step }) => (step.kind === 'finish' ? ['endsImport'] : []),
@@ -416,16 +418,6 @@ async function renameInNoteTypes(
     if (css !== type.css || !sameJson(templates, type.templates))
       await ctx.store.put('noteTypes', { ...type, templates, css })
   }
-}
-
-function groupBy<T>(items: readonly T[], key: (item: T) => number): Map<number, T[]> {
-  const groups = new Map<number, T[]>()
-  for (const item of items) {
-    const list = groups.get(key(item))
-    if (list) list.push(item)
-    else groups.set(key(item), [item])
-  }
-  return groups
 }
 
 // Written together (one write per table). Reviews and changes go before their cards, so a new
@@ -757,7 +749,7 @@ async function importHistory(
   return added
 }
 
-export const importAbort = defineCommand({
+const importAbort = defineCommand({
   id: 'import.abort',
   effects: ['endsImport'],
   title: 'Abort import',
@@ -849,3 +841,5 @@ async function removeUnused(ctx: CommandContext, row: ImportRow) {
     if (!media.deleted) await markDeleted(ctx.store, 'media', media)
   }
 }
+
+export const commands = [importRun, importAbort] as const

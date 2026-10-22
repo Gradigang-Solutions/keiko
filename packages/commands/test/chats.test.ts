@@ -1,7 +1,7 @@
 import { fakeTurn, STEP_LIMIT, type StreamEvent } from '@keiko/ai'
 import { describe, expect, test } from 'vitest'
 import type { ChatEntry } from '../src/index.ts'
-import { createTestApp, createTestServer, type TestApp } from '../src/testing/index.ts'
+import type { TestApp } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
 
 const physicsId = '6f1d2c0e-8a4b-4c3d-9e2f-1a2b3c4d5e6f'
@@ -125,38 +125,6 @@ describe('chats', () => {
     })
   })
 
-  test('chats sync between devices: messages, the later rename, and deletion', async () => {
-    const server = createTestServer()
-    const laptop = createTestApp({ server, deviceId: 'laptop' })
-    const phone = createTestApp({ server, deviceId: 'phone' })
-    await phone.bus.execute('settings.ai.enabled.set', { value: true })
-    const provider = await askAi(laptop)
-    provider.queue(fakeTurn({ text: 'Por looks back at a cause.' }))
-    await laptop.bus.execute('ai.chat.send', { chatId: 'chat-1', text: 'Explain por vs. para' })
-    await laptop.bus.execute('ai.chat.sync')
-
-    await phone.bus.execute('ai.chat.sync')
-    expect(await phone.bus.query('ai.chat.list')).toMatchObject([
-      { id: 'chat-1', title: 'Explain por vs. para' },
-    ])
-    expect((await phone.bus.query('ai.chat.get', { chatId: 'chat-1' }))!.messages).toHaveLength(2)
-
-    await laptop.bus.execute('ai.chat.rename', { chatId: 'chat-1', title: 'Por and para' })
-    phone.clock.advance(1000)
-    await phone.bus.execute('ai.chat.rename', { chatId: 'chat-1', title: 'Spanish prepositions' })
-    for (const device of [laptop, phone, laptop]) await device.bus.execute('ai.chat.sync')
-    for (const device of [laptop, phone])
-      expect((await device.bus.query('ai.chat.get', { chatId: 'chat-1' }))!.chat.title).toBe(
-        'Spanish prepositions',
-      )
-
-    await phone.bus.execute('ai.chat.delete', { chatId: 'chat-1' }, { confirmed: true })
-    await phone.bus.execute('ai.chat.sync')
-    await laptop.bus.execute('ai.chat.sync')
-    expect(await laptop.bus.query('ai.chat.get', { chatId: 'chat-1' })).toBeNull()
-    expect(await laptop.bus.query('ai.chat.list')).toEqual([])
-  })
-
   test('the request log groups requests by chat, the latest first, a page at a time', async () => {
     const app = await seededApp()
     const provider = await askAi(app)
@@ -213,26 +181,6 @@ describe('chats', () => {
     expect(tools.find((tool) => tool.name === 'stats_summary_get')).toMatchObject({
       deferred: true,
     })
-  })
-
-  test('a chat change the server refuses is dropped, and those after it still reach it', async () => {
-    const start = Date.UTC(2026, 0, 5, 9)
-    let serverNow = start
-    const server = createTestServer({ now: () => serverNow })
-    const laptop = createTestApp({ server, deviceId: 'laptop' })
-    const phone = createTestApp({ server, deviceId: 'phone' })
-    await phone.bus.execute('settings.ai.enabled.set', { value: true })
-    await askAi(laptop)
-    laptop.clock.advance(2 * 24 * 60 * 60 * 1000)
-    await laptop.bus.execute('ai.chat.send', { chatId: 'chat-a', text: 'Refused' })
-    await laptop.bus.execute('ai.chat.sync')
-
-    serverNow = start + 3 * 24 * 60 * 60 * 1000
-    await laptop.bus.execute('ai.chat.send', { chatId: 'chat-b', text: 'Accepted' })
-    await laptop.bus.execute('ai.chat.sync')
-
-    await phone.bus.execute('ai.chat.sync')
-    expect(await phone.bus.query('ai.chat.list')).toMatchObject([{ id: 'chat-b' }])
   })
 
   test('a long chat is cut 20 messages at a time, so a request begins as the one before it', async () => {

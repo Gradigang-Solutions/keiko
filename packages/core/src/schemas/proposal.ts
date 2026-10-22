@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
-export const proposalItemStatuses = ['accepted', 'rejected'] as const
+const proposalItemStatuses = ['accepted', 'rejected'] as const
 
-export const previewChange = z.object({
+const previewChange = z.object({
   table: z.string(),
   id: z.string(),
   before: z.json().nullable(),
@@ -22,4 +22,3 @@ export const proposalItem = z.object({
 export type ProposalItem = z.infer<typeof proposalItem>
 
 export const proposalStatuses = ['pending', 'applied', 'discarded'] as const
-export type ProposalStatus = (typeof proposalStatuses)[number]

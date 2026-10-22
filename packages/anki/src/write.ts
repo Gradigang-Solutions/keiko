@@ -22,7 +22,7 @@ export interface AnkiExport {
   media: { name: string; data: Uint8Array }[]
 }
 
-export interface WritableSqlite {
+interface WritableSqlite {
   exec(sql: string): Promise<void>
   run(sql: string, params: readonly SqlValue[]): Promise<void>
   bytes(): Promise<Uint8Array>
@@ -168,7 +168,7 @@ export function contentStatements({
 }
 
 /** JSON in the `col` row, with every field Anki requires (its `*Schema11` structs). */
-export function legacySetup({
+function legacySetup({
   noteTypes,
   decks,
   presets,

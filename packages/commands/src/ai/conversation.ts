@@ -1,6 +1,7 @@
 import type { Message, Part, Usage } from '@keiko/ai'
 import { z } from 'zod'
-import type { Services, StatsRange } from '../define.ts'
+import type { Services } from '../services.ts'
+import type { StatsRange } from '../ui/types.ts'
 import type { AnswerEnd } from './answers.ts'
 
 const id = z.string().min(1).max(100)
@@ -73,7 +74,7 @@ export const fixReasons = ['wrong', 'ambiguous', 'tooLong'] as const
 export type FixReason = (typeof fixReasons)[number]
 
 /** Its bytes go to the model with each request. */
-export interface FilePart {
+interface FilePart {
   type: 'file'
   hash: string
   name: string
@@ -105,14 +106,14 @@ export type ChatEntry =
   | { role: 'proposal'; proposalId: string }
 
 /** Earlier messages are cut to their first sentence, the cut moving by as many at a time. */
-export const WHOLE_MESSAGES = 20
+const WHOLE_MESSAGES = 20
 
-export const CARRY_ON = 'Your answer above was interrupted. Carry on from where it stopped.'
+const CARRY_ON = 'Your answer above was interrupted. Carry on from where it stopped.'
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 
 /** No platform encoder: the packages run everywhere. */
-export function base64(bytes: Uint8Array): string {
+function base64(bytes: Uint8Array): string {
   let out = ''
   for (let i = 0; i < bytes.length; i += 3) {
     const a = bytes[i]!
@@ -125,7 +126,7 @@ export function base64(bytes: Uint8Array): string {
   return out
 }
 
-export function firstSentence(text: string): string {
+function firstSentence(text: string): string {
   const sentence = text.trim().split(/(?<=[.!?。！？])\s/u)[0] ?? ''
   return sentence.length > 300 ? `${sentence.slice(0, 299)}…` : sentence
 }
@@ -138,7 +139,7 @@ export function titleOf(text: string): string {
   return `${space > 30 ? cut.slice(0, space) : cut}…`
 }
 
-export function contextText(items: readonly Exclude<ContextItem, { kind: 'file' }>[]): string {
+function contextText(items: readonly Exclude<ContextItem, { kind: 'file' }>[]): string {
   const described = items.map((item) => {
     switch (item.kind) {
       case 'cards':

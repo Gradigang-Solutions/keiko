@@ -1,3 +1,6 @@
+import { colord, extend, type Plugin } from 'colord'
+import a11yPlugin from 'colord/plugins/a11y'
+import mixPlugin from 'colord/plugins/mix'
 import { deckColorsFrom, type DeckColorName, type Theme, type ThemeMode } from './theme.ts'
 
 /** Its own colours are kept, but text reading under 3:1 is moved until it does; missing tones are mixed. */
@@ -21,41 +24,22 @@ export interface Palette {
   hues?: Partial<Record<DeckColorName, string>>
 }
 
+// Typed as CommonJS modules under nodenext; the ESM build's default export is the plugin.
+extend([a11yPlugin, mixPlugin] as unknown as Plugin[])
+
+/** `amount` (0–1) of `a` over `b`, as layers composite. */
+const mixHex = (a: string, b: string, amount: number) => colord(b).mix(a, amount, 'rgb').toHex()
+
 /** A translucent one laid on `under`. */
 function solid(color: string, under = '#000000'): string {
-  const digits = color.slice(1)
-  const long = digits.length <= 4 ? [...digits].map((c) => c + c).join('') : digits
-  if (long.length === 6) return `#${long.toLowerCase()}`
-  return mixHex(`#${long.slice(0, 6)}`, under, Number.parseInt(long.slice(6), 16) / 255)
+  const parsed = colord(color)
+  const alpha = parsed.alpha()
+  return alpha === 1 ? parsed.toHex() : mixHex(parsed.alpha(1).toHex(), under, alpha)
 }
 
-const channels = (hex: string) => {
-  const n = Number.parseInt(hex.slice(1), 16)
-  return [n >> 16, (n >> 8) & 255, n & 255] as const
-}
-
-/** `amount` (0–1) of `a` over `b`. */
-function mixHex(a: string, b: string, amount: number): string {
-  const [x, y] = [channels(a), channels(b)]
-  return `#${x
-    .map((v, i) => Math.round(v * amount + y[i]! * (1 - amount)))
-    .map((v) => v.toString(16).padStart(2, '0'))
-    .join('')}`
-}
-
-/** WCAG's relative luminance. */
-function luminance(hex: string) {
-  const [r, g, b] = channels(hex).map((v) => {
-    const c = v / 255
-    return c <= 0.039_28 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
-}
-
-export function contrast(a: string, b: string) {
-  const [hi, lo] = [luminance(a), luminance(b)].toSorted((x, y) => y - x)
-  return (hi! + 0.05) / (lo! + 0.05)
-}
+/** WCAG's. */
+const luminance = (color: string) => colord(color).luminance()
+const contrast = (a: string, b: string) => colord(a).contrast(b)
 
 function readable(ground: string, options: string[]) {
   return (
@@ -130,7 +114,7 @@ export function themeFromPalette(palette: Palette): Theme {
   const green = asText(palette.green ?? (dark ? '#4fbf67' : '#2e8540'))
   const amber = asText(palette.amber ?? (dark ? '#e5a53a' : '#a8650f'))
   const red = asText(error)
-  const [r, g, b] = channels(bg)
+  const { r, g, b } = colord(bg).toRgb()
   return {
     name: palette.name,
     mode,

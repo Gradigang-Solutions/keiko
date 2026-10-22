@@ -26,8 +26,13 @@ export function isWithinTopic(path: string, root: string): boolean {
   return path === root || path.startsWith(root + TOPIC_SEPARATOR)
 }
 
+export function isChildTopic(path: string, parent: string): boolean {
+  const rest = path.slice(parent.length + TOPIC_SEPARATOR.length)
+  return path.startsWith(parent + TOPIC_SEPARATOR) && !rest.includes(TOPIC_SEPARATOR)
+}
+
 // Anki's state tags: they stay on notes (search, export) but are never topics.
-export const statusTags = ['leech', 'marked'] as const
+const statusTags = ['leech', 'marked'] as const
 
 export const isStatusTag = (path: string) => statusTags.some((tag) => isWithinTopic(path, tag))
 

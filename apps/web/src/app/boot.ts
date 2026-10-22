@@ -1,5 +1,5 @@
 import { act } from '@/lib/actions'
-import { setView } from '@/lib/views'
+import { viewsFor } from '@/lib/views'
 import type { RebuildProgress } from '@keiko/core'
 import { CONNECT_PATH } from '@/features/account'
 import { startDevice, type WebDevice } from './device'
@@ -59,12 +59,11 @@ function boot(): Boot {
   const progress: Boot['progress'] = { now: null, listeners: new Set() }
   const starting = connecting
     ? new Promise<WebDevice>(() => {})
-    : holdTab().then((mine) => {
+    : holdTab().then(async (mine) => {
         if (!mine) throw new OpenElsewhere()
-        return startDevice({
+        const device = await startDevice({
           ui: {
             ...routerUi(router),
-            setView,
             act,
           },
           onHistory: (listener) => void router.history.subscribe(listener),
@@ -73,6 +72,8 @@ function boot(): Boot {
             for (const listener of progress.listeners) listener(step)
           },
         })
+        viewsFor(device.library.id)
+        return device
       })
   return { router, starting, progress }
 }

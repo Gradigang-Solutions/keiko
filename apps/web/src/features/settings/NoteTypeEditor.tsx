@@ -1,15 +1,6 @@
 import type { NoteType } from '@keiko/core'
 import { clozeFieldNames, templateFieldNames } from '@keiko/core'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Dialog,
@@ -42,7 +33,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -77,6 +68,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   const format = useFormat()
   const phone = usePhone()
   const device = useDevice()
+  const run = useRun()
   const { bus } = device
   const type = useQuery('noteType.get', { noteTypeId })
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -84,7 +76,9 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
   const [side, setSide] = useState<Side>('front')
   const [previewSide, setPreviewSide] = useState<'front' | 'back'>('front')
   const [pane, setPane] = useState<'edit' | 'preview'>('edit')
-  const [effect, setEffect] = useState<{ added: number; removed: number } | { error: string }>()
+  const [effect, setEffect] = useState<
+    { added: number; removed: number; restyled: number } | { error: string }
+  >()
   const [saving, setSaving] = useState(false)
   const [dialog, setDialog] = useState<
     | { kind: 'rename' | 'duplicate' | 'delete' | 'addCard' | 'addField' }
@@ -128,8 +122,8 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     let live = true
     const timer = setTimeout(() => {
       device
-        .previewCards('noteType.update', changes)
-        .then((counts) => live && setEffect(counts))
+        .preview('noteType.update', changes)
+        .then(({ result, cards }) => live && setEffect({ ...cards, restyled: result.restyled }))
         .catch((error: unknown) => {
           if (live) setEffect({ error: error instanceof Error ? error.message : String(error) })
         })
@@ -160,8 +154,6 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       setDraft({ ...base, templates: { ...base.templates, [active.id]: face } })
     }
   }
-  const run = (execute: () => Promise<unknown>) =>
-    void execute().catch((error: unknown) => reportFailure(t, error))
   const save = async () => {
     if (!changes) return
     setSaving(true)
@@ -175,21 +167,16 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     }
   }
 
-  const changedCards =
-    type.kind === 'cloze'
-      ? (type.cards['cloze'] ?? 0)
-      : changes?.css !== undefined
-        ? Object.values(type.cards).reduce((sum, count) => sum + count, 0)
-        : type.templates
-            .filter((template) => changes?.templates.some((c) => c.template === template.name))
-            .reduce((sum, template) => sum + (type.cards[template.id] ?? 0), 0)
   const effectText =
     effect === undefined
       ? t('noteTypes.checking')
       : 'error' in effect
         ? effect.error
         : [
-            t('noteTypes.effectLook', { count: changedCards, shown: format.number(changedCards) }),
+            t('noteTypes.effectLook', {
+              count: effect.restyled,
+              shown: format.number(effect.restyled),
+            }),
             effect.added > 0
               ? t('noteTypes.effectAdds', {
                   count: effect.added,
@@ -418,7 +405,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             const name = event.dataTransfer.getData('text/x-keiko-field')
             if (!name || name === field.name) return
             event.preventDefault()
-            run(() => bus.execute('noteType.field.move', { noteTypeId, field: name, index }))
+            run('noteType.field.move', { noteTypeId, field: name, index })
           }}
         >
           {!phone && <GripVertical className="size-4 shrink-0 cursor-grab text-muted" />}
@@ -470,9 +457,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       <Switch
         id={`colors-${key}`}
         checked={colors[key] !== false}
-        onCheckedChange={(on) =>
-          run(() => bus.execute('noteType.update', { noteTypeId, colors: { [key]: on } }))
-        }
+        onCheckedChange={(on) => run('noteType.update', { noteTypeId, colors: { [key]: on } })}
       />
     </Row>
   )
@@ -494,9 +479,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             { value: 'setting', label: t('noteTypes.autoplay.setting') },
             { value: 'off', label: t('noteTypes.autoplay.off') },
           ]}
-          onChange={(next) =>
-            run(() => bus.execute('noteType.update', { noteTypeId, autoplay: next === 'setting' }))
-          }
+          onChange={(next) => run('noteType.update', { noteTypeId, autoplay: next === 'setting' })}
         />
       </Row>
     </Group>
@@ -535,7 +518,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     />
   )
 
-  const backToList = () => run(() => bus.execute('nav.settings.open', { section: 'noteTypes' }))
+  const backToList = () => run('nav.settings.open', { section: 'noteTypes' })
   const header = (
     <div className="flex flex-col gap-2.5">
       {phone ? (
@@ -645,6 +628,7 @@ function Dialogs({
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const noteTypeId = type.id
   if (!dialog) return null
   const done = (execute: () => Promise<unknown>) => async () => {
@@ -671,9 +655,7 @@ function Dialogs({
         <NewNoteTypeDialog
           from={noteTypeId}
           onClose={onClose}
-          onMade={(id) =>
-            void bus.execute('nav.noteType.open', { noteTypeId: id }).catch(console.error)
-          }
+          onMade={(id) => run('nav.noteType.open', { noteTypeId: id })}
         />
       )
     case 'addCard':
@@ -751,7 +733,9 @@ function Dialogs({
           title={t('noteTypes.removeFieldTitle', { name: dialog.field })}
           body={t('noteTypes.removeFieldBody')}
           action={t('noteTypes.removeField')}
-          onClose={onClose}
+          onOpenChange={(open) => !open && onClose()}
+          destructive
+          stay
           onConfirm={done(() =>
             bus.execute(
               'noteType.field.remove',
@@ -769,7 +753,9 @@ function Dialogs({
           title={t('noteTypes.removeCardTitle', { name: template.name })}
           body={t('noteTypes.removeCardBody', { count, shown: format.number(count) })}
           action={t('noteTypes.removeCard')}
-          onClose={onClose}
+          onOpenChange={(open) => !open && onClose()}
+          destructive
+          stay
           onConfirm={done(async () => {
             await bus.execute(
               'noteType.template.remove',
@@ -787,7 +773,9 @@ function Dialogs({
           title={t('noteTypes.deleteTitle', { name: type.name })}
           body={t('noteTypes.deleteConfirmBody')}
           action={t('noteTypes.delete')}
-          onClose={onClose}
+          onOpenChange={(open) => !open && onClose()}
+          destructive
+          stay
           onConfirm={done(async () => {
             await bus.execute('noteType.delete', { noteTypeId }, { confirmed: true })
             await bus.execute('nav.settings.open', { section: 'noteTypes' })
@@ -851,43 +839,5 @@ function NameDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Confirm({
-  title,
-  body,
-  action,
-  onClose,
-  onConfirm,
-}: {
-  title: string
-  body: string
-  action: string
-  onClose: () => void
-  onConfirm: () => Promise<void>
-}) {
-  const t = useT()
-  return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{body}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            className="bg-red text-on-red hover:bg-red/90"
-            onClick={(event) => {
-              event.preventDefault()
-              void onConfirm()
-            }}
-          >
-            {action}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   )
 }

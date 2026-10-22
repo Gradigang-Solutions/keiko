@@ -40,7 +40,7 @@ function assertFree(
   }
 }
 
-export const shortcutUpdate = defineCommand({
+const shortcutUpdate = defineCommand({
   id: 'shortcut.update',
   title: 'Change shortcut',
   schema: z.object({
@@ -63,7 +63,7 @@ export const shortcutUpdate = defineCommand({
   },
 })
 
-export const shortcutReset = defineCommand({
+const shortcutReset = defineCommand({
   id: 'shortcut.reset',
   title: 'Reset shortcut(s)',
   schema: z.object({ commandId: z.string().min(1).optional() }),
@@ -85,3 +85,5 @@ export const shortcutReset = defineCommand({
     }
   },
 })
+
+export const commands = [shortcutUpdate, shortcutReset] as const

@@ -1,13 +1,13 @@
 import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor, deckColors } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
+import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { cn } from 'cn'
 import { Check, ChevronDown, Sparkle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery, useQueryOrNull, useSettingValue } from '@/lib/read'
@@ -16,7 +16,7 @@ import { ModalFrame } from '@/components/ModalFrame'
 import { FieldLabel } from '@/components/FieldLabel'
 import { Swatch } from '@/components/Swatch'
 
-export function ColorPicker({
+function ColorPicker({
   value,
   onChange,
   label,
@@ -74,27 +74,26 @@ export function NewDeckDialog({
   const [canSubmit, setCanSubmit] = useState(false)
   const [building, setBuilding] = useState(false)
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <ModalFrame
-        title={t('newDeck.title')}
-        description={t('newDeck.body')}
-        width="sm:max-w-[560px]"
-        phoneLayout="sheet"
-        form="new-deck"
-        action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
-        canSubmit={canSubmit}
-        onCancel={onClose}
-      >
-        {request && (
-          <NewDeckForm
-            parentId={request.parentId ?? null}
-            onClose={onClose}
-            onReady={setCanSubmit}
-            onBuilding={setBuilding}
-          />
-        )}
-      </ModalFrame>
-    </Dialog>
+    <ModalFrame
+      open={request !== null}
+      title={t('newDeck.title')}
+      description={t('newDeck.body')}
+      width="sm:max-w-[560px]"
+      phoneLayout="sheet"
+      form="new-deck"
+      action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
+      canSubmit={canSubmit}
+      onCancel={onClose}
+    >
+      {request && (
+        <NewDeckForm
+          parentId={request.parentId ?? null}
+          onClose={onClose}
+          onReady={setCanSubmit}
+          onBuilding={setBuilding}
+        />
+      )}
+    </ModalFrame>
   )
 }
 
@@ -112,6 +111,7 @@ function NewDeckForm({
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const [name, setName] = useState('')
   const [parentId, setParentId] = useState<string | null>(initial)
   const parent = useQueryOrNull('deck.get', parentId ? { deckId: parentId } : null)
@@ -150,7 +150,7 @@ function NewDeckForm({
           deck: { name: name.trim(), color, ...(parentId ? { parentId } : {}) },
         })
         .catch((error: unknown) => reportFailure(t, error))
-      void bus.execute('nav.ai.open', { chatId }).catch(console.error)
+      run('nav.ai.open', { chatId })
       return
     }
     setBusy(true)

@@ -1,13 +1,16 @@
 import { createAi, createFakeProvider, memoryAiStorage } from '@keiko/ai'
 import { writeAnkiPackage, type CreateSqlite } from '@keiko/anki'
-import { createSequentialIds, filesOfLibrary, hex, sha256, utf8, type SyncRow } from '@keiko/core'
 import {
-  createChatService,
-  createDeviceChats,
+  createSequentialIds,
+  filesOfLibrary,
+  hex,
+  sha256,
+  utf8,
+  type Chats,
+  type SyncRow,
+} from '@keiko/core'
+import {
   createTestSyncServer,
-  type ChatLocalStorage,
-  type ChatServerHost,
-  type DeviceChats,
   type SyncEngine,
   type SyncEngineOptions,
   type SyncServerHost,
@@ -23,21 +26,21 @@ import {
 import { openNodeLibraryFile, openNodeSqlite, writeNodeLibraryFile } from '@keiko/store-sqlite/node'
 import { openSqliteChats } from '@keiko/store-sqlite'
 import { createSqliteLibraries } from '@keiko/store-sqlite/server'
-import type { Bus, ConfirmationRequest, KeptHistory, RunRecord } from '../bus.ts'
+import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
+import type { KeptHistory } from '../history.ts'
 import type {
   AnkiService,
-  DeckSort,
   ExportService,
   LibraryFileService,
   LibraryVersion,
   ReplaceReason,
-  Route,
-  UiAction,
-} from '../define.ts'
+} from '../services.ts'
+import type { Route } from '../ui/types.ts'
+import type { UiAction } from '../ui/actions.ts'
 import { createDevice, prepareStore } from '../device.ts'
 import { createAnswers, type Answers } from '../ai/answers.ts'
 
-export function createFakeFiles() {
+function createFakeFiles() {
   const documents = new Map<string, string[]>()
   const contents = new Map<string, Uint8Array>()
   return {
@@ -57,7 +60,7 @@ const refuse = (message: string, reason: string | null = null) =>
   Object.assign(new Error(message), { name: 'AccountError', reason })
 
 // `freshSignIn: false` makes deletion refuse, as a server does for an old session.
-export function createFakeAccount(
+function createFakeAccount(
   devices: readonly string[] = [],
   holds: (hash: string) => Promise<boolean> = async () => true,
 ) {
@@ -131,7 +134,7 @@ export function createFakeAccount(
 }
 
 // A media file's bytes are its name: the fakes hold none.
-export function createFakeExports(sqlite?: CreateSqlite) {
+function createFakeExports(sqlite?: CreateSqlite) {
   const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>()
   const keep = (bytes: Uint8Array, name: string, type: string) => {
     const blobId = hex(sha256(bytes))
@@ -152,7 +155,7 @@ export function createFakeExports(sqlite?: CreateSqlite) {
   return { files, service }
 }
 
-export function createFakeLibraryFiles(store: SqliteStore) {
+function createFakeLibraryFiles(store: SqliteStore) {
   const held = new Map<string, Uint8Array>()
   const versions: { version: LibraryVersion; rows: SyncRow[] }[] = []
   const exports = new Map<string, { name: string; bytes: Uint8Array }>()
@@ -227,7 +230,7 @@ export function createFakeLibraryFiles(store: SqliteStore) {
 }
 
 // Anthropic takes `sk-ant-good`, OpenAI `sk-good`.
-export function createFakeAi(now: () => number) {
+function createFakeAi(now: () => number) {
   const providers = {
     anthropic: createFakeProvider('anthropic', { keys: ['sk-ant-good'] }),
     openai: createFakeProvider('openai', { keys: ['sk-good'] }),
@@ -235,13 +238,11 @@ export function createFakeAi(now: () => number) {
   return { providers, service: createAi({ storage: memoryAiStorage(), providers, now }) }
 }
 
-export function createFakeUi() {
+function createFakeUi() {
   const history: Route[] = [{ screen: 'home' }]
-  const views: { 'home.deckSort'?: DeckSort } = {}
   const actions: UiAction[] = []
   return {
     history,
-    views,
     actions,
     current: () => history.at(-1)!,
     service: {
@@ -251,9 +252,6 @@ export function createFakeUi() {
       canGoBack: () => history.length > 1,
       back() {
         if (history.length > 1) history.pop()
-      },
-      setView(name: 'home.deckSort', value: DeckSort) {
-        views[name] = value
       },
       act(action: UiAction) {
         actions.push(action)
@@ -274,15 +272,15 @@ export interface TestApp {
   ui: ReturnType<typeof createFakeUi>
   ai: ReturnType<typeof createFakeAi>
   sync: SyncEngine
-  server: SyncServerHost & { chats?: ChatServerHost }
-  chats: DeviceChats
+  server: SyncServerHost
+  chats: Chats
   answers: Answers
   deviceBackups: string[]
   restartOptions: TestAppOptions & {
     deviceId: string
-    server: SyncServerHost & { chats?: ChatServerHost }
+    server: SyncServerHost
     store: SqliteStore
-    chatStore: ChatLocalStorage
+    chats: Chats
     restarts: number
   }
 }
@@ -310,14 +308,8 @@ export function reopenTestStore(store: SqliteStore, options: SqliteStoreOptions 
   return openTestStore(name, options)
 }
 
-export type TestServer = TestSyncServer & { chats: ChatServerHost }
-
-export function createTestServer(options: SyncServiceOptions = {}): TestServer {
-  const { storage, chats } = createSqliteLibraries({ dir: '', memory: true })
-  return {
-    ...createTestSyncServer(storage, options),
-    chats: createChatService(chats, options.now ? { now: options.now } : {}),
-  }
+export function createTestServer(options: SyncServiceOptions = {}): TestSyncServer {
+  return createTestSyncServer(createSqliteLibraries({ dir: '', memory: true }).storage, options)
 }
 
 export interface TestAppOptions {
@@ -332,8 +324,9 @@ export interface TestAppOptions {
   /** Defaults to Europe/Paris. */
   timeZone?: string
   /** Shared between test apps, they are devices of one user. */
-  server?: SyncServerHost & { chats?: ChatServerHost }
-  chatStore?: ChatLocalStorage
+  server?: SyncServerHost
+  /** Defaults to a new device's: none. */
+  chats?: Chats
   /** Also prefixes generated ids, so devices never mint the same id. */
   deviceId?: string
   userId?: string
@@ -362,9 +355,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const server = options.server ?? createTestServer()
   const deviceBackups: string[] = []
   const userId = options.userId ?? 'user-test'
-  const chatStore = options.chatStore ?? openSqliteChats(openNodeSqlite(':memory:'))
-  const chatServer = server.chats?.forUser(userId) ?? null
-  const chats = createDeviceChats({ local: chatStore, server: () => chatServer })
+  const chats = options.chats ?? openSqliteChats(openNodeSqlite(':memory:'))
   const answers = createAnswers()
   const { bus, sync } = createDevice({
     store,
@@ -429,7 +420,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     restartOptions: {
       ...lasting,
       store,
-      chatStore,
+      chats,
       deviceId,
       server,
       restarts: options.restarts ?? 0,

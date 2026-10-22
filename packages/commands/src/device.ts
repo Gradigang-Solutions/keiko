@@ -12,16 +12,11 @@ import {
   type SyncEngineOptions,
   type SyncServer,
 } from '@keiko/data'
-import {
-  createBus,
-  loadUndoHistory,
-  type Bus,
-  type ConfirmationRequest,
-  type KeptHistory,
-} from './bus.ts'
+import { createBus, type Bus, type ConfirmationRequest } from './bus.ts'
+import { loadUndoHistory, type KeptHistory } from './history.ts'
 import { createAnswers } from './ai/answers.ts'
 import { agentTools } from './ai/tools.ts'
-import type { Services } from './define.ts'
+import type { Services } from './services.ts'
 
 export interface DeviceOptions {
   store: Store

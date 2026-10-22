@@ -208,6 +208,27 @@ describe('content queries', () => {
     expect(card!.answer).toMatch(/^<div class="box">/)
   })
 
+  test('card.search reads an HTML field’s entities as the characters they stand for, invalid ones too', async () => {
+    const { bus, ids } = await seededApp()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Imported',
+      fields: [
+        { name: 'Front', format: 'html' },
+        { name: 'Back', format: 'html' },
+      ],
+      templates: [{ name: 'Card 1', front: '{{text:Front}}', back: '{{Back}}' }],
+    })
+    await bus.execute('note.create', {
+      deckId: ids.decks.molecular,
+      noteTypeId,
+      fields: { Front: '<b>Caf&eacute;</b> cr&egrave;me', Back: 'Out of range: &#x110000;' },
+      tags: [],
+    })
+
+    const { cards } = await bus.query('card.search', { query: 'crème' })
+    expect(cards.map((card) => card.front)).toEqual(['Café crème'])
+  })
+
   test('card.count counts matching cards', async () => {
     const { bus } = await seededApp()
 
@@ -221,6 +242,24 @@ describe('content queries', () => {
       { name: 'Biology', total: 3, new: 3, children: [{ name: 'Molecular', total: 3 }] },
       { name: 'Chemistry', total: 2, children: [] },
     ])
+  })
+
+  test('deck.list gives each deck its queue for today and sorts as Home does', async () => {
+    const app = await seededApp()
+    const { bus, ids } = app
+    await bus.execute('review.start', { scope: { kind: 'deck', deckId: ids.decks.chemistry } })
+    await grade(app, 'good')
+    await endSession(app)
+
+    const studied = await bus.query('deck.list', { today: true, sort: 'studied' })
+    expect(studied.map((deck) => deck.name)).toEqual(['Chemistry', 'Biology'])
+    for (const deck of studied) {
+      expect(deck.today).toEqual(
+        await bus.query('review.queue.get', { scope: { deckId: deck.id } }),
+      )
+    }
+    const due = await bus.query('deck.list', { sort: 'due' })
+    expect(due.map((deck) => deck.name)).toEqual(['Biology', 'Chemistry'])
   })
 
   test('deck.list keeps its counts through reviews, moves, retags, deletes and undo', async () => {

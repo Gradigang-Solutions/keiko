@@ -1,3 +1,5 @@
+import { plainLine } from './text.ts'
+
 type Node =
   | { kind: 'text'; text: string }
   | { kind: 'field'; name: string; filters: string[] }
@@ -6,7 +8,7 @@ type Node =
 const TAG = /\{\{([^{}]*)\}\}/g
 
 // An unclosed or stray section tag is kept as text, as Anki shows it.
-export function parseTemplate(template: string): Node[] {
+function parseTemplate(template: string): Node[] {
   const root: Node[] = []
   const stack: { name: string; inverted: boolean; children: Node[]; raw: string }[] = []
   const current = () => stack.at(-1)?.children ?? root
@@ -115,7 +117,7 @@ export interface Rendered {
   clozes: string[]
 }
 
-export function isEmptyField(value: string): boolean {
+function isEmptyField(value: string): boolean {
   return value.replace(/<br\s*\/?>|<\/?div>|&nbsp;|\s/gi, '') === ''
 }
 
@@ -160,7 +162,7 @@ function applyFilters(
   // Written left to right, applied right to left: `{{text:cloze:Text}}` is cloze, then text.
   let out = value
   for (const filter of filters.toReversed()) {
-    if (filter === 'text') out = stripHtml(out)
+    if (filter === 'text') out = plainLine(out)
     else if (filter === 'cloze') out = renderCloze(out, context.cloze ?? 1, context.side, clozes)
     else if (filter === 'cloze-only') out = clozeOnly(out, context.cloze ?? 1)
     else if (filter === 'hint') out = hint(out, field)
@@ -176,18 +178,6 @@ function applyFilters(
     // Unknown filters (add-ons) leave the text as it is.
   }
   return out
-}
-
-export function stripHtml(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
 }
 
 const escapeAttribute = (text: string) =>

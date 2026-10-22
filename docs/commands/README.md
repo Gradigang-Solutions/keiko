@@ -26,7 +26,7 @@ Every action that changes state in Keiko is a command on the command bus. UI, ke
 
 - Settings: `settings.<section>.<key>.set`.
 - Navigation: `nav.<destination>.open`.
-- Local interface state: `ui.*`.
+- Interface actions with a shortcut, a palette entry or a caller outside their screen: `ui.*`. State only its own screen changes is no command.
 - Queries use read verbs: `get`, `list`, `search`, `count`.
 - Verbs: create, update, delete, rename, move, set, add, remove, open, close, start, end, run, apply, discard, accept, reject; AI also uses propose, draft, explain, analyze.
 - No `toggle`: a command that flips state isn't idempotent (a retry undoes it). Use `set` with the value; a shortcut that toggles sends the opposite of the current state.

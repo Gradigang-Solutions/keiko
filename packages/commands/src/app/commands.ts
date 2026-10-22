@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { CommandError } from '../errors.ts'
 import { defineCommand } from '../define.ts'
 
-export const appUndo = defineCommand({
+const appUndo = defineCommand({
   id: 'app.undo',
   effects: ['undo'],
   title: 'Undo',
@@ -24,7 +24,7 @@ export const appUndo = defineCommand({
   },
 })
 
-export const appRedo = defineCommand({
+const appRedo = defineCommand({
   id: 'app.redo',
   effects: ['redo'],
   title: 'Redo',
@@ -38,3 +38,5 @@ export const appRedo = defineCommand({
     return outcome
   },
 })
+
+export const commands = [appUndo, appRedo] as const

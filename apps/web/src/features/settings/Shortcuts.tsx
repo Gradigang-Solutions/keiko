@@ -7,7 +7,7 @@ import { Info, Pencil, RotateCcw, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
 import { keysOf } from '@/lib/shortcuts'
@@ -27,6 +27,7 @@ const scopes: { scope: string; title: MessageKey }[] = [
 export function ShortcutSettings() {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const read = useQueries(async (ask) => {
     const commands = await ask('command.list', {})
     const custom = new Set(commands.filter((c) => c.customKeys).map((c) => c.id))
@@ -113,11 +114,7 @@ export function ShortcutSettings() {
           <Kbd>/</Kbd>
         </label>
         {read.custom.size > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void bus.execute('shortcut.reset', {}).catch(console.error)}
-          >
+          <Button variant="outline" size="sm" onClick={() => run('shortcut.reset', {})}>
             <RotateCcw />
             {t('shortcuts.resetAll')}
           </Button>
@@ -158,11 +155,7 @@ export function ShortcutSettings() {
                       aria-label={t('shortcuts.reset', { command: titleOf(command) })}
                       title={t('shortcuts.reset', { command: titleOf(command) })}
                       className="flex size-7 items-center justify-center rounded-md text-ink-4 hover:bg-pane hover:text-ink-1"
-                      onClick={() =>
-                        void bus
-                          .execute('shortcut.reset', { commandId: command.id })
-                          .catch((error: unknown) => reportFailure(t, error))
-                      }
+                      onClick={() => run('shortcut.reset', { commandId: command.id })}
                     >
                       <RotateCcw className="size-3.5" />
                     </button>

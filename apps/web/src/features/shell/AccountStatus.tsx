@@ -19,6 +19,7 @@ import { statusLine, syncShare, useSince, useSyncView } from '@/features/sync'
 import { useFormat } from '@/lib/format'
 import { useSync } from '@/lib/syncContext'
 import { Avatar } from '@/components/Avatar'
+import { reportFailure, useRun } from '@/lib/errors'
 
 function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
@@ -37,6 +38,7 @@ export function AccountStatus({
   const t = useT()
   const format = useFormat()
   const device = useDevice()
+  const run = useRun()
   const sync = useSync()
   const view = useSyncView(sync)
   const since = useSince(view.lastSyncedAt)
@@ -179,7 +181,7 @@ export function AccountStatus({
                     key={other.id}
                     onSelect={() =>
                       void switchAccount(device, other).catch((error: unknown) =>
-                        console.error(error),
+                        reportFailure(t, error),
                       )
                     }
                   >
@@ -210,13 +212,7 @@ export function AccountStatus({
             <MenuIcon icon={UserPlus} />
             {t('switcher.addAccount')}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              void device.bus
-                .execute('nav.settings.open', { section: 'sync' })
-                .catch((error: unknown) => console.error(error))
-            }
-          >
+          <DropdownMenuItem onSelect={() => run('nav.settings.open', { section: 'sync' })}>
             <MenuIcon icon={UserCog} />
             {t('switcher.manage')}
           </DropdownMenuItem>

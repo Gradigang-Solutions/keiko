@@ -1,10 +1,11 @@
+import { Drawer, DrawerContent, DrawerTitle } from '@keiko/ui-web/components/drawer'
 import { cn } from 'cn'
 import { AlignLeft, ArrowUpRight, FileText, Image, Link2, X } from 'lucide-react'
 import { TopicDot } from '@/components/Topic'
 import { useMaterial, type MaterialItem } from '@/features/topics'
-import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { useRun } from '@/lib/errors'
 
 const icons = { document: FileText, note: AlignLeft, link: Link2, image: Image }
 
@@ -45,17 +46,13 @@ export function MaterialPanel({
   )
   if (phone) {
     return (
-      <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/30" onClick={onClose}>
-        <section
-          aria-label={t('review.material')}
-          className="relative flex max-h-[75dvh] flex-col rounded-t-2xl bg-surface pt-3 pb-[env(safe-area-inset-bottom)]"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <span className="mx-auto h-1 w-9 rounded-full bg-line" />
+      <Drawer open onOpenChange={(open) => !open && onClose()}>
+        <DrawerContent aria-describedby={undefined}>
+          <DrawerTitle className="sr-only">{t('review.material')}</DrawerTitle>
           {close}
           {body}
-        </section>
-      </div>
+        </DrawerContent>
+      </Drawer>
     )
   }
   return (
@@ -71,7 +68,7 @@ export function MaterialPanel({
 
 function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const items = useMaterial(topicId)
   return (
     <section className="flex flex-col gap-2">
@@ -85,7 +82,7 @@ function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
         <button
           type="button"
           className="ms-auto inline-flex shrink-0 items-center gap-1 text-[12.5px] text-brand-text hover:underline"
-          onClick={() => void bus.execute('nav.topic.open', { topicId }).catch(console.error)}
+          onClick={() => run('nav.topic.open', { topicId })}
         >
           {t('review.material.topicPage')}
           <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
@@ -104,11 +101,11 @@ function TopicMaterial({ topicId, path }: { topicId: string; path: string }) {
 }
 
 function MaterialRow({ item }: { item: MaterialItem }) {
-  const { bus } = useDevice()
+  const run = useRun()
   const Icon = icons[item.kind]
   const open = () => {
     if (item.kind === 'link' && item.url) window.open(item.url, '_blank', 'noopener')
-    else void bus.execute('nav.material.open', { materialId: item.id }).catch(console.error)
+    else run('nav.material.open', { materialId: item.id })
   }
   return (
     <li>

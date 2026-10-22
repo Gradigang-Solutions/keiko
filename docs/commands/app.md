@@ -1,6 +1,6 @@
 # app · nav · ui
 
-Interface-level commands. All `nav.*` and `ui.*` commands write nothing on the device (they hand their action to the interface) and are `ai: never` unless noted. They exist so keyboard shortcuts and the ⌘P palette can reach every part of the interface.
+Interface-level commands. All `nav.*` and `ui.*` commands write nothing on the device (they hand their action to the interface) and are `ai: never` unless noted. A `ui.*` command exists only for an action with a shortcut, a palette entry or a caller outside its screen; what only its own screen changes (filters, sorting, sizes, paging) stays in that screen.
 
 ## app
 
@@ -39,19 +39,11 @@ Notes:
 | Command | Title | Properties | Keys |
 |---|---|---|---|
 | `ui.search.open` | Search | ai: never | ⌘K |
-| `ui.search.close` | Close search | ai: never | Esc |
-| `ui.search.query.set` | Set search query | ai: never | |
-| `ui.search.filter.set` | Filter search results | ai: never | Tab |
-| `ui.search.result.open` | Open search result | ai: never | ↵ |
-| `ui.search.askAi` | Ask AI about the search | ai: never | ⌘↵ |
 | `ui.palette.open` | Command palette | ai: never | ⌘P |
-| `ui.palette.close` | Close palette | ai: never | Esc |
-| `ui.palette.askAi` | Ask AI from the palette | ai: never | ⌘↵ |
 | `ui.settingPreview.set` | Preview a setting | ai: never | |
 | `ui.settingPreview.clear` | Stop previewing | ai: never | Esc |
 | `ui.sidebar.set` | Expand or collapse sidebar | ai: never | ⌘B |
 | `ui.sidePanel.set` | Show or hide side panel | ai: never | ⌘\ |
-| `ui.sidePanel.resize` | Resize side panel | ai: never | |
 | `ui.pageFilter.focus` | Focus page filter | ai: never | / |
 | `ui.cardEditor.open` | Edit card | ai: never | ⌘E |
 | `ui.cardEditor.close` | Close card editor | ai: never | Esc |
@@ -63,12 +55,6 @@ Notes:
 | `ui.export.open` | Export… | ai: never | |
 | `ui.editor.preview.set` | Set field preview | ai: never | ⌘⇧P |
 
-## ui - Home
-
-| Command | Title | Properties | Keys |
-|---|---|---|---|
-| `ui.home.deckSort.set` | Sort decks | ai: never | |
-
 ## ui - Review
 
 | Command | Title | Properties | Keys |
@@ -77,57 +63,20 @@ Notes:
 | `ui.recoveryKey.replace` | New recovery key | ai: never | |
 | `ui.presetEditor.open` | Edit preset | ai: never | |
 | `ui.review.panel.set` | Show or hide review panel | ai: never | R |
-| `ui.review.panel.close` | Close panel | ai: never | Esc |
-
-## ui - Topics & topic tree
-
-| Command | Title | Properties | Keys |
-|---|---|---|---|
-| `ui.topics.filter.set` | Filter topics | ai: never | |
-| `ui.topics.materialFilter.set` | Show topics by material | ai: never | |
-| `ui.topics.sort.set` | Sort topics | ai: never | |
-| `ui.topics.view.set` | Topics view | ai: never | |
-| `ui.topicTree.node.set` | Expand/collapse topic | ai: never | |
 
 ## ui - Document viewer
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
-| `ui.doc.page.set` | Go to page | ai: never | ← / → |
-| `ui.doc.zoom.set` | Zoom | ai: never | ⌘+ / ⌘− |
 | `ui.doc.search.set` | Find in document | ai: never | ⌘F |
-| `ui.doc.highlights.set` | Show or hide highlights panel | ai: never | |
-
-## ui - Decks
-
-| Command | Title | Properties | Keys |
-|---|---|---|---|
-| `ui.decks.filter.set` | Filter decks | ai: never | |
 
 ## ui - Browse
 
 | Command | Title | Properties | Keys |
 |---|---|---|---|
-| `ui.browse.query.set` | Set card query | ai: never | |
-| `ui.browse.filter.add` | Add filter | ai: never | |
-| `ui.browse.filter.remove` | Remove filter | ai: never | |
-| `ui.browse.filter.clear` | Clear filters | ai: never | |
-| `ui.browse.sort.set` | Sort cards | ai: never | |
-| `ui.browse.columns.set` | Choose columns | ai: never | |
 | `ui.browse.selection.set` | Select cards | ai: never | Space |
 | `ui.browse.selection.all` | Select all | ai: never | ⌘A |
 | `ui.browse.selection.clear` | Clear selection | ai: never | Esc |
-| `ui.browse.active.set` | Show card in editor | ai: never | ↑ / ↓ |
-| `ui.browse.editor.set` | Show or hide card editor | ai: never | |
-| `ui.browse.editor.resize` | Resize card editor | ai: never | |
-| `ui.browse.editor.maximize` | Card editor full screen | ai: never | |
-
-## ui - Stats
-
-| Command | Title | Properties | Keys |
-|---|---|---|---|
-| `ui.stats.range.set` | Stats range | ai: never | |
-| `ui.stats.scope.set` | Stats scope | ai: never | |
 
 ## ui - Ask AI
 
@@ -143,4 +92,3 @@ Notes:
 | `ui.aiLog.filter.set` | Filter request log | ai: never | |
 | `ui.shortcuts.filter.set` | Filter shortcuts | ai: never | |
 | `ui.shortcutRecorder.open` | Record shortcut | ai: never | |
-

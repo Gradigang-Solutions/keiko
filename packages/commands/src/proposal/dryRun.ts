@@ -1,0 +1,171 @@
+import {
+  redirectIds,
+  returnedIdRedirects,
+  sameJson,
+  type JsonValue,
+  type PreviewChange,
+  type ProposalRow,
+  type RowChange,
+  type Transaction,
+} from '@keiko/core'
+import type { AnyCommand, CommandContext, DraftItem } from '../define.ts'
+import { CommandError } from '../errors.ts'
+import { rescheduleReach } from '../review/queries.ts'
+import { validateParams } from '../validate.ts'
+
+/** One run of the bus, whose transaction is rolled back. */
+export interface DryRun {
+  transact<R>(fn: (tx: Transaction) => Promise<R>): Promise<{ result: R; changes: RowChange[] }>
+  invoke(def: AnyCommand, params: unknown): Promise<unknown>
+  context(def: AnyCommand): CommandContext
+  readonly commands: ReadonlyMap<string, AnyCommand>
+}
+
+export const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
+  JSON.parse(
+    JSON.stringify(changes.map(({ table, id, before, after }) => ({ table, id, before, after }))),
+  ) as PreviewChange[]
+
+/** `params` with the ids a create made and wasn't given, under the keys it returned them as. */
+function pinnedIds(
+  def: AnyCommand,
+  params: JsonValue,
+  result: unknown,
+  created: ReadonlySet<string>,
+): JsonValue {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return params
+  if (!result || typeof result !== 'object') return params
+  let pinned = params
+  for (const [key, value] of Object.entries(result)) {
+    if (!key.endsWith('Id') || typeof value !== 'string' || !created.has(value)) continue
+    if (key in pinned) continue
+    const next = { ...pinned, [key]: value }
+    try {
+      validateParams(def, next)
+      pinned = next
+    } catch (error) {
+      // Not a param it takes: left as it was.
+      if (!(error instanceof CommandError)) throw error
+    }
+  }
+  return pinned
+}
+
+function changedSince(earlier: readonly RowChange[], latest: readonly RowChange[]): RowChange[] {
+  const then = new Map(earlier.map((change) => [`${change.table}\0${change.id}`, change.after]))
+  return latest.flatMap((change) => {
+    const key = `${change.table}\0${change.id}`
+    const before = then.has(key) ? then.get(key)! : change.before
+    return sameJson(before, change.after) ? [] : [{ ...change, before }]
+  })
+}
+
+export interface DraftCall {
+  /** The params the proposal stores: frozen, with the ids it made pinned. */
+  params: JsonValue
+  summary?: string
+  made: unknown
+  /** The ids it creates, for later items to name. */
+  makes: string[]
+  changes: RowChange[]
+}
+
+/** Previewed on top of the proposal's earlier included items, so it can build on them. */
+export async function draftCall(
+  run: DryRun,
+  def: AnyCommand,
+  params: unknown,
+  parsed: unknown,
+  proposalId: string | undefined,
+): Promise<DraftCall> {
+  const { result: draft } = await run.transact(async (tx) => {
+    const given = proposalId ? await tx.get('proposals', proposalId) : undefined
+    const earlier = given?.status === 'pending' ? given : undefined
+    // A create that found the thing already there (a deck by name) returns another id; later
+    // items follow it.
+    const redirects = new Map<string, string>()
+    for (const item of earlier?.items ?? []) {
+      const itemDef = item.status === 'accepted' ? run.commands.get(item.commandId) : undefined
+      if (!itemDef) continue
+      try {
+        const itemParams = redirectIds(item.params, redirects)
+        const result = await run.invoke(itemDef, validateParams(itemDef, itemParams))
+        for (const [from, to] of returnedIdRedirects(itemParams, result)) redirects.set(from, to)
+      } catch (error) {
+        if (!(error instanceof CommandError)) throw error
+        throw new CommandError(
+          error.code,
+          `An earlier change in this proposal no longer applies (${item.commandId}: ${error.message})`,
+          error.issues,
+        )
+      }
+    }
+    const before = tx.changes()
+    // Made exact on the library as the earlier items leave it: what's stored is what applies.
+    const frozen = def.freeze ? await def.freeze(parsed, run.context(def)) : null
+    const stored = (frozen?.params ?? params) as JsonValue
+    const redirected =
+      redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
+    // Only a problem the change brings refuses the call; one that was there before (an edit to a
+    // note that already broke a rule) doesn't.
+    const check = def.checkProposal
+    const prior = check ? await check(redirected, undefined, tx) : []
+    const made = await run.invoke(def, redirected)
+    const after = check ? await check(redirected, made, tx) : []
+    const brought = after.find(
+      (problem) => !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
+    )
+    if (brought) throw new CommandError('failed', brought.message)
+    const changes = changedSince(before, tx.changes())
+    // An id it made that the call didn't choose is stored with it, so applying makes that one,
+    // which later changes name, even once an edit changes what it's made from.
+    const created = new Set(changes.filter((c) => c.before === null).map((c) => c.id))
+    return {
+      params: pinnedIds(def, stored, made, created),
+      ...(frozen?.summary ? { summary: frozen.summary } : {}),
+      made,
+      makes: [...new Set([...created, ...returnedIdRedirects(redirected, made).keys()])],
+      changes,
+    }
+  })
+  return draft
+}
+
+/** An item that can't run says why; the later ones still run. */
+export async function draftProposal(run: DryRun, proposal: ProposalRow): Promise<DraftItem[]> {
+  const drafts = new Map<string, DraftItem>()
+  const ordered = [
+    ...proposal.items.filter((item) => item.status === 'accepted'),
+    ...proposal.items.filter((item) => item.status !== 'accepted'),
+  ]
+  await run.transact(async (tx) => {
+    const redirects = new Map<string, string>()
+    for (const item of ordered) {
+      const before = tx.changes()
+      let error: string | null = null
+      let rescheduled: DraftItem['rescheduled'] = null
+      try {
+        const def = run.commands.get(item.commandId)
+        // Items come from synced data: one applying would refuse fails here too.
+        if (def?.ai !== 'propose') {
+          throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
+        }
+        const params = redirectIds(item.params, redirects)
+        const parsed = validateParams(def, params)
+        rescheduled = await rescheduleReach(def, parsed, tx, run.commands)
+        const result = await run.invoke(def, parsed)
+        for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
+      } catch (failure) {
+        if (!(failure instanceof CommandError)) throw failure
+        error = failure.message
+      }
+      drafts.set(item.itemId, {
+        itemId: item.itemId,
+        changes: previewOf(changedSince(before, tx.changes())),
+        error,
+        rescheduled,
+      })
+    }
+  })
+  return proposal.items.map((item) => drafts.get(item.itemId)!)
+}

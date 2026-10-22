@@ -44,7 +44,7 @@ export interface AiStorage {
   dropRequests(before: number): Promise<void>
 }
 
-export const LOG_DAYS = 365
+const LOG_DAYS = 365
 
 export interface Connection {
   provider: ProviderId

@@ -1,0 +1,20 @@
+// Runs with --tsConfig tsconfig.knip.json: each package's maps dist/ back to src/, so a build
+// doesn't make exports used across packages look unused.
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "includeEntryExports": true,
+  "workspaces": {
+    "apps/web": {
+      // @tailwindcss/vite's peer, imported by ui-web's globals.css.
+      "ignoreDependencies": ["tailwindcss"],
+    },
+    "packages/ui-web": {
+      "ignoreIssues": {
+        // shadcn's registry code, kept whole so `shadcn add` can update it.
+        "src/components/**": ["exports", "types"],
+        // The `utils` alias in components.json, for registry items that import cn from it.
+        "src/lib/utils.ts": ["exports"],
+      },
+    },
+  },
+}

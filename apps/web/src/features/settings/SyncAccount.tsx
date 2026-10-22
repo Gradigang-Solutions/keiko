@@ -7,16 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
@@ -26,7 +17,7 @@ import { Check, Laptop, LoaderCircle, RefreshCw, Smartphone, TriangleAlert } fro
 import { useEffect, useState } from 'react'
 import { SignInDialog, useFreshSignIn } from '@/features/account'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { libraryLabel } from '@/lib/libraries'
 import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
@@ -110,6 +101,7 @@ function LibraryNameRow() {
 function AccountGroup() {
   const t = useT()
   const device = useDevice()
+  const run = useRun()
   const sync = useSync()
   const account = useQuery('account.get', undefined)
   if (!account?.userId) return null
@@ -119,8 +111,8 @@ function AccountGroup() {
       .execute('account.signOut', undefined, { confirmed: true })
       .then(() => sync.accountChanged())
       .catch((error: unknown) => reportFailure(t, error))
-  const editProfile = () => void device.bus.execute('ui.profileEditor.open').catch(console.error)
-  const newKey = () => void device.bus.execute('ui.recoveryKey.replace').catch(console.error)
+  const editProfile = () => run('ui.profileEditor.open')
+  const newKey = () => run('ui.recoveryKey.replace')
   return (
     <Group title={t('settings.group.account')}>
       <div className="flex flex-wrap items-center gap-4 border-b border-line-soft px-4 py-4 sm:px-5">
@@ -323,31 +315,21 @@ function DevicesGroup() {
           </div>
         )
       })}
-      <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('settings.removeDeviceTitle', { device: removing?.name ?? '' })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.removeDeviceBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() => {
-                if (!removing) return
-                device.bus
-                  .execute('device.remove', { deviceId: removing.deviceId }, { confirmed: true })
-                  .then(load)
-                  .catch((error: unknown) => reportFailure(t, error))
-              }}
-            >
-              {t('settings.remove')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={t('settings.removeDeviceTitle', { device: removing?.name ?? '' })}
+        body={t('settings.removeDeviceBody')}
+        action={t('settings.remove')}
+        destructive
+        onConfirm={() => {
+          if (!removing) return
+          device.bus
+            .execute('device.remove', { deviceId: removing.deviceId }, { confirmed: true })
+            .then(load)
+            .catch((error: unknown) => reportFailure(t, error))
+        }}
+      />
     </Group>
   )
 }

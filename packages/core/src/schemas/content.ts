@@ -6,8 +6,8 @@ const deckColor = z.enum(deckColors)
 const nullableId = z.string().min(1).nullable()
 const id = z.string().min(1)
 
-export const noteTypeField = z.object({ id, name: z.string().min(1), format: z.enum(fieldFormats) })
-export const noteTypeTemplate = z.object({
+const noteTypeField = z.object({ id, name: z.string().min(1), format: z.enum(fieldFormats) })
+const noteTypeTemplate = z.object({
   id,
   name: z.string().min(1),
   front: z.string(),
@@ -55,10 +55,10 @@ export const cardSnapshot = z.object({
 })
 export type CardSnapshot = z.infer<typeof cardSnapshot>
 
-export const learningStep = z.string().regex(/^[1-9]\d*[mhd]$/, 'Expected a step like 1m, 6h or 2d')
-export const learningSteps = z.array(learningStep).min(1)
+const learningStep = z.string().regex(/^[1-9]\d*[mhd]$/, 'Expected a step like 1m, 6h or 2d')
+const learningSteps = z.array(learningStep).min(1)
 
-export const fsrsWeights = z
+const fsrsWeights = z
   .array(z.number().finite())
   .refine((w) => [17, 19, 21].includes(w.length), 'FSRS weights come as 17, 19 or 21 numbers')
 
@@ -103,7 +103,7 @@ export const presetSnapshot = z.object({
 })
 export type PresetSnapshot = z.infer<typeof presetSnapshot>
 
-export const deckSettings = z.object(deckSettingFields)
+const deckSettings = z.object(deckSettingFields)
 export type DeckSettings = z.infer<typeof deckSettings>
 
 export const deckSnapshot = z.object({

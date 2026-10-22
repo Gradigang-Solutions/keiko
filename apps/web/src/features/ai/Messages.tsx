@@ -1,5 +1,14 @@
 import type { ToolResultInfo } from '@keiko/ai'
-import { QUICK_REPLIES, type AnswerEnd, type ChatEntry } from '@keiko/commands'
+import {
+  chatReplies,
+  chatRuns,
+  chatTools,
+  QUICK_REPLIES,
+  type AnswerEnd,
+  type ChatEntry,
+  type StoredMessage,
+  type ToolView,
+} from '@keiko/commands'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -11,16 +20,10 @@ import { cn } from 'cn'
 import { Check, ChevronDown, CornerDownLeft, Globe, Sparkle } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useT } from '@/lib/language'
-import type { Segment, ToolView } from './live'
+import type { Segment } from './live'
 import { SessionChart, TrendChart } from './Charts'
 import { ContextChip } from './ContextChip'
 import { ProposalCard } from './ProposalCard'
-
-export interface StoredMessage {
-  id: string
-  at: number
-  entry: ChatEntry
-}
 
 function AnswerText({ text }: { text: string }) {
   const html = useMemo(() => renderMarkdown(text), [text])
@@ -424,17 +427,6 @@ function QuickReplies({
   )
 }
 
-function repliesOf(messages: readonly StoredMessage[]): string[] | null {
-  for (const { entry } of messages.toReversed()) {
-    if (entry.role !== 'assistant') continue
-    const call = entry.parts.find((part) => part.type === 'toolCall' && part.name === QUICK_REPLIES)
-    const replies =
-      call?.type === 'toolCall' ? (call.input as { replies?: unknown } | null)?.replies : null
-    return Array.isArray(replies) ? replies.filter((r): r is string => typeof r === 'string') : null
-  }
-  return null
-}
-
 function FromAi({ compact, children }: { compact?: boolean | undefined; children: ReactNode }) {
   if (compact) return <div className="flex min-w-0 flex-col gap-3">{children}</div>
   return (
@@ -448,48 +440,6 @@ function FromAi({ compact, children }: { compact?: boolean | undefined; children
       <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>
     </div>
   )
-}
-
-type Run = { kind: 'user'; message: StoredMessage } | { kind: 'answer'; messages: StoredMessage[] }
-
-function runsOf(messages: readonly StoredMessage[]): Run[] {
-  const runs: Run[] = []
-  for (const message of messages) {
-    const { entry } = message
-    const fromUser = entry.role === 'user' && entry.parts.some((part) => part.type !== 'toolResult')
-    if (fromUser) {
-      runs.push({ kind: 'user', message })
-      continue
-    }
-    const last = runs.at(-1)
-    if (last?.kind === 'answer') last.messages.push(message)
-    else runs.push({ kind: 'answer', messages: [message] })
-  }
-  return runs
-}
-
-/** Results come in the next message. */
-function toolsOf(messages: readonly StoredMessage[]): Map<string, ToolView> {
-  const tools = new Map<string, ToolView>()
-  for (const { entry } of messages) {
-    if (entry.role === 'assistant') {
-      for (const part of entry.parts)
-        if (part.type === 'toolCall')
-          tools.set(part.id, { id: part.id, name: part.name, input: part.input })
-    }
-    if (entry.role === 'user') {
-      for (const part of entry.parts) {
-        const call = part.type === 'toolResult' ? tools.get(part.id) : undefined
-        if (call && part.type === 'toolResult')
-          call.result = {
-            content: part.content,
-            error: part.error === true,
-            ...(part.info ? { info: part.info } : {}),
-          }
-      }
-    }
-  }
-  return tools
 }
 
 export function Timeline({
@@ -512,7 +462,7 @@ export function Timeline({
   afterFirstAnswer?: ReactNode
 }) {
   const quiet = useQuiet(running, lastAt)
-  const runs = runsOf(messages)
+  const runs = chatRuns(messages)
   // The answer's proposal may follow its status.
   const lastStatus = messages.findLastIndex((message) => message.entry.role === 'status')
   const lastStatusId =
@@ -547,7 +497,7 @@ export function Timeline({
           if (compact && entry.intent?.kind === 'explain') return null
           return <UserBubble key={run.message.id} entry={entry} />
         }
-        const tools = toolsOf(run.messages)
+        const tools = chatTools(run.messages)
         const withLive = liveJoins && i === runs.length - 1
         const blocks: ReactNode[] = []
         let chunk: Piece[] = []
@@ -594,7 +544,7 @@ export function Timeline({
         flush('end', withLive)
         const first = runs.findIndex((other) => other.kind === 'answer') === i
         const replies =
-          onReply && !running && i === runs.length - 1 ? repliesOf(run.messages) : null
+          onReply && !running && i === runs.length - 1 ? chatReplies(run.messages) : null
         return (
           <FromAi key={run.messages[0]!.id} compact={compact}>
             {blocks}

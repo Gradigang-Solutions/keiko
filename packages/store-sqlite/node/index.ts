@@ -14,6 +14,8 @@ import {
   type SqliteStore,
 } from '../src/index.ts'
 
+export { createFilePool } from './pool.ts'
+
 export function openNodeSqlite(path: string, options: { readOnly?: boolean } = {}): SqliteDriver {
   const db = new DatabaseSync(path, { readOnly: options.readOnly ?? false })
   // WAL lets a backup or a reader in another process see committed data while the store writes.

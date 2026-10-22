@@ -5,7 +5,6 @@ import { cn } from 'cn'
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PhoneBar } from '@/components/PhoneBar'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -20,6 +19,7 @@ import { ShortcutSettings } from './Shortcuts'
 import { ConnectedAppsSettings } from './ConnectedApps'
 import { SyncAccountSettings } from './SyncAccount'
 import { settingDefault } from '@/lib/read'
+import { useRun } from '@/lib/errors'
 
 const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey }[] = [
   { section: 'general', title: 'settings.general' },
@@ -46,8 +46,8 @@ const pages: Record<SettingsSection, () => ReactNode> = {
   data: () => <ImportExportSettings />,
 }
 
-const open = (bus: ReturnType<typeof useDevice>['bus'], section?: SettingsSection) =>
-  void bus.execute('nav.settings.open', section ? { section } : undefined).catch(console.error)
+const open = (run: ReturnType<typeof useRun>, section?: SettingsSection) =>
+  run('nav.settings.open', section ? { section } : undefined)
 
 export function Settings({
   section,
@@ -58,7 +58,7 @@ export function Settings({
 }) {
   const t = useT()
   const phone = usePhone()
-  const { bus } = useDevice()
+  const run = useRun()
   const noteType = noteTypeId ? <NoteTypeEditor key={noteTypeId} noteTypeId={noteTypeId} /> : null
   if (phone) {
     if (noteType) return noteType
@@ -67,8 +67,8 @@ export function Settings({
       section === 'aiLog' ? 'settings.aiLog' : sections.find((s) => s.section === section)!.title
     const back =
       section === 'aiLog'
-        ? { label: t('settings.ai'), onBack: () => open(bus, 'ai') }
-        : { label: t('screen.settings'), onBack: () => open(bus) }
+        ? { label: t('settings.ai'), onBack: () => open(run, 'ai') }
+        : { label: t('screen.settings'), onBack: () => open(run) }
     return (
       <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
         <PhoneBar back={back} />
@@ -94,7 +94,7 @@ export function Settings({
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
             event.preventDefault()
-            open(bus, s)
+            open(run, s)
           }}
         >
           {t(title)}
@@ -134,7 +134,7 @@ function IndexRow({
 function PhoneIndex() {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const [scheduler] = useSetting('review.scheduler')
   const [retention] = useSetting('review.retention')
   const [steps] = useSetting('review.learningSteps')
@@ -152,17 +152,17 @@ function PhoneIndex() {
           <IndexRow
             label={t('settings.scheduler')}
             value={scheduler === 'sm2' ? 'SM-2' : 'FSRS'}
-            onClick={() => open(bus, 'review')}
+            onClick={() => open(run, 'review')}
           />
           <IndexRow
             label={t('settings.retention')}
             value={retention === undefined ? '' : format.percent(retention)}
-            onClick={() => open(bus, 'review')}
+            onClick={() => open(run, 'review')}
           />
           <IndexRow
             label={t('settings.learningSteps')}
             value={steps?.join(' ') ?? ''}
-            onClick={() => open(bus, 'review')}
+            onClick={() => open(run, 'review')}
           />
           <label className="flex items-center gap-3 px-4 py-3">
             <span className="flex-1 text-[15px]">{t('settings.buryRelated')}</span>
@@ -198,7 +198,7 @@ function PhoneIndex() {
           {sections
             .filter(({ section }) => section !== 'review' && section !== 'shortcuts')
             .map(({ section, title }) => (
-              <IndexRow key={section} label={t(title)} onClick={() => open(bus, section)} />
+              <IndexRow key={section} label={t(title)} onClick={() => open(run, section)} />
             ))}
         </div>
       </section>

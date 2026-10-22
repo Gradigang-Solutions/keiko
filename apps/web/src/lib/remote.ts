@@ -10,7 +10,7 @@ export interface Call {
   long?: boolean
 }
 
-export interface Abort {
+interface Abort {
   type: 'abort'
   id: number
 }
@@ -22,25 +22,25 @@ export interface PageAnswer {
   error?: SentError
 }
 
-export interface PageState {
+interface PageState {
   type: 'pageState'
   canGoBack: boolean
 }
 
-export interface Start {
+interface Start {
   type: 'start'
 }
 
 export type ToWorker = Call | Abort | PageAnswer | PageState | Start
 
-export interface Answer {
+interface Answer {
   type: 'answer'
   id: number
   value?: unknown
   error?: SentError
 }
 
-export interface CallProgress {
+interface CallProgress {
   type: 'progress'
   id: number
   progress: { done: number; total?: number; message?: string }
@@ -48,19 +48,19 @@ export interface CallProgress {
 
 export type ReadSource = TableName | 'chats' | 'history'
 
-export interface Changed {
+interface Changed {
   type: 'changed'
   tables: ReadSource[]
   reset: boolean
 }
 
-export interface Event {
+interface Event {
   type: 'event'
   topic: 'run' | 'activity' | 'download' | 'sync' | 'answer'
   payload: unknown
 }
 
-export interface PageCall {
+interface PageCall {
   type: 'pageCall'
   id: number
   path: string[]
@@ -68,12 +68,12 @@ export interface PageCall {
   oneWay?: boolean
 }
 
-export interface Started {
+interface Started {
   type: 'started'
   device?: DeviceInfo
   error?: SentError
 }
-export interface StartProgress {
+interface StartProgress {
   type: 'startProgress'
   progress: RebuildProgress
 }

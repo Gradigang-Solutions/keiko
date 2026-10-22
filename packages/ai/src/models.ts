@@ -7,7 +7,7 @@ import {
 } from './types.ts'
 
 /** USD per million tokens. `long`: other prices for input over `over` tokens. */
-export interface Price {
+interface Price {
   input: number
   write: number
   writeHour: number

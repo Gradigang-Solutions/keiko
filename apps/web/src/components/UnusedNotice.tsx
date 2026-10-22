@@ -1,12 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from 'cn'
@@ -56,39 +48,29 @@ export function UnusedNotice({
           {t('unused.open')}
         </Button>
       </div>
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{title}</AlertDialogTitle>
-            <AlertDialogDescription>{body}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <ul className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
-            {items.map((item) => (
-              <li key={item.id}>
-                <label className="flex items-center gap-2.5 text-[13px]">
-                  <Checkbox checked={!kept.has(item.id)} onCheckedChange={() => toggle(item.id)} />
-                  <span dir="auto" className={cn('min-w-0 truncate', mono && 'font-mono')}>
-                    {item.label}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <Button
-              className="bg-red text-on-red hover:bg-red/90"
-              disabled={chosen.length === 0}
-              onClick={() => {
-                setOpen(false)
-                onRemove(chosen.map((item) => item.id))
-              }}
-            >
-              {removeLabel(chosen.length)}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        body={body}
+        action={removeLabel(chosen.length)}
+        destructive
+        disabled={chosen.length === 0}
+        onConfirm={() => onRemove(chosen.map((item) => item.id))}
+      >
+        <ul className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
+          {items.map((item) => (
+            <li key={item.id}>
+              <label className="flex items-center gap-2.5 text-[13px]">
+                <Checkbox checked={!kept.has(item.id)} onCheckedChange={() => toggle(item.id)} />
+                <span dir="auto" className={cn('min-w-0 truncate', mono && 'font-mono')}>
+                  {item.label}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </Confirm>
     </>
   )
 }

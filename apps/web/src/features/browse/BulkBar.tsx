@@ -1,14 +1,5 @@
 import { CONTEXT_CARDS_MAX } from '@keiko/commands'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Dialog,
@@ -31,7 +22,7 @@ import { ChevronDown, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { DueDateDialog, NoteTypeDialog, TopicsInput } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -54,6 +45,7 @@ export function BulkBar({
   const format = useFormat()
   const phone = usePhone()
   const { bus } = useDevice()
+  const run = useRun()
   const [open, setOpen] = useState<Open>(null)
   // Read from the store, so a suspend, type change or delete since selecting shows at once.
   const cards =
@@ -102,20 +94,19 @@ export function BulkBar({
     {
       key: 'suspend',
       label: t(suspended ? 'browse.unsuspend' : 'browse.suspend'),
-      run: () =>
-        void bus.execute(suspended ? 'card.unsuspend' : 'card.suspend', { cardIds }).catch(fail),
+      run: () => run(suspended ? 'card.unsuspend' : 'card.suspend', { cardIds }),
       phone: true,
     },
     {
       key: 'bury',
       label: t(buried ? 'browse.unbury' : 'browse.bury'),
-      run: () => void bus.execute(buried ? 'card.unbury' : 'card.bury', { cardIds }).catch(fail),
+      run: () => run(buried ? 'card.unbury' : 'card.bury', { cardIds }),
       more: true,
     },
     {
       key: 'forget',
       label: t('review.forget'),
-      run: () => void bus.execute('card.forget', { cardIds }).catch(fail),
+      run: () => run('card.forget', { cardIds }),
       more: true,
     },
     { key: 'dueDate', label: t('review.dueDate'), run: () => setOpen('dueDate'), more: true },
@@ -255,30 +246,17 @@ export function BulkBar({
         open={open === 'reposition'}
         onClose={() => setOpen(null)}
       />
-      <AlertDialog open={open === 'delete'} onOpenChange={(on) => setOpen(on ? 'delete' : null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('browse.deleteTitle', { count: cardIds.length })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('browse.deleteBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() =>
-                void bus
-                  .execute('card.delete', { cardIds }, { confirmed: true })
-                  .then(onDone)
-                  .catch(fail)
-              }
-            >
-              {t('browse.delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={open === 'delete'}
+        onOpenChange={(on) => setOpen(on ? 'delete' : null)}
+        title={t('browse.deleteTitle', { count: cardIds.length })}
+        body={t('browse.deleteBody')}
+        action={t('browse.delete')}
+        destructive
+        onConfirm={() =>
+          void bus.execute('card.delete', { cardIds }, { confirmed: true }).then(onDone).catch(fail)
+        }
+      />
     </>
   )
 }

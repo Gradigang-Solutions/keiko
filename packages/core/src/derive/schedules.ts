@@ -19,16 +19,18 @@ import { topicPathsOf } from '../domain/topics.ts'
 import { sameJson } from '../json.ts'
 import { CancelledError, type RebuildProgress, type WriteRun } from '../store.ts'
 import {
-  bucketStart,
-  changeBuckets,
+  bucketHistory,
+  bucketMoves,
   changeGlobalBuckets,
   counted,
   derivesKind,
   countedOf,
-  globalBucketKey,
   readReviewKinds,
-  tallyAll,
-  type Counted,
+  retopicBuckets,
+  samePaths,
+  tallyGlobal,
+  tallyPlaces,
+  type Place,
 } from './buckets.ts'
 import { newCardOrder } from '../domain/positions.ts'
 import {
@@ -105,9 +107,7 @@ async function reschedule(
   // counts.
   let computed: ScheduleRow[] = []
   const counts = heldCounts(tables)
-  let moves: TopicChange[] = []
-  let deckMoves: DeckChange[] = []
-  let globalMoves: { review: Counted; sign: 1 | -1 }[] = []
+  const moves = bucketMoves()
   let kindsWritten: ReviewKindRow[] = []
   let kindsGone: string[] = []
   const write = async () => {
@@ -115,13 +115,8 @@ async function reschedule(
     await tables.putMany('reviewKinds', kindsWritten)
     for (const id of kindsGone) await tables.delete('reviewKinds', id)
     await counts.write()
-    await changeTopicBuckets(tables, moves)
-    await changeDeckBuckets(tables, deckMoves)
-    await changeGlobalBuckets(tables, globalMoves)
+    await moves.write(tables)
     computed = []
-    moves = []
-    deckMoves = []
-    globalMoves = []
     kindsWritten = []
     kindsGone = []
   }
@@ -228,17 +223,7 @@ async function reschedule(
         if (!isCounted(review)) continue
         const from = counted(review, reviewKind(review, known))
         const to = kinds ? counted(review, reviewKind(review, kinds)) : from
-        const rekinded = from.kind !== to.kind
-        if (rekinded) globalMoves.push({ review: from, sign: -1 }, { review: to, sign: 1 })
-        if (!before) continue
-        if (deckMoved || rekinded) {
-          deckMoves.push({ deckId: before.deckId, review: from, sign: -1 })
-          deckMoves.push({ deckId: card.deckId, review: to, sign: 1 })
-        }
-        if (rekinded) {
-          moves.push({ paths: before.topics, review: from, sign: -1 })
-          moves.push({ paths: topics, review: to, sign: 1 })
-        } else if (topicsMoved) moves.push(...topicMoves(before.topics, topics, [from]))
+        moves.move(from, to, before, { deckId: card.deckId, topics })
       }
     }
     const dueAt = state ? dueWithHold(state.due, heldUntil) : null
@@ -381,91 +366,13 @@ async function retag(tables: WriteTables, cards: readonly CardRow[]) {
     moved.map(({ card }) => card.id),
   )
   const kinds = await readReviewKinds(tables, histories.flat())
-  await changeTopicBuckets(
+  await retopicBuckets(
     tables,
-    moved.flatMap(({ from, to }, i) =>
-      topicMoves(
-        from,
-        to,
-        histories[i]!.map((review) => counted(review, reviewKind(review, kinds))),
-      ),
-    ),
-  )
-}
-
-function deckBucketKey(deckId: string, at: number) {
-  const start = bucketStart(at)
-  const id = `${deckId}:${start}`
-  return { id, blank: { id, deckId, start, reviews: 0, durationMs: 0, counts: {} } }
-}
-
-interface DeckChange {
-  deckId: string
-  review: Counted
-  sign: 1 | -1
-}
-
-const samePaths = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((path, i) => path === b[i])
-
-function topicBucketKey(path: string, at: number) {
-  const start = bucketStart(at)
-  const id = `${start}:${path}`
-  return { id, blank: { id, path, start, reviews: 0, durationMs: 0, counts: {} } }
-}
-
-interface TopicChange {
-  paths: readonly string[]
-  review: Counted
-  sign: 1 | -1
-}
-
-const changeTopicBuckets = (tables: WriteTables, changes: readonly TopicChange[]) =>
-  changeBuckets(
-    tables,
-    'topicBuckets',
-    changes.flatMap(({ paths, review, sign }) =>
-      paths.map((path) => ({ key: topicBucketKey(path, review.at), review, sign })),
-    ),
-  )
-
-const changeDeckBuckets = (tables: WriteTables, changes: readonly DeckChange[]) =>
-  changeBuckets(
-    tables,
-    'deckBuckets',
-    changes.map(({ deckId, review, sign }) => ({
-      key: deckBucketKey(deckId, review.at),
-      review,
-      sign,
+    moved.map(({ from, to }, i) => ({
+      from,
+      to,
+      reviews: histories[i]!.map((review) => counted(review, reviewKind(review, kinds))),
     })),
-  )
-
-function topicMoves(
-  from: readonly string[],
-  to: readonly string[],
-  reviews: readonly Counted[],
-): TopicChange[] {
-  const gone = from.filter((path) => !to.includes(path))
-  const came = to.filter((path) => !from.includes(path))
-  return reviews.flatMap((review) => [
-    { paths: gone, review, sign: -1 as const },
-    { paths: came, review, sign: 1 as const },
-  ])
-}
-
-async function bucketHistory(
-  tables: WriteTables,
-  where: Pick<ScheduleRow, 'deckId' | 'topics'>,
-  reviews: readonly Counted[],
-  sign: 1 | -1,
-) {
-  await changeDeckBuckets(
-    tables,
-    reviews.map((review) => ({ deckId: where.deckId, review, sign })),
-  )
-  await changeTopicBuckets(
-    tables,
-    reviews.map((review) => ({ paths: where.topics, review, sign })),
   )
 }
 
@@ -651,8 +558,7 @@ export async function deriveSchedules(
   )
   if (tagsOnly.length > 0) await retag(tables, tagsOnly)
 
-  const newcomers = await countedOf(tables, [...added.values()].flat())
-  await tallyAll(tables, 'reviewBuckets', newcomers, (review) => [globalBucketKey(review.at)])
+  await tallyGlobal(tables, await countedOf(tables, [...added.values()].flat()))
 
   const freshIds = new Set(fresh.map((card) => card.id))
   const histories = await tables.whereMany(
@@ -673,12 +579,7 @@ export async function deriveSchedules(
     tables,
     arriving.filter((review) => where.get(review.cardId)),
   )
-  await tallyAll(tables, 'deckBuckets', known, (review) => [
-    deckBucketKey(where.get(review.cardId)!.deckId, review.at),
-  ])
-  await tallyAll(tables, 'topicBuckets', known, (review) =>
-    where.get(review.cardId)!.topics.map((path) => topicBucketKey(path, review.at)),
-  )
+  await tallyPlaces(tables, known, (cardId) => where.get(cardId))
 }
 
 async function forget(tables: WriteTables, row: ScheduleRow, uncounted: ReadonlySet<string>) {
@@ -708,8 +609,9 @@ export async function rebuildSchedules(
   progress: (progress: RebuildProgress) => void,
 ) {
   const cards = await tables.all('cards')
-  const deckOf = new Map(cards.map((card) => [card.id, card.deckId]))
-  const topicsOf = new Map(cards.map((card) => [card.id, topicPathsOf(card.tags)]))
+  const places = new Map<string, Place>(
+    cards.map((card) => [card.id, { deckId: card.deckId, topics: topicPathsOf(card.tags) }]),
+  )
   const reviews = await tables.all('reviews')
   const ids = cards.map((card) => card.id)
   const changes = await allChanges(tables)
@@ -726,13 +628,7 @@ export async function rebuildSchedules(
   }
   const kinds = new Map((await tables.all('reviewKinds')).map((row) => [row.id, row.kind]))
   const all = reviews.map((review) => counted(review, reviewKind(review, kinds)))
-  await tallyAll(tables, 'reviewBuckets', all, (review) => [globalBucketKey(review.at)])
-  await tallyAll(tables, 'deckBuckets', all, (review) => {
-    const deckId = deckOf.get(review.cardId)
-    return deckId ? [deckBucketKey(deckId, review.at)] : []
-  })
-  await tallyAll(tables, 'topicBuckets', all, (review) =>
-    (topicsOf.get(review.cardId) ?? []).map((path) => topicBucketKey(path, review.at)),
-  )
+  await tallyGlobal(tables, all)
+  await tallyPlaces(tables, all, (cardId) => places.get(cardId))
   await recordSchedulers(tables, await readSchedulingInputs(tables))
 }

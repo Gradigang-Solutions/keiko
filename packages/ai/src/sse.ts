@@ -1,3 +1,4 @@
+import { createParser } from 'eventsource-parser'
 import { AiError, type Fetch, type FetchResponse, type Signal } from './types.ts'
 
 type Decoder = { decode(bytes?: Uint8Array, options?: { stream: boolean }): string }
@@ -24,26 +25,19 @@ export async function* serverEvents(
   if (!response.body) throw new AiError('failed', 'The provider sent no answer')
   const reader = response.body.getReader()
   const text = decoder()
-  let buffer = ''
+  const events: ServerEvent[] = []
+  const parser = createParser({
+    onEvent: ({ event, data }) => events.push({ event: event ?? null, data }),
+  })
   let finished = false
   try {
     for (;;) {
       if (signal?.aborted) throw stopped()
       const { done, value } = await reader.read()
       finished = done
-      buffer += done ? text.decode() : text.decode(value, { stream: true })
-      // Events end with a blank line; a stream may use \r\n.
-      const blocks = buffer.replace(/\r\n/g, '\n').split('\n\n')
-      buffer = done ? '' : blocks.pop()!
-      for (const block of blocks) {
-        let event: string | null = null
-        const data: string[] = []
-        for (const line of block.split('\n')) {
-          if (line.startsWith('event:')) event = line.slice(6).trim()
-          else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
-        }
-        if (data.length > 0) yield { event, data: data.join('\n') }
-      }
+      // The blank line ends a last event the stream closed without ending.
+      parser.feed(done ? `${text.decode()}\n\n` : text.decode(value, { stream: true }))
+      yield* events.splice(0)
       if (done) return
     }
   } finally {

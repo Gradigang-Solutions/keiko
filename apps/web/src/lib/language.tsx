@@ -7,7 +7,7 @@ import {
   type MessageKey,
 } from '@keiko/i18n'
 import { DirectionProvider } from '@keiko/ui-web/components/direction'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IntlProvider, useIntl } from 'react-intl'
 import { useSettingValue } from './read'
 
@@ -50,5 +50,9 @@ export function LanguageFromSettings({ children }: { children: ReactNode }) {
 
 export function useT(): (key: MessageKey, values?: Record<string, string | number>) => string {
   const intl = useIntl()
-  return (key, values) => intl.formatMessage({ id: key }, values)
+  return useCallback(
+    (key: MessageKey, values?: Record<string, string | number>) =>
+      intl.formatMessage({ id: key }, values),
+    [intl],
+  )
 }

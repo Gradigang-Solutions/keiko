@@ -15,5 +15,8 @@
   ],
   "scripts": {
     "build": "tsdown src/index.ts --dts --format esm"
+  },
+  "dependencies": {
+    "colord": "^2.10.0"
   }
 }

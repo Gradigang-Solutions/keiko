@@ -1,8 +1,9 @@
-import type { ChatTask } from '@keiko/data'
+import type { ChatTask } from '@keiko/core'
 import { WEAK_SPOT_DAYS } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, liveDecks, requireDeck, requireTopic } from '../content/lookup.ts'
-import { defineCommand, statsRanges, type CommandContext } from '../define.ts'
+import { defineCommand, type CommandContext } from '../define.ts'
+import { statsRanges } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { reviewSessionGet } from '../review/queries.ts'
 import { aiOn, modelOf, needs, post, profileOf } from './chat.ts'
@@ -52,7 +53,7 @@ async function analysis(
   return { chatId: chat, ...(await post(ctx, chat, message)) }
 }
 
-export const aiSessionAnalyze = defineCommand({
+const aiSessionAnalyze = defineCommand({
   id: 'ai.session.analyze',
   title: 'Analyze session',
   schema: z.object({
@@ -79,7 +80,7 @@ export const aiSessionAnalyze = defineCommand({
   },
 })
 
-export const aiTopicAnalyze = defineCommand({
+const aiTopicAnalyze = defineCommand({
   id: 'ai.topic.analyze',
   title: 'Ask AI why',
   schema: z.object({
@@ -113,7 +114,7 @@ export const aiTopicAnalyze = defineCommand({
   },
 })
 
-export const aiStatsExplain = defineCommand({
+const aiStatsExplain = defineCommand({
   id: 'ai.stats.explain',
   title: 'Explain a trend',
   schema: z.object({
@@ -158,7 +159,7 @@ export const aiStatsExplain = defineCommand({
   },
 })
 
-export const aiTagsCleanup = defineCommand({
+const aiTagsCleanup = defineCommand({
   id: 'ai.tags.cleanup',
   title: 'Clean up my tags',
   schema: z.object({ chatId: id, title }),
@@ -176,3 +177,5 @@ export const aiTagsCleanup = defineCommand({
     }))
   },
 })
+
+export const commands = [aiSessionAnalyze, aiTopicAnalyze, aiStatsExplain, aiTagsCleanup] as const

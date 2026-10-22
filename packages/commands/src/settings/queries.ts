@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { defineQuery } from '../define.ts'
 import { settingKeys, specOf } from './catalog.ts'
 
-export const settingsGet = defineQuery({
+const settingsGet = defineQuery({
   id: 'settings.get',
   title: 'Settings',
   schema: z.object({
@@ -20,3 +20,5 @@ export const settingsGet = defineQuery({
     return values
   },
 })
+
+export const queries = [settingsGet] as const

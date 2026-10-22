@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import { Copy, FileArchive, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useRun } from '@/lib/errors'
 import { ANKI_TYPES, handImportFile } from '@/features/import'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
@@ -86,12 +86,10 @@ type Choice = 'import' | 'library' | 'empty'
 
 export function HowToStart() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const [choice, setChoice] = useState<Choice>('import')
   const input = useRef<HTMLInputElement>(null)
-  const finish = (id: 'onboarding.complete' | 'onboarding.skip') =>
-    bus.execute(id).catch((error: unknown) => reportFailure(t, error))
-  const library = useOpenLibraryFile(() => void finish('onboarding.complete'))
+  const library = useOpenLibraryFile(() => run('onboarding.complete'))
   const options: {
     value: Choice
     icon: React.ReactNode
@@ -171,7 +169,7 @@ export function HowToStart() {
         <button
           type="button"
           className="text-[14px] text-ink-3 hover:text-ink-1"
-          onClick={() => void finish('onboarding.skip')}
+          onClick={() => run('onboarding.skip')}
         >
           {t('onboarding.skip')}
         </button>
@@ -184,7 +182,7 @@ export function HowToStart() {
             {t('onboarding.chooseFile')}
           </Button>
         ) : (
-          <Button className="ms-auto" onClick={() => void finish('onboarding.complete')}>
+          <Button className="ms-auto" onClick={() => run('onboarding.complete')}>
             {t('onboarding.start')}
           </Button>
         )}
@@ -198,7 +196,7 @@ export function HowToStart() {
             event.target.value = ''
             if (!file) return
             handImportFile(file)
-            void finish('onboarding.complete')
+            run('onboarding.complete')
           }}
         />
         {library.dialog}

@@ -7,16 +7,7 @@ import {
   type Model,
   type ProviderId,
 } from '@keiko/ai'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Switch } from '@keiko/ui-web/components/switch'
@@ -26,12 +17,12 @@ import { cn } from 'cn'
 import { ArrowLeft, ArrowUpRight, ChevronRight, Lock, Plug } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { useQuery, settingDefault } from '@/lib/read'
+import { useAsync, useLastAnswer, useQuery, settingDefault } from '@/lib/read'
 import { Choice } from './Preferences'
 import { Group, SettingsPage, useSetting } from './rows'
 import { Row, Segmented } from '@/components/SettingRow'
@@ -48,26 +39,10 @@ const kinds = [
   },
 ] as const
 
-/** The AI service isn't in the store: read again when `version` changes. */
-function useAiQuery<T>(run: () => Promise<T>, version: number | string): T | null {
-  const [value, setValue] = useState<T | null>(null)
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` is when to read again
-  useEffect(() => {
-    // A slower, older read must not land over a newer one.
-    let current = true
-    run()
-      .then((next) => current && setValue(() => next))
-      .catch(console.error)
-    return () => {
-      current = false
-    }
-  }, [version])
-  return value
-}
-
 function McpInstead() {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const account = useQuery('account.get', undefined)
   const signedIn = Boolean(account?.userId)
   const [endpoint, setEndpoint] = useState<string | null>(null)
@@ -99,9 +74,7 @@ function McpInstead() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() =>
-            void bus.execute('nav.settings.open', { section: 'connectedApps' }).catch(console.error)
-          }
+          onClick={() => run('nav.settings.open', { section: 'connectedApps' })}
         >
           {t('settings.connectedApps')}
           <ChevronRight className="rtl:-scale-x-100" />
@@ -115,18 +88,19 @@ export function AiSettings() {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const [enabled, setEnabled] = useSetting('ai.enabled')
   const [steps, setSteps] = useSetting('ai.stepLimit')
   const [chosen] = useSetting('ai.model')
   const [asking, setAsking] = useState(false)
   const [version, setVersion] = useState(0)
   const reload = useCallback(() => setVersion((v) => v + 1), [])
-  const connections = useAiQuery(() => bus.query('ai.provider.list'), version)
-  const models = useAiQuery(
-    () => bus.query('ai.model.list'),
-    `${version}:${JSON.stringify(chosen ?? null)}`,
+  // The AI service isn't in the store: read again on `version`.
+  const connections = useLastAnswer(useAsync(() => bus.query('ai.provider.list'), [version]))
+  const models = useLastAnswer(
+    useAsync(() => bus.query('ai.model.list'), [version, JSON.stringify(chosen ?? null)]),
   )
-  const usage = useAiQuery(() => bus.query('ai.usage.get', { days: 30 }), version)
+  const usage = useLastAnswer(useAsync(() => bus.query('ai.usage.get', { days: 30 }), [version]))
 
   const setModel = (feature: (typeof kinds)[number]['feature'], model: string) =>
     void bus
@@ -213,30 +187,20 @@ export function AiSettings() {
               : undefined
           }
         >
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void bus.execute('nav.aiLog.open').catch(console.error)}
-          >
+          <Button size="sm" variant="outline" onClick={() => run('nav.aiLog.open')}>
             {t('settings.viewLog')}
           </Button>
         </Row>
       </Group>
 
-      <AlertDialog open={asking} onOpenChange={setAsking}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.aiNoticeTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.aiNotice')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => setEnabled(true)}>
-              {t('settings.aiTurnOn')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('settings.aiNoticeTitle')}
+        body={t('settings.aiNotice')}
+        action={t('settings.aiTurnOn')}
+        onConfirm={() => setEnabled(true)}
+      />
     </SettingsPage>
   )
 }
@@ -330,27 +294,17 @@ function ProviderRow({
           </Button>
         </form>
       )}
-      <AlertDialog open={disconnecting} onOpenChange={setDisconnecting}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.disconnectTitle', { provider: name })}</AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.disconnectBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() =>
-                void act(() =>
-                  bus.execute('ai.provider.disconnect', { provider }, { confirmed: true }),
-                )
-              }
-            >
-              {t('settings.disconnect')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={disconnecting}
+        onOpenChange={setDisconnecting}
+        title={t('settings.disconnectTitle', { provider: name })}
+        body={t('settings.disconnectBody')}
+        action={t('settings.disconnect')}
+        destructive
+        onConfirm={() =>
+          void act(() => bus.execute('ai.provider.disconnect', { provider }, { confirmed: true }))
+        }
+      />
     </Row>
   )
 }
@@ -377,6 +331,7 @@ const LOG_PAGE = 20
 
 export function AiLogSettings() {
   const t = useT()
+  const run = useRun()
   const format = useFormat()
   const { bus, exports } = useDevice()
   const phone = usePhone()
@@ -384,11 +339,13 @@ export function AiLogSettings() {
   const days = range === 'all' ? null : Number(range)
   const [page, setPage] = useState(0)
   useEffect(() => setPage(0), [range])
-  const log = useAiQuery(
-    () => bus.query('ai.request.group.list', { days, offset: page * LOG_PAGE, limit: LOG_PAGE }),
-    `${days ?? 'all'}:${page}`,
+  const log = useLastAnswer(
+    useAsync(
+      () => bus.query('ai.request.group.list', { days, offset: page * LOG_PAGE, limit: LOG_PAGE }),
+      [days, page],
+    ),
   )
-  const usage = useAiQuery(() => bus.query('ai.usage.get', { days }), days ?? 0)
+  const usage = useLastAnswer(useAsync(() => bus.query('ai.usage.get', { days }), [days]))
   // Output is never cached.
   const hit = ({ input, cached }: { input: number; cached: number }) =>
     input > 0 ? format.percent(cached / input) : '-'
@@ -427,9 +384,7 @@ export function AiLogSettings() {
           <button
             type="button"
             className="flex items-center gap-1 text-[13.5px] text-brand-text"
-            onClick={() =>
-              void bus.execute('nav.settings.open', { section: 'ai' }).catch(console.error)
-            }
+            onClick={() => run('nav.settings.open', { section: 'ai' })}
           >
             <ArrowLeft className="size-4 rtl:-scale-x-100" />
             {t('settings.ai')}
@@ -560,11 +515,7 @@ export function AiLogSettings() {
                             aria-label={t('settings.logOpenChat')}
                             title={t('settings.logOpenChat')}
                             className="shrink-0 text-brand-text"
-                            onClick={() =>
-                              void bus
-                                .execute('nav.ai.open', { chatId: group.chatId! })
-                                .catch(console.error)
-                            }
+                            onClick={() => run('nav.ai.open', { chatId: group.chatId! })}
                           >
                             <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
                           </button>

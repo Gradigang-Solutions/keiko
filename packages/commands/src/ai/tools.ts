@@ -15,7 +15,7 @@ import { compactForAi, fitForAi, type ReadOn } from './views.ts'
 const MAX_RESULT = { ai: 20_000, mcp: 100_000 } as const
 
 /** Providers allow letters, digits, `_` and `-` in tool names. */
-export const toolName = (id: string) => id.replaceAll('.', '_')
+const toolName = (id: string) => id.replaceAll('.', '_')
 
 interface Entry {
   id: string
@@ -26,8 +26,8 @@ interface Entry {
   tool: Tool
 }
 
-/** Params that page a list or pick a subtree, rather than narrow it. */
-const PAGING_KEYS = new Set(['limit', 'cursor', 'rootId'])
+/** Params that page, order or add to a list, or pick a subtree, rather than narrow it. */
+const PAGING_KEYS = new Set(['limit', 'cursor', 'rootId', 'sort', 'today'])
 
 function readOnOf(schema: z.ZodType | undefined): ReadOn {
   const inner = schema instanceof z.ZodOptional ? (schema.unwrap() as z.ZodType) : schema

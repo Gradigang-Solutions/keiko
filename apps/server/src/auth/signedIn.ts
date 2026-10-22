@@ -4,7 +4,7 @@ import type { Auth } from './auth.ts'
 type Session = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>
 
 /** A request whose session is another account's than this header names is refused, so a library never syncs into another account. */
-export const ACCOUNT_HEADER = 'x-keiko-account'
+const ACCOUNT_HEADER = 'x-keiko-account'
 
 const sessions = new WeakMap<Request, Promise<Session | null>>()
 

@@ -18,7 +18,7 @@ export interface McpRoutesOptions {
 }
 
 // RFC 9728: the well-known path goes before the resource's own path, at its origin.
-export function resourceMetadataUrl(resource: string): string {
+function resourceMetadataUrl(resource: string): string {
   const url = new URL(resource)
   return `${url.origin}/.well-known/oauth-protected-resource${url.pathname.replace(/\/$/, '')}`
 }
@@ -30,9 +30,6 @@ export function mcpRoutes(options: McpRoutesOptions) {
   const metadataUrl = resourceMetadataUrl(resource)
   // Cached by the verifier, read again for an unknown key (after a rotation).
   const keys = { auth }
-  const api = auth.api as unknown as {
-    getJwks(): Promise<{ keys: Record<string, unknown>[] }>
-  }
 
   function challenge(status: 401 | 403 | 429, message: string, error?: string) {
     const params = [`resource_metadata="${metadataUrl}"`, `scope="${MCP_SCOPES.join(' ')}"`]
@@ -55,7 +52,7 @@ export function mcpRoutes(options: McpRoutesOptions) {
     let claims: Record<string, unknown>
     try {
       claims = await verifyJwsAccessToken(token, {
-        jwksFetch: () => api.getJwks(),
+        jwksFetch: () => auth.api.getJwks(),
         jwksCacheKey: keys,
         verifyOptions: { issuer, audience: resource },
       })
@@ -105,47 +102,51 @@ export function mcpRoutes(options: McpRoutesOptions) {
     })
   app.get('/.well-known/oauth-protected-resource', resourceMetadata)
   app.get('/.well-known/oauth-protected-resource/*', resourceMetadata)
-  const serverMetadata = oauthProviderAuthServerMetadata(
-    auth as unknown as Parameters<typeof oauthProviderAuthServerMetadata>[0],
-  )
+  const serverMetadata = oauthProviderAuthServerMetadata(auth)
   app.get('/.well-known/oauth-authorization-server', (c) => serverMetadata(c.req.raw))
   app.get('/.well-known/oauth-authorization-server/*', (c) => serverMetadata(c.req.raw))
 
   app.get('/connections', async (c) => {
     const session = await sessionOf(auth, c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
-    const rows = await pool.query<{ client_id: string; name: string | null; created_at: Date }>(
-      `SELECT k."clientId" AS client_id, c.name, k."createdAt" AS created_at
-       FROM "oauthConsent" k JOIN "oauthClient" c ON c."clientId" = k."clientId"
-       WHERE k."userId" = $1 ORDER BY k."createdAt" DESC`,
-      [session.user.id],
-    )
+    const { adapter } = await auth.$context
+    const consents = await adapter.findMany<{ clientId: string; createdAt: Date }>({
+      model: 'oauthConsent',
+      where: [{ field: 'userId', value: session.user.id }],
+      sortBy: { field: 'createdAt', direction: 'desc' },
+    })
+    const clients =
+      consents.length === 0
+        ? []
+        : await adapter.findMany<{ clientId: string; name: string | null }>({
+            model: 'oauthClient',
+            where: [{ field: 'clientId', operator: 'in', value: consents.map((k) => k.clientId) }],
+          })
+    const names = new Map(clients.map((client) => [client.clientId, client.name]))
     return c.json({
       endpoint: resource,
-      connections: rows.rows.map((row) => ({
-        clientId: row.client_id,
-        name: row.name ?? row.client_id,
-        connectedAt: row.created_at.getTime(),
-      })),
+      connections: consents
+        .filter((consent) => names.has(consent.clientId))
+        .map((consent) => ({
+          clientId: consent.clientId,
+          name: names.get(consent.clientId) ?? consent.clientId,
+          connectedAt: new Date(consent.createdAt).getTime(),
+        })),
     })
   })
   app.delete('/connections/:clientId', async (c) => {
     const session = await sessionOf(auth, c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
-    const params = [session.user.id, c.req.param('clientId')]
-    const client = await pool.connect()
-    try {
-      await client.query('BEGIN')
-      for (const table of ['oauthConsent', 'oauthRefreshToken', 'oauthAccessToken']) {
-        await client.query(`DELETE FROM "${table}" WHERE "userId" = $1 AND "clientId" = $2`, params)
+    const where = [
+      { field: 'userId', value: session.user.id },
+      { field: 'clientId', value: c.req.param('clientId') },
+    ]
+    const { adapter } = await auth.$context
+    await adapter.transaction(async (trx) => {
+      for (const model of ['oauthConsent', 'oauthRefreshToken', 'oauthAccessToken']) {
+        await trx.deleteMany({ model, where })
       }
-      await client.query('COMMIT')
-    } catch (error) {
-      await client.query('ROLLBACK')
-      throw error
-    } finally {
-      client.release()
-    }
+    })
     return c.json({ removed: true })
   })
 

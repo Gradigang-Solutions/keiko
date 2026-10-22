@@ -1,552 +1,51 @@
-import {
-  CommandError,
-  type CommandGroup,
-  type CommandListItem,
-  type PickerKind,
-  type SettingsSection,
-} from '@keiko/commands'
+import type { CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
-import type { MessageKey } from '@keiko/i18n'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { useDirection } from '@keiko/ui-web/components/direction'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { toast } from '@keiko/ui-web/components/sonner'
 import { themes, type ThemeId } from '@keiko/tokens'
 import { cn } from 'cn'
 import { Check, ChevronRight, CornerDownLeft, Sparkle } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useIntl } from 'react-intl'
-import { useDeckOptions } from '@/components/DeckSelect'
-import { useStartReview } from '@/features/review'
-import { useUiAction } from '@/lib/actions'
-import { useAskAi } from '@/lib/askAi'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
+import type { ReactNode } from 'react'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import { setPreview } from '@/lib/preview'
-import { keysOf } from '@/lib/shortcuts'
-import { useQuery } from '@/lib/read'
-import { saveView, useView } from '@/lib/views'
-import { useLongChanges } from '@/components/LongChange'
+import { groupTitles, settingKey, themeKeys } from './items'
+import { usePalette } from './usePalette'
 
-type Group = CommandGroup | 'recent' | 'shortcuts'
-const groupTitles: Record<Group, MessageKey> = {
-  recent: 'palette.recent',
-  navigate: 'palette.navigate',
-  create: 'palette.create',
-  review: 'palette.review',
-  app: 'palette.app',
-  sync: 'palette.sync',
-  settings: 'screen.settings',
-  shortcuts: 'settings.shortcuts',
-}
-const groupOrder: Group[] = [
-  'recent',
-  'create',
-  'review',
-  'sync',
-  'settings',
-  'shortcuts',
-  'navigate',
-  'app',
-]
-
-const settingKey = (item: CommandListItem | null | undefined) => item?.setting?.key ?? null
-
-const paletteOf = (item: CommandListItem) =>
-  item.palette ?? { group: 'app' as const, listed: false }
-
-const isPercent = (item: CommandListItem | null | undefined) => item?.setting?.unit === 'percent'
-
-const settingsPages: ReadonlySet<string> = new Set<SettingsSection>([
-  'general',
-  'review',
-  'ai',
-  'appearance',
-  'sync',
-  'connectedApps',
-])
-
-const pickTitles: Partial<Record<string, MessageKey>> = { 'review.start': 'palette.studyDeck' }
-
-interface Picker {
-  kind: PickerKind
-  title?: MessageKey
-}
-
-function typedText(percent: boolean, value: JsonValue | undefined): string {
-  if (Array.isArray(value)) return value.join(' ')
-  if (percent && typeof value === 'number') return String(Math.round(value * 100))
-  return value === undefined || value === null ? '' : String(value)
-}
-function typedValue(
-  percent: boolean,
-  current: JsonValue | undefined,
-  text: string,
-): JsonValue | undefined {
-  const raw = text.trim()
-  // Empty would read as 0.
-  if (raw === '') return undefined
-  if (Array.isArray(current)) return raw.split(/[\s,]+/).filter(Boolean)
-  if (typeof current === 'number') {
-    const n = Number(raw.replace('%', '').replace(',', '.'))
-    return percent && n > 1 ? n / 100 : n
-  }
-  return raw
-}
-
-const searchable = (text: string) => text.toLowerCase().replaceAll(/[\s.:›]+/g, '')
-
-function fuzzy(text: string, needle: string): { score: number; at: number[] } | null {
-  const lower = text.toLowerCase()
-  const at: number[] = []
-  let from = 0
-  let score = 0
-  for (const char of needle) {
-    const i = lower.indexOf(char, from)
-    if (i < 0) return null
-    score += i === from ? 3 : 1
-    if (i === 0 || ' :'.includes(lower[i - 1]!)) score += 2
-    at.push(i)
-    from = i + 1
-  }
-  return { score, at }
-}
-
-function Letters({ text, at }: { text: string; at: readonly number[] }) {
-  if (at.length === 0) return <>{text}</>
-  const marks = new Set(at)
-  return (
-    <>
-      {[...text].map((char, i) =>
-        marks.has(i) ? (
-          <span key={i} className="font-semibold text-brand-text">
-            {char}
-          </span>
-        ) : (
-          char
-        ),
-      )}
-    </>
-  )
-}
-
-function useValueLabel() {
-  const t = useT()
-  const intl = useIntl()
-  const format = useFormat()
-  return (item: CommandListItem, value: JsonValue | undefined): string => {
-    const key = settingKey(item) ?? ''
-    if (value === undefined || value === null) return ''
-    if (typeof value === 'boolean') return value ? t('palette.on') : t('palette.off')
-    const labels: Record<string, Record<string, MessageKey>> = {
-      'appearance.theme': { system: 'settings.theme.system' },
-      'appearance.cardFont': { serif: 'settings.font.serif', sans: 'settings.font.sans' },
-      'appearance.density': {
-        comfortable: 'settings.density.comfortable',
-        compact: 'settings.density.compact',
-      },
-      'general.startScreen': {
-        home: 'screen.home',
-        decks: 'screen.decks',
-        topics: 'screen.topics',
-        lastScreen: 'settings.lastScreen',
-      },
-    }
-    if (typeof value === 'string' && labels[key]?.[value]) return t(labels[key][value]!)
-    if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
-      return themes[value as ThemeId].name
-    }
-    if (key === 'general.language') {
-      if (value === 'system') return t('settings.system')
-      return new Intl.DisplayNames([String(value)], { type: 'language' }).of(String(value)) ?? ''
-    }
-    if (key === 'general.weekStart') {
-      const offset = { monday: 0, sunday: 6, saturday: 5 }[String(value)] ?? 0
-      return intl.formatDate(Date.UTC(2024, 0, 1 + offset), { weekday: 'long', timeZone: 'UTC' })
-    }
-    if (key === 'review.scheduler') return value === 'sm2' ? 'SM-2' : 'FSRS'
-    if (isPercent(item) && typeof value === 'number') return format.percent(value)
-    if (Array.isArray(value)) return value.join(' ')
-    if (typeof value === 'object') return ''
-    return String(value)
-  }
-}
-
-const themeKeys = new Set(['appearance.theme', 'appearance.lightTheme', 'appearance.darkTheme'])
-
-function OptionMark({ settingKey: key, value }: { settingKey: string; value: JsonValue }) {
-  if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
-    const { colors } = themes[value as ThemeId]
-    return (
-      <span
-        className="flex size-4 items-center justify-center rounded-full border"
-        style={{ background: colors.paper, borderColor: colors.line }}
-      >
-        <span className="size-2 rounded-full" style={{ background: colors.accent }} />
-      </span>
-    )
-  }
-  return null
-}
+type PaletteState = ReturnType<typeof usePalette>
 
 export function Palette() {
   const t = useT()
   const phone = usePhone()
-  const { bus } = useDevice()
-  const askAi = useAskAi()
-  const long = useLongChanges()
-  const runPicked = (id: string, params: unknown) =>
-    (long.run as (id: string, params: unknown, o: { actor: 'palette' }) => Promise<boolean>)(
-      id,
-      params,
-      { actor: 'palette' },
-    )
-  const valueLabel = useValueLabel()
-  const rtl = useDirection() === 'rtl'
-  const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
-  const backward = rtl ? 'ArrowRight' : 'ArrowLeft'
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState('')
-  const [active, setActive] = useState(0)
-  const [options, setOptions] = useState<CommandListItem | null>(null)
-  const [typing, setTyping] = useState<CommandListItem | null>(null)
-  const [picking, setPicking] = useState<{ item: CommandListItem; picker: Picker } | null>(null)
-  const decks = useDeckOptions(open)
-  const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
-  const presets = useQuery('preset.list', open ? undefined : null)
-  const noteTypes = useQuery('noteType.list', open ? undefined : null)
-  const account = useQuery('account.get', undefined)
-  const [recording, setRecording] = useState<CommandListItem | null>(null)
-  const startReview = useStartReview()
-  const recent = useView('palette.recent')
-  const commands = useQuery('command.list', open ? { meta: true } : null)
-  const list = useRef<HTMLDivElement>(null)
-  const input = useRef<HTMLInputElement>(null)
-
-  const titleOf = (item: CommandListItem, picker?: Picker) => {
-    if (picker?.title) return t(picker.title)
-    const key = `command.${item.id}` as MessageKey
-    const title = t(key)
-    return title === key ? item.title : title
-  }
-  const locationOf = (item: CommandListItem) => {
-    const section = item.setting?.section
-    if (!section) return null
-    return settingsPages.has(section)
-      ? `${t('screen.settings')} › ${t(`settings.${section as SettingsSection}`)}`
-      : t('screen.settings')
-  }
-
-  const close = () => {
-    setPreview(null)
-    setRecording(null)
-    setOpen(false)
-  }
-
-  type Row = {
-    item: CommandListItem
-    group: Group
-    at: number[]
-    picker?: Picker
-    shortcut?: true
-  }
-  type Listed = { item: CommandListItem; picker?: Picker; shortcut?: true }
-  const groupOfRow = (row: Listed): Group =>
-    row.shortcut ? 'shortcuts' : paletteOf(row.item).group
-  const rows = useMemo<Row[]>(() => {
-    const offered = (commands ?? []).filter((item) => account?.userId || !paletteOf(item).account)
-    const all: Listed[] = offered.filter((item) => paletteOf(item).listed).map((item) => ({ item }))
-    for (const item of offered) {
-      const kind = paletteOf(item).picks
-      if (!kind) continue
-      const title = pickTitles[item.id]
-      all.push({ item, picker: { kind, ...(title ? { title } : {}) } })
-    }
-    for (const item of commands ?? []) if (item.keys) all.push({ item, shortcut: true })
-    const rowOf = (row: Listed, group: Group, at: number[]): Row => ({
-      item: row.item,
-      group,
-      at,
-      ...(row.picker ? { picker: row.picker } : {}),
-      ...(row.shortcut ? { shortcut: true as const } : {}),
-    })
-    const needle = text.trim().toLowerCase()
-    if (needle) {
-      const wanted = searchable(needle)
-      const matchOf = (row: Listed) => {
-        const title = titleOf(row.item, row.picker)
-        const where = row.shortcut
-          ? t('settings.shortcuts')
-          : (locationOf(row.item) ?? t(groupTitles[paletteOf(row.item).group]))
-        const path = searchable(`${where} ${title}`)
-        const at = path.indexOf(wanted)
-        if (at >= 0) return { score: 1000 - at, at: [] as number[] }
-        const words = needle
-          .split(/[\s.:›]+/)
-          .filter(Boolean)
-          .map(searchable)
-        let from = 0
-        for (const word of words) {
-          const found = path.indexOf(word, from)
-          from = found < 0 ? -1 : found + word.length
-          if (from < 0) break
-        }
-        if (words.length > 1 && from >= 0) return { score: 800 - from, at: [] as number[] }
-        if (row.shortcut) return null
-        if (wanted && searchable(row.item.id).includes(wanted)) return { score: 500, at: [] }
-        return fuzzy(title, needle)
-      }
-      return all
-        .map((row) => ({ row, match: matchOf(row) }))
-        .filter((found) => found.match !== null)
-        .toSorted((a, b) => b.match!.score - a.match!.score)
-        .map(({ row, match }) => rowOf(row, groupOfRow(row), match!.at))
-    }
-    const recentRows = recent
-      .map((id) => all.find((row) => row.item.id === id && !row.picker && !row.shortcut))
-      .filter((row) => row !== undefined)
-      .map((row) => rowOf(row, 'recent', []))
-    const rest = all
-      .filter((row) => row.picker || row.shortcut || !recent.includes(row.item.id))
-      .map((row) => rowOf(row, groupOfRow(row), []))
-      .toSorted((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group))
-    return [...recentRows, ...rest]
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `titleOf` follows the language
-  }, [commands, text, recent, account])
-
-  const choicesOf = (item: CommandListItem | null, filter: string) =>
-    (item?.options ?? []).filter((value) =>
-      valueLabel(item!, value).toLowerCase().includes(filter.trim().toLowerCase()),
-    )
-  const shownChoices = choicesOf(options, text)
-  const picks = useMemo(() => {
-    if (!picking) return []
-    const items =
-      (picking.picker.kind === 'deck'
-        ? decks
-        : picking.picker.kind === 'topic'
-          ? topics
-          : picking.picker.kind === 'preset'
-            ? presets?.map((preset) => ({ id: preset.id, path: preset.name }))
-            : noteTypes
-                ?.filter((type) => !type.builtIn)
-                .map((type) => ({ id: type.id, path: type.name }))) ?? []
-    const needle = searchable(text)
-    if (!needle) return items.map((item) => ({ id: item.id, path: item.path }))
-    return items
-      .map((item) => ({ id: item.id, path: item.path, match: fuzzy(item.path, needle) }))
-      .filter((item) => item.match !== null)
-      .toSorted((a, b) => b.match!.score - a.match!.score)
-      .map(({ id, path }) => ({ id, path }))
-  }, [picking, decks, topics, presets, noteTypes, text])
-  const count = options ? shownChoices.length : picking ? picks.length : typing ? 0 : rows.length
-  // Set with the change, not after it, so the preview never shows another value in between.
-  const startOn = (item: CommandListItem | null, filter: string) => {
-    const at = choicesOf(item, filter).findIndex(
-      (value) => JSON.stringify(value) === JSON.stringify(item?.value),
-    )
-    return at >= 0 ? at : item && !filter.trim() ? -1 : 0
-  }
-  const filterBy = (next: string) => {
-    setText(next)
-    setActive(startOn(options, next))
-  }
-  useEffect(() => {
-    list.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
-  }, [active])
-  useEffect(() => {
-    const key = options ? settingKey(options) : null
-    const value = shownChoices[active]
-    if (!key?.startsWith('appearance.')) return
-    const preview =
-      value === undefined
-        ? bus.execute('ui.settingPreview.clear')
-        : bus.execute('ui.settingPreview.set', { key, value })
-    void preview.catch(console.error)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the option highlighted
-  }, [options, active, text])
-
-  const previewing = !!options && !!settingKey(options)?.startsWith('appearance.')
-  const [peeking, setPeeking] = useState(false)
-  useEffect(() => {
-    setPeeking(false)
-    if (!open || !previewing) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Shift') setPeeking(true)
-      else if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') setPeeking(false)
-    }
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Shift') setPeeking(false)
-    }
-    const stop = () => setPeeking(false)
-    window.addEventListener('keydown', onKeyDown, { capture: true })
-    window.addEventListener('keyup', onKeyUp, { capture: true })
-    window.addEventListener('blur', stop)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown, { capture: true })
-      window.removeEventListener('keyup', onKeyUp, { capture: true })
-      window.removeEventListener('blur', stop)
-    }
-  }, [open, previewing])
-
-  useUiAction('palette.open', () => {
-    setText('')
-    setActive(0)
-    setOptions(null)
-    setTyping(null)
-    setPicking(null)
-    setRecording(null)
-    setOpen(true)
-  })
-  useUiAction('palette.close', close)
-  useUiAction('palette.askAi', () => {
-    const asked = text.trim()
-    if (!askAi || !asked || options || picking || typing) return
-    close()
-    askAi.ask(asked)
-  })
-  useUiAction('settingPreview.set', ({ key, value }) => setPreview({ key, value }))
-  useUiAction('settingPreview.clear', () => setPreview(null))
-
-  const remember = (id: string) =>
-    saveView('palette.recent', [id, ...recent.filter((other) => other !== id)].slice(0, 5))
-
-  const choose = (row: Row | undefined) => {
-    if (!row) return
-    const { item } = row
-    const key = settingKey(item)
-    if (row.shortcut) {
-      setText('')
-      setRecording(item)
-      return
-    }
-    if (row.picker) {
-      setText('')
-      setActive(0)
-      setPicking({ item, picker: row.picker })
-      return
-    }
-    if (key && item.options) {
-      setText('')
-      setOptions(item)
-      setActive(startOn(item, ''))
-      return
-    }
-    if (key) {
-      setTyping(item)
-      setText(typedText(isPercent(item), item.value))
-      return
-    }
-    remember(item.id)
-    close()
-    const run = bus.execute as (
-      id: string,
-      params: undefined,
-      options: { actor: 'palette' },
-    ) => Promise<unknown>
-    run(item.id, undefined, { actor: 'palette' }).catch((error: unknown) => {
-      if (error instanceof CommandError && error.code === 'unavailable') {
-        toast(t('palette.unavailable'))
-      } else reportFailure(t, error)
-    })
-  }
-  const apply = (value: JsonValue | undefined) => {
-    if (!options || value === undefined) return
-    remember(options.id)
-    setOpen(false)
-    // The preview stays until the value is stored, so nothing flashes back.
-    runPicked(options.id, { value })
-      .catch((error: unknown) => reportFailure(t, error))
-      .finally(() => setPreview(null))
-  }
-  const applyTyped = () => {
-    if (!typing || !settingKey(typing)) return
-    const value = typedValue(isPercent(typing), typing.value, text)
-    if (value === undefined) {
-      toast.error(t('palette.invalidValue'))
-      return
-    }
-    runPicked(typing.id, { value })
-      .then(() => {
-        remember(typing.id)
-        close()
-      })
-      .catch((error: unknown) => {
-        if (error instanceof CommandError && error.code === 'invalidParams') {
-          toast.error(t('palette.invalidValue'))
-        } else reportFailure(t, error)
-      })
-  }
-  const pick = (target: { id: string } | undefined) => {
-    if (!picking || !target) return
-    const { item, picker } = picking
-    close()
-    if (item.id === 'review.start') {
-      void startReview({ scope: { kind: 'deck', deckId: target.id } })
-      return
-    }
-    const params = { [`${picker.kind}Id`]: target.id }
-    runPicked(item.id, params).catch((error: unknown) => reportFailure(t, error))
-  }
-  const back = () => {
-    void bus.execute('ui.settingPreview.clear').catch(console.error)
-    setTyping(null)
-    setPicking(null)
-    setRecording(null)
-    setOptions(null)
-    setText('')
-    setActive(0)
-    input.current?.focus()
-  }
-
-  useEffect(() => {
-    if (!recording || !open) return
-    let saving = false
-    const onKeyDown = (event: KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (saving) return
-      if (event.key === 'Escape') return back()
-      const commandId = recording.id
-      const done = (work: Promise<unknown>) => {
-        saving = true
-        return work
-          .then(() => {
-            toast.success(t('palette.shortcutSaved', { command: titleOf(recording) }))
-            close()
-          })
-          .catch((error: unknown) => {
-            saving = false
-            const other =
-              error instanceof CommandError && error.data?.['conflictWith']
-                ? commands?.find((c) => c.id === error.data!['conflictWith'])
-                : undefined
-            if (other) toast.error(t('palette.shortcutTaken', { command: titleOf(other) }))
-            else reportFailure(t, error)
-          })
-      }
-      if (event.key === 'Backspace') {
-        void done(bus.execute('shortcut.reset', { commandId }))
-        return
-      }
-      const keys = keysOf(event)
-      // A modifier alone: wait for the key it goes with.
-      if (keys) void done(bus.execute('shortcut.update', { commandId, keys }))
-    }
-    window.addEventListener('keydown', onKeyDown, { capture: true })
-    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- while this command is recorded
-  }, [recording, open])
-
+  const palette = usePalette()
+  const {
+    open,
+    text,
+    active,
+    setActive,
+    options,
+    typing,
+    picking,
+    recording,
+    rows,
+    picks,
+    count,
+    previewing,
+    peeking,
+    rtl,
+    titleOf,
+    locationOf,
+    valueLabel,
+    close,
+    back,
+    pick,
+    askAboutText,
+  } = palette
   return (
     <Dialog open={open} onOpenChange={(on) => !on && close()}>
       <DialogContent
@@ -585,7 +84,7 @@ export function Palette() {
             </button>
           )}
           <input
-            ref={input}
+            ref={palette.input}
             autoFocus
             dir="auto"
             value={text}
@@ -598,43 +97,13 @@ export function Palette() {
             }
             aria-label={t('palette.title')}
             className="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-ink-4"
-            onChange={(event) => filterBy(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setActive((i) => Math.min(count - 1, i + 1))
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setActive((i) => Math.max(0, i - 1))
-              } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault()
-                void bus.execute('ui.palette.askAi').catch(console.error)
-              } else if (event.key === 'Enter') {
-                event.preventDefault()
-                if (options) apply(shownChoices[active])
-                else if (typing) applyTyped()
-                else if (picking) pick(picks[active])
-                else choose(rows[active])
-              } else if (event.key === forward && !options && !typing && !picking && text === '') {
-                const row = rows[active]
-                if (row && (row.picker || row.shortcut || settingKey(row.item))) {
-                  event.preventDefault()
-                  choose(row)
-                }
-              } else if (
-                (event.key === backward || event.key === 'Backspace') &&
-                (options || picking || typing) &&
-                text === ''
-              ) {
-                event.preventDefault()
-                back()
-              }
-            }}
+            onChange={(event) => palette.filterBy(event.target.value)}
+            onKeyDown={palette.onInputKey}
           />
           <Kbd>Esc</Kbd>
         </div>
         <div
-          ref={list}
+          ref={palette.list}
           role="listbox"
           aria-label={t('palette.title')}
           className="min-h-0 flex-1 overflow-y-auto p-2"
@@ -679,89 +148,18 @@ export function Palette() {
               />
             ))
           ) : options ? (
-            <>
-              <div className="px-3 pt-2 pb-1.5 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-                {[locationOf(options), titleOf(options)].filter(Boolean).join(' › ')}
-              </div>
-              {shownChoices.map((value, i) => (
-                <PaletteRow
-                  key={JSON.stringify(value)}
-                  active={i === active}
-                  onHover={() => setActive(i)}
-                  onClick={() => apply(value)}
-                  icon={<OptionMark settingKey={settingKey(options)!} value={value} />}
-                  title={valueLabel(options, value)}
-                  end={
-                    JSON.stringify(value) === JSON.stringify(options.value) ? (
-                      <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
-                        {t('palette.current')}
-                        <Check className="size-3.5 text-brand-text" />
-                      </span>
-                    ) : i === active ? (
-                      <span className="font-mono text-[11.5px] text-ink-4">{options.id}</span>
-                    ) : null
-                  }
-                />
-              ))}
-              {settingKey(options)?.startsWith('appearance.') &&
-                shownChoices[active] !== undefined &&
-                JSON.stringify(shownChoices[active]) !== JSON.stringify(options.value) && (
-                  <p className="mx-2 mt-2 rounded-lg border border-line bg-pane/50 px-3 py-2.5 text-[13px] text-ink-2">
-                    {t('palette.previewing', {
-                      option: valueLabel(options, shownChoices[active]),
-                      current: valueLabel(options, options.value),
-                    })}
-                  </p>
-                )}
-            </>
+            <OptionChoices palette={palette} options={options} />
           ) : (
-            rows.map((row, i) => {
-              const heading = !text.trim() && (i === 0 || rows[i - 1]!.group !== row.group)
-              const key = settingKey(row.item)
-              return (
-                <div
-                  key={`${row.group}:${row.item.id}:${row.picker?.kind ?? ''}:${row.shortcut ? 's' : ''}`}
-                >
-                  {heading && (
-                    <div className="px-3 pt-3 pb-1.5 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-                      {t(groupTitles[row.group])}
-                    </div>
-                  )}
-                  <PaletteRow
-                    active={i === active}
-                    onHover={() => setActive(i)}
-                    onClick={() => choose(row)}
-                    title={<Letters text={titleOf(row.item, row.picker)} at={row.at} />}
-                    detail={row.shortcut ? t('settings.shortcuts') : locationOf(row.item)}
-                    end={
-                      <>
-                        {i === active && !phone && (
-                          <span className="font-mono text-[11.5px] text-ink-4">{row.item.id}</span>
-                        )}
-                        {key && (
-                          <span className="text-[13px] text-ink-3">
-                            {valueLabel(row.item, row.item.value)}
-                          </span>
-                        )}
-                        {row.item.keys && !row.picker && <Shortcut keys={row.item.keys} />}
-                        {(row.picker || row.shortcut || key) && (
-                          <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
-                        )}
-                      </>
-                    }
-                  />
-                </div>
-              )
-            })
+            <CommandRows palette={palette} />
           )}
           {count === 0 && !typing && !recording && (
             <p className="px-3 py-10 text-center text-[14px] text-ink-4">{t('palette.nothing')}</p>
           )}
-          {askAi && text.trim() && !options && !picking && !typing && !recording && (
+          {palette.canAsk && text.trim() && !options && !picking && !typing && !recording && (
             <PaletteRow
               active={false}
               onHover={() => {}}
-              onClick={() => void bus.execute('ui.palette.askAi').catch(console.error)}
+              onClick={askAboutText}
               icon={<Sparkle className="size-4 text-brand-text" />}
               title={t('palette.askAi', { query: text.trim() })}
               end={<Shortcut keys="Mod+Enter" />}
@@ -797,6 +195,123 @@ export function Palette() {
       </DialogContent>
     </Dialog>
   )
+}
+
+function OptionChoices({ palette, options }: { palette: PaletteState; options: CommandListItem }) {
+  const t = useT()
+  const { active, setActive, shownChoices, titleOf, locationOf, valueLabel, apply } = palette
+  return (
+    <>
+      <div className="px-3 pt-2 pb-1.5 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+        {[locationOf(options), titleOf(options)].filter(Boolean).join(' › ')}
+      </div>
+      {shownChoices.map((value, i) => (
+        <PaletteRow
+          key={JSON.stringify(value)}
+          active={i === active}
+          onHover={() => setActive(i)}
+          onClick={() => apply(value)}
+          icon={<OptionMark settingKey={settingKey(options)!} value={value} />}
+          title={valueLabel(options, value)}
+          end={
+            JSON.stringify(value) === JSON.stringify(options.value) ? (
+              <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
+                {t('palette.current')}
+                <Check className="size-3.5 text-brand-text" />
+              </span>
+            ) : i === active ? (
+              <span className="font-mono text-[11.5px] text-ink-4">{options.id}</span>
+            ) : null
+          }
+        />
+      ))}
+      {settingKey(options)?.startsWith('appearance.') &&
+        shownChoices[active] !== undefined &&
+        JSON.stringify(shownChoices[active]) !== JSON.stringify(options.value) && (
+          <p className="mx-2 mt-2 rounded-lg border border-line bg-pane/50 px-3 py-2.5 text-[13px] text-ink-2">
+            {t('palette.previewing', {
+              option: valueLabel(options, shownChoices[active]),
+              current: valueLabel(options, options.value),
+            })}
+          </p>
+        )}
+    </>
+  )
+}
+
+function CommandRows({ palette }: { palette: PaletteState }) {
+  const t = useT()
+  const phone = usePhone()
+  const { text, active, setActive, rows, titleOf, locationOf, valueLabel, choose } = palette
+  return rows.map((row, i) => {
+    const heading = !text.trim() && (i === 0 || rows[i - 1]!.group !== row.group)
+    const key = settingKey(row.item)
+    return (
+      <div key={`${row.group}:${row.item.id}:${row.picker?.kind ?? ''}:${row.shortcut ? 's' : ''}`}>
+        {heading && (
+          <div className="px-3 pt-3 pb-1.5 text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+            {t(groupTitles[row.group])}
+          </div>
+        )}
+        <PaletteRow
+          active={i === active}
+          onHover={() => setActive(i)}
+          onClick={() => choose(row)}
+          title={<Letters text={titleOf(row.item, row.picker)} at={row.at} />}
+          detail={row.shortcut ? t('settings.shortcuts') : locationOf(row.item)}
+          end={
+            <>
+              {i === active && !phone && (
+                <span className="font-mono text-[11.5px] text-ink-4">{row.item.id}</span>
+              )}
+              {key && (
+                <span className="text-[13px] text-ink-3">
+                  {valueLabel(row.item, row.item.value)}
+                </span>
+              )}
+              {row.item.keys && !row.picker && <Shortcut keys={row.item.keys} />}
+              {(row.picker || row.shortcut || key) && (
+                <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
+              )}
+            </>
+          }
+        />
+      </div>
+    )
+  })
+}
+
+function Letters({ text, at }: { text: string; at: readonly number[] }) {
+  if (at.length === 0) return <>{text}</>
+  const marks = new Set(at)
+  return (
+    <>
+      {[...text].map((char, i) =>
+        marks.has(i) ? (
+          <span key={i} className="font-semibold text-brand-text">
+            {char}
+          </span>
+        ) : (
+          char
+        ),
+      )}
+    </>
+  )
+}
+
+function OptionMark({ settingKey: key, value }: { settingKey: string; value: JsonValue }) {
+  if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
+    const { colors } = themes[value as ThemeId]
+    return (
+      <span
+        className="flex size-4 items-center justify-center rounded-full border"
+        style={{ background: colors.paper, borderColor: colors.line }}
+      >
+        <span className="size-2 rounded-full" style={{ background: colors.accent }} />
+      </span>
+    )
+  }
+  return null
 }
 
 function PaletteRow({

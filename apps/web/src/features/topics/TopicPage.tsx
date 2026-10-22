@@ -1,4 +1,4 @@
-import { queryTerm, STRUGGLING_LAPSES, TOPIC_SEPARATOR, topicName } from '@keiko/core'
+import { queryTerm, STRUGGLING_LAPSES, topicName } from '@keiko/core'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -13,13 +13,13 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from 'cn'
-import { AlignLeft, ChevronRight, Hash, Info, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
+import { AlignLeft, Info, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -41,15 +41,15 @@ import {
 } from './Material'
 import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
-import { MasteryBar, masteryTone, TopicDot } from '@/components/Topic'
+import { masteryTone, TopicDot } from '@/components/Topic'
 import { DropZone } from '@/components/DropZone'
-import { PhoneBar } from '@/components/PhoneBar'
 import { questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
 import { DeckTile } from '@/components/DeckTile'
 import { BarSeries } from '@/components/Series'
+import { PhoneTopic } from './PhoneTopic'
 
-type Topic = NonNullable<ReturnType<typeof useTopic>>
+export type Topic = NonNullable<ReturnType<typeof useTopic>>
 
 function useTopic(topicId: string) {
   return useQueryOrNull('topic.get', { topicId }, [useMinute()])
@@ -71,7 +71,6 @@ export function useSidePanel(): TreePanel {
     else peek.rest()
     saveView('topic.sidePanel', next)
   })
-  useUiAction('sidePanel.resize', ({ width: next }) => saveView('topic.sidePanelWidth', next))
   return { open, width, peek }
 }
 
@@ -85,7 +84,7 @@ export function TopicTreePanel({
   className?: string
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <SidePanel
       open={panel.open}
@@ -93,6 +92,7 @@ export function TopicTreePanel({
       title={t('screen.topics')}
       toggleLabel={t('topic.showTree')}
       resizeLabel={t('topic.resizeTree')}
+      onResize={(next) => saveView('topic.sidePanelWidth', next)}
       peek={panel.peek}
       toggleInPage
       {...(className ? { className } : {})}
@@ -102,9 +102,7 @@ export function TopicTreePanel({
           aria-label={t('newTopic.title')}
           title={t('newTopic.title')}
           className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1"
-          onClick={() =>
-            void bus.execute('ui.newTopic.open', { parentId: currentId }).catch(console.error)
-          }
+          onClick={() => run('ui.newTopic.open', { parentId: currentId })}
         >
           <Plus className="size-4" />
         </button>
@@ -186,7 +184,7 @@ function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) 
   )
 }
 
-function TopicHeader({
+export function TopicHeader({
   topic,
   phone = false,
   meta = true,
@@ -320,7 +318,7 @@ function DetailsDialog({
   )
 }
 
-function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+export function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const format = useFormat()
   const scope = { topicId: topic.id }
@@ -439,7 +437,7 @@ function MasteryStates({ states }: { states: Topic['states'] }) {
   )
 }
 
-function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
   const t = useT()
   const { bus } = useDevice()
   const [draft, setDraft] = useState<string | null>(null)
@@ -624,12 +622,12 @@ const LISTED = 5
 function TopicCards({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const status = useStatus()
   const minute = useMinute()
   const query = queryTerm('tag', topic.path)
   const found = useQuery('card.search', { query, limit: LISTED, sort: { by: 'due' } }, [minute])
-  const openBrowse = () => void bus.execute('nav.browse.open', { query }).catch(console.error)
+  const openBrowse = () => run('nav.browse.open', { query })
   if (!found) return null
   const more = found.total - found.cards.length
   return (
@@ -654,11 +652,7 @@ function TopicCards({ topic }: { topic: Topic }) {
                   <tr
                     key={card.id}
                     className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
-                    onClick={() =>
-                      void bus
-                        .execute('ui.cardEditor.open', { cardId: card.id })
-                        .catch(console.error)
-                    }
+                    onClick={() => run('ui.cardEditor.open', { cardId: card.id })}
                   >
                     <td dir="auto" className="max-w-0 truncate px-4 py-3 font-serif text-[15px]">
                       {questionOf(card)}
@@ -697,7 +691,7 @@ function TopicCards({ topic }: { topic: Topic }) {
 
 function WeakSpots({ topic }: { topic: Topic }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const askAi = useAskAi()
   const weak = useQueryOrNull('topic.weakSpots.get', { topicId: topic.id }, [useMinute()])
   if (!weak) return null
@@ -712,11 +706,7 @@ function WeakSpots({ topic }: { topic: Topic }) {
               <button
                 type="button"
                 className="flex w-full items-baseline gap-2 text-start text-[13px] hover:underline"
-                onClick={() =>
-                  void bus
-                    .execute('ui.cardEditor.open', { cardId: spot.cardId })
-                    .catch(console.error)
-                }
+                onClick={() => run('ui.cardEditor.open', { cardId: spot.cardId })}
               >
                 <span className="shrink-0 font-mono text-[12px] text-amber">
                   {t('topic.lapses', { count: spot.again })} {t('review.rating.again')}
@@ -746,7 +736,7 @@ function WeakSpots({ topic }: { topic: Topic }) {
 function InDecks({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <RailCard title={t('topic.inDecksTitle')} count={topic.decks.length}>
       {topic.decks.length === 0 ? (
@@ -758,9 +748,7 @@ function InDecks({ topic }: { topic: Topic }) {
               <button
                 type="button"
                 className="flex w-full items-center gap-2.5 rounded-md py-1 text-start text-[13px] hover:bg-pane"
-                onClick={() =>
-                  void bus.execute('nav.deck.open', { deckId: deck.id }).catch(console.error)
-                }
+                onClick={() => run('nav.deck.open', { deckId: deck.id })}
               >
                 <DeckTile deck={deck} size={24} />
                 <span dir="auto" className="min-w-0 flex-1 truncate">
@@ -830,151 +818,6 @@ function RailCard({
       </div>
       {children}
     </section>
-  )
-}
-
-function PhoneTopic({ topic }: { topic: Topic }) {
-  const t = useT()
-  const { bus } = useDevice()
-  const items = useMaterial(topic.id)
-  const topics = useQuery('topic.list', { sort: 'name' })
-  const [tree, setTree] = useState(false)
-  const parentPath = topic.path.includes(TOPIC_SEPARATOR)
-    ? topic.path.slice(0, topic.path.lastIndexOf(TOPIC_SEPARATOR))
-    : null
-  const parent = parentPath ? topics?.find((other) => other.path === parentPath) : undefined
-  const add = useAddMaterial()
-  const browse = useRef<HTMLInputElement>(null)
-  return (
-    <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-      <PhoneBar
-        back={{
-          label: parent ? topicName(parent.path) : t('screen.topics'),
-          onBack: () =>
-            void (
-              parent
-                ? bus.execute('nav.topic.open', { topicId: parent.id })
-                : bus.execute('nav.topics.open')
-            ).catch(console.error),
-        }}
-      />
-      <TopicHeader
-        topic={topic}
-        phone
-        actions={
-          <>
-            <button
-              type="button"
-              aria-label={t('topic.showTree')}
-              className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
-              onClick={() => setTree(true)}
-            >
-              <Hash className="size-4.5" />
-            </button>
-            <TopicMenu topic={topic} />
-          </>
-        }
-      />
-      <StatsStrip topic={topic} phone />
-      {topic.subtopics.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-            {t('topic.subtopics')}
-          </h2>
-          <ul className="overflow-hidden rounded-xl border border-line bg-surface">
-            {topic.subtopics.map((sub) => (
-              <li key={sub.id} className="border-b border-line-soft last:border-0">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-3 px-4 py-3 text-start"
-                  onClick={() =>
-                    void bus.execute('nav.topic.open', { topicId: sub.id }).catch(console.error)
-                  }
-                >
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span dir="auto" className="truncate font-mono text-[14px]">
-                      {topicName(sub.path)}
-                    </span>
-                    <span className="text-[12.5px] text-ink-4">
-                      {[
-                        t('home.cards', { count: sub.cards }),
-                        ...(sub.hasMaterial ? [t('topics.hasMaterial')] : []),
-                      ].join(' · ')}
-                    </span>
-                  </span>
-                  <MasteryBar mastery={sub.mastery} className="w-[96px]" />
-                  <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Summary topic={topic} phone />
-      <Section
-        title={t('topic.material')}
-        action={
-          <Button variant="outline" size="sm" onClick={() => browse.current?.click()}>
-            <Upload />
-            {t('topic.upload')}
-            <input
-              ref={browse}
-              type="file"
-              multiple
-              accept={MATERIAL_TYPES}
-              className="hidden"
-              onChange={(event) => {
-                void add.addFiles(topic.id, [...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
-          </Button>
-        }
-      >
-        {items && items.filter((m) => m.kind !== 'link').length > 0 && (
-          <div className="flex flex-col gap-2">
-            <DocumentCards
-              items={items.filter((m) => m.kind === 'document' || m.kind === 'note')}
-            />
-            <div className="flex flex-wrap gap-2">
-              {items
-                .filter((m) => m.kind === 'image')
-                .map((item) => (
-                  <ImageFigure key={item.id} item={item} />
-                ))}
-            </div>
-          </div>
-        )}
-        {items && items.some((m) => m.kind === 'link') && (
-          <LinkRows items={items.filter((m) => m.kind === 'link')} />
-        )}
-        <AddLinkForm onAdd={(url) => add.addLink(topic.id, url)} />
-      </Section>
-      <button
-        type="button"
-        className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 text-[14px]"
-        onClick={() =>
-          void bus
-            .execute('nav.browse.open', { query: queryTerm('tag', topic.path) })
-            .catch(console.error)
-        }
-      >
-        {t('home.cards', { count: topic.cards })}
-        <span className="flex items-center gap-1 text-brand-text">
-          {t('topic.openInBrowse')}
-          <ChevronRight className="size-4 rtl:-scale-x-100" />
-        </span>
-      </button>
-      <Dialog open={tree} onOpenChange={setTree}>
-        <DialogContent className="top-auto bottom-0 max-h-[80dvh] translate-y-0 overflow-y-auto rounded-b-none">
-          <DialogHeader>
-            <DialogTitle>{t('screen.topics')}</DialogTitle>
-            <DialogDescription className="sr-only">{t('topic.showTree')}</DialogDescription>
-          </DialogHeader>
-          <TopicTree currentId={topic.id} onOpen={() => setTree(false)} />
-        </DialogContent>
-      </Dialog>
-    </div>
   )
 }
 

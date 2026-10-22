@@ -1,8 +1,8 @@
 import type { Bus } from '../bus.ts'
 import type { Progress, Signal } from '../define.ts'
 
-export const NOTES_PER_STEP = 200
-export const MEDIA_PER_STEP = 100
+const NOTES_PER_STEP = 200
+const MEDIA_PER_STEP = 100
 
 export interface ImportOptions {
   // A cancelled import stops after the running step and can resume.

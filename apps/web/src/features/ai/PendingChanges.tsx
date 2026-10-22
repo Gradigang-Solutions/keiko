@@ -8,7 +8,6 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries, useQuery } from '@/lib/read'
@@ -20,6 +19,7 @@ import {
   ProposalActions,
   useProposalCount,
 } from './ProposalReview'
+import { useRun } from '@/lib/errors'
 
 type Impact = QueryMap['proposal.impact.get']['result']
 
@@ -31,14 +31,15 @@ export function usePendingCount(): number {
 function Section({
   proposal,
   impact,
-  chatTitle,
+  chat,
   log,
   onBrowse,
   onOpenChat,
 }: {
   proposal: ProposalRow
   impact: Impact
-  chatTitle: string | null
+  /** Null when the chat isn't on this device: deleted here, or made on another one. */
+  chat: { title: string | null } | null
   log: boolean
   onBrowse: (query: string) => void
   onOpenChat: (chatId: string) => void
@@ -50,15 +51,17 @@ function Section({
   return (
     <section className="flex shrink-0 flex-col gap-2.5 border-b border-line-soft px-5 py-4 last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-4">
-        {chatId ? (
+        {chatId && chat ? (
           <button
             type="button"
             dir="auto"
             className="font-medium text-brand-text hover:underline"
             onClick={() => onOpenChat(chatId)}
           >
-            {t('ask.fromChat', { title: chatTitle ?? t('ask.aChat') })}
+            {t('ask.fromChat', { title: chat.title ?? t('ask.aChat') })}
           </button>
+        ) : chatId ? (
+          <span className="font-medium text-ink-2">{t('ask.fromChatNotHere')}</span>
         ) : (
           <span dir="auto" className="font-medium text-ink-2">
             {proposal.source.client
@@ -93,7 +96,7 @@ function Section({
 
 export function PendingChanges() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const [open, setOpen] = useState(false)
   const [log, setLog] = useState(false)
   useUiAction('pendingChanges.open', () => setOpen(true))
@@ -109,12 +112,15 @@ export function PendingChanges() {
           const { proposal } = impact
           const chatId = proposal.source.chatId
           // An explanation's or a fix's chat isn't in Ask AI's list: read on its own.
-          const unlisted = async (chat: string) =>
-            (await ask('ai.chat.get', { chatId: chat }).catch(() => null))?.chat.title || null
+          const unlisted = async (chat: string) => {
+            const found = (await ask('ai.chat.get', { chatId: chat }).catch(() => null))?.chat
+            return found ? { title: found.title || null } : null
+          }
+          const listed = chatId ? titles.get(chatId) : undefined
           return {
             proposal,
             impact,
-            chatTitle: chatId ? (titles.get(chatId) ?? (await unlisted(chatId))) : null,
+            chat: listed ? { title: listed } : chatId ? await unlisted(chatId) : null,
           }
         }),
       )
@@ -128,9 +134,9 @@ export function PendingChanges() {
     else if (data && data.length > 0) hadChanges.current = true
     else if (data?.length === 0 && hadChanges.current) setOpen(false)
   }, [open, data])
-  const go = (run: () => Promise<unknown>) => {
+  const go: typeof run = (...call) => {
     setOpen(false)
-    void run().catch(console.error)
+    run(...call)
   }
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -148,15 +154,15 @@ export function PendingChanges() {
           {data?.length === 0 && (
             <p className="px-5 py-8 text-center text-[13.5px] text-ink-4">{t('ask.pendingNone')}</p>
           )}
-          {data?.map(({ proposal, impact, chatTitle }) => (
+          {data?.map(({ proposal, impact, chat }) => (
             <Section
               key={proposal.id}
               proposal={proposal}
               impact={impact}
-              chatTitle={chatTitle}
+              chat={chat}
               log={log}
-              onBrowse={(query) => go(() => bus.execute('nav.browse.open', { query }))}
-              onOpenChat={(chatId) => go(() => bus.execute('nav.ai.open', { chatId }))}
+              onBrowse={(query) => go('nav.browse.open', { query })}
+              onOpenChat={(chatId) => go('nav.ai.open', { chatId })}
             />
           ))}
         </div>

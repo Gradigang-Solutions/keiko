@@ -6,7 +6,6 @@ import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { accountRoutes } from './auth/routes.ts'
-import { chatRoutes } from './chats/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
 import { createLiveChannel } from './sync/live.ts'
 import { createAuth, type AuthConfig } from './auth/auth.ts'
@@ -109,7 +108,6 @@ export function createServer(config: ServerConfig) {
       issuer: `${apiUrl}/auth`,
     }),
   )
-  app.route('/', chatRoutes(auth, { storage: libraries.chats }))
   if (files) app.route('/', fileRoutes(auth, files, pool))
   app.route(
     '/',
@@ -143,7 +141,7 @@ export function createServer(config: ServerConfig) {
  * Better Auth ties ceremonies to the request's session, so another account signed in here would
  * get the new passkey or be the only one offered. Dropping a session only takes rights away.
  */
-export const NEW_SIGN_IN_HEADER = 'x-keiko-new-sign-in'
+const NEW_SIGN_IN_HEADER = 'x-keiko-new-sign-in'
 
 const newSignIn = (url: URL, request: Request) =>
   request.headers.has(NEW_SIGN_IN_HEADER) &&

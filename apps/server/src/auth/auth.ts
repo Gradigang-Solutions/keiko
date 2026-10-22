@@ -3,7 +3,9 @@ import { cimd } from '@better-auth/cimd'
 import { fetchClientMetadataResource } from '@better-auth/cimd/node'
 import { mcp } from '@better-auth/mcp'
 import { passkey } from '@better-auth/passkey'
-import { betterAuth, type BetterAuthOptions, type Session, type User } from 'better-auth'
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- lets TypeScript name the passkey plugin's types in the inferred `Auth`
+import type {} from '@simplewebauthn/server'
+import { betterAuth, type Session } from 'better-auth'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
 import { parseCookies } from 'better-auth/cookies'
@@ -13,6 +15,7 @@ import { passkeyEmail, UNNAMED_ACCOUNT } from '@keiko/commands'
 import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface OAuthClient {
   clientId: string
   clientSecret: string
@@ -49,48 +52,12 @@ const providerNames: Record<string, string> = {
   discord: 'Discord',
 }
 
-/** Narrowed: Better Auth's inferred type names WebAuthn types this package can't reach. */
-export interface Auth {
-  handler(request: Request): Promise<Response>
-  api: {
-    getSession(args: {
-      headers: Headers
-      query?: { disableRefresh?: boolean }
-    }): Promise<{ session: Session; user: User } | null>
-  }
-  options: BetterAuthOptions
-  $context: Promise<{
-    sessionConfig: { freshAge: number }
-    adapter: {
-      findOne<T>(args: {
-        model: string
-        where: { field: string; value: string }[]
-      }): Promise<T | null>
-      delete(args: { model: string; where: { field: string; value: string }[] }): Promise<void>
-      create<T>(args: {
-        model: string
-        data: Record<string, unknown>
-        forceAllowId?: boolean
-      }): Promise<T>
-    }
-    internalAdapter: {
-      updateUser(userId: string, data: Record<string, unknown>): Promise<User>
-      createSession(
-        userId: string,
-        dontRememberMe?: boolean,
-        override?: Partial<Session>,
-        overrideAll?: boolean,
-      ): Promise<Session>
-    }
-  }>
-}
-
 export const isFresh = (session: Pick<Session, 'createdAt'>, freshAge: number) =>
   Date.now() - new Date(session.createdAt).getTime() < freshAge * 1000
 
 export const MCP_SCOPES = ['read', 'propose'] as const
 
-export const MAXIMUM_SESSIONS = 20
+const MAXIMUM_SESSIONS = 20
 
 // The multi-session plugin writes an account's cookie once and never extends it: a refreshed
 // session's cookie gets its lifetime again, or the browser would drop it while the session lives
@@ -145,7 +112,9 @@ const multiSessionCookies = (): BetterAuthPlugin => ({
   },
 })
 
-export function createAuth(config: AuthConfig): Auth {
+export type Auth = ReturnType<typeof createAuth>
+
+export function createAuth(config: AuthConfig) {
   const { pool, tokens } = config
   const origins = [config.appUrl, ...config.trustedOrigins]
 

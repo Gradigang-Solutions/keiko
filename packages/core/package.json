@@ -17,6 +17,8 @@
     "build": "tsdown src/index.ts --dts --format esm"
   },
   "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "entities": "^8.1.0",
     "ts-fsrs": "5.4.2",
     "zod": "^4.6.5"
   }

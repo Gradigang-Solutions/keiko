@@ -24,7 +24,6 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -33,6 +32,7 @@ import type { DeckNode } from '@/lib/decks'
 import { masteryTone } from '@/components/Topic'
 import { questionOf } from '@/lib/cards'
 import { DeckTile } from '@/components/DeckTile'
+import { useRun } from '@/lib/errors'
 
 type Results = QueryMap['search.results.get']['result']
 
@@ -47,7 +47,7 @@ interface Row {
   open: () => void
 }
 
-export function Highlight({ text, needle }: { text: string; needle: string }) {
+function Highlight({ text, needle }: { text: string; needle: string }) {
   if (!needle) return <>{text}</>
   const parts: ReactNode[] = []
   const lower = text.toLowerCase()
@@ -79,7 +79,7 @@ export function SearchDialog() {
   const t = useT()
   const phone = usePhone()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const askAi = useAskAi()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -104,9 +104,15 @@ export function SearchDialog() {
   const topics = useQuery('topic.list', open && !needle ? { sort: 'studied' } : null)
   const decks = useQuery('deck.list', open && !needle ? undefined : null)
 
-  const run = (execute: () => Promise<unknown>) => {
+  const go: typeof run = (...call) => {
     setOpen(false)
-    void execute().catch(console.error)
+    run(...call)
+  }
+  const askAboutQuery = () => {
+    const text = query.trim()
+    if (!askAi || !text) return
+    setOpen(false)
+    askAi.ask(text)
   }
 
   const rows = useMemo<Row[]>(() => {
@@ -125,7 +131,7 @@ export function SearchDialog() {
           title: topic.path,
           mono: true,
           detail: topic.title ?? undefined,
-          open: () => run(() => bus.execute('nav.topic.open', { topicId: topic.id })),
+          open: () => go('nav.topic.open', { topicId: topic.id }),
         })
       }
       const flat: DeckNode[] = []
@@ -145,7 +151,7 @@ export function SearchDialog() {
           group: 'recent',
           icon: <DeckTile deck={deck} size={22} />,
           title: deck.path.split('::').join(' · '),
-          open: () => run(() => bus.execute('nav.deck.open', { deckId: deck.id })),
+          open: () => go('nav.deck.open', { deckId: deck.id }),
         })
       }
       return recent
@@ -175,7 +181,7 @@ export function SearchDialog() {
               {format.percent(topic.mastery / 100)}
             </span>
           ) : undefined,
-        open: () => run(() => bus.execute('nav.topic.open', { topicId: topic.id })),
+        open: () => go('nav.topic.open', { topicId: topic.id }),
       })
     }
     for (const item of r.material) {
@@ -196,7 +202,7 @@ export function SearchDialog() {
             )}
           </>
         ),
-        open: () => run(() => bus.execute('nav.material.open', { materialId: item.id })),
+        open: () => go('nav.material.open', { materialId: item.id }),
       })
     }
     for (const card of r.cards) {
@@ -223,7 +229,7 @@ export function SearchDialog() {
             {when && ` · ${when}`}
           </>
         ),
-        open: () => run(() => bus.execute('ui.cardEditor.open', { cardId: card.id })),
+        open: () => go('ui.cardEditor.open', { cardId: card.id }),
       })
     }
     if (r.totals.cards > r.cards.length && r.cards.length > 0) {
@@ -234,7 +240,7 @@ export function SearchDialog() {
         title: (
           <span className="text-brand-text">{t('search.allCards', { count: r.totals.cards })}</span>
         ),
-        open: () => run(() => bus.execute('nav.browse.open', { query: settled.trim() })),
+        open: () => go('nav.browse.open', { query: settled.trim() }),
       })
     }
     for (const deck of r.decks) {
@@ -244,7 +250,7 @@ export function SearchDialog() {
         icon: <DeckTile deck={deck} size={22} />,
         title: <Highlight text={deck.path.split('::').join(' · ')} needle={words} />,
         detail: deck.matching ? t('search.deckMatching', { count: deck.matching }) : undefined,
-        open: () => run(() => bus.execute('nav.deck.open', { deckId: deck.id })),
+        open: () => go('nav.deck.open', { deckId: deck.id }),
       })
     }
     const first = r.topics[0]
@@ -255,7 +261,7 @@ export function SearchDialog() {
         icon: <Plus />,
         title: t('search.newCardTagged', { topic: first.path }),
         end: <CommandKeys id="ui.newCard.open" />,
-        open: () => run(() => bus.execute('ui.newCard.open', { topicIds: [first.id] })),
+        open: () => go('ui.newCard.open', { topicIds: [first.id] }),
       })
     }
     if (askAi && found.filter === 'all') {
@@ -265,11 +271,11 @@ export function SearchDialog() {
         icon: <Sparkle />,
         title: t('search.askAi', { query: settled.trim() }),
         end: <Shortcut keys="Mod+Enter" />,
-        open: () => void bus.execute('ui.search.askAi').catch(console.error),
+        open: askAboutQuery,
       })
     }
     return out
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `run` and `t` follow the render
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `go` and `t` follow the render
   }, [needle, found, topics, decks, minute, settled, askAi === null])
 
   useEffect(() => setActive(0), [rows.length, needle, filter])
@@ -295,34 +301,14 @@ export function SearchDialog() {
     setQuery(given ?? '')
     setFilter('all')
   })
-  useUiAction('search.close', () => setOpen(false))
-  useUiAction('search.query.set', ({ query: next }) => {
-    openWhenCurrent.current = false
-    setQuery(next)
-  })
-  useUiAction('search.filter.set', ({ filter: next }) =>
-    setFilter(
-      (was) => next ?? searchFilters[(searchFilters.indexOf(was) + 1) % searchFilters.length]!,
-    ),
-  )
-  useUiAction('search.result.open', () => {
+  const openResult = () => {
     if (current) {
       rows[active]?.open()
       return
     }
     openWhenCurrent.current = true
     settleNow()
-  })
-
-  useUiAction('search.askAi', () => {
-    const text = query.trim()
-    if (!askAi || !text) return
-    setOpen(false)
-    askAi.ask(text)
-  })
-
-  const exec = (id: 'ui.search.filter.set' | 'ui.search.result.open' | 'ui.search.askAi') =>
-    void bus.execute(id).catch(console.error)
+  }
   const totals = results?.totals
   const counts: Record<SearchFilter, number | undefined> = totals
     ? {
@@ -371,11 +357,10 @@ export function SearchDialog() {
               'min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-4',
               phone ? 'text-[16px]' : 'text-[18px]',
             )}
-            onChange={(event) =>
-              void bus
-                .execute('ui.search.query.set', { query: event.target.value })
-                .catch(console.error)
-            }
+            onChange={(event) => {
+              openWhenCurrent.current = false
+              setQuery(event.target.value)
+            }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault()
@@ -385,13 +370,15 @@ export function SearchDialog() {
                 setActive((i) => Math.max(0, i - 1))
               } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault()
-                exec('ui.search.askAi')
+                askAboutQuery()
               } else if (event.key === 'Enter') {
                 event.preventDefault()
-                exec('ui.search.result.open')
+                openResult()
               } else if (event.key === 'Tab') {
                 event.preventDefault()
-                exec('ui.search.filter.set')
+                setFilter(
+                  (was) => searchFilters[(searchFilters.indexOf(was) + 1) % searchFilters.length]!,
+                )
               }
             }}
           />
@@ -399,7 +386,7 @@ export function SearchDialog() {
             <button
               type="button"
               className="text-[15px] text-brand-text"
-              onClick={() => void bus.execute('ui.search.close').catch(console.error)}
+              onClick={() => setOpen(false)}
             >
               {t('dialog.cancel')}
             </button>
@@ -424,9 +411,7 @@ export function SearchDialog() {
                   filter === f ? 'bg-pane font-medium text-ink-1' : 'hover:bg-pane/60',
                   phone && filter === f && 'bg-brand text-on-brand',
                 )}
-                onClick={() =>
-                  void bus.execute('ui.search.filter.set', { filter: f }).catch(console.error)
-                }
+                onClick={() => setFilter(f)}
               >
                 {t(`search.filter.${f}`)}
                 {counts[f] !== undefined && (

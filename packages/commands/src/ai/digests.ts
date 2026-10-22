@@ -22,7 +22,8 @@ import {
   noteTypeOf,
   requireTopic,
 } from '../content/lookup.ts'
-import type { CommandContext, QueryContext, StatsRange } from '../define.ts'
+import type { CommandContext, QueryContext } from '../define.ts'
+import type { StatsRange } from '../ui/types.ts'
 import {
   AGAIN_BLOCK,
   againBlocks,
@@ -37,7 +38,9 @@ import {
   statsRetentionGet,
   statsSummaryGet,
 } from '../stats/queries.ts'
-import { clip } from './views.ts'
+import { clip, tagsLine } from './views.ts'
+import { groupBy } from '../groupBy.ts'
+import { editDistance, similarity, trigrams } from '../content/similarity.ts'
 import { whole } from '../paging.ts'
 
 /** Computed for the model, so it reasons over the numbers rather than counting reviews itself. */
@@ -98,8 +101,7 @@ function noteTexts(q: QueryContext) {
 const topicsOf = (card: CardRow) => card.tags.filter((tag) => !isStatusTag(tag))
 
 function cardWhere(view: StudyView, card: CardRow) {
-  const status = card.tags.filter(isStatusTag)
-  return `card ${card.id} (note ${card.noteId}; deck ${deckPath(view.decks, card.deckId)}; topics ${topicsOf(card).join(', ') || 'none'}${status.length > 0 ? `; Anki tags ${status.join(', ')}` : ''})`
+  return `card ${card.id} (note ${card.noteId}; deck ${deckPath(view.decks, card.deckId)}; ${tagsLine(card.tags)})`
 }
 
 function stateOf(view: StudyView, cardId: string): string {
@@ -197,22 +199,7 @@ const WEAK_CARDS = 15
 const LIKE_CARDS = 2
 const COMPARED = 3000
 
-function pairsOf(text: string): Set<string> {
-  const letters = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
-  const pairs = new Set<string>()
-  for (let i = 0; i < letters.length - 1; i++) pairs.add(letters.slice(i, i + 2))
-  return pairs
-}
-
-/** Dice's coefficient over pairs of letters, 0 to 1. */
-function likeness(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
-  if (a.size === 0 || b.size === 0) return 0
-  let shared = 0
-  for (const pair of a) if (b.has(pair)) shared++
-  return (2 * shared) / (a.size + b.size)
-}
-
-const ALIKE = 0.6
+const ALIKE = 0.45
 
 /** Lists the cards whose question is like each one's: they may interfere. */
 export async function weakSpotsDigest(
@@ -261,7 +248,7 @@ export async function weakSpotsDigest(
       types.set(note.noteTypeId, await noteTypeOf(q.store, note.noteTypeId))
     const type = types.get(note.noteTypeId)
     const cue = type?.fields[0]
-    cueOf.set(note.id, pairsOf(cue ? fieldText(note.fields[cue.id] ?? '', cue.format) : ''))
+    cueOf.set(note.id, trigrams(cue ? fieldText(note.fields[cue.id] ?? '', cue.format) : ''))
   }
   const textOf = noteTexts(q)
   lines.push('', 'The cards (most Again first):')
@@ -277,7 +264,7 @@ export async function weakSpotsDigest(
           other.noteId !== card.noteId &&
           topicsOf(other).some((t) => tags.has(t) && card.tags.includes(t)),
       )
-      .map((other) => ({ other, score: likeness(cue, cueOf.get(other.noteId) ?? new Set()) }))
+      .map((other) => ({ other, score: similarity(cue, cueOf.get(other.noteId) ?? new Set()) }))
       .filter(({ score }) => score >= ALIKE)
       .toSorted((a, b) => b.score - a.score)
       .slice(0, LIKE_CARDS)
@@ -344,7 +331,7 @@ export async function trendDigest(
       : '- No earlier period to compare (all time).',
     `- Retention goal ${percent(goal)}; mature cards ${summary.mature}; streak ${summary.streak} days.`,
     `- By ${bucket} (start: retention on review cards, reviews, minutes): ${trend.map((row) => `${row.start}: ${percent(row.retention)}, ${row.reviews}, ${row.minutes}`).join('; ')}.`,
-    `- Due in the next 14 days (today first, a backlog included): ${forecast.map((day) => day.count).join(', ')}.`,
+    `- Due in the next 14 days (today first, a backlog included): ${forecast.days.map((day) => day.count).join(', ')}.`,
   ]
   const settingsOf = (deckId: string) => {
     const settings = view.settingsOf(deckId)
@@ -410,28 +397,6 @@ function nameKey(path: string): string {
     .join('::')
 }
 
-function edits(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i]
-    for (let j = 1; j <= b.length; j++)
-      next[j] = Math.min(
-        row[j]! + 1,
-        next[j - 1]! + 1,
-        row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
-      )
-    row = next
-  }
-  return row[b.length]!
-}
-
-/** `Map.groupBy` is past ES2023. */
-function groupedBy<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>()
-  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
-  return groups
-}
-
 const LISTED_TOPICS = 1000
 
 export async function tagsDigest(q: QueryContext): Promise<string> {
@@ -468,12 +433,12 @@ export async function tagsDigest(q: QueryContext): Promise<string> {
   if (topics.length > LISTED_TOPICS)
     lines.push(`- and ${topics.length - LISTED_TOPICS} more (topic_list reads them).`)
 
-  const byKey = groupedBy(topics, (topic) => nameKey(topic.path))
+  const byKey = groupBy(topics, (topic) => nameKey(topic.path))
   const same = [...byKey.values()].filter((group) => group.length > 1)
   const grouped = new Set(same.flat().map((topic) => topic.id))
   // A letter or two apart, under one parent: a typo or a variant (long names may differ more).
   const near: [string, string][] = []
-  const byParent = groupedBy(
+  const byParent = groupBy(
     topics.filter((topic) => !grouped.has(topic.id)),
     (topic) => nameKey(topic.path.split('::').slice(0, -1).join('::')),
   )
@@ -486,7 +451,8 @@ export async function tagsDigest(q: QueryContext): Promise<string> {
       for (const b of leaves.slice(i + 1)) {
         const shorter = Math.min(a.leaf.length, b.leaf.length)
         if (shorter < 4 || Math.abs(a.leaf.length - b.leaf.length) > 2) continue
-        if (edits(a.leaf, b.leaf) <= (shorter >= 8 ? 2 : 1)) near.push([a.topic.path, b.topic.path])
+        if (editDistance(a.leaf, b.leaf) <= (shorter >= 8 ? 2 : 1))
+          near.push([a.topic.path, b.topic.path])
       }
   }
   lines.push('', 'Likely duplicates:')

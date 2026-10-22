@@ -14,23 +14,7 @@ import { createTestApp, restart, type TestApp } from '../../src/testing/index.ts
 import { seed } from '../fixture.ts'
 import { DAY, HOUR, grade } from '../study.ts'
 import type { SyncSuiteBackend } from './backend.ts'
-
-const DROPPED = 'The connection dropped'
-
-function through(
-  server: TestSyncServer,
-  wrap: (
-    inner: ReturnType<TestSyncServer['forUser']>,
-  ) => Partial<ReturnType<TestSyncServer['forUser']>>,
-): TestSyncServer {
-  return {
-    ...server,
-    forUser(userId) {
-      const inner = server.forUser(userId)
-      return { ...inner, ...wrap(inner) }
-    },
-  }
-}
+import { DROPPED, through } from './network.ts'
 
 /** Every table but the device's own, each sorted by id. */
 export async function libraryOf(store: Pick<Store, 'all'>) {
@@ -329,6 +313,24 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect(phone.deviceBackups).toHaveLength(1)
       expect(await phone.bus.query('sync.status.get')).toMatchObject({ state: 'idle', pending: 0 })
       await expect(phone.bus.execute('app.undo')).rejects.toMatchObject({ code: 'unavailable' })
+      expect(await libraryOf(phone.store)).toEqual(await libraryOf(mac.store))
+    })
+
+    test('a removal goes up with an upload: a library merging in later with an older version doesn’t bring it back', async () => {
+      const server = await backend.create()
+      const mac = createTestApp({ server, deviceId: 'mac' })
+      const phone = createTestApp({ server, deviceId: 'phone' })
+      await mac.bus.execute('noteType.create', { name: 'Custom', from: 'basic' })
+      phone.clock.advance(HOUR)
+      await phone.bus.execute('noteType.create', { name: 'Custom', from: 'basic' })
+      await phone.bus.execute('app.undo')
+      await upload(phone)
+
+      await mac.bus.execute('sync.run')
+      await phone.bus.execute('sync.run')
+
+      const types = await mac.bus.query('noteType.list')
+      expect(types.map((type) => type.name)).not.toContain('Custom')
       expect(await libraryOf(phone.store)).toEqual(await libraryOf(mac.store))
     })
 

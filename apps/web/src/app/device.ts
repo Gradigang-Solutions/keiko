@@ -2,7 +2,9 @@ import type {
   Activity,
   AnswerEvent,
   Bus,
+  CommandId,
   CommandListItem,
+  CommandMap,
   Progress,
   RunEffect,
   RunRecord,
@@ -22,14 +24,14 @@ import {
 } from '@/lib/remote'
 import { documentService } from '@/features/material'
 
-export type QueryReads = ReadSource[]
+type QueryReads = ReadSource[]
 
 export interface DeviceChange {
   tables: ReadonlySet<ReadSource>
   reset: boolean
 }
 
-export interface PageFiles {
+interface PageFiles {
   put(file: Blob): Promise<string>
   get(hash: string): Promise<Blob | null>
   blobs: { has(hash: string): Promise<boolean> }
@@ -38,7 +40,7 @@ export interface PageFiles {
   byName(name: string): Promise<Blob | null>
 }
 
-export interface PageRegistry {
+interface PageRegistry {
   get(libraryId: string): Promise<Library | undefined>
   list(): Promise<Library[]>
   setProfile(accountId: string, profile: Profile): Promise<void>
@@ -54,7 +56,11 @@ export interface PageRegistry {
 
 export interface WebDevice {
   bus: Bus
-  previewCards(id: string, params: unknown): Promise<{ added: number; removed: number }>
+  /** What a run would return, and the cards it would add and remove, changing nothing. */
+  preview<K extends CommandId>(
+    id: K,
+    params: CommandMap[K]['params'],
+  ): Promise<{ result: CommandMap[K]['result']; cards: { added: number; removed: number } }>
   query(id: string, params: unknown): Promise<{ value: unknown; tables: QueryReads }>
   onChange(listener: (change: DeviceChange) => void): () => void
   onAnswer(listener: (chatId: string, seq: number, event: AnswerEvent) => void): () => void
@@ -290,11 +296,8 @@ export async function startDevice(options: {
       }
       return answer
     },
-    async previewCards(id, params) {
-      const { cards } = (await call(['bus', 'preview'], [id, params])) as {
-        cards: { added: number; removed: number }
-      }
-      return cards
+    async preview(id, params) {
+      return (await call(['bus', 'preview'], [id, params])) as never
     },
     onChange(listener) {
       changeListeners.add(listener)

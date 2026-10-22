@@ -12,13 +12,13 @@ import { ChevronRight, FileText, Play, Sparkles } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQueries, useQuery } from '@/lib/read'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { reviewPath, useStartReview } from '@/features/review'
-import { useView } from '@/lib/views'
+import { saveView, useView } from '@/lib/views'
 import { usePhone } from '@/lib/phone'
 import { CustomSessionDialog } from './CustomSession'
 import { EmptyHome } from './EmptyHome'
@@ -31,11 +31,11 @@ import { WeekStrip } from '@/components/WeekStrip'
 
 export function Home() {
   const minute = useMinute()
-  const decks = useQuery('deck.list', undefined, [minute], true)
-  const today = useToday(decks, minute)
+  const phone = usePhone()
+  const sort = useView('home.deckSort')
+  const decks = useQuery('deck.list', { today: true, sort: phone ? 'due' : sort }, [minute], true)
   const startReview = useStartReview()
   const [custom, setCustom] = useState(false)
-  const phone = usePhone()
   useScreenKeys('home', { 'review.start': () => void startReview({ scope: { kind: 'all' } }) })
 
   if (decks === undefined) return null
@@ -44,7 +44,7 @@ export function Home() {
     <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-1 pb-4 sm:gap-7 sm:px-7 sm:pt-8 sm:pb-7">
       <Greeting
         empty={empty}
-        decks={empty ? 0 : today && decks.filter((d) => (today.get(d.id)?.total ?? 0) > 0).length}
+        decks={empty ? 0 : decks.filter((d) => (d.today?.total ?? 0) > 0).length}
       />
       <Resume />
       <ResumeImport />
@@ -59,7 +59,7 @@ export function Home() {
                 <Streak />
                 <Retention />
               </section>
-              <PhoneDecks decks={decks} today={today} />
+              <PhoneDecks decks={decks} />
               <RecentTopics phone />
             </>
           ) : (
@@ -72,7 +72,7 @@ export function Home() {
                 </div>
               </section>
               <section className="flex flex-wrap items-start gap-4">
-                <DecksTable decks={decks} today={today} />
+                <DecksTable decks={decks} sort={sort} />
                 <RecentTopics phone={false} />
               </section>
             </>
@@ -85,25 +85,6 @@ export function Home() {
 }
 
 type DeckNode = NonNullable<ReturnType<typeof useQuery<'deck.list'>>>[number]
-type Today = NonNullable<ReturnType<typeof useQuery<'review.queue.get'>>>
-
-function useToday(decks: readonly DeckNode[] | undefined, minute: number) {
-  return useQueries(
-    async (ask) => {
-      if (!decks) return undefined
-      const counts = await Promise.all(
-        decks.map(async (deck) => {
-          const today = await ask('review.queue.get', { scope: { deckId: deck.id } })
-          return [deck.id, today] as const
-        }),
-      )
-      return new Map<string, Today>(counts)
-    },
-    [decks?.map((deck) => deck.id).join(' ')],
-    [minute],
-    'home.today',
-  )
-}
 
 function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean }) {
   const t = useT()
@@ -156,7 +137,7 @@ function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean 
 
 function Resume() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const minute = useMinute()
   const open = useQueries(
     async (ask) => {
@@ -182,14 +163,7 @@ function Resume() {
       <Button onClick={() => void router.navigate({ href: reviewPath(open.id) })}>
         {t('home.resume')}
       </Button>
-      <Button
-        variant="outline"
-        onClick={() =>
-          void bus
-            .execute('review.end', { sessionId: open.id })
-            .catch((e: unknown) => reportFailure(t, e))
-        }
-      >
+      <Button variant="outline" onClick={() => run('review.end', { sessionId: open.id })}>
         {t('home.endSession')}
       </Button>
     </section>
@@ -207,11 +181,11 @@ function DueToday({
 }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const startReview = useStartReview()
   const queue = useQuery('review.queue.get', {}, [minute], true)
   // Today's count shows beside the chart.
-  const forecast = useQuery('review.forecast.get', { days: 8 }, [minute], true)?.slice(1)
+  const forecast = useQuery('review.forecast.get', { days: 8 }, [minute], true)?.days.slice(1)
   const kinds = [
     { kind: 'review', count: queue?.review ?? 0, color: 'bg-ink-1' },
     { kind: 'learning', count: queue?.learning ?? 0, color: 'bg-amber' },
@@ -280,7 +254,7 @@ function DueToday({
             <button
               type="button"
               className="text-[12.5px] text-brand-text hover:underline"
-              onClick={() => void bus.execute('nav.stats.open').catch(console.error)}
+              onClick={() => run('nav.stats.open')}
             >
               {t('home.forecast')}
             </button>
@@ -384,30 +358,12 @@ function Card({ className, children }: { className?: string; children?: React.Re
   )
 }
 
-const sortsWith = (
-  today: ReadonlyMap<string, Today> | undefined,
-): Record<DeckSort, (a: DeckNode, b: DeckNode) => number> => ({
-  due: (a, b) => (today?.get(b.id)?.total ?? 0) - (today?.get(a.id)?.total ?? 0),
-  name: () => 0,
-  studied: (a, b) => (b.lastStudied ?? -Infinity) - (a.lastStudied ?? -Infinity),
-  maturity: (a, b) => b.matureShare - a.matureShare,
-})
-
 const COLUMNS = 'grid-cols-[minmax(0,1fr)_56px_56px_56px_120px_92px_40px]'
 
-function DecksTable({
-  decks,
-  today,
-}: {
-  decks: DeckNode[]
-  today: ReadonlyMap<string, Today> | undefined
-}) {
+function DecksTable({ decks, sort }: { decks: DeckNode[]; sort: DeckSort }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
-  const sort = useView('home.deckSort')
-  const sorts = sortsWith(today)
-  const sorted = decks.toSorted((a, b) => sorts[sort](a, b) || a.name.localeCompare(b.name))
+  const run = useRun()
   return (
     <div className="min-w-0 flex-[2_1_560px] overflow-hidden rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-2.5 border-b border-line-soft px-5 py-4">
@@ -422,11 +378,7 @@ function DecksTable({
           <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup
               value={sort}
-              onValueChange={(value) =>
-                void bus
-                  .execute('ui.home.deckSort.set', { sort: value as DeckSort })
-                  .catch(console.error)
-              }
+              onValueChange={(value) => saveView('home.deckSort', value as DeckSort)}
             >
               {(['due', 'name', 'studied', 'maturity'] as const).map((value) => (
                 <DropdownMenuRadioItem key={value} value={value}>
@@ -440,7 +392,7 @@ function DecksTable({
           variant="outline"
           size="sm"
           className="h-7 text-[12.5px] font-normal"
-          onClick={() => void bus.execute('ui.newDeck.open').catch(console.error)}
+          onClick={() => run('ui.newDeck.open')}
         >
           {t('home.newDeck')}
         </Button>
@@ -461,8 +413,8 @@ function DecksTable({
             <div>{t('home.column.lastStudied')}</div>
             <div />
           </div>
-          {sorted.map((deck) => (
-            <DeckLine key={deck.id} deck={deck} today={today?.get(deck.id)} />
+          {decks.map((deck) => (
+            <DeckLine key={deck.id} deck={deck} />
           ))}
         </div>
       </div>
@@ -470,10 +422,10 @@ function DecksTable({
   )
 }
 
-function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
+function DeckLine({ deck }: { deck: DeckNode }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const startReview = useStartReview()
   const count = (value: number | undefined, tone: string) => (
     <div className={cn('text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
@@ -490,7 +442,7 @@ function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined })
       <button
         type="button"
         className="flex min-w-0 items-center gap-3 text-start"
-        onClick={() => void bus.execute('nav.deck.open', { deckId: deck.id }).catch(console.error)}
+        onClick={() => run('nav.deck.open', { deckId: deck.id })}
       >
         <span
           className="flex size-[30px] shrink-0 items-center justify-center rounded-lg text-[12px] font-semibold"
@@ -510,9 +462,9 @@ function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined })
           </span>
         </span>
       </button>
-      {count(today?.new, 'text-brand-text')}
-      {count(today?.learning, 'text-amber')}
-      {count(today?.review, 'font-medium text-ink-1')}
+      {count(deck.today?.new, 'text-brand-text')}
+      {count(deck.today?.learning, 'text-amber')}
+      {count(deck.today?.review, 'font-medium text-ink-1')}
       <div className="flex items-center gap-2">
         <div className="h-1 flex-1 overflow-hidden rounded-sm bg-line-soft">
           <div
@@ -539,17 +491,8 @@ function DeckLine({ deck, today }: { deck: DeckNode; today: Today | undefined })
   )
 }
 
-function PhoneDecks({
-  decks,
-  today,
-}: {
-  decks: DeckNode[]
-  today: ReadonlyMap<string, Today> | undefined
-}) {
+function PhoneDecks({ decks }: { decks: DeckNode[] }) {
   const t = useT()
-  const sorted = decks.toSorted(
-    (a, b) => sortsWith(today).due(a, b) || a.name.localeCompare(b.name),
-  )
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline gap-3 pe-11">
@@ -561,17 +504,17 @@ function PhoneDecks({
         ))}
       </div>
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
-        {sorted.map((deck) => (
-          <PhoneDeckRow key={deck.id} deck={deck} today={today?.get(deck.id)} />
+        {decks.map((deck) => (
+          <PhoneDeckRow key={deck.id} deck={deck} />
         ))}
       </div>
     </section>
   )
 }
 
-function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefined }) {
+function PhoneDeckRow({ deck }: { deck: DeckNode }) {
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const count = (value: number | undefined, tone: string) => (
     <span className={cn('w-7 text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
@@ -581,15 +524,15 @@ function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefine
     <button
       type="button"
       className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0"
-      onClick={() => void bus.execute('nav.deck.open', { deckId: deck.id }).catch(console.error)}
+      onClick={() => run('nav.deck.open', { deckId: deck.id })}
     >
       <DeckTile deck={deck} size={30} />
       <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
         {deck.name}
       </span>
-      {count(today?.new, 'text-brand-text')}
-      {count(today?.learning, 'text-amber')}
-      {count(today?.review, 'font-medium text-ink-1')}
+      {count(deck.today?.new, 'text-brand-text')}
+      {count(deck.today?.learning, 'text-amber')}
+      {count(deck.today?.review, 'font-medium text-ink-1')}
       <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
     </button>
   )
@@ -598,11 +541,10 @@ function PhoneDeckRow({ deck, today }: { deck: DeckNode; today: Today | undefine
 function RecentTopics({ phone }: { phone: boolean }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const topics = useQuery('topic.list', { sort: 'studied' }, [useMinute()], true)
   const recent = (topics ?? []).filter((topic) => topic.lastStudied !== null).slice(0, 5)
-  const open = (topicId: string) =>
-    void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  const open = (topicId: string) => run('nav.topic.open', { topicId })
   if (phone) {
     if (recent.length === 0) return null
     return (
@@ -612,7 +554,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
           <button
             type="button"
             className="ms-auto text-[13px] text-brand-text"
-            onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+            onClick={() => run('nav.topics.open')}
           >
             {t('home.all')}
           </button>
@@ -654,7 +596,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
         <button
           type="button"
           className="ms-auto text-[12.5px] text-brand-text hover:underline"
-          onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+          onClick={() => run('nav.topics.open')}
         >
           {t('home.allTopics')}
         </button>
@@ -670,9 +612,7 @@ function RecentTopics({ phone }: { phone: boolean }) {
               key={topic.id}
               type="button"
               className="flex flex-col gap-[7px] rounded-[9px] p-2.5 text-start hover:bg-pane"
-              onClick={() =>
-                void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
-              }
+              onClick={() => run('nav.topic.open', { topicId: topic.id })}
             >
               <div className="flex w-full items-center gap-2">
                 <TopicDot path={topic.path} />

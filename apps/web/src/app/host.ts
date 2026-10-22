@@ -17,12 +17,7 @@ import {
   type ReadTables,
   type TableName,
 } from '@keiko/core'
-import {
-  createDeviceChats,
-  createHttpAccountService,
-  createHttpChatServer,
-  createHttpSyncServer,
-} from '@keiko/data'
+import { createHttpAccountService, createHttpSyncServer } from '@keiko/data'
 import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { openDeviceAi } from '@/lib/ai'
@@ -65,7 +60,6 @@ const ui: UiService = {
   navigate: (route) => void callPage(['ui', 'navigate'], [route], true),
   canGoBack: () => canGoBack,
   back: () => void callPage(['ui', 'back'], [], true),
-  setView: (name, value) => void callPage(['ui', 'setView'], [name, value], true),
   act: (action) => void callPage(['ui', 'act'], [action], true),
 }
 
@@ -160,14 +154,7 @@ async function start() {
   const exports = exportService(files)
   const libraryFiles = libraryFileService(store, files, exports, library)
   const aiDatabase = await openOpfsSqlite(names.ai)
-  const chatServer = createHttpChatServer(api)
-  const chats = createDeviceChats({
-    local: openSqliteChats(aiDatabase),
-    server: () => (library.accountId ? chatServer : null),
-    uploadFiles: (hashes) => files.upload(hashes),
-    onRefused: (chatId, error) =>
-      console.warn(`The account's chat store refused a change to chat ${chatId}:`, error.message),
-  })
+  const chats = openSqliteChats(aiDatabase)
   const answers = createAnswers()
   const device = createDevice({
     store,
@@ -272,7 +259,7 @@ async function start() {
       call: (...args: Parameters<Bus['call']>) => bus.call(...args),
       async preview(id: string, params: unknown) {
         const preview = bus.preview as (id: string, p: unknown) => ReturnType<Bus['preview']>
-        const { changes } = await preview(id, params)
+        const { result, changes } = await preview(id, params)
         let added = 0
         let removed = 0
         for (const { table, before, after } of changes) {
@@ -282,7 +269,7 @@ async function start() {
           if (!was && is) added++
           if (was && !is) removed++
         }
-        return { cards: { added, removed } }
+        return { result, cards: { added, removed } }
       },
     },
     files: {

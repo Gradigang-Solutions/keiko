@@ -26,7 +26,7 @@ async function livePresets(ctx: { store: ReadTables }): Promise<PresetRow[]> {
   return (await ctx.store.all('presets')).filter((preset) => !preset.deleted)
 }
 
-export const presetCreate = defineCommand({
+const presetCreate = defineCommand({
   id: 'preset.create',
   title: 'New preset',
   schema: presetSettingsPatch.extend({
@@ -66,7 +66,7 @@ export const presetCreate = defineCommand({
   },
 })
 
-export const presetRename = defineCommand({
+const presetRename = defineCommand({
   id: 'preset.rename',
   title: 'Rename preset',
   schema: z.object({ presetId: entityId, name: presetName }),
@@ -84,7 +84,7 @@ export const presetRename = defineCommand({
   },
 })
 
-export const presetUpdate = defineCommand({
+const presetUpdate = defineCommand({
   id: 'preset.update',
   title: 'Edit preset',
   schema: presetSettingsPatch
@@ -108,7 +108,7 @@ export const presetUpdate = defineCommand({
   },
 })
 
-export const presetDelete = defineCommand({
+const presetDelete = defineCommand({
   id: 'preset.delete',
   title: 'Delete preset',
   schema: z.object({ presetId: entityId }),
@@ -140,7 +140,7 @@ async function decksByPreset(ctx: { store: ReadTables }) {
   return using
 }
 
-export const presetList = defineQuery({
+const presetList = defineQuery({
   id: 'preset.list',
   title: 'Presets',
   async run(_params, ctx) {
@@ -153,7 +153,7 @@ export const presetList = defineQuery({
   },
 })
 
-export const presetGet = defineQuery({
+const presetGet = defineQuery({
   id: 'preset.get',
   title: 'Preset',
   schema: z.object({ presetId: entityId }),
@@ -169,3 +169,7 @@ export const presetGet = defineQuery({
     }
   },
 })
+
+export const commands = [presetCreate, presetRename, presetUpdate, presetDelete] as const
+
+export const queries = [presetList, presetGet] as const

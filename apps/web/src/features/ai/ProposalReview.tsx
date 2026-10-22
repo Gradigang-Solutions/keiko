@@ -1,5 +1,5 @@
 import type { QueryMap } from '@keiko/commands'
-import type { JsonValue, ProposalItem, ProposalRow } from '@keiko/core'
+import { plainLine, type JsonValue, type ProposalItem, type ProposalRow } from '@keiko/core'
 import type { MessageKey } from '@keiko/i18n'
 import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { useLongChanges } from '@/components/LongChange'
 import { questionOf } from '@/lib/cards'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
@@ -322,7 +322,7 @@ type Params = Record<string, unknown>
 export function useItemTitle() {
   const headline = useHeadline()
   return (impact: ItemImpact | undefined): string => {
-    const title = (impact?.note?.after[0] ?? '').replace(/<[^>]*>/g, '')
+    const title = plainLine(impact?.note?.after[0] ?? '')
     return impact ? headline(impact, title) : title
   }
 }
@@ -342,15 +342,12 @@ export const Markdown = ({ source, className }: { source: string; className?: st
 const pendingOf = (proposal: ProposalRow) => proposal.status === 'pending'
 
 export function useToggle(proposalId: string) {
-  const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   return (item: { itemId: string; status: ProposalItem['status'] }) =>
-    void bus
-      .execute(item.status === 'accepted' ? 'proposal.item.reject' : 'proposal.item.accept', {
-        proposalId,
-        itemId: item.itemId,
-      })
-      .catch((error: unknown) => reportFailure(t, error))
+    run(item.status === 'accepted' ? 'proposal.item.reject' : 'proposal.item.accept', {
+      proposalId,
+      itemId: item.itemId,
+    })
 }
 
 export function NoteEdit({
@@ -660,7 +657,7 @@ export function useProposalCount() {
 
 export function ProposalActions({ proposal, wide }: { proposal: ProposalRow; wide?: boolean }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const long = useLongChanges()
   const accepted = proposal.items.filter((item) => item.status === 'accepted').length
   if (!pendingOf(proposal)) return null
@@ -669,9 +666,7 @@ export function ProposalActions({ proposal, wide }: { proposal: ProposalRow; wid
     <div className={cn('flex items-center gap-2', wide && 'w-full [&>button]:flex-1')}>
       <Button
         variant={wide ? 'outline' : 'ghost'}
-        onClick={() =>
-          void bus.execute('proposal.discard', { proposalId: proposal.id }).catch(fail)
-        }
+        onClick={() => run('proposal.discard', { proposalId: proposal.id })}
       >
         {t('ask.rejectAll')}
       </Button>
@@ -711,13 +706,13 @@ export function ProposalReview({
   onOpenChange: (open: boolean) => void
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const count = useProposalCount()
   const data = useProposal(open ? proposalId : null)
   const [log, setLog] = useState(false)
   const browse = (query: string) => {
     onOpenChange(false)
-    void bus.execute('nav.browse.open', { query }).catch(console.error)
+    run('nav.browse.open', { query })
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

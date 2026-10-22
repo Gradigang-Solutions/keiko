@@ -1,11 +1,6 @@
 import { z } from 'zod'
-import {
-  defineCommand,
-  defineQuery,
-  type AvailabilityContext,
-  type Services,
-  type SyncService,
-} from '../define.ts'
+import { defineCommand, defineQuery, type AvailabilityContext } from '../define.ts'
+import type { Services, SyncService } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import { reviewInProgress } from '../review/load.ts'
 
@@ -28,7 +23,7 @@ async function engine<T>(services: Services, call: (sync: SyncService) => Promis
 const notReviewing = async (ctx: AvailabilityContext) =>
   !(await reviewInProgress(ctx.store, ctx.settings, ctx.now, ctx.timeZone))
 
-export const syncRun = defineCommand({
+const syncRun = defineCommand({
   id: 'sync.run',
   effects: ['sync'],
   title: 'Sync now',
@@ -39,7 +34,7 @@ export const syncRun = defineCommand({
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.run()),
 })
 
-export const syncLocalDiscard = defineCommand({
+const syncLocalDiscard = defineCommand({
   id: 'sync.local.discard',
   effects: ['sync'],
   title: 'Download from server',
@@ -51,7 +46,7 @@ export const syncLocalDiscard = defineCommand({
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.download()),
 })
 
-export const syncRemoteOverwrite = defineCommand({
+const syncRemoteOverwrite = defineCommand({
   id: 'sync.remote.overwrite',
   effects: ['sync'],
   title: 'Upload this device',
@@ -63,7 +58,7 @@ export const syncRemoteOverwrite = defineCommand({
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.upload()),
 })
 
-export const syncStatusGet = defineQuery({
+const syncStatusGet = defineQuery({
   id: 'sync.status.get',
   title: 'Sync status',
   ai: 'never',
@@ -71,3 +66,7 @@ export const syncStatusGet = defineQuery({
     return syncService(ctx.services).status()
   },
 })
+
+export const commands = [syncRun, syncLocalDiscard, syncRemoteOverwrite] as const
+
+export const queries = [syncStatusGet] as const

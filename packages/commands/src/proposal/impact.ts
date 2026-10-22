@@ -18,7 +18,7 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, entityId, liveDecks, liveTopics } from '../content/lookup.ts'
-import { dueInDays } from '../content/queries.ts'
+import { dueInDays } from '../content/cardQueries.ts'
 import { cardContents } from '../content/render.ts'
 import {
   defineQuery,
@@ -34,9 +34,7 @@ import { studyView } from '../review/queries.ts'
 /** Past it, a count (and Browse) says the rest. */
 const LISTED = 200
 
-export type { ImpactKind } from '../define.ts'
-
-export interface CardFacts {
+interface CardFacts {
   state: 'new' | 'learning' | 'review' | 'relearning'
   due: number | null
   /** Negative: overdue. */
@@ -49,7 +47,7 @@ export interface CardFacts {
   position?: number | null
 }
 
-export interface CardLine {
+interface CardLine {
   cardId: string
   /** HTML, as Browse's Front column has it. */
   front: string
@@ -57,13 +55,14 @@ export interface CardLine {
   after: Partial<CardFacts>
 }
 
-export interface NoteLine {
+interface NoteLine {
   noteId: string
   front: string
   added: string[]
   removed: string[]
 }
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface ItemImpact {
   itemId: string
   commandId: string
@@ -248,6 +247,7 @@ async function materialOf(ctx: QueryContext, item: ProposalItem): Promise<ItemIm
   return { kind: row.kind, title: row.title, topic: topic?.path ?? '' }
 }
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface DeckTopic {
   path: string
   new: boolean
@@ -354,7 +354,7 @@ function splitOf(
   return { noteId, rewrite: rewrite.itemId, added: added.map((item) => item.itemId) }
 }
 
-export const proposalImpactGet = defineQuery({
+const proposalImpactGet = defineQuery({
   id: 'proposal.impact.get',
   title: 'What a proposal changes',
   schema: z.object({ proposalId: entityId }),
@@ -514,3 +514,5 @@ export const proposalImpactGet = defineQuery({
     }
   },
 })
+
+export const queries = [proposalImpactGet] as const

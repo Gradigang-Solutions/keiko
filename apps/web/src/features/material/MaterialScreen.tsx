@@ -4,7 +4,7 @@ import { ArrowLeft, ExternalLink, Pencil, Sparkle } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { MarkdownField } from '@/features/editor'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
 import { usePhone } from '@/lib/phone'
@@ -64,9 +64,9 @@ function Frame({
   children: ReactNode
 }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const phone = usePhone()
-  const back = () => void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  const back = () => run('nav.topic.open', { topicId })
   return (
     <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-4 pt-1 pb-4 sm:px-7 sm:pt-7 sm:pb-7">
       {phone ? (

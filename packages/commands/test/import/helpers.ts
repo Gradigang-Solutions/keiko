@@ -3,7 +3,7 @@ import { openAnkiPackage, type AnkiPackage, type Generation } from '@keiko/anki'
 import { openNodeSqlite } from '@keiko/anki/node'
 import { buildPackage, bytesSource, sample, type Collection } from '@keiko/anki/testing'
 import { hex, sha256 } from '@keiko/core'
-import type { AnkiService } from '../../src/define.ts'
+import type { AnkiService } from '../../src/services.ts'
 import { createTestApp, type TestApp, type TestAppOptions } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
 

@@ -4,6 +4,8 @@ import {
   PAGE_ROWS,
   settingSpecs,
   type AsksPage,
+  type Bus,
+  type Paging,
   type PagedQueryId,
   type QueryId,
   type QueryMap,
@@ -194,6 +196,39 @@ export function useQueryOrNull<K extends QueryId>(
   ) as QueryMap[K]['result'] | null | undefined
 }
 
+/** A paged list's page, or the answer of a query that always pages (`card.search`). */
+type PageOf<K extends QueryId> = K extends PagedQueryId
+  ? QueryMap[K]['page']
+  : Extract<QueryMap[K]['result'], Paging>
+
+/** From the first page, `pageSize` rows at a time, until `wanted` are read or none are left. */
+export async function readPages<K extends QueryId, Row>(
+  ask: Ask | Bus['query'],
+  id: K,
+  params: NonNullable<QueryMap[K]['params']>,
+  rowsOf: (page: PageOf<K>) => readonly Row[],
+  wanted: number,
+  pageSize = MAX_PAGE_ROWS,
+): Promise<{ rows: Row[]; total: number; more: boolean }> {
+  const rows: Row[] = []
+  let total = 0
+  let cursor: string | null = null
+  for (let left = wanted; left > 0;) {
+    const limit = Math.min(left, pageSize)
+    const page = (await (ask as AnyAsk)(id, {
+      ...params,
+      limit,
+      ...(cursor === null ? {} : { cursor }),
+    })) as PageOf<K> & Paging
+    rows.push(...rowsOf(page))
+    total = page.total
+    cursor = page.nextCursor
+    if (cursor === null) break
+    left -= limit
+  }
+  return { rows, total, more: cursor !== null }
+}
+
 export interface Pages<Row> {
   rows: Row[]
   total: number
@@ -217,27 +252,16 @@ export function usePages<K extends PagedQueryId, Row>(
   const [shown, setShown] = useState({ key, pages: 1 })
   const pages = shown.key === key ? shown.pages : 1
   const read = useQueries(
-    async (ask) => {
-      if (params === null) return undefined
-      const rows: Row[] = []
-      let total = 0
-      let cursor: string | null = null
-      for (let wanted = pages * pageSize; wanted > 0;) {
-        const limit = Math.min(wanted, MAX_PAGE_ROWS)
-        const page = await (ask as AnyAsk)(id, {
-          ...params,
-          limit,
-          ...(cursor === null ? {} : { cursor }),
-        })
-        const typed = page as QueryMap[K]['page']
-        rows.push(...rowsOf(typed))
-        total = typed.total
-        cursor = typed.nextCursor
-        if (cursor === null) break
-        wanted -= limit
-      }
-      return { rows, total, more: cursor !== null }
-    },
+    async (ask) =>
+      params === null
+        ? undefined
+        : readPages(
+            ask,
+            id,
+            params,
+            rowsOf as (page: PageOf<K>) => readonly Row[],
+            pages * pageSize,
+          ),
     [id, key, pages],
     refresh,
     keep && params !== null ? `pages:${id}:${key}:${pages}:${pageSize}` : undefined,

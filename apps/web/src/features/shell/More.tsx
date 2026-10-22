@@ -1,11 +1,11 @@
 import { BarChart3, ChevronRight, Inbox, Search, Settings, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useQuery, useSettingValue } from '@/lib/read'
 import { usePendingCount } from '@/features/ai'
 import { AccountStatus } from './AccountStatus'
+import { useRun } from '@/lib/errors'
 
 const row = (icon: ReactNode, label: string, run: () => void, end?: ReactNode) => (
   <button
@@ -23,7 +23,7 @@ const row = (icon: ReactNode, label: string, run: () => void, end?: ReactNode) =
 export function More() {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const cards = useQuery('card.count', { query: '' })
   const pending = usePendingCount()
   const aiOn = useSettingValue('ai.enabled') === true
@@ -37,7 +37,7 @@ export function More() {
         | 'ui.pendingChanges.open',
     ) =>
     () =>
-      void bus.execute(id).catch(console.error)
+      run(id)
   return (
     <div className="flex flex-col gap-5 px-4 pt-1 pb-8">
       <h1 className="font-serif text-[32px] leading-tight">{t('shell.more')}</h1>

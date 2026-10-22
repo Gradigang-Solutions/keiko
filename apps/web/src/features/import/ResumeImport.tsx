@@ -1,24 +1,16 @@
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useAsync, useQuery } from '@/lib/read'
 import { useAbortImport } from './ImportDialog'
 
 export function ResumeImport() {
   const t = useT()
-  const { bus, files } = useDevice()
+  const run = useRun()
+  const { files } = useDevice()
   const imports = useQuery('import.list', undefined)
   const unfinished = imports?.find((row) => row.status === 'running')
   const here = useAsync(
@@ -46,38 +38,24 @@ export function ResumeImport() {
         </span>
       </div>
       {here && (
-        <Button
-          onClick={() =>
-            void bus.execute('ui.import.open', { importId: unfinished.id }).catch(console.error)
-          }
-        >
+        <Button onClick={() => run('ui.import.open', { importId: unfinished.id })}>
           {t('settings.resume')}
         </Button>
       )}
       <Button variant="outline" disabled={busy !== null} onClick={() => setAsking(true)}>
         {t('settings.abort')}
       </Button>
-      <AlertDialog open={asking} onOpenChange={setAsking}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('settings.abortTitle', { name: unfinished.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.abortBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() =>
-                abort(unfinished.id).catch((error: unknown) => reportFailure(t, error))
-              }
-            >
-              {t('settings.abort')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('settings.abortTitle', { name: unfinished.name })}
+        body={t('settings.abortBody')}
+        action={t('settings.abort')}
+        destructive
+        onConfirm={() =>
+          void abort(unfinished.id).catch((error: unknown) => reportFailure(t, error))
+        }
+      />
     </section>
   )
 }

@@ -10,6 +10,7 @@ import { mediaNamesIn } from './media.ts'
 export const fieldFormats = ['markdown', 'html'] as const
 export type FieldFormat = (typeof fieldFormats)[number]
 
+/** @public Named in the declarations emitted for what returns it. */
 export interface NoteTypeField {
   id: string
   name: string
@@ -131,7 +132,7 @@ export function fieldsByName(
   return Object.fromEntries(noteType.fields.map((field) => [field.name, values[field.id] ?? '']))
 }
 
-export const clozeSlot = (n: number) => `c${n}`
+const clozeSlot = (n: number) => `c${n}`
 
 // As in Anki: a template whose front shows no field content makes no card.
 export function cardSlots(
@@ -245,7 +246,7 @@ export function renderCard(input: {
   }
 }
 
-export const FIELD_NAME = /^[^:{}"#^/\s][^:{}"]*$/
+const FIELD_NAME = /^[^:{}"#^/\s][^:{}"]*$/
 
 export function fieldNameProblem(name: string): string | null {
   if (!FIELD_NAME.test(name)) return 'A field name can’t start with #, ^, / or contain :, {, } or "'

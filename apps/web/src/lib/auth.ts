@@ -35,7 +35,7 @@ const client = createAuthClient({
 
 export type Provider = 'google' | 'github' | 'discord'
 
-export class SignInError extends Error {
+class SignInError extends Error {
   override name = 'SignInError'
   readonly reason: string | null
   constructor(message: string, reason: string | null = null) {
@@ -112,7 +112,7 @@ export async function currentAccount(): Promise<SignedInAccount | null> {
   return data ? accountOf(data.user) : null
 }
 
-export function currentAccountWithin(ms: number): Promise<SignedInAccount | null> {
+function currentAccountWithin(ms: number): Promise<SignedInAccount | null> {
   return Promise.race([
     currentAccount(),
     new Promise<never>((_, reject) =>
@@ -270,7 +270,7 @@ export function replaceRecoveryKey(): Promise<string> {
   return post<{ recoveryKey: string }>('/account/recovery-key').then((answer) => answer.recoveryKey)
 }
 
-export async function newRecoveryKey(): Promise<string | null> {
+async function newRecoveryKey(): Promise<string | null> {
   return post<{ recoveryKey: string }>('/account/recovery-key')
     .then((answer) => answer.recoveryKey)
     .catch(() => null)

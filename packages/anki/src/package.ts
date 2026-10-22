@@ -19,7 +19,7 @@ const collectionFile: Record<Generation, string> = {
   latest: 'collection.anki21b',
 }
 
-export class AnkiPackageError extends Error {
+class AnkiPackageError extends Error {
   override name = 'AnkiPackageError'
 }
 

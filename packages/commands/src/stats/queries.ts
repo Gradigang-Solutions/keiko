@@ -20,11 +20,13 @@ import {
   type ReviewBucketRow,
   type ReviewRating,
   type ReviewRow,
+  type SchedulingState,
   type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
 import { deckPath, deckSubtree, entityId, liveTopics, requireTopic } from '../content/lookup.ts'
-import { defineQuery, statsRangeDays, statsRanges, type StatsRange } from '../define.ts'
+import { defineQuery } from '../define.ts'
+import { statsRangeDays, statsRanges, type StatsRange } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { faceText, LIST_TEXT } from '../ai/views.ts'
 import {
@@ -125,16 +127,25 @@ async function bucketTallies(
   return buckets.map(fromBucket).filter((tally) => first === null || view.dayOf(tally.at) >= first)
 }
 
-// 0–100: mean recall probability now; never-reviewed cards count as 0.
+/** A card's recall probability at `at`; never reviewed, 0. */
+export function recallOf(
+  view: StudyView,
+  deckId: string,
+  state: SchedulingState | null,
+  at: number,
+): number {
+  return state && state.state !== 'new' ? view.schedulerOf(deckId).retrievability(state, at) : 0
+}
+
+/** 0–100: the cards' mean recall, from their summed recall. */
+export const masteryFrom = (recall: number, cards: number) =>
+  cards === 0 ? 0 : Math.round((100 * recall) / cards)
+
 export function masteryOf(view: StudyView, cards: readonly CardRow[]): number {
-  if (cards.length === 0) return 0
   let sum = 0
-  for (const card of cards) {
-    const state = view.states.get(card.id) ?? null
-    if (state && state.state !== 'new')
-      sum += view.schedulerOf(card.deckId).retrievability(state, view.now)
-  }
-  return Math.round((100 * sum) / cards.length)
+  for (const card of cards)
+    sum += recallOf(view, card.deckId, view.states.get(card.id) ?? null, view.now)
+  return masteryFrom(sum, cards.length)
 }
 
 // A card whose schedule nothing changed since `at` had the state it has now; the others'
@@ -155,10 +166,7 @@ export async function masteryAt(
       changed.push(card)
       continue
     }
-    const state = view.states.get(card.id) ?? null
-    if (state && state.state !== 'new') {
-      sum += view.schedulerOf(card.deckId).retrievability(state, at)
-    }
+    sum += recallOf(view, card.deckId, view.states.get(card.id) ?? null, at)
   }
   const ids = changed.map((card) => card.id)
   const allReviews = await ctx.store.whereMany('reviews', 'cardId', ids)
@@ -168,11 +176,10 @@ export async function masteryAt(
       entry.at <= at && sinceCreation(card, entry)
     const reviews = allReviews[i]!.filter(before)
     const changes = allChanges[i]!.filter(before)
-    const scheduler = view.schedulerOf(card.deckId)
-    const state = replayReviews(scheduler, reviews, changes)
-    if (state && state.state !== 'new') sum += scheduler.retrievability(state, at)
+    const state = replayReviews(view.schedulerOf(card.deckId), reviews, changes)
+    sum += recallOf(view, card.deckId, state, at)
   }
-  return Math.round((100 * sum) / cards.length)
+  return masteryFrom(sum, cards.length)
 }
 
 async function scopeOf(ctx: QueryContext, view: StudyView, scope: StatsScope) {
@@ -300,7 +307,7 @@ export const statsSummaryGet = defineQuery({
   },
 })
 
-export const statsHeatmapGet = defineQuery({
+const statsHeatmapGet = defineQuery({
   id: 'stats.heatmap.get',
   title: 'Review history',
   schema: z.object({
@@ -382,7 +389,7 @@ export const statsRetentionGet = defineQuery({
 const RECENT_DAYS = 30
 
 // The trend is that 30-day retention as it stood at the end of each of the last 31 days.
-export const statsRetentionRecentGet = defineQuery({
+const statsRetentionRecentGet = defineQuery({
   id: 'stats.retention.recent.get',
   title: 'Recent retention',
   ai: 'never',
@@ -408,7 +415,7 @@ export const statsRetentionRecentGet = defineQuery({
   },
 })
 
-export const statsAnswersGet = defineQuery({
+const statsAnswersGet = defineQuery({
   id: 'stats.answers.get',
   title: 'Answer buttons',
   schema: z.object({ range, scope: statsScope }),
@@ -427,7 +434,7 @@ export const statsAnswersGet = defineQuery({
   },
 })
 
-export const statsTimeGet = defineQuery({
+const statsTimeGet = defineQuery({
   id: 'stats.time.get',
   title: 'Time studied',
   schema: z.object({ days: z.number().int().min(1).max(366), scope: statsScope }),
@@ -450,10 +457,17 @@ export const statsTimeGet = defineQuery({
         ms.set(day, (ms.get(day) ?? 0) + bucket.durationMs)
       }
     }
-    return Array.from({ length: days }, (_, i) => {
+    const rows = Array.from({ length: days }, (_, i) => {
       const date = addDays(view.today, i - days + 1)
       return { date, minutes: Math.round((ms.get(date) ?? 0) / 60_000) }
     })
+    // Days before studying started don't count.
+    const first = rows.findIndex((day) => day.minutes > 0)
+    const studied = rows.reduce((sum, day) => sum + day.minutes, 0)
+    return {
+      days: rows,
+      averageMinutes: first >= 0 ? Math.round(studied / (rows.length - first)) : 0,
+    }
   },
 })
 
@@ -596,7 +610,7 @@ export const statsByTopicGet = defineQuery({
 
 const WEAK_SPOTS_SHOWN = 10
 
-export const topicWeakSpotsGet = defineQuery({
+const topicWeakSpotsGet = defineQuery({
   id: 'topic.weakSpots.get',
   title: 'Weak spots',
   schema: z.object({ topicId: entityId, days: z.number().int().min(1).max(365).optional() }),
@@ -643,3 +657,15 @@ export const topicWeakSpotsGet = defineQuery({
   },
   forAi: (cards) => cards.map((card) => ({ ...card, front: faceText(card.front, LIST_TEXT) })),
 })
+
+export const queries = [
+  statsSummaryGet,
+  statsHeatmapGet,
+  statsRetentionGet,
+  statsRetentionRecentGet,
+  statsAnswersGet,
+  statsTimeGet,
+  statsByDeckGet,
+  statsByTopicGet,
+  topicWeakSpotsGet,
+] as const

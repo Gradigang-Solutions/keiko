@@ -1,9 +1,10 @@
-import { fieldsByName, isStatusTag, type ReadTables } from '@keiko/core'
+import { fieldsByName, type ReadTables } from '@keiko/core'
 import { deckPath, liveDecks, noteTypeOf } from '../content/lookup.ts'
 import type { CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import type { ContextItem } from './conversation.ts'
 import { readsOf, sessionDigest } from './digests.ts'
+import { clip, tagsLine } from './views.ts'
 
 export async function contextDetails(
   ctx: CommandContext,
@@ -26,12 +27,12 @@ export async function contextDetails(
 }
 
 /** Past it, the model reads them by their ids. */
-export const DETAILED_CARDS = 100
+const DETAILED_CARDS = 100
 
 const DETAIL_FIELD_CHARS = 1500
 
 /** So the model works from them rather than reading each card. Null past `DETAILED_CARDS`. */
-export async function cardDetails(
+async function cardDetails(
   store: ReadTables,
   context: readonly ContextItem[],
 ): Promise<string | null> {
@@ -49,14 +50,11 @@ export async function cardDetails(
     const type = note ? await noteTypeOf(store, note.noteTypeId) : undefined
     if (!note || note.deleted || !type) continue
     const where = [...new Set(noteCards.map((card) => deckPath(decks, card.deckId)))].join(', ')
-    const status = note.tags.filter(isStatusTag)
     lines.push(
-      `- note ${noteId} (${type.name}; deck ${where}; cards ${noteCards.map((card) => card.id).join(', ')}; topics ${note.tags.filter((tag) => !isStatusTag(tag)).join(', ') || 'none'}${status.length > 0 ? `; Anki tags ${status.join(', ')}` : ''})`,
+      `- note ${noteId} (${type.name}; deck ${where}; cards ${noteCards.map((card) => card.id).join(', ')}; ${tagsLine(note.tags)})`,
     )
     for (const [name, value] of Object.entries(fieldsByName(type, note.fields))) {
-      const text =
-        value.length > DETAIL_FIELD_CHARS ? `${value.slice(0, DETAIL_FIELD_CHARS)}…` : value
-      lines.push(`  ${name}: ${text.replace(/\n/g, '\n    ')}`)
+      lines.push(`  ${name}: ${clip(value, DETAIL_FIELD_CHARS).replace(/\n/g, '\n    ')}`)
     }
   }
   return lines.length > 1 ? lines.join('\n') : null

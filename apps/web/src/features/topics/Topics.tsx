@@ -28,8 +28,6 @@ import {
   X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { useDevice } from '@/lib/deviceContext'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -38,6 +36,7 @@ import { saveView, useView } from '@/lib/views'
 import { TopicTree, type TreeNode } from './TopicTree'
 import { ShowMore } from '@/components/ShowMore'
 import { MasteryBar, TopicDot } from '@/components/Topic'
+import { useRun } from '@/lib/errors'
 
 type TopicRow = QueryMap['topic.list']['page']['topics'][number]
 
@@ -74,6 +73,8 @@ const largestFirst: Record<TopicOrder, boolean> = {
 }
 
 const firstSort = (by: TopicOrder) => ({ by, descending: by === 'mastery' })
+const sortTopics = ({ by, descending }: { by: TopicOrder; descending: boolean }) =>
+  saveView('topics.sort', { by, ...(descending ? { descending } : {}) })
 
 const valuesDescend = (sort: { by: TopicOrder; descending?: boolean }) =>
   largestFirst[sort.by] !== Boolean(sort.descending)
@@ -85,13 +86,6 @@ export function Topics({ deckId }: { deckId?: string }) {
   const filter = useView('topics.filter')
   const view = useView('topics.view')
   const sort = useView('topics.sort')
-  useUiAction('topics.materialFilter.set', ({ filter: next }) => saveView('topics.filter', next))
-  useUiAction('topics.sort.set', ({ by, descending }) =>
-    saveView('topics.sort', { by, ...(descending ? { descending } : {}) }),
-  )
-  useUiAction('topics.view.set', ({ view: next }) =>
-    saveView('topics.view', next ?? (view === 'grid' ? 'list' : 'grid')),
-  )
 
   if (!topics || !counts) return null
   if (counts.all === 0) return <NoTopics phone={phone} />
@@ -151,7 +145,6 @@ function Header({ counts }: { counts: TopicCounts }) {
 function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilter }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
   const labels: Record<TopicFilter, string> = {
     all: t('topics.all'),
     with: t('topics.withMaterial'),
@@ -169,9 +162,7 @@ function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilt
             'flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-[13px] text-ink-3 max-sm:flex-1',
             filter === f && 'bg-surface font-medium text-ink-1 shadow-xs',
           )}
-          onClick={() =>
-            void bus.execute('ui.topics.materialFilter.set', { filter: f }).catch(console.error)
-          }
+          onClick={() => saveView('topics.filter', f)}
         >
           {labels[f]}
           <span className="font-mono text-[11px] text-ink-4 max-sm:hidden">
@@ -185,7 +176,7 @@ function FilterTabs({ counts, filter }: { counts: TopicCounts; filter: TopicFilt
 
 function DeckChip({ deckId }: { deckId: string }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const deck = useQuery('deck.get', { deckId })
   if (!deck) return null
   return (
@@ -195,7 +186,7 @@ function DeckChip({ deckId }: { deckId: string }) {
         type="button"
         aria-label={t('topics.allDecks')}
         className="rounded-full p-0.5 text-ink-4 hover:bg-pane hover:text-ink-1"
-        onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+        onClick={() => run('nav.topics.open')}
       >
         <X className="size-3.5" />
       </button>
@@ -205,14 +196,8 @@ function DeckChip({ deckId }: { deckId: string }) {
 
 function SortMenu({ sort }: { sort: { by: TopicOrder; descending?: boolean } }) {
   const t = useT()
-  const { bus } = useDevice()
   return (
-    <Select
-      value={sort.by}
-      onValueChange={(by) =>
-        void bus.execute('ui.topics.sort.set', firstSort(by as TopicOrder)).catch(console.error)
-      }
-    >
+    <Select value={sort.by} onValueChange={(by) => sortTopics(firstSort(by as TopicOrder))}>
       <SelectTrigger size="sm" className="gap-1.5" aria-label={t('topics.sortLabel')}>
         <span className="text-ink-4">{t('topics.sortLabel')}:</span>
         <SelectValue />
@@ -230,7 +215,6 @@ function SortMenu({ sort }: { sort: { by: TopicOrder; descending?: boolean } }) 
 
 function ViewToggle({ view }: { view: 'grid' | 'list' }) {
   const t = useT()
-  const { bus } = useDevice()
   return (
     <div className="flex rounded-lg bg-pane p-0.5">
       {(
@@ -248,9 +232,7 @@ function ViewToggle({ view }: { view: 'grid' | 'list' }) {
             'flex size-7 items-center justify-center rounded-md text-ink-4',
             view === value && 'bg-surface text-ink-1 shadow-xs',
           )}
-          onClick={() =>
-            void bus.execute('ui.topics.view.set', { view: value }).catch(console.error)
-          }
+          onClick={() => saveView('topics.view', value)}
         >
           <Icon className="size-3.5" />
         </button>
@@ -264,7 +246,7 @@ const plainLine = (markdown: string) =>
     .replace(/[#>*_`$~]|\[(.*?)\]\(.*?\)/g, (match, label?: string) => label ?? '')
     .trim()
 
-export function MaterialCounts({
+function MaterialCounts({
   kinds,
   className,
 }: {
@@ -317,7 +299,7 @@ function useMeta() {
 
 function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const meta = useMeta()
   if (topics.length === 0) {
     return <p className="py-10 text-center text-[13.5px] text-ink-4">{t('topics.noMatch')}</p>
@@ -333,9 +315,7 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
             type="button"
             aria-label={topic.title ?? topicName(topic.path)}
             className="absolute inset-0 rounded-xl"
-            onClick={() =>
-              void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
-            }
+            onClick={() => run('nav.topic.open', { topicId: topic.id })}
           />
           <span className="flex min-w-0 items-center gap-2">
             <TopicDot path={topic.path} />
@@ -372,7 +352,7 @@ function TopicGrid({ topics }: { topics: readonly TopicRow[] }) {
 function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const sort = useView('topics.sort')
   const descend = valuesDescend(sort)
   const header = (label: string, by: TopicOrder | null, end = false) => (
@@ -389,12 +369,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
             sort.by === by && 'text-ink-1',
           )}
           onClick={() =>
-            void bus
-              .execute(
-                'ui.topics.sort.set',
-                sort.by === by ? { by, descending: !sort.descending } : firstSort(by),
-              )
-              .catch(console.error)
+            sortTopics(sort.by === by ? { by, descending: !sort.descending } : firstSort(by))
           }
         >
           {label}
@@ -424,9 +399,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
             <tr
               key={topic.id}
               className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
-              onClick={() =>
-                void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
-              }
+              onClick={() => run('nav.topic.open', { topicId: topic.id })}
             >
               <td className="px-3 py-2.5">
                 <span className="flex items-center gap-2">
@@ -437,7 +410,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
                     className="truncate font-mono text-[12.5px]"
                     onClick={(event) => {
                       event.stopPropagation()
-                      void bus.execute('nav.topic.open', { topicId: topic.id }).catch(console.error)
+                      run('nav.topic.open', { topicId: topic.id })
                     }}
                   >
                     {topic.path}
@@ -472,7 +445,7 @@ function TopicTable({ topics }: { topics: readonly TopicRow[] }) {
 
 function NoTopics({ phone }: { phone: boolean }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const chain = ['biology', 'biology::krebs-cycle', 'biology::krebs-cycle::yield']
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-6 px-4 pt-5 pb-4 sm:px-7 sm:pt-8 sm:pb-7">
@@ -495,14 +468,11 @@ function NoTopics({ phone }: { phone: boolean }) {
           ))}
         </div>
         <div className={cn('flex gap-2', phone && 'flex-col self-stretch')}>
-          <Button onClick={() => void bus.execute('ui.newTopic.open').catch(console.error)}>
+          <Button onClick={() => run('ui.newTopic.open')}>
             <Plus />
             {t('newTopic.title')}
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => void bus.execute('nav.browse.open').catch(console.error)}
-          >
+          <Button variant="outline" onClick={() => run('nav.browse.open')}>
             <Table2 />
             {t('topics.tagInBrowse')}
           </Button>
@@ -514,13 +484,12 @@ function NoTopics({ phone }: { phone: boolean }) {
 
 function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFilter }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const tree = useQuery('topic.tree.get', {})
   const [text, setText] = useState('')
   const [trail, setTrail] = useState<TreeNode[]>([])
   const needle = text.trim()
-  const open = (topicId: string) =>
-    void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  const open = (topicId: string) => run('nav.topic.open', { topicId })
   const recent = (useQuery('topic.list', { sort: 'studied' }) ?? [])
     .filter((topic) => topic.lastStudied !== null)
     .slice(0, 2)
@@ -540,7 +509,7 @@ function PhoneTopics({ counts, filter }: { counts: TopicCounts; filter: TopicFil
           type="button"
           aria-label={t('newTopic.title')}
           className="flex size-9 items-center justify-center rounded-full text-ink-1 hover:bg-pane"
-          onClick={() => void bus.execute('ui.newTopic.open').catch(console.error)}
+          onClick={() => run('ui.newTopic.open')}
         >
           <Plus className="size-5" />
         </button>

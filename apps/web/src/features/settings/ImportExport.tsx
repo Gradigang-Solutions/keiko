@@ -1,22 +1,13 @@
 import type { LibraryVersion } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from 'cn'
 import { ChevronRight, FileArchive, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { ANKI_TYPES, handImportFile, useAbortImport } from '@/features/import'
 import { ExportForm } from '@/features/export'
@@ -50,8 +41,9 @@ const RECENT_IMPORTS = 5
 
 function ImportGroup() {
   const t = useT()
+  const run = useRun()
   const format = useFormat()
-  const { bus, files } = useDevice()
+  const { files } = useDevice()
   const all = useQuery('import.list', undefined)
   const imports = all && [
     ...all.filter((row) => row.status === 'running'),
@@ -76,7 +68,7 @@ function ImportGroup() {
           onFiles={(chosen) => {
             if (!chosen[0]) return
             handImportFile(chosen[0])
-            void bus.execute('ui.import.open').catch(console.error)
+            run('ui.import.open')
           }}
         />
       </div>
@@ -124,9 +116,7 @@ function ImportGroup() {
                   key={row.id}
                   type="button"
                   className={cn(rowClass, 'hover:bg-pane')}
-                  onClick={() =>
-                    void bus.execute('ui.import.open', { importId: row.id }).catch(console.error)
-                  }
+                  onClick={() => run('ui.import.open', { importId: row.id })}
                 >
                   {about}
                   <ChevronRight className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
@@ -139,14 +129,7 @@ function ImportGroup() {
                 {unfinished ? (
                   <span className="flex gap-2">
                     {onDevice && (
-                      <Button
-                        size="sm"
-                        onClick={() =>
-                          void bus
-                            .execute('ui.import.open', { importId: row.id })
-                            .catch(console.error)
-                        }
-                      >
+                      <Button size="sm" onClick={() => run('ui.import.open', { importId: row.id })}>
                         {t('settings.resume')}
                       </Button>
                     )}
@@ -167,28 +150,18 @@ function ImportGroup() {
           })}
         </>
       )}
-      <AlertDialog open={aborting !== null} onOpenChange={(open) => !open && setAborting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('settings.abortTitle', { name: aborting?.name ?? '' })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.abortBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() => {
-                if (!aborting) return
-                abort(aborting.id).catch((error: unknown) => reportFailure(t, error))
-              }}
-            >
-              {t('settings.abort')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={aborting !== null}
+        onOpenChange={(open) => !open && setAborting(null)}
+        title={t('settings.abortTitle', { name: aborting?.name ?? '' })}
+        body={t('settings.abortBody')}
+        action={t('settings.abort')}
+        destructive
+        onConfirm={() => {
+          if (!aborting) return
+          abort(aborting.id).catch((error: unknown) => reportFailure(t, error))
+        }}
+      />
     </Group>
   )
 }
@@ -446,29 +419,19 @@ function CleanUpRow() {
       <Button variant="outline" size="sm" className={dangerButton} onClick={() => setAsking(true)}>
         {t('settings.cleanUpAction')}
       </Button>
-      <AlertDialog open={asking} onOpenChange={(on) => !on && !running && setAsking(false)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('settings.cleanUpTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('settings.cleanUpConfirm')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {running && <Progress value={running.share === null ? null : running.share * 100} />}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={running !== null}>{t('dialog.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={running !== null}
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={(event) => {
-                // The dialog stays, with its progress, until it's done.
-                event.preventDefault()
-                void purge()
-              }}
-            >
-              {t('settings.cleanUp')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={asking}
+        onOpenChange={setAsking}
+        title={t('settings.cleanUpTitle')}
+        body={t('settings.cleanUpConfirm')}
+        action={t('settings.cleanUp')}
+        destructive
+        busy={running !== null}
+        stay
+        onConfirm={() => void purge()}
+      >
+        {running && <Progress value={running.share === null ? null : running.share * 100} />}
+      </Confirm>
     </Row>
   )
 }

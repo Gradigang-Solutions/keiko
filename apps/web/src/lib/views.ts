@@ -6,7 +6,6 @@ import type {
   TopicFilter,
   TopicOrder,
   TopicView,
-  UiService,
 } from '@keiko/commands'
 import { useSyncExternalStore } from 'react'
 
@@ -71,9 +70,25 @@ const listeners = new Set<() => void>()
 const cache = new Map<string, unknown>()
 const key = (name: keyof Views) => `keiko.view.${library}.${name}`
 
+const shared = 'keiko.view.none.'
+
 export function viewsFor(libraryId: string) {
   library = libraryId
   cache.clear()
+  // Before views were kept per library they were all under `none`: the library open takes them.
+  try {
+    for (const stored of Object.keys(localStorage)) {
+      if (!stored.startsWith(shared)) continue
+      const name = stored.slice(shared.length)
+      const own = `keiko.view.${libraryId}.${name}`
+      if (name in defaults && localStorage.getItem(own) === null) {
+        localStorage.setItem(own, localStorage.getItem(stored)!)
+      }
+      localStorage.removeItem(stored)
+    }
+  } catch {
+    // Storage unavailable: nothing to take over.
+  }
 }
 
 function read<K extends keyof Views>(name: K): Views[K] {
@@ -107,8 +122,6 @@ export function saveView<K extends keyof Views>(name: K, value: Views[K]) {
   }
   for (const listener of listeners) listener()
 }
-
-export const setView: UiService['setView'] = (name, value) => saveView(name, value)
 
 export function useView<K extends keyof Views>(name: K): Views[K] {
   return useSyncExternalStore(

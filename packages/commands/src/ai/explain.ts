@@ -39,7 +39,7 @@ async function ask(
 /** One per card, so explaining it again shows the explanation again. */
 export const explanationOf = (cardId: string) => `explain-${cardId}`
 
-export const aiCardExplain = defineCommand({
+const aiCardExplain = defineCommand({
   id: 'ai.card.explain',
   title: 'Explain with AI',
   schema: z.object({ cardId: id }),
@@ -79,7 +79,7 @@ export const aiCardExplain = defineCommand({
   },
 })
 
-export const aiExplanationFollowUp = defineCommand({
+const aiExplanationFollowUp = defineCommand({
   id: 'ai.explanation.followUp',
   title: 'Ask a follow-up',
   schema: z.object({
@@ -105,7 +105,7 @@ export const aiExplanationFollowUp = defineCommand({
   },
 })
 
-export const aiCardPropose = defineCommand({
+const aiCardPropose = defineCommand({
   id: 'ai.card.propose',
   title: 'Propose a card',
   schema: z.object({ chatId: id }),
@@ -124,7 +124,7 @@ export const aiCardPropose = defineCommand({
   },
 })
 
-export const aiSelectionExplain = defineCommand({
+const aiSelectionExplain = defineCommand({
   id: 'ai.selection.explain',
   title: 'Explain selection',
   schema: z.object({
@@ -174,7 +174,7 @@ const reasonText: Record<FixReason, string> = {
   tooLong: 'too long (it asks for more than one fact, or its answer is long)',
 }
 
-export const aiCardFix = defineCommand({
+const aiCardFix = defineCommand({
   id: 'ai.card.fix',
   title: 'Fix with AI',
   schema: z.object({ cardId: id, reason: z.enum(fixReasons) }),
@@ -203,7 +203,7 @@ export const aiCardFix = defineCommand({
   },
 })
 
-export const aiChatKeep = defineCommand({
+const aiChatKeep = defineCommand({
   id: 'ai.chat.keep',
   title: 'Continue in Ask AI',
   schema: z.object({ chatId: id }),
@@ -217,3 +217,12 @@ export const aiChatKeep = defineCommand({
     await chats.update(chat, { listed: true, task: 'chat' }, ctx.clock.now())
   },
 })
+
+export const commands = [
+  aiCardExplain,
+  aiExplanationFollowUp,
+  aiCardPropose,
+  aiSelectionExplain,
+  aiCardFix,
+  aiChatKeep,
+] as const

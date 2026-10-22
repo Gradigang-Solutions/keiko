@@ -20,7 +20,7 @@ import { ArrowLeft, BookOpen, Flag, MoreHorizontal, Sparkle, X } from 'lucide-re
 import { createContext, type ReactNode, useContext, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useMinute, useQueries, useQuery, useSettingValue } from '@/lib/read'
@@ -125,6 +125,7 @@ function useReviewStep() {
 function Studying({ current }: { current: Current }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const { sessionId, cardId, revealed, done, total } = current
   const undoScope = undoScopeOf(sessionId)
   const reschedule = current.custom?.reschedule ?? true
@@ -146,15 +147,11 @@ function Studying({ current }: { current: Current }) {
   const ai = useSettingValue('ai.enabled') === true
   const panelCardId = panel?.cardId ?? cardId
   // Nothing is sent until the user asks.
-  const explain = () =>
-    void bus
-      .execute('ai.card.explain', { cardId: panelCardId })
-      .catch((error: unknown) => reportFailure(t, error))
+  const explain = () => run('ai.card.explain', { cardId: panelCardId })
   const toggleExplain = () => togglePanel('explain')
   useUiAction('review.panel.set', ({ panel: kind }) =>
     kind === 'explain' ? ai && toggleExplain() : togglePanel(kind),
   )
-  useUiAction('review.panel.close', () => setPanel(null))
   const openOnAgain = useQuery('settings.get', { section: 'review' })?.[
     'review.openMaterialOnAgain'
   ]
@@ -169,7 +166,7 @@ function Studying({ current }: { current: Current }) {
     html: faces ? `${faces.front}${revealed ? faces.back : ''}` : '',
   })
 
-  const run = async (work: () => Promise<unknown>) => {
+  const exclusive = async (work: () => Promise<unknown>) => {
     if (busy.current) return
     busy.current = true
     try {
@@ -181,14 +178,14 @@ function Studying({ current }: { current: Current }) {
     }
   }
   const reveal = () =>
-    run(async () => {
+    exclusive(async () => {
       revealedAt.current ??= Date.now()
       await bus.execute('review.reveal', { sessionId, cardId })
     })
   const grade = (rating: ReviewRating) => {
     if (!revealed) return
     if (rating === 'again' && openOnAgain === true) setPanel({ kind: 'material', cardId })
-    void run(() => {
+    void exclusive(() => {
       const now = Date.now()
       return bus.execute(
         'review.grade',
@@ -206,14 +203,14 @@ function Studying({ current }: { current: Current }) {
     })
   }
   const end = () =>
-    run(async () => {
+    exclusive(async () => {
       await bus.execute('review.end', { sessionId })
       await bus.execute('nav.home.open')
     })
 
   const undo = () => {
     if (revealed) {
-      void run(() => bus.execute('review.answer.hide', { sessionId, cardId }))
+      void exclusive(() => bus.execute('review.answer.hide', { sessionId, cardId }))
       return
     }
     void bus.execute('app.undo', { scope: undoScope }).catch((error: unknown) => {
@@ -229,8 +226,7 @@ function Studying({ current }: { current: Current }) {
       'review.end': () => (panel ? setPanel(null) : void end()),
       'ui.review.panel.set': () => togglePanel('material'),
       ...(ai ? { 'ai.card.explain': toggleExplain } : {}),
-      'ui.cardEditor.open': () =>
-        void bus.execute('ui.cardEditor.open', { cardId }).catch(console.error),
+      'ui.cardEditor.open': () => run('ui.cardEditor.open', { cardId }),
       'app.undo': undo,
     },
     {
@@ -579,13 +575,11 @@ const keepKeysOnCard = (event: Event) => event.preventDefault()
 
 function FlagMenu({ cardId }: { cardId: string }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const step = useReviewStep()
   const flag = useQuery('card.list', { cardIds: [cardId] })?.[0]?.flag ?? null
   const set = (value: FlagColor | null) =>
-    bus
-      .execute('card.flag', { cardIds: [cardId], flag: value }, step)
-      .catch((e: unknown) => reportFailure(t, e))
+    run('card.flag', { cardIds: [cardId], flag: value }, step)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -636,6 +630,7 @@ function FlagItems({
 function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const [dueDate, setDueDate] = useState(false)
   const [info, setInfo] = useState(false)
   const step = useReviewStep()
@@ -680,37 +675,25 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
             <DropdownMenuSubContent>
               <FlagItems
                 current={card?.flag ?? null}
-                onSet={(flag) =>
-                  void bus.execute('card.flag', { cardIds: [cardId], flag }, step).catch(fail)
-                }
+                onSet={(flag) => run('card.flag', { cardIds: [cardId], flag }, step)}
               />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() => void bus.execute('card.bury', { cardIds: [cardId] }, step).catch(fail)}
-          >
+          <DropdownMenuItem onSelect={() => run('card.bury', { cardIds: [cardId] }, step)}>
             {t('review.buryCard')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void forNote('card.bury')}>
             {t('review.buryNote')}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              void bus.execute('card.suspend', { cardIds: [cardId] }, step).catch(fail)
-            }
-          >
+          <DropdownMenuItem onSelect={() => run('card.suspend', { cardIds: [cardId] }, step)}>
             {t('review.suspendCard')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void forNote('card.suspend')}>
             {t('review.suspendNote')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={() =>
-              void bus.execute('card.forget', { cardIds: [cardId] }, step).catch(fail)
-            }
-          >
+          <DropdownMenuItem onSelect={() => run('card.forget', { cardIds: [cardId] }, step)}>
             {t('review.forget')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setDueDate(true)}>
@@ -733,9 +716,7 @@ function MoreMenu({ cardId, ai }: { cardId: string; ai: boolean }) {
             </DropdownMenuSub>
           )}
           <DropdownMenuItem onSelect={() => setInfo(true)}>{t('editor.info')}</DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => void bus.execute('ui.cardEditor.open', { cardId }).catch(fail)}
-          >
+          <DropdownMenuItem onSelect={() => run('ui.cardEditor.open', { cardId })}>
             {t('review.edit')}
             <CommandKeys id="ui.cardEditor.open" className="ms-auto" />
           </DropdownMenuItem>

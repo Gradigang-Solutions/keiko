@@ -34,7 +34,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 - `pnpm test` - Vitest, run once (`pnpm test:watch` to watch). Tests live in `packages/*/test/` or next to source as `*.test.ts`.
 - `pnpm test:server` - the tests that need the local stack (`docker compose up`): Postgres and Garage. CI runs both.
 - `pnpm typecheck` - `tsc -b` over the project references.
-- `pnpm lint` - oxlint + prettier check; `pnpm format` to fix formatting.
+- `pnpm lint` - oxlint + prettier check + knip (unused exports, files and dependencies); `pnpm format` to fix formatting.
 - `pnpm build` - tsdown builds each package to `dist/`.
 - `pnpm check:catalog` - fails if a registered command or query id is missing from `docs/commands/`.
 - `pnpm --filter @keiko/web dev` - the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`). In development, `keiko` in the browser's console is the running device (`keiko.bus.execute(…)`).
@@ -51,7 +51,7 @@ Rules:
 
 - Every action that changes state (settings, cards, notes, etc.) is a command registered in the command registry. Never change state directly from a component, hook, route handler, or keybinding.
 - A command is defined in `packages/commands/src/<namespace>/` with:
-  - `id`: `<namespace>.<object>.<verb>` - camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Local UI state uses `ui.*`, navigation uses `nav.*`. Ids are a public API; don't rename them without asking me.
+  - `id`: `<namespace>.<object>.<verb>` - camelCase segments, **verb last**, singular namespace (e.g. `card.create`, `card.tags.update`, `settings.appearance.fontSize.set`). Navigation uses `nav.*`. `ui.*` is for an interface action with a shortcut, a palette entry or a caller outside its screen (another feature); state only its own screen changes stays in that screen (component state, or `saveView` when it is remembered). Ids are a public API; don't rename them without asking me.
   - `title`: human-readable, used by the palette and menus.
   - `schema`: a zod schema for params. Required for every command that takes params.
   - its properties (`docs/commands/README.md`): `writes` (runs in a store transaction), `ai` (`'run'`, `'propose'` or `'never'`: how AI and MCP may call it), and when they apply `undo: false` (a writing run is undoable by default), `confirm` (needs the user's confirmation), `long` (progress and cancel).
@@ -66,7 +66,7 @@ Rules:
 - Interfaces only call the bus: `bus.execute(id, params)` for commands, queries for reads. They contain no business logic.
 - Reads never go through commands: they are read-only **queries** registered alongside commands (same shape, read verbs: `get`, `list`, `search`, `count`). Screens read them with `useQuery`, which re-runs a query when the tables it read change; the AI and MCP call the same queries.
 - Cross-cutting concerns (validation, availability, actor permissions, confirmation, undo history, logging) belong in bus middleware, not in individual commands. `ctx.actor` says who is calling.
-- When adding a command, register it in `packages/commands/src/registry.ts` (the typed command map is derived from it, so calls are checked at compile time), and add it to `docs/commands/`.
+- When adding a command, define it without `export` and add it to its module's `commands` list (`queries` for a query): `packages/commands/src/registry.ts` builds the registry and the typed command map from those lists, so calls are checked at compile time, and lint flags a definition left out. A new module's lists go into `registry.ts`. Add the command to `docs/commands/`.
 
 ## Data & sync
 
@@ -106,6 +106,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
 - Every interface string comes from `packages/i18n` (`useT`), in all launch languages, never written in a component; English is complete, others fall back per message (`docs/architecture/i18n.md`).
+- A screen runs a command with `useRun()` (`lib/errors.ts`), which tells the user when it fails; a chained or awaited call reports with `reportFailure`. Never only log a failed action.
 - The layout mirrors right to left: use start/end classes (`ms-`, `pe-`, `start-`, `text-start`), never left/right ones (`pnpm lint` checks); show the user's own content with `dir="auto"`.
 
 ## Web app layout

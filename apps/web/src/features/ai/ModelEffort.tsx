@@ -15,18 +15,17 @@ import {
 import { cn } from 'cn'
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
-  Dialog,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@keiko/ui-web/components/dialog'
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+  DrawerTrigger,
+} from '@keiko/ui-web/components/drawer'
 import { Fragment, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useQuery, useSettingValue } from '@/lib/read'
-import { PhoneSheet } from './PhoneSheet'
 
 /** Each provider's own names for the levels (the API values are the same). */
 const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {
@@ -60,7 +59,7 @@ function Recommended() {
 
 export function ModelEffort() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const phone = usePhone()
   // On a phone, the levels replace the models in the sheet: a submenu would leave the screen.
   const [levelsShown, setLevelsShown] = useState(false)
@@ -71,7 +70,6 @@ export function ModelEffort() {
   const current =
     models.find((model) => model.id === chosen?.chat) ??
     models.find((model) => model.id === listed?.used.chat)
-  const fail = (error: unknown) => reportFailure(t, error)
   const names = levelNames[current?.provider ?? 'anthropic']
   // A choice the model doesn't take answers at medium (as the chat sends it).
   const levels = current?.efforts ?? []
@@ -79,11 +77,9 @@ export function ModelEffort() {
   if (models.length === 0) return null
   const level = t(names[shown])
   const setModel = (model: string) =>
-    void bus.execute('settings.ai.model.set', { value: { feature: 'chat', model } }).catch(fail)
+    run('settings.ai.model.set', { value: { feature: 'chat', model } })
   const setEffort = (value: Reasoning) =>
-    void bus
-      .execute('settings.ai.effort.set', { value: { feature: 'chat', effort: value } })
-      .catch(fail)
+    run('settings.ai.effort.set', { value: { feature: 'chat', effort: value } })
   const label = (
     <span>
       <span className="text-ink-1">
@@ -98,12 +94,12 @@ export function ModelEffort() {
     const heading = 'px-3 pt-3 pb-1 text-[11px] font-medium tracking-[0.04em] text-ink-4 uppercase'
     const tick = <Check className="mt-0.5 size-4 shrink-0 text-brand-text" />
     return (
-      <Dialog onOpenChange={(open) => open && setLevelsShown(false)}>
-        <DialogTrigger className={trigger} title={t('ask.modelTitle')}>
+      <Drawer onOpenChange={(open) => open && setLevelsShown(false)}>
+        <DrawerTrigger className={trigger} title={t('ask.modelTitle')}>
           {label}
           <ChevronDown className="size-3 shrink-0" />
-        </DialogTrigger>
-        <PhoneSheet>
+        </DrawerTrigger>
+        <DrawerContent className="px-2">
           {levelsShown ? (
             <div className="flex items-center gap-1 pb-1">
               <button
@@ -114,14 +110,14 @@ export function ModelEffort() {
               >
                 <ChevronLeft className="size-5 rtl:-scale-x-100" />
               </button>
-              <DialogTitle className="text-[15px] font-semibold">
+              <DrawerTitle className="text-[15px] font-semibold">
                 {t('ask.effortTitle')}
-              </DialogTitle>
+              </DrawerTitle>
             </div>
           ) : (
-            <DialogTitle className="sr-only">{t('ask.modelTitle')}</DialogTitle>
+            <DrawerTitle className="sr-only">{t('ask.modelTitle')}</DrawerTitle>
           )}
-          <DialogDescription className="sr-only">{t('ask.effortHint')}</DialogDescription>
+          <DrawerDescription className="sr-only">{t('ask.effortHint')}</DrawerDescription>
           <div className="min-h-0 overflow-y-auto">
             {levelsShown ? (
               <>
@@ -188,8 +184,8 @@ export function ModelEffort() {
               </>
             )}
           </div>
-        </PhoneSheet>
-      </Dialog>
+        </DrawerContent>
+      </Drawer>
     )
   }
   return (

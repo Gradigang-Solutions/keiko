@@ -6,7 +6,7 @@ import { ids } from './mapping.ts'
 
 const INSPECT_BATCH = 1000
 
-export const importInspect = defineQuery({
+const importInspect = defineQuery({
   id: 'import.inspect',
   title: 'What an Anki package holds',
   schema: z.object({ blobId: entityId }),
@@ -49,7 +49,7 @@ export const importInspect = defineQuery({
   },
 })
 
-export const importGet = defineQuery({
+const importGet = defineQuery({
   id: 'import.get',
   title: 'Import',
   ai: 'never',
@@ -61,7 +61,7 @@ export const importGet = defineQuery({
   },
 })
 
-export const importList = defineQuery({
+const importList = defineQuery({
   id: 'import.list',
   title: 'Imports',
   ai: 'never',
@@ -69,3 +69,5 @@ export const importList = defineQuery({
     return (await ctx.store.all('imports')).toSorted((a, b) => b.startedAt - a.startedAt)
   },
 })
+
+export const queries = [importInspect, importGet, importList] as const

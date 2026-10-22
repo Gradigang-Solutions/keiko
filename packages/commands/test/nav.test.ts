@@ -68,12 +68,6 @@ describe('nav', () => {
   })
 })
 
-test('ui.home.deckSort.set sorts Home’s decks on this device', async () => {
-  const app = createTestApp()
-  await app.bus.execute('ui.home.deckSort.set', { sort: 'studied' })
-  expect(app.ui.views).toEqual({ 'home.deckSort': 'studied' })
-})
-
 test('ui.* commands hand what was asked to the screen', async () => {
   const app = createTestApp()
   const card = '00000000-0000-7000-8000-000000000001'
@@ -85,65 +79,22 @@ test('ui.* commands hand what was asked to the screen', async () => {
     ['ui.cardEditor.close', undefined, { type: 'cardEditor.close' }],
     ['ui.editor.preview.set', { mode: 'split' }, { type: 'editor.preview.set', mode: 'split' }],
     ['ui.pageFilter.focus', undefined, { type: 'pageFilter.focus' }],
-    ['ui.decks.filter.set', { text: 'bio' }, { type: 'decks.filter.set', text: 'bio' }],
-    ['ui.browse.query.set', { query: 'is:due' }, { type: 'browse.query.set', query: 'is:due' }],
-    ['ui.browse.filter.add', { term: 'tag:x' }, { type: 'browse.filter.add', term: 'tag:x' }],
-    ['ui.browse.filter.remove', { term: 'tag:x' }, { type: 'browse.filter.remove', term: 'tag:x' }],
-    ['ui.browse.filter.clear', undefined, { type: 'browse.filter.clear' }],
-    ['ui.browse.sort.set', { by: 'due' }, { type: 'browse.sort.set', by: 'due' }],
-    [
-      'ui.browse.columns.set',
-      { columns: ['front', 'due', 'front'] },
-      { type: 'browse.columns.set', columns: ['front', 'due'] },
-    ],
     ['ui.browse.selection.set', undefined, { type: 'browse.selection.set' }],
     ['ui.browse.selection.all', undefined, { type: 'browse.selection.all' }],
     ['ui.browse.selection.clear', undefined, { type: 'browse.selection.clear' }],
-    ['ui.browse.active.set', { step: -1 }, { type: 'browse.active.set', step: -1 }],
-    ['ui.browse.editor.set', { open: false }, { type: 'browse.editor.set', open: false }],
-    ['ui.browse.editor.resize', { width: 520 }, { type: 'browse.editor.resize', width: 520 }],
-    ['ui.browse.editor.maximize', undefined, { type: 'browse.editor.maximize' }],
-    ['ui.topics.filter.set', { text: 'bio' }, { type: 'topics.filter.set', text: 'bio' }],
-    [
-      'ui.topics.materialFilter.set',
-      { filter: 'with' },
-      { type: 'topics.materialFilter.set', filter: 'with' },
-    ],
-    [
-      'ui.topics.sort.set',
-      { by: 'due', descending: true },
-      { type: 'topics.sort.set', by: 'due', descending: true },
-    ],
-    ['ui.topics.view.set', undefined, { type: 'topics.view.set' }],
-    [
-      'ui.topicTree.node.set',
-      { topicId: card, open: true },
-      { type: 'topicTree.node.set', topicId: card, open: true },
-    ],
     ['ui.sidePanel.set', { open: false }, { type: 'sidePanel.set', open: false }],
-    ['ui.sidePanel.resize', { width: 320 }, { type: 'sidePanel.resize', width: 320 }],
     ['ui.sidebar.set', { expanded: false }, { type: 'sidebar.set', expanded: false }],
-    ['ui.doc.page.set', { page: 16 }, { type: 'doc.page.set', page: 16 }],
-    ['ui.doc.zoom.set', { step: -1 }, { type: 'doc.zoom.set', step: -1 }],
     ['ui.doc.search.set', { open: false }, { type: 'doc.search.set', open: false }],
-    ['ui.doc.highlights.set', undefined, { type: 'doc.highlights.set' }],
-    ['ui.stats.range.set', { range: '3m' }, { type: 'stats.range.set', range: '3m' }],
     ['ui.import.open', undefined, { type: 'import.open' }],
     ['ui.export.open', undefined, { type: 'export.open' }],
     ['ui.search.open', { query: 'krebs' }, { type: 'search.open', query: 'krebs' }],
-    ['ui.search.close', undefined, { type: 'search.close' }],
-    ['ui.search.query.set', { query: 'atp' }, { type: 'search.query.set', query: 'atp' }],
-    ['ui.search.filter.set', undefined, { type: 'search.filter.set' }],
-    ['ui.search.result.open', undefined, { type: 'search.result.open' }],
     ['ui.palette.open', undefined, { type: 'palette.open' }],
-    ['ui.palette.close', undefined, { type: 'palette.close' }],
     [
       'ui.settingPreview.set',
       { key: 'appearance.theme', value: 'keikoOled' },
       { type: 'settingPreview.set', key: 'appearance.theme', value: 'keikoOled' },
     ],
     ['ui.settingPreview.clear', undefined, { type: 'settingPreview.clear' }],
-    ['ui.stats.scope.set', { topicId: card }, { type: 'stats.scope.set', topicId: card }],
   ] as const
   const execute = app.bus.execute as (id: string, params: unknown) => Promise<unknown>
   for (const [id, params] of asked) await execute(id, params)

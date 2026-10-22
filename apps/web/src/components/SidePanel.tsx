@@ -1,7 +1,8 @@
 import { cn } from 'cn'
 import { PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { useDevice } from '@/lib/deviceContext'
+import { useRun } from '@/lib/errors'
+import { useResize } from './resize'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
@@ -78,7 +79,7 @@ export function SidePanelToggle({
   peek?: Peek
   className?: string
 }) {
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <button
       type="button"
@@ -94,7 +95,7 @@ export function SidePanelToggle({
         onPointerEnter: peek.hold,
         onPointerLeave: peek.release,
       })}
-      onClick={() => void bus.execute('ui.sidePanel.set').catch(console.error)}
+      onClick={() => run('ui.sidePanel.set')}
     >
       <PanelLeft className="size-4 rtl:-scale-x-100" />
     </button>
@@ -107,6 +108,7 @@ export function SidePanel({
   title,
   toggleLabel,
   resizeLabel,
+  onResize,
   actions,
   peek,
   toggleInPage = false,
@@ -118,36 +120,21 @@ export function SidePanel({
   title: string
   toggleLabel: string
   resizeLabel: string
+  onResize: (width: number) => void
   actions?: ReactNode
   peek?: Peek
   toggleInPage?: boolean
   className?: string
   children: ReactNode
 }) {
-  const { bus } = useDevice()
-  const [dragging, setDragging] = useState<number | null>(null)
-  const panel = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (dragging === null) return
-    const rtl = document.documentElement.dir === 'rtl'
-    const move = (event: globalThis.PointerEvent) => {
-      const rect = panel.current?.getBoundingClientRect()
-      if (!rect) return
-      const next = rtl ? rect.right - event.clientX : event.clientX - rect.left
-      const max = Math.min(MAX_WIDTH, Math.round(window.innerWidth * 0.4))
-      setDragging(Math.min(max, Math.max(MIN_WIDTH, Math.round(next))))
-    }
-    const up = () => {
-      void bus.execute('ui.sidePanel.resize', { width: dragging }).catch(console.error)
-      setDragging(null)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-    }
-  }, [dragging, bus])
+  const resize = useResize({
+    width,
+    min: MIN_WIDTH,
+    max: { share: 0.4, cap: MAX_WIDTH },
+    edge: 'end',
+    label: resizeLabel,
+    onResize,
+  })
 
   const peeking = !open && peek?.shown === true
   useEffect(() => {
@@ -198,23 +185,17 @@ export function SidePanel({
   if (peeking) return <div className={cn('relative z-30 w-0 shrink-0', className)}>{aside}</div>
   return (
     <div
-      ref={panel}
+      ref={resize.panel}
       className={cn('relative shrink-0', className)}
-      style={{ width: dragging ?? width }}
+      style={{ width: resize.width }}
     >
       {aside}
       <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={resizeLabel}
+        {...resize.separator}
         className={cn(
-          'absolute inset-y-0 -end-1 z-10 w-2 cursor-col-resize hover:bg-brand/20',
-          dragging !== null && 'bg-brand/20',
+          'absolute inset-y-0 -end-1 z-10 w-2 cursor-col-resize outline-none hover:bg-brand/20 focus-visible:bg-brand/20',
+          resize.dragging && 'bg-brand/20',
         )}
-        onPointerDown={(event) => {
-          event.preventDefault()
-          setDragging(width)
-        }}
       />
     </div>
   )

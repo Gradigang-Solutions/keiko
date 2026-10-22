@@ -1,110 +1,25 @@
-import {
-  accountDelete,
-  accountProfileUpdate,
-  accountSignIn,
-  accountSignOut,
-  accountUseOffline,
-  connectionList,
-  deviceList,
-  accountGet,
-  deviceRegister,
-  connectionRemove,
-  deviceRemove,
-} from './account/commands.ts'
-import type { Paged } from './paging.ts'
+import * as account from './account/commands.ts'
+import * as aiAnalyses from './ai/analyses.ts'
+import * as aiChat from './ai/chat.ts'
 import * as ai from './ai/commands.ts'
-import * as chat from './ai/chat.ts'
-import * as explain from './ai/explain.ts'
-import * as analyses from './ai/analyses.ts'
-import * as generators from './ai/generators.ts'
-import { exportRun, statsExport } from './export/commands.ts'
-import {
-  libraryDetach,
-  libraryExport,
-  libraryImport,
-  libraryVersionList,
-  libraryVersionRestore,
-} from './library/commands.ts'
-import { libraryDeletedPurge } from './library/deleted.ts'
-import { appRedo, appUndo } from './app/commands.ts'
-import { appHistoryList } from './app/queries.ts'
-import { commandList } from './command/queries.ts'
-import * as nav from './nav/commands.ts'
-import { uiHomeDeckSortSet } from './ui/commands.ts'
-import {
-  uiNewCardOpen,
-  uiNewDeckOpen,
-  uiNewTopicOpen,
-  uiPendingChangesOpen,
-  uiCardEditorOpen,
-  uiCardEditorClose,
-  uiEditorPreviewSet,
-  uiPageFilterFocus,
-  uiDecksFilterSet,
-  uiBrowseQuerySet,
-  uiBrowseFilterAdd,
-  uiBrowseFilterRemove,
-  uiBrowseFilterClear,
-  uiBrowseSortSet,
-  uiBrowseColumnsSet,
-  uiBrowseSelectionSet,
-  uiBrowseSelectionAll,
-  uiBrowseSelectionClear,
-  uiBrowseActiveSet,
-  uiBrowseEditorSet,
-  uiBrowseEditorResize,
-  uiBrowseEditorMaximize,
-  uiTopicsFilterSet,
-  uiTopicsMaterialFilterSet,
-  uiTopicsSortSet,
-  uiTopicsViewSet,
-  uiTopicTreeNodeSet,
-  uiSidePanelSet,
-  uiSidePanelResize,
-  uiSidebarSet,
-  uiReviewPanelSet,
-  uiReviewPanelClose,
-  uiProfileEditorOpen,
-  uiRecoveryKeyReplace,
-  uiPresetEditorOpen,
-  uiDocPageSet,
-  uiDocZoomSet,
-  uiDocSearchSet,
-  uiDocHighlightsSet,
-  uiStatsRangeSet,
-  uiStatsScopeSet,
-  uiImportOpen,
-  uiExportOpen,
-  uiSearchOpen,
-  uiSearchClose,
-  uiSearchQuerySet,
-  uiSearchFilterSet,
-  uiSearchResultOpen,
-  uiSearchAskAi,
-  uiPaletteOpen,
-  uiPaletteClose,
-  uiPaletteAskAi,
-  uiSettingPreviewSet,
-  uiSettingPreviewClear,
-} from './ui/actions.ts'
+import * as aiExplain from './ai/explain.ts'
+import * as aiGenerators from './ai/generators.ts'
+import * as app from './app/commands.ts'
+import * as appQueries from './app/queries.ts'
+import * as commandQueries from './command/queries.ts'
+import * as cardQueries from './content/cardQueries.ts'
 import * as cards from './content/cards.ts'
-import * as notes from './content/notes.ts'
-import * as presets from './content/presets.ts'
-import * as noteTypes from './content/noteTypes.ts'
+import * as deckQueries from './content/deckQueries.ts'
 import * as decks from './content/decks.ts'
-import * as contentQueries from './content/queries.ts'
-import * as importCommands from './import/commands.ts'
-import * as importQueries from './import/queries.ts'
-import * as materialQueries from './content/materialQueries.ts'
 import * as material from './content/material.ts'
+import * as materialQueries from './content/materialQueries.ts'
 import * as media from './content/media.ts'
+import * as notes from './content/notes.ts'
+import * as noteTypes from './content/noteTypes.ts'
+import * as presets from './content/presets.ts'
+import * as searchQueries from './content/searchQueries.ts'
+import * as topicQueries from './content/topicQueries.ts'
 import * as topics from './content/topics.ts'
-import * as proposals from './proposal/commands.ts'
-import { proposalImpactGet } from './proposal/impact.ts'
-import * as review from './review/commands.ts'
-import * as reviewQueries from './review/queries.ts'
-import * as stats from './stats/queries.ts'
-import * as sync from './sync/commands.ts'
 import type {
   AnyCommand,
   AnyQuery,
@@ -112,208 +27,53 @@ import type {
   ParamsIn,
   QueryDefinition,
 } from './define.ts'
-import { settingsCommands, type SettingsCommandMap } from './settings/commands.ts'
-import { settingsGet } from './settings/queries.ts'
-import { shortcutReset, shortcutUpdate } from './shortcut/commands.ts'
-import { onboardingComplete, onboardingSkip, onboardingStateGet } from './onboarding/commands.ts'
+import * as exportCommands from './export/commands.ts'
+import * as importCommands from './import/commands.ts'
+import * as importQueries from './import/queries.ts'
+import * as library from './library/commands.ts'
+import * as libraryDeleted from './library/deleted.ts'
+import * as nav from './nav/commands.ts'
+import * as onboarding from './onboarding/commands.ts'
+import type { Paged } from './paging.ts'
+import * as proposals from './proposal/commands.ts'
+import * as proposalImpact from './proposal/impact.ts'
+import * as review from './review/commands.ts'
+import * as reviewQueries from './review/queries.ts'
+import * as settings from './settings/commands.ts'
+import * as settingsQueries from './settings/queries.ts'
+import * as shortcut from './shortcut/commands.ts'
+import * as stats from './stats/queries.ts'
+import * as sync from './sync/commands.ts'
+import * as uiActions from './ui/actions.ts'
 
+// The order is the palette's and the shortcut list's within a group, and the AI's and MCP's tools'.
 const definedCommands = [
-  appUndo,
-  appRedo,
-  nav.navHomeOpen,
-  nav.navDecksOpen,
-  nav.navDeckOpen,
-  nav.navTopicsOpen,
-  nav.navTopicOpen,
-  nav.navMaterialOpen,
-  nav.navNoteTypeOpen,
-  nav.navBrowseOpen,
-  nav.navStatsOpen,
-  nav.navMoreOpen,
-  nav.navAiLogOpen,
-  nav.navAiOpen,
-  nav.navSettingsOpen,
-  nav.navBack,
-  uiHomeDeckSortSet,
-  uiNewCardOpen,
-  uiNewDeckOpen,
-  uiNewTopicOpen,
-  uiPendingChangesOpen,
-  uiCardEditorOpen,
-  uiCardEditorClose,
-  uiEditorPreviewSet,
-  uiPageFilterFocus,
-  uiDecksFilterSet,
-  uiBrowseQuerySet,
-  uiBrowseFilterAdd,
-  uiBrowseFilterRemove,
-  uiBrowseFilterClear,
-  uiBrowseSortSet,
-  uiBrowseColumnsSet,
-  uiBrowseSelectionSet,
-  uiBrowseSelectionAll,
-  uiBrowseSelectionClear,
-  uiBrowseActiveSet,
-  uiBrowseEditorSet,
-  uiBrowseEditorResize,
-  uiBrowseEditorMaximize,
-  uiTopicsFilterSet,
-  uiTopicsMaterialFilterSet,
-  uiTopicsSortSet,
-  uiTopicsViewSet,
-  uiTopicTreeNodeSet,
-  uiSidePanelSet,
-  uiSidePanelResize,
-  uiSidebarSet,
-  uiReviewPanelSet,
-  uiReviewPanelClose,
-  uiProfileEditorOpen,
-  uiRecoveryKeyReplace,
-  uiPresetEditorOpen,
-  uiDocPageSet,
-  uiDocZoomSet,
-  uiDocSearchSet,
-  uiDocHighlightsSet,
-  uiStatsRangeSet,
-  uiStatsScopeSet,
-  uiImportOpen,
-  uiExportOpen,
-  uiSearchOpen,
-  uiSearchClose,
-  uiSearchQuerySet,
-  uiSearchFilterSet,
-  uiSearchResultOpen,
-  uiSearchAskAi,
-  uiPaletteOpen,
-  uiPaletteClose,
-  uiPaletteAskAi,
-  uiSettingPreviewSet,
-  uiSettingPreviewClear,
-  onboardingComplete,
-  onboardingSkip,
-  shortcutUpdate,
-  shortcutReset,
-  noteTypes.noteTypeCreate,
-  noteTypes.noteTypeRename,
-  noteTypes.noteTypeUpdate,
-  noteTypes.noteTypeDelete,
-  noteTypes.noteTypeUnusedDelete,
-  noteTypes.noteTypeFieldAdd,
-  noteTypes.noteTypeFieldRename,
-  noteTypes.noteTypeFieldMove,
-  noteTypes.noteTypeFieldRemove,
-  noteTypes.noteTypeTemplateAdd,
-  noteTypes.noteTypeTemplateRemove,
-  notes.noteCreate,
-  notes.noteUpdate,
-  notes.noteTagsUpdate,
-  notes.noteDelete,
-  notes.noteTypeSet,
-  cards.cardMove,
-  cards.cardDelete,
-  cards.cardSuspend,
-  cards.cardUnsuspend,
-  cards.cardBury,
-  cards.cardUnbury,
-  cards.cardFlag,
-  cards.cardForget,
-  cards.cardDueDateSet,
-  cards.cardReposition,
-  cards.cardDeckSet,
-  cards.cardUpdate,
-  decks.deckCreate,
-  decks.deckRename,
-  decks.deckColorSet,
-  decks.deckMove,
-  decks.deckDelete,
-  decks.deckPurge,
-  decks.deckSettingsUpdate,
-  decks.deckSettingsReset,
-  decks.deckPresetSet,
-  presets.presetCreate,
-  presets.presetRename,
-  presets.presetUpdate,
-  presets.presetDelete,
-  topics.topicCreate,
-  topics.topicUpdate,
-  topics.topicRename,
-  topics.topicMerge,
-  topics.topicDelete,
-  topics.topicUnusedDelete,
-  topics.topicSummaryUpdate,
-  topics.topicPin,
-  topics.topicUnpin,
-  review.reviewStart,
-  review.reviewReveal,
-  review.reviewAnswerHide,
-  review.reviewGrade,
-  review.reviewEnd,
-  review.reviewEventRecord,
-  media.mediaAdd,
-  material.materialAdd,
-  material.materialUpdate,
-  material.materialRename,
-  material.materialMove,
-  material.materialRemove,
-  material.highlightCreate,
-  material.highlightUpdate,
-  material.highlightDelete,
-  material.docCardCreate,
-  proposals.proposalItemAccept,
-  proposals.proposalItemReject,
-  proposals.proposalItemUpdate,
-  proposals.proposalApply,
-  proposals.proposalDiscard,
-  proposals.proposalWithdraw,
-  proposals.proposalItemWithdraw,
-  sync.syncRun,
-  sync.syncLocalDiscard,
-  sync.syncRemoteOverwrite,
-  importCommands.importRun,
-  importCommands.importAbort,
-  accountProfileUpdate,
-  accountSignIn,
-  accountUseOffline,
-  accountSignOut,
-  accountDelete,
-  deviceRegister,
-  deviceRemove,
-  connectionRemove,
-  ai.aiProviderConnect,
-  ai.aiProviderDisconnect,
-  ai.aiProviderTest,
-  ai.aiLogExport,
-  chat.aiChatNew,
-  chat.aiChatSend,
-  chat.aiChatContinue,
-  chat.aiChatStop,
-  chat.aiChatRename,
-  chat.aiChatDelete,
-  chat.aiChatSearchSet,
-  chat.aiChatSync,
-  chat.aiContextAdd,
-  chat.aiContextRemove,
-  explain.aiCardExplain,
-  explain.aiExplanationFollowUp,
-  explain.aiCardPropose,
-  explain.aiSelectionExplain,
-  explain.aiCardFix,
-  generators.aiDeckDraft,
-  generators.aiTopicMaterialDraft,
-  generators.aiCardDraftFromHighlights,
-  generators.aiCardEdit,
-  analyses.aiSessionAnalyze,
-  analyses.aiTopicAnalyze,
-  analyses.aiStatsExplain,
-  analyses.aiTagsCleanup,
-  explain.aiChatKeep,
-  exportRun,
-  statsExport,
-  libraryExport,
-  libraryImport,
-  libraryDetach,
-  libraryVersionRestore,
-  libraryDeletedPurge,
+  ...app.commands,
+  ...nav.commands,
+  ...uiActions.commands,
+  ...onboarding.commands,
+  ...shortcut.commands,
+  ...noteTypes.commands,
+  ...notes.commands,
+  ...cards.commands,
+  ...decks.commands,
+  ...presets.commands,
+  ...topics.commands,
+  ...review.commands,
+  ...media.commands,
+  ...material.commands,
+  ...proposals.commands,
+  ...sync.commands,
+  ...importCommands.commands,
+  ...account.commands,
+  ...ai.commands,
+  ...aiChat.commands,
+  ...aiExplain.commands,
+  ...aiGenerators.commands,
+  ...aiAnalyses.commands,
+  ...exportCommands.commands,
+  ...library.commands,
+  ...libraryDeleted.commands,
 ] as const
 
 /** Writing commands the AI and MCP run at once: they act on the caller's own proposals only. */
@@ -337,79 +97,32 @@ function assertAiAccess(command: AnyCommand): AnyCommand {
   return command
 }
 
-export const commands: readonly AnyCommand[] = [...definedCommands, ...settingsCommands].map(
+export const commands: readonly AnyCommand[] = [...definedCommands, ...settings.commands].map(
   assertAiAccess,
 )
 
 const definedQueries = [
-  appHistoryList,
-  onboardingStateGet,
-  commandList,
-  deviceList,
-  connectionList,
-  accountGet,
-  ai.aiProviderList,
-  ai.aiModelList,
-  ai.aiRequestList,
-  ai.aiRequestGroupList,
-  ai.aiUsageGet,
-  chat.aiChatList,
-  chat.aiChatGet,
-  chat.aiChatAnswerGet,
-  settingsGet,
-  presets.presetList,
-  presets.presetGet,
-  noteTypes.noteTypeList,
-  noteTypes.noteTypeGet,
-  noteTypes.noteTypeCardList,
-  contentQueries.cardGet,
-  contentQueries.cardSearch,
-  contentQueries.cardCount,
-  contentQueries.cardGroupsCount,
-  contentQueries.deckList,
-  contentQueries.deckGet,
-  contentQueries.topicTreeGet,
-  contentQueries.topicList,
-  contentQueries.topicCount,
-  contentQueries.topicGet,
-  contentQueries.searchResultsGet,
-  contentQueries.cardFaceGet,
-  contentQueries.cardList,
-  contentQueries.entityNamesGet,
-  contentQueries.topicPathsList,
-  contentQueries.topicUnusedList,
-  reviewQueries.reviewQueueGet,
-  reviewQueries.reviewForecastGet,
-  reviewQueries.reviewIntervalsGet,
-  reviewQueries.reviewSessionGet,
-  reviewQueries.reviewSessionList,
-  reviewQueries.reviewStreakGet,
-  reviewQueries.cardHistoryGet,
-  reviewQueries.reviewCurrentGet,
-  reviewQueries.reviewRescheduleCount,
-  reviewQueries.reviewSessionStateGet,
-  reviewQueries.reviewTodayGet,
-  reviewQueries.cardTimelineGet,
-  stats.statsSummaryGet,
-  stats.statsHeatmapGet,
-  stats.statsRetentionGet,
-  stats.statsRetentionRecentGet,
-  stats.statsAnswersGet,
-  stats.statsTimeGet,
-  stats.statsByDeckGet,
-  stats.statsByTopicGet,
-  stats.topicWeakSpotsGet,
-  materialQueries.materialList,
-  materialQueries.materialGet,
-  materialQueries.highlightList,
-  proposals.proposalGet,
-  proposals.proposalList,
-  proposalImpactGet,
-  sync.syncStatusGet,
-  libraryVersionList,
-  importQueries.importInspect,
-  importQueries.importGet,
-  importQueries.importList,
+  ...appQueries.queries,
+  ...onboarding.queries,
+  ...commandQueries.queries,
+  ...account.queries,
+  ...ai.queries,
+  ...aiChat.queries,
+  ...settingsQueries.queries,
+  ...presets.queries,
+  ...noteTypes.queries,
+  ...cardQueries.queries,
+  ...deckQueries.queries,
+  ...topicQueries.queries,
+  ...searchQueries.queries,
+  ...reviewQueries.queries,
+  ...stats.queries,
+  ...materialQueries.queries,
+  ...proposals.queries,
+  ...proposalImpact.queries,
+  ...sync.queries,
+  ...library.queries,
+  ...importQueries.queries,
 ] as const
 export const queries: readonly AnyQuery[] = definedQueries
 
@@ -423,7 +136,7 @@ type EntryOf<C> =
 
 export type CommandMap = {
   [C in (typeof definedCommands)[number] as C['id']]: EntryOf<C>
-} & SettingsCommandMap
+} & settings.SettingsCommandMap
 export type CommandId = keyof CommandMap
 
 export type QueryMap = { [Q in (typeof definedQueries)[number] as Q['id']]: EntryOf<Q> }

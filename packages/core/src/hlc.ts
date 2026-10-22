@@ -9,18 +9,18 @@ const MS_DIGITS = 15
 const COUNTER_DIGITS = 5
 const MAX_COUNTER = 10 ** COUNTER_DIGITS - 1
 
-export class HlcError extends Error {
+class HlcError extends Error {
   override name = 'HlcError'
 }
 
-export function hlcTick(last: Hlc, physicalMs: number): Hlc {
+function hlcTick(last: Hlc, physicalMs: number): Hlc {
   if (physicalMs > last.ms) return { ms: physicalMs, counter: 0, node: last.node }
   return bump(last.ms, last.counter + 1, last.node)
 }
 
 export const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60 * 1000
 
-export function hlcReceive(
+function hlcReceive(
   last: Hlc,
   remote: Hlc,
   physicalMs: number,

@@ -100,6 +100,6 @@ function readFloats(bytes: Uint8Array): number[] {
   return values
 }
 
-export class ProtoError extends Error {
+class ProtoError extends Error {
   override name = 'ProtoError'
 }

@@ -65,7 +65,7 @@ The lists that grow with the library read a page at a time: `deck.list`, `topic.
 | `deck.list` | Decks | ai: run |
 | `deck.get` | Deck | ai: run |
 
-A deck's figures include its subdecks, as in Anki: in `deck.list`, `deck.get`, `stats.byDeck.get` and `topic.list`'s deck filter alike. Its new cards leave suspended ones out, and with its learning and review cards due today are counted whatever today's limits (`review.queue.get` has what they let a session hold). Its topics are the topic paths its cards reach, parent topics included, status tags (`leech`, `marked`) not. The preset a deck uses is the one it studies with: its own, or, when it inherits, its parent's; `preset:` in a search, `preset.list`'s and `preset.get`'s decks and a preset change's reach in a proposal all follow it.
+A deck's figures include its subdecks, as in Anki: in `deck.list`, `deck.get`, `stats.byDeck.get` and `topic.list`'s deck filter alike. Its new cards leave suspended ones out, and with its learning and review cards due today are counted whatever today's limits (`review.queue.get` has what they let a session hold, and `deck.list` can give that for each deck it lists, ordered as Home orders them). Its topics are the topic paths its cards reach, parent topics included, status tags (`leech`, `marked`) not. The preset a deck uses is the one it studies with: its own, or, when it inherits, its parent's; `preset:` in a search, `preset.list`'s and `preset.get`'s decks and a preset change's reach in a proposal all follow it.
 
 ## Topics & material
 

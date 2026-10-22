@@ -18,7 +18,7 @@ const id = z.string().min(1).max(100)
 
 /** Their changes are proposals: nothing is written until the user applies them, so none writes. */
 
-export const aiDeckDraft = defineCommand({
+const aiDeckDraft = defineCommand({
   id: 'ai.deck.draft',
   title: 'Build a deck with AI',
   schema: z.object({
@@ -59,7 +59,7 @@ export const aiDeckDraft = defineCommand({
   },
 })
 
-export const aiTopicMaterialDraft = defineCommand({
+const aiTopicMaterialDraft = defineCommand({
   id: 'ai.topic.material.draft',
   title: 'Draft material with AI',
   schema: z.object({ topicId: id, chatId: id }),
@@ -85,7 +85,7 @@ export const aiTopicMaterialDraft = defineCommand({
   },
 })
 
-export const aiCardDraftFromHighlights = defineCommand({
+const aiCardDraftFromHighlights = defineCommand({
   id: 'ai.card.draftFromHighlights',
   title: 'Draft cards from highlights',
   schema: z.object({
@@ -155,7 +155,7 @@ async function cardQuestion(ctx: CommandContext, cardId: string): Promise<string
   return plainLine(front) || null
 }
 
-export const aiCardEdit = defineCommand({
+const aiCardEdit = defineCommand({
   id: 'ai.card.edit',
   title: 'Edit with AI',
   schema: z.object({ chatId: id, cardIds: z.array(id).min(1).max(CONTEXT_CARDS_MAX) }),
@@ -175,3 +175,10 @@ export const aiCardEdit = defineCommand({
     return { chatId: chat }
   },
 })
+
+export const commands = [
+  aiDeckDraft,
+  aiTopicMaterialDraft,
+  aiCardDraftFromHighlights,
+  aiCardEdit,
+] as const

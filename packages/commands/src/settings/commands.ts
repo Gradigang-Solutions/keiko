@@ -71,7 +71,7 @@ function settingCommand(key: SettingKey): AnyCommand {
   })
 }
 
-export const settingsCommands: readonly AnyCommand[] = settingKeys.map(settingCommand)
+export const commands: readonly AnyCommand[] = settingKeys.map(settingCommand)
 
 export type SettingsCommandMap = {
   [K in SettingKey as `settings.${K}.set`]: { params: { value: SettingInput<K> }; result: void }

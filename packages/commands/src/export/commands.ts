@@ -21,13 +21,9 @@ import {
 } from '@keiko/core'
 import { fieldText, markdownToAnki } from '@keiko/markdown'
 import { z } from 'zod'
-import {
-  defineCommand,
-  statsRangeDays,
-  statsRanges,
-  type ExportService,
-  type Services,
-} from '../define.ts'
+import { defineCommand } from '../define.ts'
+import type { ExportService, Services } from '../services.ts'
+import { statsRangeDays, statsRanges } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { deckPath, deckSubtree, entityId, noteTypeOf, requireTopic } from '../content/lookup.ts'
 import { loadStudyView } from '../review/load.ts'
@@ -38,7 +34,7 @@ const exportScope = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('deck'), deckId: entityId }),
   z.object({ kind: z.literal('topic'), topicId: entityId }),
 ])
-export type ExportScope = z.infer<typeof exportScope>
+type ExportScope = z.infer<typeof exportScope>
 
 function exporter(services: Services): ExportService {
   if (!services.exports) throw new CommandError('failed', 'This device can’t export')
@@ -326,11 +322,11 @@ async function ankiExport(
   return { data, media, label, counts: { notes: data.notes.length, cards: ankiCards.length } }
 }
 
-export const csvValue = (value: string | number) => {
+const csvValue = (value: string | number) => {
   const text = String(value)
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
-export const csvRow = (values: readonly (string | number)[]) => values.map(csvValue).join(',')
+const csvRow = (values: readonly (string | number)[]) => values.map(csvValue).join(',')
 
 async function csvExport(store: ReadTables, view: StudyView, scope: ExportScope) {
   const { cards, notes, types, label } = await gather(store, view, scope)
@@ -368,7 +364,7 @@ async function csvExport(store: ReadTables, view: StudyView, scope: ExportScope)
 const fileName = (label: string, today: string, extension: string) =>
   `Keiko - ${label.replaceAll(/[\\/:*?"<>|]/g, '-')} - ${today}.${extension}`
 
-export const exportRun = defineCommand({
+const exportRun = defineCommand({
   id: 'export.run',
   title: 'Export',
   // Writes a file on this device: nothing in the library changes.
@@ -404,7 +400,7 @@ export const exportRun = defineCommand({
   },
 })
 
-export const statsExport = defineCommand({
+const statsExport = defineCommand({
   id: 'stats.export',
   title: 'Export stats',
   schema: z.object({
@@ -475,3 +471,5 @@ export const statsExport = defineCommand({
     return { ...file, reviews: rows.length }
   },
 })
+
+export const commands = [exportRun, statsExport] as const

@@ -1,15 +1,6 @@
 import { RECALCULATE_ASK } from '@keiko/commands'
 import { effectivePresetSettings, sameJson } from '@keiko/core'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@keiko/ui-web/components/alert-dialog'
+import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
   Dialog,
@@ -132,26 +123,19 @@ export function PresetDialog({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <AlertDialog open={discarding} onOpenChange={setDiscarding}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('decks.discardTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('decks.discardBody')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('decks.keepEditing')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red text-on-red hover:bg-red/90"
-              onClick={() => {
-                setDiscarding(false)
-                onClose()
-              }}
-            >
-              {t('decks.discard')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Confirm
+        open={discarding}
+        onOpenChange={setDiscarding}
+        title={t('decks.discardTitle')}
+        body={t('decks.discardBody')}
+        action={t('decks.discard')}
+        cancel={t('decks.keepEditing')}
+        destructive
+        onConfirm={() => {
+          setDiscarding(false)
+          onClose()
+        }}
+      />
     </>
   )
 }

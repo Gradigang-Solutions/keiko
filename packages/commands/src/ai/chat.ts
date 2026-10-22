@@ -21,15 +21,15 @@ import {
   type Task,
   type Tool,
 } from '@keiko/ai'
-import type { ChatTask, DeviceChats } from '@keiko/data'
+import type { Chats, ChatTask } from '@keiko/core'
 import { z } from 'zod'
 import {
   defineCommand,
   defineQuery,
   type AvailabilityContext,
   type CommandContext,
-  type Services,
 } from '../define.ts'
+import type { Services } from '../services.ts'
 import { CommandError } from '../errors.ts'
 import { asksPage, asPage, pageOf, pageParams } from '../paging.ts'
 import type { AnswerEnd, AnswerRun, Answers } from './answers.ts'
@@ -53,18 +53,18 @@ const chatId = id
 export const aiOn = async (ctx: AvailabilityContext) =>
   (await ctx.settings.get('ai.enabled')) === true
 
-export function chatsOf(services: Services): DeviceChats {
+export function chatsOf(services: Services): Chats {
   if (!services.chats) throw new CommandError('unavailable', 'Chats aren’t available here')
   return services.chats
 }
 
-export function needs(services: Services): { ai: Ai; chats: DeviceChats; answers: Answers } {
+export function needs(services: Services): { ai: Ai; chats: Chats; answers: Answers } {
   if (!services.ai || !services.answers || !services.agentTools)
     throw new CommandError('unavailable', 'AI isn’t available here')
   return { ai: services.ai, chats: chatsOf(services), answers: services.answers }
 }
 
-export async function chatOrFail(chats: DeviceChats, chat: string) {
+export async function chatOrFail(chats: Chats, chat: string) {
   const found = await chats.chat(chat)
   if (!found) throw new CommandError('notFound', `No chat ${chat}`)
   return found
@@ -308,7 +308,7 @@ export async function modelOf(
 const effortFor = (model: Model, chosen: Reasoning): Reasoning =>
   model.efforts.includes(chosen) ? chosen : 'medium'
 
-const entriesOf = async (chats: DeviceChats, chat: string) =>
+const entriesOf = async (chats: Chats, chat: string) =>
   (await chats.messages(chat)).map((message) => message.body as ChatEntry)
 
 /** An answer that doesn't simply finish ends with a status; the proposal it made follows it. */
@@ -426,11 +426,11 @@ export async function answering(chat: string, ctx: CommandContext) {
   }
 }
 
-export const aiChatNew = defineCommand({
+const aiChatNew = defineCommand({
   id: 'ai.chat.new',
   title: 'New chat',
   schema: z.object({ chatId: id.optional() }).optional(),
-  // Chats live in the chat store, outside the library.
+  // Chats live on the device, outside the library.
   writes: false,
   ai: 'never',
   isEnabled: aiOn,
@@ -443,7 +443,7 @@ export const aiChatNew = defineCommand({
   },
 })
 
-export const aiChatSend = defineCommand({
+const aiChatSend = defineCommand({
   id: 'ai.chat.send',
   liveChanges: true,
   title: 'Send message',
@@ -520,7 +520,7 @@ export async function post(
   return answering(chat, ctx)
 }
 
-export const aiChatContinue = defineCommand({
+const aiChatContinue = defineCommand({
   id: 'ai.chat.continue',
   liveChanges: true,
   title: 'Continue',
@@ -539,7 +539,7 @@ export const aiChatContinue = defineCommand({
   },
 })
 
-export const aiChatStop = defineCommand({
+const aiChatStop = defineCommand({
   id: 'ai.chat.stop',
   title: 'Stop generating',
   schema: z.object({ chatId }),
@@ -553,7 +553,7 @@ export const aiChatStop = defineCommand({
   },
 })
 
-export const aiChatRename = defineCommand({
+const aiChatRename = defineCommand({
   id: 'ai.chat.rename',
   title: 'Rename chat',
   schema: z.object({ chatId, title: z.string().trim().min(1).max(200) }),
@@ -567,7 +567,7 @@ export const aiChatRename = defineCommand({
   },
 })
 
-export const aiChatDelete = defineCommand({
+const aiChatDelete = defineCommand({
   id: 'ai.chat.delete',
   title: 'Delete chat',
   schema: z.object({ chatId }),
@@ -575,14 +575,13 @@ export const aiChatDelete = defineCommand({
   confirm: true,
   ai: 'never',
   isEnabled: aiOn,
-  /** Other devices drop it when they next look. */
   async execute({ chatId: chat }, ctx) {
     ctx.services.answers?.forget(chat)
     await chatsOf(ctx.services).remove(chat)
   },
 })
 
-export const aiChatSearchSet = defineCommand({
+const aiChatSearchSet = defineCommand({
   id: 'ai.chat.search.set',
   title: 'Search the web',
   schema: z.object({ chatId, on: z.boolean() }),
@@ -596,17 +595,7 @@ export const aiChatSearchSet = defineCommand({
   },
 })
 
-export const aiChatSync = defineCommand({
-  id: 'ai.chat.sync',
-  title: 'Refresh chats',
-  writes: false,
-  ai: 'never',
-  async execute(_params, ctx) {
-    await chatsOf(ctx.services).sync()
-  },
-})
-
-export const aiContextAdd = defineCommand({
+const aiContextAdd = defineCommand({
   id: 'ai.context.add',
   title: 'Add context',
   schema: z.object({ chatId, items: z.array(contextItem).min(1).max(50) }),
@@ -626,7 +615,7 @@ export const aiContextAdd = defineCommand({
   },
 })
 
-export const aiContextRemove = defineCommand({
+const aiContextRemove = defineCommand({
   id: 'ai.context.remove',
   title: 'Remove context',
   schema: z.object({ chatId, item: contextItem }),
@@ -642,7 +631,7 @@ export const aiContextRemove = defineCommand({
   },
 })
 
-export const aiChatList = defineQuery({
+const aiChatList = defineQuery({
   id: 'ai.chat.list',
   sources: ['chats'],
   title: 'Chats',
@@ -664,21 +653,18 @@ export const aiChatList = defineQuery({
   },
 })
 
-export const aiChatGet = defineQuery({
+const aiChatGet = defineQuery({
   id: 'ai.chat.get',
   sources: ['chats'],
   title: 'Chat',
   schema: z.object({ chatId }),
   ai: 'run',
-  /** Fetched the first time it's opened on this device. */
   async run({ chatId: chat }, ctx) {
     const chats = chatsOf(ctx.services)
-    await chats.open(chat).catch(() => undefined)
     const info = await chats.chat(chat)
     if (!info) return null
-    const { fetched: _fetched, ...fields } = info
     return {
-      chat: { ...fields, context: info.context as ContextItem[] },
+      chat: { ...info, context: info.context as ContextItem[] },
       messages: (await chats.messages(chat)).map((message) => ({
         id: message.id,
         at: message.at,
@@ -688,7 +674,7 @@ export const aiChatGet = defineQuery({
   },
 })
 
-export const aiChatAnswerGet = defineQuery({
+const aiChatAnswerGet = defineQuery({
   id: 'ai.chat.answer.get',
   sources: ['chats'],
   title: 'Answer being written',
@@ -696,3 +682,17 @@ export const aiChatAnswerGet = defineQuery({
   ai: 'never',
   run: async ({ chatId: chat }, ctx) => ctx.services.answers?.get(chat) ?? null,
 })
+
+export const commands = [
+  aiChatNew,
+  aiChatSend,
+  aiChatContinue,
+  aiChatStop,
+  aiChatRename,
+  aiChatDelete,
+  aiChatSearchSet,
+  aiContextAdd,
+  aiContextRemove,
+] as const
+
+export const queries = [aiChatList, aiChatGet, aiChatAnswerGet] as const

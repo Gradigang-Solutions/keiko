@@ -1,14 +1,6 @@
-import type { ToolResultInfo } from '@keiko/ai'
-import type { AnswerEnd, AnswerEvent, LiveAnswer } from '@keiko/commands'
+import type { AnswerEnd, AnswerEvent, LiveAnswer, ToolView } from '@keiko/commands'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-
-export interface ToolView {
-  id: string
-  name: string
-  input: unknown
-  result?: { content: string; error: boolean; info?: ToolResultInfo }
-}
 
 export interface Segment {
   savedAs: string | null

@@ -15,11 +15,11 @@ const done = (id: 'onboarding.complete' | 'onboarding.skip', title: string) =>
     },
   })
 
-export const onboardingComplete = done('onboarding.complete', 'Finish setup')
-export const onboardingSkip = done('onboarding.skip', 'Skip for now')
+const onboardingComplete = done('onboarding.complete', 'Finish setup')
+const onboardingSkip = done('onboarding.skip', 'Skip for now')
 
 /** What the server holds and the sign-in being looked up are the interface's to add. */
-export const onboardingStateGet = defineQuery({
+const onboardingStateGet = defineQuery({
   id: 'onboarding.state.get',
   title: 'Setup state',
   ai: 'never',
@@ -38,3 +38,7 @@ export const onboardingStateGet = defineQuery({
     }
   },
 })
+
+export const commands = [onboardingComplete, onboardingSkip] as const
+
+export const queries = [onboardingStateGet] as const

@@ -55,22 +55,34 @@ const scopeOf = (scope: { deckId?: string | undefined } | undefined) =>
 
 const DEFAULT_SECONDS_PER_CARD = 10
 
-export const reviewQueueGet = defineQuery({
+/** What today's limits let a session of each deck hold (`undefined`: every deck), in order. */
+export async function todayQueues(ctx: QueryContext, deckIds: readonly (string | undefined)[]) {
+  const buckets = await ctx.store.range('reviewBuckets', 'start', { from: ctx.now - 30 * DAY_MS })
+  const reviewed = buckets.reduce((sum, b) => sum + b.reviews, 0)
+  const seconds = reviewed
+    ? buckets.reduce((sum, b) => sum + b.durationMs, 0) / reviewed / 1000
+    : DEFAULT_SECONDS_PER_CARD
+  return Promise.all(
+    deckIds.map(async (deckId) => {
+      // From the due and new-card indexes, never every card.
+      const scope = scopeOf({ deckId })
+      const view = await studyView(ctx, { today: true, scope })
+      const order = deckId ? view.settingsOf(deckId).order : 'reviewsFirst'
+      const { counts } = buildDailyQueue(view, cardsInScope(view, scope), order)
+      const total = counts.review + counts.learning + counts.new
+      return { ...counts, total, estimatedMinutes: Math.ceil((total * seconds) / 60) }
+    }),
+  )
+}
+export type TodayQueue = Awaited<ReturnType<typeof todayQueues>>[number]
+
+const reviewQueueGet = defineQuery({
   id: 'review.queue.get',
   title: 'Due today',
   schema: z.object({ scope: deckScope }),
   async run({ scope }, ctx) {
-    // Home reads this for every deck: from the due and new-card indexes, never every card.
-    const view = await studyView(ctx, { today: true, scope: scopeOf(scope) })
-    const order = scope?.deckId ? view.settingsOf(scope.deckId).order : 'reviewsFirst'
-    const { counts } = buildDailyQueue(view, cardsInScope(view, scopeOf(scope)), order)
-    const buckets = await ctx.store.range('reviewBuckets', 'start', { from: ctx.now - 30 * DAY_MS })
-    const reviewed = buckets.reduce((sum, b) => sum + b.reviews, 0)
-    const seconds = reviewed
-      ? buckets.reduce((sum, b) => sum + b.durationMs, 0) / reviewed / 1000
-      : DEFAULT_SECONDS_PER_CARD
-    const total = counts.review + counts.learning + counts.new
-    return { ...counts, total, estimatedMinutes: Math.ceil((total * seconds) / 60) }
+    const [today] = await todayQueues(ctx, [scope?.deckId])
+    return today!
   },
 })
 
@@ -107,14 +119,20 @@ export const reviewForecastGet = defineQuery({
       const day = availableAt <= view.now ? view.today : view.dayOf(availableAt)
       counts.set(day, (counts.get(day) ?? 0) + 1)
     }
-    return Array.from({ length: days }, (_, i) => {
+    const rows = Array.from({ length: days }, (_, i) => {
       const date = addDays(view.today, i)
       return { date, count: counts.get(date) ?? 0 }
     })
+    // Today's backlog left out.
+    const ahead = rows.slice(1).reduce((sum, day) => sum + day.count, 0)
+    return {
+      days: rows,
+      ahead: { total: ahead, perDay: days > 1 ? Math.round(ahead / (days - 1)) : 0 },
+    }
   },
 })
 
-export const reviewIntervalsGet = defineQuery({
+const reviewIntervalsGet = defineQuery({
   id: 'review.intervals.get',
   title: 'Next intervals for a card',
   ai: 'never',
@@ -196,7 +214,7 @@ function summarize(view: StudyView, id: string, reviews: readonly ReviewRow[]): 
 const countsAs = (view: StudyView, term: AnswerTerm, review: ReviewRow) =>
   answerIs(term, view.kindOf(review), review.rating)
 
-export function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating, number> {
+function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating, number> {
   const counts = Object.fromEntries(ratings.map((r) => [r, 0])) as Record<ReviewRating, number>
   for (const review of reviews) counts[review.rating]++
   return counts
@@ -321,7 +339,7 @@ async function slippedTopics(ctx: QueryContext, view: StudyView, reviews: readon
 
 const RECENT_SESSIONS = 20
 
-export const reviewSessionList = defineQuery({
+const reviewSessionList = defineQuery({
   id: 'review.session.list',
   title: 'Recent sessions',
   schema: z.object(pageParams('sessions, the newest first')),
@@ -352,7 +370,7 @@ export function currentStreak(view: StudyView, days: ReadonlySet<string>): numbe
   return streak
 }
 
-export const reviewStreakGet = defineQuery({
+const reviewStreakGet = defineQuery({
   id: 'review.streak.get',
   title: 'Streak',
   async run(_params, ctx) {
@@ -375,7 +393,7 @@ export const reviewStreakGet = defineQuery({
   },
 })
 
-export const cardHistoryGet = defineQuery({
+const cardHistoryGet = defineQuery({
   id: 'card.history.get',
   title: 'Card review history',
   schema: z.object({ cardId: entityId }),
@@ -387,7 +405,7 @@ export const cardHistoryGet = defineQuery({
   },
 })
 
-export const reviewCurrentGet = defineQuery({
+const reviewCurrentGet = defineQuery({
   id: 'review.current.get',
   title: 'Current review',
   ai: 'never',
@@ -416,7 +434,7 @@ export const reviewCurrentGet = defineQuery({
 // Below this many cards, a recalculating change runs at once without asking.
 export const RECALCULATE_ASK = 500
 
-export const reviewRescheduleCount = defineQuery({
+const reviewRescheduleCount = defineQuery({
   id: 'review.reschedule.count',
   title: 'Cards a change recalculates',
   ai: 'never',
@@ -455,7 +473,7 @@ export async function rescheduleReach(
 
 // `inProgress`: not ended and started this study day; it holds sync back and Home offers to
 // resume it.
-export const reviewSessionStateGet = defineQuery({
+const reviewSessionStateGet = defineQuery({
   id: 'review.session.state.get',
   title: 'Review session on this device',
   schema: z.object({ sessionId: entityId.optional() }),
@@ -473,7 +491,7 @@ export const reviewSessionStateGet = defineQuery({
 })
 
 // Interfaces count and label days from this, never from the calendar.
-export const reviewTodayGet = defineQuery({
+const reviewTodayGet = defineQuery({
   id: 'review.today.get',
   title: 'Today’s study day',
   ai: 'never',
@@ -492,7 +510,7 @@ export const reviewTodayGet = defineQuery({
   },
 })
 
-export const cardTimelineGet = defineQuery({
+const cardTimelineGet = defineQuery({
   id: 'card.timeline.get',
   title: 'Card history',
   schema: z.object({ cardId: entityId }),
@@ -520,3 +538,18 @@ export const cardTimelineGet = defineQuery({
       .map(({ hlc: _hlc, index: _index, id: _id, ...entry }) => entry)
   },
 })
+
+export const queries = [
+  reviewQueueGet,
+  reviewForecastGet,
+  reviewIntervalsGet,
+  reviewSessionGet,
+  reviewSessionList,
+  reviewStreakGet,
+  cardHistoryGet,
+  reviewCurrentGet,
+  reviewRescheduleCount,
+  reviewSessionStateGet,
+  reviewTodayGet,
+  cardTimelineGet,
+] as const

@@ -40,7 +40,7 @@ function unique<T>(values: readonly T[]): T[] {
   return [...new Set(values)]
 }
 
-export function valuesById(
+function valuesById(
   noteType: NoteType,
   byName: Readonly<Record<string, string>>,
 ): Record<string, string> {
@@ -116,7 +116,7 @@ export async function reconcileCards(
   return created
 }
 
-export const noteCreate = defineCommand({
+const noteCreate = defineCommand({
   id: 'note.create',
   title: 'New note',
   schema: z.object({
@@ -174,7 +174,7 @@ export const noteCreate = defineCommand({
   checkProposal: async (_params, result, read) => (result ? noteProblems(read, result.noteId) : []),
 })
 
-export const noteUpdate = defineCommand({
+const noteUpdate = defineCommand({
   id: 'note.update',
   title: 'Save note',
   schema: z
@@ -216,7 +216,7 @@ async function queriedNotes(ctx: CommandContext, query: string, first: Selection
   }
 }
 
-export const noteTagsUpdate = defineCommand({
+const noteTagsUpdate = defineCommand({
   id: 'note.tags.update',
   title: 'Retag notes',
   schema: z
@@ -286,14 +286,14 @@ export const noteTagsUpdate = defineCommand({
 })
 
 // Its reviews stay and count in stats.
-export async function deleteNote(ctx: CommandContext, note: NoteRow) {
+async function deleteNote(ctx: CommandContext, note: NoteRow) {
   for (const card of await cardsOfNote(ctx.store, note.id)) {
     await markDeleted(ctx.store, 'cards', card)
   }
   await markDeleted(ctx.store, 'notes', note)
 }
 
-export const noteDelete = defineCommand({
+const noteDelete = defineCommand({
   id: 'note.delete',
   title: 'Delete notes',
   schema: z.object({ noteIds: noteIdList }),
@@ -349,7 +349,7 @@ function match(
   return taken
 }
 
-export const noteTypeSet = defineCommand({
+const noteTypeSet = defineCommand({
   id: 'note.type.set',
   title: 'Change note type',
   schema: z.object({
@@ -416,3 +416,5 @@ export const noteTypeSet = defineCommand({
     }
   },
 })
+
+export const commands = [noteCreate, noteUpdate, noteTagsUpdate, noteDelete, noteTypeSet] as const

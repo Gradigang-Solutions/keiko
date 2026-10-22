@@ -1,4 +1,5 @@
 import { CONVERSATION_CACHE_MS } from '@keiko/ai'
+import type { StoredMessage } from '@keiko/commands'
 import { cn } from 'cn'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -18,7 +19,7 @@ import { PhoneBar } from '@/components/PhoneBar'
 import { SidePanel } from '@/components/SidePanel'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -33,7 +34,7 @@ import { useLiveAnswer } from './live'
 import { usePendingCount } from './PendingChanges'
 import { DeckPanelContext } from './ProposalCard'
 import { useProposal } from './ProposalReview'
-import { Timeline, type StoredMessage } from './Messages'
+import { Timeline } from './Messages'
 
 const newChatId = () => crypto.randomUUID()
 
@@ -193,19 +194,14 @@ function TaskWelcome({ task }: { task: 'deck' | 'edit' }) {
 
 function Unavailable({ off }: { off: boolean }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-5 py-4 text-center">
       <p className="text-[14px] font-semibold text-ink-1">
         {t(off ? 'ask.off' : 'ask.noProvider')}
       </p>
       <p className="text-[13px] text-ink-3">{t(off ? 'ask.offBody' : 'ask.noProviderBody')}</p>
-      <Button
-        size="sm"
-        onClick={() =>
-          void bus.execute('nav.settings.open', { section: 'ai' }).catch(console.error)
-        }
-      >
+      <Button size="sm" onClick={() => run('nav.settings.open', { section: 'ai' })}>
         {t('ask.openSettings')}
       </Button>
     </div>
@@ -216,6 +212,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
+  const run = useRun()
   const phone = usePhone()
   const data = useQueryOrNull('ai.chat.get', { chatId })
   const live = useLiveAnswer(chatId)
@@ -224,7 +221,6 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   const [draft, setDraft] = useChatDraft(isNew ? NEW_CHAT_DRAFT : chatId)
   const running = live?.running ?? false
   const messages = data?.messages ?? []
-  const fail = (error: unknown) => reportFailure(t, error)
   const { ref, onScroll } = useStickToBottom([messages.length, live])
   const started = Boolean(data?.chat.title)
   useEffect(() => {
@@ -236,30 +232,28 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
   }
   const send = (text: string) => {
     setDraft('')
-    if (isNew) void bus.execute('nav.ai.open', { chatId }).catch(console.error)
-    void bus.execute('ai.chat.send', { chatId, messageId: crypto.randomUUID(), text }).catch(fail)
+    if (isNew) run('nav.ai.open', { chatId })
+    run('ai.chat.send', { chatId, messageId: crypto.randomUUID(), text })
   }
   const analyze = (analysis: Analysis) => {
-    if (isNew) void bus.execute('nav.ai.open', { chatId }).catch(console.error)
-    const run =
-      analysis.kind === 'session'
-        ? bus.execute('ai.session.analyze', {
-            chatId,
-            sessionId: analysis.session.id,
-            label: t('ask.sessionLabel', {
-              when: format.date(analysis.session.startedAt, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }),
-            }),
-          })
-        : analysis.kind === 'lapses'
-          ? bus.execute('ai.topic.analyze', { chatId, title: t('ask.suggest.lapses') })
-          : bus.execute('ai.tags.cleanup', { chatId, title: t('ask.suggest.tags') })
-    void run.catch(fail)
+    if (isNew) run('nav.ai.open', { chatId })
+    if (analysis.kind === 'session') {
+      run('ai.session.analyze', {
+        chatId,
+        sessionId: analysis.session.id,
+        label: t('ask.sessionLabel', {
+          when: format.date(analysis.session.startedAt, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }),
+        }),
+      })
+    } else if (analysis.kind === 'lapses') {
+      run('ai.topic.analyze', { chatId, title: t('ask.suggest.lapses') })
+    } else run('ai.tags.cleanup', { chatId, title: t('ask.suggest.tags') })
   }
-  const stop = () => void bus.execute('ai.chat.stop', { chatId }).catch(fail)
-  const resume = () => void bus.execute('ai.chat.continue', { chatId }).catch(fail)
+  const stop = () => run('ai.chat.stop', { chatId })
+  const resume = () => run('ai.chat.continue', { chatId })
   useScreenKeys('askAi', {
     'ai.chat.send': () => draft.trim() && !running && send(draft.trim()),
     'ai.chat.stop': () => running && stop(),
@@ -280,8 +274,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
     if (freshDeck && !phone) setPanelId(freshDeck)
   }, [freshDeck, phone])
   const panel = useProposal(phone ? null : panelId)
-  const browse = (query: string) =>
-    void bus.execute('nav.browse.open', { query }).catch(console.error)
+  const browse = (query: string) => run('nav.browse.open', { query })
   return (
     <DeckPanelContext.Provider value={phone ? null : setPanelId}>
       <div className="flex min-h-0 min-w-0 flex-1">
@@ -304,7 +297,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
                   onAnalysis={analyze}
                   onDeck={(text) => {
                     setDraft(text)
-                    void bus.execute('ai.deck.draft', { chatId }).catch(fail)
+                    run('ai.deck.draft', { chatId })
                   }}
                 />
               ) : (
@@ -353,20 +346,16 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
 
 export function AskAi({ chatId }: { chatId?: string }) {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const phone = usePhone()
   const listOpen = useView('ai.chatList')
   const pendingChanges = usePendingCount()
   useUiAction('sidePanel.set', ({ open }) => saveView('ai.chatList', open ?? !listOpen))
   const listWidth = useView('ai.chatListWidth')
-  useUiAction('sidePanel.resize', ({ width }) => saveView('ai.chatListWidth', width))
   const [draftId, setDraftId] = useState(newChatId)
   useEffect(() => {
     if (!chatId) setDraftId(newChatId())
   }, [chatId])
-  useEffect(() => {
-    void bus.execute('ai.chat.sync').catch(console.error)
-  }, [bus])
   const current = chatId ?? draftId
   const lastChat = useView('ai.lastChat')
   // Read as Ask AI opens, not as it's typed: emptying the message mustn't switch to the last
@@ -400,9 +389,7 @@ export function AskAi({ chatId }: { chatId?: string }) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
-              void bus.execute('nav.ai.open', { chatId: draftId }).catch(console.error)
-            }
+            onClick={() => run('nav.ai.open', { chatId: draftId })}
           >
             <Plus />
             {t('ask.newChat')}
@@ -412,7 +399,7 @@ export function AskAi({ chatId }: { chatId?: string }) {
           <button
             type="button"
             className="flex items-center gap-2.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3 text-start text-[14.5px] text-ink-1"
-            onClick={() => void bus.execute('ui.pendingChanges.open').catch(console.error)}
+            onClick={() => run('ui.pendingChanges.open')}
           >
             <Inbox className="size-4 text-brand-text" />
             <span className="flex-1">{t('ask.pendingCount', { count: pendingChanges })}</span>
@@ -432,6 +419,7 @@ export function AskAi({ chatId }: { chatId?: string }) {
           title={t('screen.ai')}
           toggleLabel={t('ask.showChats')}
           resizeLabel={t('ask.resizeChats')}
+          onResize={(width) => saveView('ai.chatListWidth', width)}
         >
           <ChatList currentId={chatId ?? null} />
         </SidePanel>

@@ -1,13 +1,15 @@
+import type { StoredMessage } from '@keiko/commands'
+import { Drawer, DrawerContent, DrawerTitle } from '@keiko/ui-web/components/drawer'
 import { cn } from 'cn'
 import { ArrowUp, ArrowUpRight, ChevronRight, Plus, Sparkle, Square, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQueryOrNull } from '@/lib/read'
 import { useChatDraft } from './draft'
 import { useLiveAnswer } from './live'
-import { Timeline, type StoredMessage } from './Messages'
+import { Timeline } from './Messages'
 
 function sourcesOf(messages: readonly StoredMessage[]): { id: string; title: string }[] {
   const found = new Map<string, string>()
@@ -28,6 +30,7 @@ export function Explanation({
 }) {
   const t = useT()
   const { bus } = useDevice()
+  const run = useRun()
   const data = useQueryOrNull('ai.chat.get', { chatId })
   const live = useLiveAnswer(chatId)
   const [draft, setDraft] = useChatDraft(chatId)
@@ -35,9 +38,7 @@ export function Explanation({
   const messages = data?.messages ?? []
   const fail = (error: unknown) => reportFailure(t, error)
   const ask = (text: string) =>
-    void bus
-      .execute('ai.explanation.followUp', { chatId, text, messageId: crypto.randomUUID() })
-      .catch(fail)
+    run('ai.explanation.followUp', { chatId, text, messageId: crypto.randomUUID() })
   const send = () => {
     const text = draft.trim()
     if (!text || running) return
@@ -55,9 +56,7 @@ export function Explanation({
           type="button"
           dir="auto"
           className="text-[12.5px] text-brand-text hover:underline"
-          onClick={() =>
-            void bus.execute('nav.material.open', { materialId: source.id }).catch(fail)
-          }
+          onClick={() => run('nav.material.open', { materialId: source.id })}
         >
           {source.title}
         </button>
@@ -82,14 +81,14 @@ export function Explanation({
             lastAt={live?.lastAt ?? 0}
             compact
             afterFirstAnswer={sourceLinks}
-            onContinue={() => void bus.execute('ai.chat.continue', { chatId }).catch(fail)}
+            onContinue={() => run('ai.chat.continue', { chatId })}
           />
         )}
         {answered && !running && (
           <div className="flex flex-wrap gap-1.5">
             <Chip onClick={() => ask(t('ask.simplerPrompt'))}>{t('ask.simpler')}</Chip>
             <Chip onClick={() => ask(t('ask.analogyPrompt'))}>{t('ask.analogy')}</Chip>
-            <Chip onClick={() => void bus.execute('ai.card.propose', { chatId }).catch(fail)}>
+            <Chip onClick={() => run('ai.card.propose', { chatId })}>
               <Plus className="size-3.5" />
               {t('ask.proposeCard')}
             </Chip>
@@ -153,7 +152,7 @@ export function Explanation({
                 type="button"
                 aria-label={t('ask.stop')}
                 className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink-1 text-paper"
-                onClick={() => void bus.execute('ai.chat.stop', { chatId }).catch(fail)}
+                onClick={() => run('ai.chat.stop', { chatId })}
               >
                 <Square className="size-3 fill-current" />
               </button>
@@ -211,17 +210,13 @@ export function ExplainPanel({
   )
   if (phone)
     return (
-      <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/30" onClick={onClose}>
-        <section
-          aria-label={t('ask.explain')}
-          className="relative flex max-h-[80dvh] flex-col rounded-t-2xl has-[[data-expanded]]:h-[80dvh] bg-surface pt-3 pb-[env(safe-area-inset-bottom)]"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <span className="mx-auto h-1 w-9 shrink-0 rounded-full bg-line" />
+      <Drawer open onOpenChange={(open) => !open && onClose()}>
+        <DrawerContent aria-describedby={undefined} className="has-[[data-expanded]]:h-[85dvh]">
+          <DrawerTitle className="sr-only">{t('ask.explain')}</DrawerTitle>
           {close}
           {children}
-        </section>
-      </div>
+        </DrawerContent>
+      </Drawer>
     )
   return (
     <section

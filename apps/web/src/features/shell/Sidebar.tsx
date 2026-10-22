@@ -12,7 +12,6 @@ import {
   Tags,
 } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
-import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
 import { useQueries, useSettingValue } from '@/lib/read'
 import { pathOf } from '@/lib/routes'
@@ -26,6 +25,7 @@ import { TopicDot } from '@/components/Topic'
 import { usePendingCount } from '@/features/ai'
 import { useUiAction } from '@/lib/actions'
 import { saveView, useView } from '@/lib/views'
+import { useRun } from '@/lib/errors'
 
 const items = [
   { command: 'nav.home.open', label: 'screen.home', icon: <Home />, path: '/' },
@@ -49,14 +49,14 @@ function RailCount({ count }: { count: string }) {
 
 export function Sidebar() {
   const t = useT()
-  const { bus } = useDevice()
+  const run = useRun()
   const expanded = useView('sidebar.expanded')
   useUiAction('sidebar.set', ({ expanded: wanted }) =>
     saveView('sidebar.expanded', wanted ?? !expanded),
   )
   const rail = !expanded
   const toggleLabel = t(expanded ? 'shell.collapseSidebar' : 'shell.expandSidebar')
-  const toggleSidebar = () => void bus.execute('ui.sidebar.set').catch(console.error)
+  const toggleSidebar = () => run('ui.sidebar.set')
   const toggle = (
     <button
       type="button"
@@ -86,9 +86,8 @@ export function Sidebar() {
     [],
   )
   // On the rail the pinned label and the account keep their heights: no row moves on collapse.
-  const run = (command: (typeof items)[number]['command'] | 'nav.settings.open') => () => {
-    bus.execute(command).catch((error: unknown) => console.error(error))
-  }
+  const go = (command: (typeof items)[number]['command'] | 'nav.settings.open') => () =>
+    run(command)
 
   return (
     <nav
@@ -114,7 +113,7 @@ export function Sidebar() {
           <NavItem
             key={item.command}
             href={item.path}
-            run={run(item.command)}
+            run={go(item.command)}
             active={within(pathname, item.path)}
             icon={item.icon}
             rail={rail}
@@ -150,7 +149,7 @@ export function Sidebar() {
           <NavItem
             key={item.command}
             href={item.path}
-            run={run(item.command)}
+            run={go(item.command)}
             active={within(pathname, item.path)}
             icon={item.icon}
             rail={rail}
@@ -180,11 +179,7 @@ export function Sidebar() {
                 <div>
                   <NavItem
                     href={pathOf(route)}
-                    run={() => {
-                      bus
-                        .execute('nav.topic.open', { topicId: topic.id })
-                        .catch((error: unknown) => console.error(error))
-                    }}
+                    run={() => run('nav.topic.open', { topicId: topic.id })}
                     active={pathname === pathOf(route)}
                     className="h-[30px] gap-[9px] font-mono text-[12.5px]"
                     icon={<TopicDot path={topic.path} />}
@@ -213,7 +208,7 @@ export function Sidebar() {
                 'relative flex h-8 items-center gap-2.5 rounded-nav px-2.5 text-ink-2 transition-colors hover:bg-pane [&_svg]:size-4 [&_svg]:shrink-0',
                 rail && 'w-9 justify-center px-0',
               )}
-              onClick={() => void bus.execute('ui.pendingChanges.open').catch(console.error)}
+              onClick={() => run('ui.pendingChanges.open')}
             >
               <Inbox />
               {rail ? (
@@ -231,7 +226,7 @@ export function Sidebar() {
         )}
         <NavItem
           href="/settings"
-          run={run('nav.settings.open')}
+          run={go('nav.settings.open')}
           active={within(pathname, '/settings')}
           icon={<Settings />}
           rail={rail}

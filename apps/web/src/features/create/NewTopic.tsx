@@ -1,6 +1,6 @@
 import { normalizeTopicPath, TOPIC_SEPARATOR } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import { Dialog, DialogFooter } from '@keiko/ui-web/components/dialog'
+import { DialogFooter } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import {
   Select,
@@ -32,26 +32,25 @@ export function NewTopicDialog({
   const t = useT()
   const [canSubmit, setCanSubmit] = useState(false)
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <ModalFrame
-        title={t('newTopic.title')}
-        description={t('newTopic.body')}
-        width="sm:max-w-[600px]"
-        phoneLayout="sheet"
-        form="new-topic"
-        action={t('newTopic.createShort')}
-        canSubmit={canSubmit}
-        onCancel={onClose}
-      >
-        {request && (
-          <NewTopicForm
-            parentId={request.parentId ?? null}
-            onClose={onClose}
-            onReady={setCanSubmit}
-          />
-        )}
-      </ModalFrame>
-    </Dialog>
+    <ModalFrame
+      open={request !== null}
+      title={t('newTopic.title')}
+      description={t('newTopic.body')}
+      width="sm:max-w-[600px]"
+      phoneLayout="sheet"
+      form="new-topic"
+      action={t('newTopic.createShort')}
+      canSubmit={canSubmit}
+      onCancel={onClose}
+    >
+      {request && (
+        <NewTopicForm
+          parentId={request.parentId ?? null}
+          onClose={onClose}
+          onReady={setCanSubmit}
+        />
+      )}
+    </ModalFrame>
   )
 }
 

@@ -94,7 +94,7 @@ async function addMissingCards(ctx: CommandContext, typeId: string) {
   }
 }
 
-export const noteTypeCreate = defineCommand({
+const noteTypeCreate = defineCommand({
   id: 'noteType.create',
   title: 'New note type',
   schema: z
@@ -151,7 +151,7 @@ export const noteTypeCreate = defineCommand({
   },
 })
 
-export const noteTypeRename = defineCommand({
+const noteTypeRename = defineCommand({
   id: 'noteType.rename',
   title: 'Rename note type',
   schema: z.object({ noteTypeId: entityId, name: typeName }),
@@ -166,7 +166,7 @@ export const noteTypeRename = defineCommand({
   },
 })
 
-export const noteTypeUpdate = defineCommand({
+const noteTypeUpdate = defineCommand({
   id: 'noteType.update',
   title: 'Edit note type',
   schema: z
@@ -222,14 +222,38 @@ export const noteTypeUpdate = defineCommand({
       ...(colors === undefined ? {} : { colors: { ...type.colors, ...chosen } }),
       ...(autoplay === undefined ? {} : { autoplay }),
     }
+    const looks = new Set(
+      templates
+        .filter(
+          (t, i) => t.front !== type.templates[i]!.front || t.back !== type.templates[i]!.back,
+        )
+        .map((t) => t.id),
+    )
+    // A cloze type's cards all share its one template.
+    const allLook =
+      (css !== undefined && css !== type.css) || (type.kind === 'cloze' && looks.size > 0)
+    if (!(await update(ctx, type, changes))) return { restyled: 0 }
+    const restyled =
+      allLook || looks.size > 0 ? await countCards(ctx, type.id, allLook ? null : looks) : 0
     // A front that now shows a field makes cards for notes that fill it (as in Anki).
-    if ((await update(ctx, type, changes)) && !sameJson(templates, type.templates)) {
-      await addMissingCards(ctx, noteTypeId)
-    }
+    if (!sameJson(templates, type.templates)) await addMissingCards(ctx, noteTypeId)
+    return { restyled }
   },
 })
 
-export const noteTypeDelete = defineCommand({
+/** Live cards of a note type, of these templates only when given. */
+async function countCards(ctx: CommandContext, typeId: string, slots: Set<string> | null) {
+  let count = 0
+  for (const note of await ctx.store.where('notes', 'noteTypeId', typeId)) {
+    if (note.deleted) continue
+    for (const card of await ctx.store.where('cards', 'noteId', note.id)) {
+      if (!card.deleted && (!slots || slots.has(card.slot))) count++
+    }
+  }
+  return count
+}
+
+const noteTypeDelete = defineCommand({
   id: 'noteType.delete',
   title: 'Delete note type',
   schema: z.object({ noteTypeId: entityId }),
@@ -249,7 +273,7 @@ export const noteTypeDelete = defineCommand({
   },
 })
 
-export const noteTypeUnusedDelete = defineCommand({
+const noteTypeUnusedDelete = defineCommand({
   id: 'noteType.unused.delete',
   title: 'Remove unused note types',
   schema: z.object({ noteTypeIds: z.array(entityId).min(1) }),
@@ -270,7 +294,7 @@ export const noteTypeUnusedDelete = defineCommand({
   },
 })
 
-export const noteTypeFieldAdd = defineCommand({
+const noteTypeFieldAdd = defineCommand({
   id: 'noteType.field.add',
   title: 'Add field',
   schema: z.object({
@@ -289,7 +313,7 @@ export const noteTypeFieldAdd = defineCommand({
   },
 })
 
-export const noteTypeFieldRename = defineCommand({
+const noteTypeFieldRename = defineCommand({
   id: 'noteType.field.rename',
   title: 'Rename field',
   schema: z.object({ noteTypeId: entityId, field: fieldName, name: fieldName }),
@@ -316,7 +340,7 @@ export const noteTypeFieldRename = defineCommand({
   },
 })
 
-export const noteTypeFieldMove = defineCommand({
+const noteTypeFieldMove = defineCommand({
   id: 'noteType.field.move',
   title: 'Move field',
   // Where a note's fields show in the editor and Browse; nothing a card shows changes.
@@ -333,7 +357,7 @@ export const noteTypeFieldMove = defineCommand({
   },
 })
 
-export const noteTypeFieldRemove = defineCommand({
+const noteTypeFieldRemove = defineCommand({
   id: 'noteType.field.remove',
   title: 'Remove field',
   schema: z.object({ noteTypeId: entityId, field: fieldName }),
@@ -359,7 +383,7 @@ export const noteTypeFieldRemove = defineCommand({
   },
 })
 
-export const noteTypeTemplateAdd = defineCommand({
+const noteTypeTemplateAdd = defineCommand({
   id: 'noteType.template.add',
   title: 'Add card template',
   schema: z.object({
@@ -383,7 +407,7 @@ export const noteTypeTemplateAdd = defineCommand({
   },
 })
 
-export const noteTypeTemplateRemove = defineCommand({
+const noteTypeTemplateRemove = defineCommand({
   id: 'noteType.template.remove',
   title: 'Remove card template',
   schema: z.object({ noteTypeId: entityId, template: templateName }),
@@ -410,7 +434,7 @@ export const noteTypeTemplateRemove = defineCommand({
   },
 })
 
-export const noteTypeList = defineQuery({
+const noteTypeList = defineQuery({
   id: 'noteType.list',
   title: 'Note types',
   async run(_params, ctx) {
@@ -435,7 +459,7 @@ export const noteTypeList = defineQuery({
   },
 })
 
-export const noteTypeGet = defineQuery({
+const noteTypeGet = defineQuery({
   id: 'noteType.get',
   title: 'Note type',
   schema: z.object({ noteTypeId: entityId }),
@@ -482,7 +506,7 @@ const noteLine = (fields: Record<string, string>, type: NoteType) =>
     .filter(Boolean)
     .join(' · ')
 
-export const noteTypeCardList = defineQuery({
+const noteTypeCardList = defineQuery({
   id: 'noteType.card.list',
   title: 'Cards of a note type',
   // Reading stops once `limit` cards are found: a large type isn't read whole for a page.
@@ -533,3 +557,19 @@ export const noteTypeCardList = defineQuery({
     return { cards: found, more }
   },
 })
+
+export const commands = [
+  noteTypeCreate,
+  noteTypeRename,
+  noteTypeUpdate,
+  noteTypeDelete,
+  noteTypeUnusedDelete,
+  noteTypeFieldAdd,
+  noteTypeFieldRename,
+  noteTypeFieldMove,
+  noteTypeFieldRemove,
+  noteTypeTemplateAdd,
+  noteTypeTemplateRemove,
+] as const
+
+export const queries = [noteTypeList, noteTypeGet, noteTypeCardList] as const

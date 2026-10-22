@@ -1,4 +1,5 @@
 import { statsRangeDays, statsRanges, type StatsRange } from '@keiko/commands'
+import { addDays, daysBetween } from '@keiko/core'
 import {
   Select,
   SelectContent,
@@ -10,10 +11,9 @@ import { Button } from '@keiko/ui-web/components/button'
 import { cn } from 'cn'
 import { Download, Sparkle } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
-import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { saveFile } from '@/lib/files'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
@@ -21,7 +21,7 @@ import { usePhone } from '@/lib/phone'
 import { useLastAnswer, useMinute, usePages, useQuery, useQueryOrNull } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { BarSeries, LineSeries } from '@/components/Series'
-import { addDay, daysBetween, Heatmap, Shares } from './charts'
+import { Heatmap, Shares } from './charts'
 import { SortHeader, useSorting } from './sorting'
 import { flatDecks } from '@/lib/decks'
 import { NONE } from '@/components/DeckSelect'
@@ -33,10 +33,6 @@ export function Stats() {
   const phone = usePhone()
   const range = useView('stats.range')
   const scope = useView('stats.scope')
-  useUiAction('stats.range.set', ({ range: next }) => saveView('stats.range', next))
-  useUiAction('stats.scope.set', ({ deckId, topicId }) =>
-    saveView('stats.scope', { ...(deckId ? { deckId } : {}), ...(topicId ? { topicId } : {}) }),
-  )
   const minute = useMinute()
   // A deck or topic gone since it was chosen: everything instead.
   const summary = useQueryOrNull('stats.summary.get', { range, scope }, [minute])
@@ -100,8 +96,8 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
   }
   const deck = decks && scope.deckId ? flatDecks(decks).find((d) => d.id === scope.deckId) : null
   const topic = topics && scope.topicId ? topics.find((x) => x.id === scope.topicId) : null
-  const setScope = (next: Scope) =>
-    void bus.execute('ui.stats.scope.set', next).catch(console.error)
+  const setScope = ({ deckId, topicId }: Scope) =>
+    saveView('stats.scope', { ...(deckId ? { deckId } : {}), ...(topicId ? { topicId } : {}) })
   const exportLog = async () => {
     try {
       const file = await bus.execute('stats.export', {
@@ -132,7 +128,7 @@ function Header({ range, scope, phone }: { range: StatsRange; scope: Scope; phon
             'h-7 rounded-md px-3 text-[12.5px] font-medium text-ink-3 max-sm:flex-1',
             range === r && 'bg-surface text-ink-1 shadow-xs',
           )}
-          onClick={() => void bus.execute('ui.stats.range.set', { range: r }).catch(console.error)}
+          onClick={() => saveView('stats.range', r)}
         >
           {t(`stats.short.${r}`)}
         </button>
@@ -370,7 +366,7 @@ function History({ range, scope }: { range: StatsRange; scope: Scope }) {
   return (
     <Heatmap
       counts={new Map(heat.map((day) => [day.date, day.count]))}
-      start={addDay(today, -(days - 1))}
+      start={addDays(today, -(days - 1))}
       today={today}
       weekStart={study.weekStart}
       label={(day, count) => {
@@ -443,7 +439,9 @@ function useForecast(scope: Scope, days: number) {
       true,
     ),
   )
-  return forecast ? { today: forecast[0]!.count, ahead: forecast.slice(1) } : forecast
+  return forecast
+    ? { today: forecast.days[0]!.count, ahead: forecast.days.slice(1), totals: forecast.ahead }
+    : forecast
 }
 
 function ForecastTotal({ scope }: { scope: Scope }) {
@@ -451,12 +449,11 @@ function ForecastTotal({ scope }: { scope: Scope }) {
   const format = useFormat()
   const forecast = useForecast(scope, 30)
   if (!forecast) return null
-  const total = forecast.ahead.reduce((sum, day) => sum + day.count, 0)
   return (
     <>
       {t('stats.forecastTotal', {
-        total: format.number(total),
-        perDay: format.number(Math.round(total / 30)),
+        total: format.number(forecast.totals.total),
+        perDay: format.number(forecast.totals.perDay),
       })}
     </>
   )
@@ -505,17 +502,15 @@ function Forecast({ scope, days }: { scope: Scope; days: number }) {
 function TimeCard({ scope }: { scope: Scope }) {
   const t = useT()
   const format = useFormat()
-  const time = useLastAnswer(
+  const read = useLastAnswer(
     useQueryOrNull('stats.time.get', { days: 14, scope }, [useMinute()], true),
   )
-  // Days before studying started don't count.
-  const first = time?.findIndex((day) => day.minutes > 0) ?? -1
-  const average =
-    time && first >= 0
-      ? Math.round(time.reduce((sum, day) => sum + day.minutes, 0) / (time.length - first))
-      : 0
+  const time = read?.days
   return (
-    <Card title={t('stats.time14')} detail={t('stats.average', { minutes: average })}>
+    <Card
+      title={t('stats.time14')}
+      detail={t('stats.average', { minutes: read?.averageMinutes ?? 0 })}
+    >
       {time ? (
         <div className="flex flex-col gap-2">
           <BarSeries
@@ -569,7 +564,7 @@ const tableHead = 'sticky top-0 border-b border-line-soft bg-surface text-[11.5p
 function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const { sort, toggle } = useSorting(
     { deck: false, reviews: true, retention: true, time: true, mature: true },
     { by: 'reviews', descending: true },
@@ -602,9 +597,7 @@ function ByDeck({ range, goal }: { range: StatsRange; goal: number }) {
               <tr
                 key={row.deckId}
                 className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
-                onClick={() =>
-                  void bus.execute('nav.deck.open', { deckId: row.deckId }).catch(console.error)
-                }
+                onClick={() => run('nav.deck.open', { deckId: row.deckId })}
               >
                 <td dir="auto" className="px-5 py-2.5">
                   {row.path.split('::').join(' · ')}
@@ -664,7 +657,7 @@ function ByTopic({
 }) {
   const t = useT()
   const format = useFormat()
-  const { bus } = useDevice()
+  const run = useRun()
   const { sort, toggle } = useSorting(
     { topic: false, retention: true, again: true, mastery: true },
     { by: 'mastery', descending: false },
@@ -682,8 +675,7 @@ function ByTopic({
   const header = (by: typeof sort.by, label: string, className: string) => (
     <SortHeader label={label} by={by} sort={sort} onSort={toggle} className={className} />
   )
-  const open = (topicId: string) =>
-    void bus.execute('nav.topic.open', { topicId }).catch(console.error)
+  const open = (topicId: string) => run('nav.topic.open', { topicId })
   if (phone) {
     return (
       <section className="flex flex-col gap-2">
@@ -716,7 +708,7 @@ function ByTopic({
         <button
           type="button"
           className="text-brand-text hover:underline"
-          onClick={() => void bus.execute('nav.topics.open').catch(console.error)}
+          onClick={() => run('nav.topics.open')}
         >
           {t('stats.allTopicsLink')}
         </button>

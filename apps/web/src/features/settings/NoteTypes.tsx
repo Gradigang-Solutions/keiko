@@ -20,7 +20,7 @@ import { ChevronRight, Copy, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { UnusedNotice } from '@/components/UnusedNotice'
 import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
+import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useNoteTypeName } from '@/lib/noteTypes'
 import { usePhone } from '@/lib/phone'
@@ -44,7 +44,7 @@ function useCounts() {
 export function NoteTypeSettings() {
   const t = useT()
   const phone = usePhone()
-  const { bus } = useDevice()
+  const run = useRun()
   const typeName = useNoteTypeName()
   const counts = useCounts()
   const types = useQuery('noteType.list', undefined)
@@ -59,8 +59,7 @@ export function NoteTypeSettings() {
   )
   const mine = shown.filter((type) => !type.builtIn)
   const builtIn = shown.filter((type) => type.builtIn)
-  const open = (noteTypeId: string) =>
-    void bus.execute('nav.noteType.open', { noteTypeId }).catch(console.error)
+  const open = (noteTypeId: string) => run('nav.noteType.open', { noteTypeId })
 
   const row = (type: NoteTypeRow) =>
     type.builtIn ? (
@@ -136,9 +135,7 @@ export function NoteTypeSettings() {
       body={t('noteTypes.unusedBody')}
       removeLabel={(count) => t('noteTypes.unusedRemove', { count })}
       onRemove={(noteTypeIds) =>
-        void bus
-          .execute('noteType.unused.delete', { noteTypeIds }, { confirmed: true })
-          .catch((error: unknown) => reportFailure(t, error))
+        run('noteType.unused.delete', { noteTypeIds }, { confirmed: true })
       }
     />
   )
