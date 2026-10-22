@@ -1,18 +1,9 @@
 import { queryTerm, STRUGGLING_LAPSES, topicName } from '@keiko/core'
-import { renderMarkdown } from '@keiko/markdown'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { AlignLeft, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
@@ -23,7 +14,28 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { NotFound } from '@/components/page/NotFound'
-import { InfoHint } from '@/components/controls/InfoHint'
+import { IconButton } from '@/components/buttons/IconButton'
+import { AskAiButton } from '@/components/buttons/AskAiButton'
+import { TextLink } from '@/components/buttons/TextLink'
+import { MarkdownView } from '@/components/cards/MarkdownView'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { Metric } from '@/components/figures/Metric'
+import { MetricStrip } from '@/components/figures/MetricStrip'
+import { StackedMeter } from '@/components/figures/StackedMeter'
+import { FormField } from '@/components/forms/FormField'
+import { HeaderBar } from '@/components/page/HeaderBar'
+import { Page } from '@/components/page/Page'
+import { Panel } from '@/components/panel/Panel'
+import { PanelColumn } from '@/components/panel/PanelColumn'
+import { PanelRow } from '@/components/panel/PanelRow'
+import { PanelTitle } from '@/components/panel/PanelTitle'
+import { Section } from '@/components/panel/Section'
+import { ListRow } from '@/components/rows/ListRow'
+import { DataTable } from '@/components/table/DataTable'
+import { NumberCell } from '@/components/table/NumberCell'
+import { TableHead } from '@/components/table/TableHead'
+import { TopicChip } from '@/components/topics/TopicChip'
 import { type Peek, SidePanel, SidePanelToggle, usePeek } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
 import {
@@ -33,14 +45,13 @@ import {
   LinkRows,
   MATERIAL_TYPES,
   type MaterialItem,
-  Section,
   useAddMaterial,
   useMaterial,
   useDraftMaterial,
 } from './Material'
 import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
-import { masteryTone, TopicDot } from '@/components/Topic'
+import { masteryTone } from '@/components/Topic'
 import { DropZone } from '@/components/DropZone'
 import { questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
@@ -96,15 +107,13 @@ export function TopicTreePanel({
       toggleInPage
       {...(className ? { className } : {})}
       actions={
-        <button
-          type="button"
-          aria-label={t('newTopic.title')}
-          title={t('newTopic.title')}
-          className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1"
+        <IconButton
+          label={t('newTopic.title')}
+          inkOnHover
           onClick={() => run('ui.newTopic.open', { parentId: currentId })}
         >
-          <Plus className="size-4" />
-        </button>
+          <Plus />
+        </IconButton>
       }
     >
       <TopicTree currentId={currentId} onOpen={panel.peek.hide} />
@@ -128,31 +137,26 @@ export function TopicPage({ topicId }: { topicId: string }) {
         className="sticky top-0 h-dvh self-start"
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <div
-          className={cn(
-            'sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-line-soft bg-paper pe-4',
-            panel.open ? 'ps-4' : 'ps-2',
-          )}
-        >
+        <HeaderBar edge="top" border sticky className={cn(!panel.open && 'ps-2')}>
           {!panel.open && <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />}
           <TopicMeta topic={topic} />
-        </div>
-        <div className="mx-auto flex w-full max-w-content min-w-0 flex-col gap-6 px-7 pt-7 pb-7">
+        </HeaderBar>
+        <Page layout="wide">
           <TopicHeader topic={topic} meta={false} />
           <StatsStrip topic={topic} />
-          <div className="flex flex-wrap items-start gap-6">
-            <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-8">
+          <PanelRow align="start" gap={6}>
+            <PanelColumn grow={2} basis={560} gap={8}>
               <Summary topic={topic} />
               <MaterialSections topicId={topic.id} />
               <TopicCards topic={topic} />
-            </div>
-            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+            </PanelColumn>
+            <PanelColumn basis={300} gap={4}>
               <WeakSpots topic={topic} />
               <InDecks topic={topic} />
               <ReviewBars topicId={topic.id} />
-            </div>
-          </div>
-        </div>
+            </PanelColumn>
+          </PanelRow>
+        </Page>
       </div>
     </div>
   )
@@ -163,12 +167,7 @@ function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) 
   const format = useFormat()
   return (
     <>
-      <span className="flex min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5">
-        <TopicDot path={topic.path} />
-        <span dir="auto" className="truncate font-mono text-meta">
-          {topic.path}
-        </span>
-      </span>
+      <TopicChip path={topic.path} surface />
       <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
       {!phone && <TopicMenu topic={topic} />}
       <span className="min-w-0 truncate text-ui text-ink-4">
@@ -208,14 +207,15 @@ export function TopicHeader({
         <h1 dir="auto" className="font-serif text-display leading-[1.1] tracking-heading">
           {topic.title ?? topicName(topic.path)}
         </h1>
-        <button
-          type="button"
-          aria-label={t('topic.editDetails')}
-          className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-md text-ink-4 opacity-0 group-hover:opacity-100 hover:bg-pane focus-visible:opacity-100 max-sm:opacity-100"
+        <IconButton
+          label={t('topic.editDetails')}
+          size="sm"
+          reveal="hover"
+          className="mt-2"
           onClick={() => setEditing(true)}
         >
           <Pencil className="size-3.5" />
-        </button>
+        </IconButton>
       </div>
       {topic.description && (
         <p
@@ -246,68 +246,51 @@ function DetailsDialog({
   const { bus } = useDevice()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const titleId = useId()
+  const descriptionId = useId()
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onOpenChange={(on) => {
-        if (!on) onClose()
+      onClose={onClose}
+      onOpen={() => {
+        setTitle(topic.title ?? '')
+        setDescription(topic.description ?? '')
       }}
+      title={t('topic.editDetails')}
+      submitLabel={t('editor.save')}
+      onSubmit={() =>
+        void bus
+          .execute('topic.update', {
+            topicId: topic.id,
+            // Empty clears it.
+            title,
+            description,
+          })
+          .then(onClose)
+          .catch((error: unknown) => reportFailure(t, error))
+      }
     >
-      <DialogContent
-        className="sm:max-w-md"
-        onOpenAutoFocus={() => {
-          setTitle(topic.title ?? '')
-          setDescription(topic.description ?? '')
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{t('topic.editDetails')}</DialogTitle>
-          <DialogDescription className="sr-only">{t('topic.editDetails')}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            bus
-              .execute('topic.update', {
-                topicId: topic.id,
-                // Empty clears it.
-                title,
-                description,
-              })
-              .then(onClose)
-              .catch((error: unknown) => reportFailure(t, error))
-          }}
-        >
-          <label className="flex flex-col gap-1.5 text-meta text-ink-4">
-            {t('newTopic.displayTitle')}
-            <Input
-              dir="auto"
-              className="font-serif text-reading text-ink-1"
-              value={title}
-              placeholder={topicName(topic.path)}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-meta text-ink-4">
-            {t('topic.description')}
-            <textarea
-              dir="auto"
-              rows={3}
-              className="rounded-md border border-line bg-surface px-3 py-2 text-body text-ink-1 outline-none focus:border-brand/60"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </label>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button type="submit">{t('editor.save')}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <FormField label={t('newTopic.displayTitle')} htmlFor={titleId}>
+        <Input
+          id={titleId}
+          dir="auto"
+          className="font-serif text-reading text-ink-1"
+          value={title}
+          placeholder={topicName(topic.path)}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+      </FormField>
+      <FormField label={t('topic.description')} htmlFor={descriptionId}>
+        <textarea
+          id={descriptionId}
+          dir="auto"
+          rows={3}
+          className="rounded-md border border-line bg-surface px-3 py-2 text-body text-ink-1 outline-none focus:border-brand/60"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+      </FormField>
+    </FormDialog>
   )
 }
 
@@ -381,46 +364,34 @@ export function StatsStrip({ topic, phone = false }: { topic: Topic; phone?: boo
     )
   }
   return (
-    <div className="flex flex-wrap rounded-xl border border-line bg-surface">
+    <MetricStrip>
       {cells.map((cell) => (
-        <div
+        <Metric
           key={cell.label}
-          className={cn(
-            'flex min-w-[150px] flex-[1_1_150px] flex-col gap-1 border-e border-line-soft px-4 py-4 last:border-e-0',
-            cell.wide && 'min-w-[260px] flex-[2_1_260px]',
-          )}
-        >
-          <span className="text-ui text-ink-3">{cell.label}</span>
-          <span className="text-figure font-semibold tracking-heading">{cell.value}</span>
-          <span className="text-meta text-ink-4">{cell.detail}</span>
-        </div>
+          label={cell.label}
+          value={cell.value}
+          detail={cell.detail}
+          className={cn(cell.wide && 'min-w-[260px]! flex-[2_1_260px]!')}
+        />
       ))}
-    </div>
+    </MetricStrip>
   )
 }
 
 function MasteryStates({ states }: { states: Topic['states'] }) {
   const t = useT()
   const format = useFormat()
-  const total = states.mature + states.young + states.learning + states.new
   const parts = [
-    ['mature', states.mature, 'bg-green'],
-    ['young', states.young, 'bg-green/45'],
-    ['learning', states.learning, 'bg-amber'],
-    ['new', states.new, 'bg-brand'],
+    { key: 'mature', value: states.mature, className: 'bg-green' },
+    { key: 'young', value: states.young, className: 'bg-green/45' },
+    { key: 'learning', value: states.learning, className: 'bg-amber' },
+    { key: 'new', value: states.new, className: 'bg-brand' },
   ] as const
   return (
     <span className="flex flex-col gap-1.5 pt-1">
-      <span className="flex h-1.5 gap-0.5 overflow-hidden rounded-sm bg-line-soft">
-        {total > 0 &&
-          parts.map(([key, count, color]) =>
-            count > 0 ? (
-              <span key={key} className={color} style={{ flexGrow: count, flexBasis: 0 }} />
-            ) : null,
-          )}
-      </span>
+      <StackedMeter segments={parts} />
       <span className="flex flex-wrap gap-x-3 text-caption text-ink-3">
-        {parts.map(([key, count]) => (
+        {parts.map(({ key, value: count }) => (
           <span key={key}>
             {t(`topic.state.${key}`)} {format.number(count)}
           </span>
@@ -436,7 +407,6 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
   const [draft, setDraft] = useState<string | null>(null)
   const [full, setFull] = useState(false)
   const drafting = useDraftMaterial()
-  const html = useMemo(() => (topic.summary ? renderMarkdown(topic.summary) : ''), [topic.summary])
   const save = () => {
     if (draft === null) return
     bus
@@ -465,19 +435,11 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
           </span>
         )
       }
-      action={
+      end={
         draft === null && (
           <div className="flex gap-2">
             {!topic.summary && drafting && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="gap-1.5 bg-brand-soft text-brand-text hover:bg-brand-soft/80"
-                onClick={() => drafting(topic.id)}
-              >
-                <Sparkle />
-                {t('topic.draftWithAi')}
-              </Button>
+              <AskAiButton onClick={() => drafting(topic.id)}>{t('topic.draftWithAi')}</AskAiButton>
             )}
             <Button variant="outline" size="sm" onClick={() => setDraft(topic.summary ?? '')}>
               <Pencil />
@@ -504,31 +466,18 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
           </div>
         </div>
       ) : topic.summary ? (
-        <div className="rounded-xl border border-line bg-surface px-6 py-5">
+        <Panel pad="normal">
           <div className="mx-auto max-w-review">
-            <div
-              dir="auto"
-              className={cn(
-                'card-face font-serif text-reading leading-reading',
-                phone && !full && 'line-clamp-5',
-              )}
-              // Card faces are centred (card.css, outside Tailwind's layers).
-              style={{ textAlign: 'start' }}
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
+            <MarkdownView source={topic.summary} clamp={phone && !full} />
             {phone && !full && (
-              <button
-                type="button"
-                className="mt-2 text-body text-brand-text"
-                onClick={() => setFull(true)}
-              >
+              <TextLink className="mt-2" onClick={() => setFull(true)}>
                 {t('topic.readFull')}
-              </button>
+              </TextLink>
             )}
           </div>
-        </div>
+        </Panel>
       ) : (
-        <p className="text-body text-ink-4">{t('topic.noSummary')}</p>
+        <EmptyNote align="start">{t('topic.noSummary')}</EmptyNote>
       )}
     </Section>
   )
@@ -551,7 +500,7 @@ function MaterialSections({ topicId }: { topicId: string }) {
       <Section
         title={t('topic.documents')}
         count={documents.length}
-        action={
+        end={
           <Button variant="outline" size="sm" onClick={() => browse.current?.click()}>
             <Upload />
             {t('topic.upload')}
@@ -583,7 +532,7 @@ function MaterialSections({ topicId }: { topicId: string }) {
       <Section
         title={t('topic.links')}
         count={links.length}
-        action={
+        end={
           !adding &&
           links.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
@@ -626,57 +575,50 @@ function TopicCards({ topic }: { topic: Topic }) {
   return (
     <Section title={t('topic.cards')} count={found.total}>
       {found.cards.length === 0 ? (
-        <p className="text-body text-ink-4">{t('topic.noCards')}</p>
+        <EmptyNote align="start">{t('topic.noCards')}</EmptyNote>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full text-ui">
-            <thead className="border-b border-line-soft text-caption text-ink-4">
-              <tr>
-                <th className="px-4 py-2.5 text-start font-medium">{t('browse.column.front')}</th>
-                <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.status')}</th>
-                <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.due')}</th>
-                <th className="px-4 py-2.5 text-end font-medium">{t('browse.column.lapses')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {found.cards.map((card) => {
-                const shown = status(card)
-                return (
-                  <tr
-                    key={card.id}
-                    className="cursor-pointer border-b border-line-soft last:border-0 hover:bg-pane"
-                    onClick={() => run('ui.cardEditor.open', { cardId: card.id })}
-                  >
-                    <td dir="auto" className="max-w-0 truncate px-4 py-3 font-serif text-lead">
-                      {questionOf(card)}
-                    </td>
-                    <td className={cn('px-3 py-3', shown.tone)}>{shown.text}</td>
-                    <td className="px-3 py-3 text-ink-3">
-                      {card.dueInDays === null || card.state === 'new'
-                        ? '–'
-                        : format.inDays(card.dueInDays)}
-                    </td>
-                    <td
-                      className={cn(
-                        'px-4 py-3 text-end font-mono',
-                        card.lapses >= STRUGGLING_LAPSES ? 'text-amber' : 'text-ink-3',
-                      )}
-                    >
-                      {format.number(card.lapses)}
-                    </td>
-                  </tr>
-                )
-              })}
-              <tr className="cursor-pointer text-brand-text hover:bg-pane" onClick={openBrowse}>
-                <td colSpan={4} className="px-4 py-2.5 text-ui">
-                  <button type="button" className="hover:underline">
-                    {more > 0 ? t('topic.moreInBrowse', { count: more }) : t('topic.openInBrowse')}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable>
+          <TableHead>
+            <tr>
+              <th className="px-4 py-2.5 text-start font-medium">{t('browse.column.front')}</th>
+              <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.status')}</th>
+              <th className="px-3 py-2.5 text-start font-medium">{t('browse.column.due')}</th>
+              <th className="px-4 py-2.5 text-end font-medium">{t('browse.column.lapses')}</th>
+            </tr>
+          </TableHead>
+          <tbody>
+            {found.cards.map((card) => {
+              const shown = status(card)
+              return (
+                <ListRow
+                  as="tr"
+                  key={card.id}
+                  onClick={() => run('ui.cardEditor.open', { cardId: card.id })}
+                >
+                  <td dir="auto" className="max-w-0 truncate px-4 py-3 font-serif text-lead">
+                    {questionOf(card)}
+                  </td>
+                  <td className={cn('px-3 py-3', shown.tone)}>{shown.text}</td>
+                  <td className="px-3 py-3 text-ink-3">
+                    {card.dueInDays === null || card.state === 'new'
+                      ? '–'
+                      : format.inDays(card.dueInDays)}
+                  </td>
+                  <NumberCell edge warn={card.lapses >= STRUGGLING_LAPSES}>
+                    {format.number(card.lapses)}
+                  </NumberCell>
+                </ListRow>
+              )
+            })}
+            <tr className="cursor-pointer text-brand-text hover:bg-pane" onClick={openBrowse}>
+              <td colSpan={4} className="px-4 py-2.5 text-ui">
+                <button type="button" className="hover:underline">
+                  {more > 0 ? t('topic.moreInBrowse', { count: more }) : t('topic.openInBrowse')}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </DataTable>
       )}
     </Section>
   )
@@ -689,9 +631,10 @@ function WeakSpots({ topic }: { topic: Topic }) {
   const weak = useQueryOrNull('topic.weakSpots.get', { topicId: topic.id }, [useMinute()])
   if (!weak) return null
   return (
-    <RailCard title={t('topic.weakSpots')} hint={t('topic.weakSpotsHint')}>
+    <Panel as="section" pad="compact">
+      <PanelTitle title={t('topic.weakSpots')} hint={t('topic.weakSpotsHint')} size="body" />
       {weak.length === 0 ? (
-        <p className="text-ui text-ink-4">{t('topic.noWeakSpots')}</p>
+        <EmptyNote align="start">{t('topic.noWeakSpots')}</EmptyNote>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {weak.slice(0, 3).map((spot) => (
@@ -713,16 +656,12 @@ function WeakSpots({ topic }: { topic: Topic }) {
         </ul>
       )}
       {askAi && weak.length > 0 && (
-        <button
-          type="button"
-          className="flex items-center gap-1.5 self-start text-ui font-medium text-brand-text hover:underline [&_svg]:size-3.5"
-          onClick={() => askAi.analyzeWeakSpots(topic)}
-        >
+        <TextLink className="self-start" onClick={() => askAi.analyzeWeakSpots(topic)}>
           <Sparkle />
           {t('topic.askWhy')}
-        </button>
+        </TextLink>
       )}
-    </RailCard>
+    </Panel>
   )
 }
 
@@ -731,9 +670,10 @@ function InDecks({ topic }: { topic: Topic }) {
   const format = useFormat()
   const run = useRun()
   return (
-    <RailCard title={t('topic.inDecksTitle')} count={topic.decks.length}>
+    <Panel as="section" pad="compact">
+      <PanelTitle title={t('topic.inDecksTitle')} count={topic.decks.length} size="body" />
       {topic.decks.length === 0 ? (
-        <p className="text-ui text-ink-4">{t('topic.noDecks')}</p>
+        <EmptyNote align="start">{t('topic.noDecks')}</EmptyNote>
       ) : (
         <ul className="flex flex-col gap-1">
           {topic.decks.map((deck) => (
@@ -753,7 +693,7 @@ function InDecks({ topic }: { topic: Topic }) {
           ))}
         </ul>
       )}
-    </RailCard>
+    </Panel>
   )
 }
 
@@ -769,7 +709,8 @@ function ReviewBars({ topicId }: { topicId: string }) {
   if (!heat) return null
   const days = heat.map((day) => ({ key: day.date, count: day.count }))
   return (
-    <RailCard title={t('topic.reviews')} count={t('topic.last30')}>
+    <Panel as="section" pad="compact">
+      <PanelTitle title={t('topic.reviews')} count={t('topic.last30')} size="body" />
       <BarSeries
         height={64}
         ticks="none"
@@ -785,29 +726,6 @@ function ReviewBars({ topicId }: { topicId: string }) {
           }
         })}
       />
-    </RailCard>
-  )
-}
-
-function RailCard({
-  title,
-  count,
-  hint,
-  children,
-}: {
-  title: string
-  count?: number | string
-  hint?: string
-  children: ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-      <div className="flex items-center gap-2">
-        <h2 className="text-body font-semibold">{title}</h2>
-        {count !== undefined && <span className="text-meta text-ink-4">{count}</span>}
-        {hint && <InfoHint label={title} text={hint} />}
-      </div>
-      {children}
-    </section>
+    </Panel>
   )
 }

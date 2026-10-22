@@ -1,6 +1,5 @@
 import { isWithinTopic, normalizeTopicPath } from '@keiko/core'
 import { Confirm } from '@/components/Confirm'
-import { Button } from '@keiko/ui-web/components/button'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -8,14 +7,6 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@keiko/ui-web/components/context-menu'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +24,10 @@ import {
 } from '@keiko/ui-web/components/select'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { MoreHorizontal, Pin } from 'lucide-react'
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { FormError } from '@/components/forms/FormError'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -117,13 +111,9 @@ export function TopicMenu({ topic }: { topic: MenuTopic }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('topic.actions')}
-            className="flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-pane"
-          >
-            <MoreHorizontal className="size-4" />
-          </button>
+          <IconButton label={t('topic.actions')} size="sm">
+            <MoreHorizontal />
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <Items
@@ -189,50 +179,34 @@ function RenameTopicDialog({
   const t = useT()
   const { bus } = useDevice()
   const [text, setText] = useState(topic.path)
-  useEffect(() => {
-    if (open) setText(topic.path)
-  }, [open, topic.path])
   const path = text.trim() ? normalizeTopicPath(text) : null
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('topic.renameTitle')}</DialogTitle>
-          <DialogDescription>{t('topic.renameBody')}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!path) return
-            bus
-              .execute('topic.rename', { topicId: topic.id, path })
-              .then(onClose)
-              .catch((error: unknown) => reportFailure(t, error))
-          }}
-        >
-          <Input
-            dir="auto"
-            autoFocus
-            className="font-mono text-ui"
-            value={text}
-            aria-invalid={text.trim() !== '' && path === null}
-            onChange={(event) => setText(event.target.value)}
-          />
-          {text.trim() !== '' && path === null && (
-            <p className="text-ui text-red">{t('newTopic.invalid')}</p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button type="submit" disabled={!path || path === topic.path}>
-              {t('topic.renameAction')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      onOpen={() => setText(topic.path)}
+      title={t('topic.renameTitle')}
+      description={t('topic.renameBody')}
+      submitLabel={t('topic.renameAction')}
+      submitDisabled={!path || path === topic.path}
+      onSubmit={() => {
+        if (!path) return
+        bus
+          .execute('topic.rename', { topicId: topic.id, path })
+          .then(onClose)
+          .catch((error: unknown) => reportFailure(t, error))
+      }}
+    >
+      <Input
+        dir="auto"
+        autoFocus
+        className="font-mono text-ui"
+        value={text}
+        aria-invalid={text.trim() !== '' && path === null}
+        onChange={(event) => setText(event.target.value)}
+      />
+      {text.trim() !== '' && path === null && <FormError>{t('newTopic.invalid')}</FormError>}
+    </FormDialog>
   )
 }
 
@@ -249,57 +223,42 @@ function MergeTopicDialog({
   const { bus } = useDevice()
   const topics = useQuery('topic.list', open ? { sort: 'name' } : null)
   const [target, setTarget] = useState<string | null>(null)
-  useEffect(() => {
-    if (open) setTarget(null)
-  }, [open])
   const targets = (topics ?? []).filter((other) => !isWithinTopic(other.path, topic.path))
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('topic.mergeTitle', { topic: topic.path })}</DialogTitle>
-          <DialogDescription>{t('topic.mergeBody')}</DialogDescription>
-        </DialogHeader>
-        <Select value={target ?? ''} onValueChange={setTarget}>
-          <SelectTrigger className="w-full font-mono text-ui">
-            <SelectValue placeholder={t('topic.mergeChoose')} />
-          </SelectTrigger>
-          <SelectContent>
-            {targets.map((other) => (
-              <SelectItem key={other.id} value={other.id}>
-                <span dir="auto" className="font-mono text-ui">
-                  {other.path}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t('dialog.cancel')}
-          </Button>
-          <Button
-            disabled={target === null}
-            onClick={() => {
-              if (!target) return
-              bus
-                .execute(
-                  'topic.merge',
-                  { sourceId: topic.id, targetId: target },
-                  { confirmed: true },
-                )
-                .then(() => {
-                  onClose()
-                  return bus.execute('nav.topic.open', { topicId: target })
-                })
-                .catch((error: unknown) => reportFailure(t, error))
-            }}
-          >
-            {t('topic.mergeAction')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      onOpen={() => setTarget(null)}
+      title={t('topic.mergeTitle', { topic: topic.path })}
+      description={t('topic.mergeBody')}
+      submitLabel={t('topic.mergeAction')}
+      submitDisabled={target === null}
+      onSubmit={() => {
+        if (!target) return
+        bus
+          .execute('topic.merge', { sourceId: topic.id, targetId: target }, { confirmed: true })
+          .then(() => {
+            onClose()
+            return bus.execute('nav.topic.open', { topicId: target })
+          })
+          .catch((error: unknown) => reportFailure(t, error))
+      }}
+    >
+      <Select value={target ?? ''} onValueChange={setTarget}>
+        <SelectTrigger className="w-full font-mono text-ui">
+          <SelectValue placeholder={t('topic.mergeChoose')} />
+        </SelectTrigger>
+        <SelectContent>
+          {targets.map((other) => (
+            <SelectItem key={other.id} value={other.id}>
+              <span dir="auto" className="font-mono text-ui">
+                {other.path}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FormDialog>
   )
 }
 

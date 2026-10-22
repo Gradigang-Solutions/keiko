@@ -2,7 +2,7 @@ import type { TopicNode } from '@keiko/commands'
 import { isWithinTopic } from '@keiko/core'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { ChevronRight, FileText, Search } from 'lucide-react'
+import { ChevronRight, FileText } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useFormat } from '@/lib/format'
@@ -11,6 +11,8 @@ import { useQuery } from '@/lib/read'
 import { saveView, useView } from '@/lib/views'
 import { PinToggle, TopicContextMenu } from './TopicMenu'
 import { masteryTone } from '@/components/Topic'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { FilterField } from '@/components/forms/FilterField'
 import { useRun } from '@/lib/errors'
 
 export type TreeNode = TopicNode
@@ -97,18 +99,14 @@ export function TopicTree({
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <label className="flex h-9 items-center gap-2 rounded-md border border-line bg-surface ps-2.5 pe-2">
-        <Search className="size-4 text-ink-4" />
-        <input
-          ref={input}
-          dir="auto"
-          value={filter}
-          placeholder={t('topics.filter')}
-          className="min-w-0 flex-1 bg-transparent text-ui outline-none placeholder:text-ink-4"
-          onChange={(event) => setFilter(event.target.value)}
-        />
-        <Kbd>/</Kbd>
-      </label>
+      <FilterField
+        value={filter}
+        onChange={setFilter}
+        label={t('topics.filter')}
+        placeholder={t('topics.filter')}
+        inputRef={input}
+        end={<Kbd>/</Kbd>}
+      />
       <ul role="tree" aria-label={t('screen.topics')} className="flex flex-col">
         {rows.map(({ node, depth }) => {
           const expanded = filter.trim() !== '' || open.has(node.id)
@@ -182,9 +180,9 @@ export function TopicTree({
         })}
       </ul>
       {tree && rows.length === 0 && (
-        <p className="px-2 py-3 text-ui text-ink-4">
+        <EmptyNote align="start">
           {tree.length === 0 ? t('topics.none') : t('topics.noMatch')}
-        </p>
+        </EmptyNote>
       )}
     </div>
   )
