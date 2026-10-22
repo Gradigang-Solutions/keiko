@@ -8,15 +8,11 @@ import { BackLink } from '@/components/page/BackLink'
 import { usePhoneBar } from '@/components/PhoneBar'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQuery } from '@/lib/read'
 import { AccountStatus } from './AccountStatus'
 import { usePendingCount } from '@/features/ai'
+import { useDueToday } from '@/features/review'
 import { useRun } from '@/lib/errors'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
-
-export function useDueToday(): number | undefined {
-  return useQuery('review.queue.get', {}, [useMinute()])?.total
-}
 
 const underMore = ['/more', '/browse', '/stats', '/settings']
 

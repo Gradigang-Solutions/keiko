@@ -9,39 +9,34 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { FileText, Play, Sparkles } from 'lucide-react'
-import { useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
 import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
-import { useMinute, useQueries, useQuery } from '@/lib/read'
-import { useScreenKeys } from '@/lib/shortcuts'
-import { reviewPath, useStartReview } from '@/features/review'
+import { useMinute, useQuery } from '@/lib/read'
+import {
+  DueToday,
+  Greeting,
+  ResumeSession,
+  StartReviewShortcut,
+  useStartReview,
+} from '@/features/review'
 import { saveView, useView } from '@/lib/views'
 import { usePhone } from '@/lib/phone'
-import { CustomSessionDialog } from './CustomSession'
 import { EmptyHome } from './EmptyHome'
 import { ResumeImport } from '@/features/import'
-import { RecentRetention, Streak, WeekForecast } from '@/features/stats'
+import { RecentRetention, Streak } from '@/features/stats'
 import { masteryTone, TopicDot } from '@/components/Topic'
 import { DeckTile } from '@/components/DeckTile'
 import { IconButton } from '@/components/buttons/IconButton'
 import { TextLink } from '@/components/buttons/TextLink'
-import { Banner } from '@/components/feedback/Banner'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
-import { BigNumber } from '@/components/figures/BigNumber'
-import { LegendItem } from '@/components/figures/LegendItem'
 import { Meter } from '@/components/figures/Meter'
-import { StackedMeter } from '@/components/figures/StackedMeter'
 import { Page } from '@/components/page/Page'
-import { PageHeader } from '@/components/page/PageHeader'
 import { Panel } from '@/components/panel/Panel'
 import { PanelColumn } from '@/components/panel/PanelColumn'
 import { PanelGrid } from '@/components/panel/PanelGrid'
 import { PanelHeader } from '@/components/panel/PanelHeader'
 import { PanelRow } from '@/components/panel/PanelRow'
-import { Pending } from '@/components/panel/Pending'
 import { Section } from '@/components/panel/Section'
 import { ItemRow } from '@/components/rows/ItemRow'
 import { ListRow } from '@/components/rows/ListRow'
@@ -52,19 +47,14 @@ export function Home() {
   const phone = usePhone()
   const sort = useView('home.deckSort')
   const decks = useQuery('deck.list', { today: true, sort: phone ? 'due' : sort }, [minute], true)
-  const startReview = useStartReview()
-  const [custom, setCustom] = useState(false)
-  useScreenKeys('home', { 'review.start': () => void startReview({ scope: { kind: 'all' } }) })
 
   if (decks === undefined) return null
   const empty = decks.every((deck) => deck.total === 0)
   return (
     <Page top="bar">
-      <Greeting
-        empty={empty}
-        decks={empty ? 0 : decks.filter((d) => (d.today?.total ?? 0) > 0).length}
-      />
-      <Resume />
+      <StartReviewShortcut />
+      <Greeting />
+      <ResumeSession />
       <ResumeImport />
       {empty ? (
         <EmptyHome />
@@ -72,7 +62,7 @@ export function Home() {
         <>
           {phone ? (
             <>
-              <DueToday minute={minute} onCustom={() => setCustom(true)} phone />
+              <DueToday />
               <PanelGrid cols={2} gap={3}>
                 <Streak />
                 <RecentRetention />
@@ -83,7 +73,7 @@ export function Home() {
           ) : (
             <>
               <PanelRow>
-                <DueToday minute={minute} onCustom={() => setCustom(true)} phone={false} />
+                <DueToday />
                 <PanelColumn basis={260} min gap={4}>
                   <Streak />
                   <RecentRetention />
@@ -97,150 +87,11 @@ export function Home() {
           )}
         </>
       )}
-      <CustomSessionDialog open={custom} onOpenChange={setCustom} />
     </Page>
   )
 }
 
 type DeckNode = NonNullable<ReturnType<typeof useQuery<'deck.list'>>>[number]
-
-function Greeting({ decks, empty }: { decks: number | undefined; empty: boolean }) {
-  const t = useT()
-  const format = useFormat()
-  const { library } = useDevice()
-  const minute = useMinute()
-  const read = useQueries(
-    async (ask) => ({ name: (await ask('account.get'))?.name ?? null }),
-    [],
-    [],
-    'home.greeting',
-  )
-  const today = useQuery('review.today.get', undefined, [minute], true)
-  const queue = useQuery('review.queue.get', {}, [minute], true)
-  if (!read || !today) return <Pending height={86} />
-  const hour = new Date().getHours()
-  const time = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
-  const name = read.name || library.profile?.name || 'none'
-  const lead = empty
-    ? t('home.emptyLead')
-    : queue && decks !== undefined
-      ? queue.total > 0
-        ? t('home.summary', { reviews: queue.total, decks, minutes: queue.estimatedMinutes })
-        : t('home.summaryNothing')
-      : null
-  return (
-    <PageHeader
-      overline={format.day(today.day, { weekday: 'short', day: 'numeric', month: 'long' })}
-      title={empty ? t('home.welcome', { name }) : t('home.greeting', { time, name })}
-      lead={lead}
-    />
-  )
-}
-
-function Resume() {
-  const t = useT()
-  const run = useRun()
-  const minute = useMinute()
-  const open = useQueries(
-    async (ask) => {
-      const settings = await ask('settings.get', {})
-      if (!settings['general.resumeSession']) return null
-      const session = await ask('review.session.state.get', {})
-      return session?.inProgress ? session : null
-    },
-    [],
-    [minute],
-  )
-  const current = useQuery('review.current.get', undefined, [minute])
-  const router = useRouter()
-  if (!open || current?.sessionId !== open.id || !current.cardId) return null
-  return (
-    <Banner
-      tone="brand"
-      title={t('home.resumeTitle')}
-      detail={t('home.resumeBody', { done: current.done, total: current.total })}
-    >
-      <Button onClick={() => void router.navigate({ href: reviewPath(open.id) })}>
-        {t('home.resume')}
-      </Button>
-      <Button variant="outline" onClick={() => run('review.end', { sessionId: open.id })}>
-        {t('home.endSession')}
-      </Button>
-    </Banner>
-  )
-}
-
-function DueToday({
-  minute,
-  onCustom,
-  phone,
-}: {
-  minute: number
-  onCustom: () => void
-  phone: boolean
-}) {
-  const t = useT()
-  const format = useFormat()
-  const startReview = useStartReview()
-  const queue = useQuery('review.queue.get', {}, [minute], true)
-  const kinds = [
-    { key: 'review', value: queue?.review ?? 0, className: 'bg-ink-1' },
-    { key: 'learning', value: queue?.learning ?? 0, className: 'bg-amber' },
-    { key: 'new', value: queue?.new ?? 0, className: 'bg-brand' },
-  ] as const
-  return (
-    <Panel pad="normal" className={cn('flex-row flex-wrap gap-7', !phone && 'flex-[2_1_460px]')}>
-      <PanelColumn basis={240} gap={4}>
-        <div className="text-ui font-medium text-ink-3">{t('home.dueToday')}</div>
-        <BigNumber
-          size="jumbo"
-          value={format.number(queue?.total ?? 0)}
-          unit={t('home.dueTotal', {
-            cards: queue?.total ?? 0,
-            minutes: queue?.estimatedMinutes ?? 0,
-          })}
-        />
-        <div className="flex flex-col gap-2">
-          <StackedMeter segments={kinds} />
-          <div className="flex flex-wrap gap-4 text-ui text-ink-3">
-            {kinds.map(({ key, value, className }) => (
-              <LegendItem
-                key={key}
-                swatch={className}
-                label={t(`home.kind.${key}`)}
-                value={format.number(value)}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="mt-1 flex flex-wrap gap-2">
-          <Button
-            className={cn('h-10 gap-2 rounded-[9px] ps-3.5 pe-4', phone && 'h-11 w-full')}
-            onClick={() => void startReview({ scope: { kind: 'all' } })}
-          >
-            <Play className="size-4 fill-current" />
-            {t('home.startReview')}
-            {!phone && (
-              <span className="rounded bg-on-brand/20 px-1.25 py-0.5 font-mono text-micro">
-                Space
-              </span>
-            )}
-          </Button>
-          {!phone && (
-            <Button variant="outline" className="h-10 rounded-[9px] px-3.5" onClick={onCustom}>
-              {t('home.customSession')}
-            </Button>
-          )}
-        </div>
-      </PanelColumn>
-      {!phone && (
-        <PanelColumn basis={220} gap={3} className="border-line-soft ps-6 sm:border-s">
-          <WeekForecast />
-        </PanelColumn>
-      )}
-    </Panel>
-  )
-}
 
 const COLUMNS = 'minmax(0,1fr) 56px 56px 56px 120px 92px 40px'
 

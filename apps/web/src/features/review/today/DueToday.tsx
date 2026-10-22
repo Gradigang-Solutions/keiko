@@ -1,0 +1,81 @@
+import { Button } from '@keiko/ui-web/components/button'
+import { cn } from '@keiko/ui-web/lib/utils'
+import { Play } from 'lucide-react'
+import { useState } from 'react'
+import { useFormat } from '@/lib/format'
+import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
+import { useMinute, useQuery } from '@/lib/read'
+import { CommandKeys } from '@/components/CommandKeys'
+import { BigNumber } from '@/components/figures/BigNumber'
+import { LegendItem } from '@/components/figures/LegendItem'
+import { StackedMeter } from '@/components/figures/StackedMeter'
+import { Panel } from '@/components/panel/Panel'
+import { PanelColumn } from '@/components/panel/PanelColumn'
+import { WeekForecast } from '@/features/stats'
+import { CustomSessionDialog } from '../custom/CustomSessionDialog'
+import { useStartReview } from '../useStartReview'
+
+/** Today's queue by kind, Start and Custom session, and on wide the week ahead. */
+export function DueToday() {
+  const t = useT()
+  const format = useFormat()
+  const phone = usePhone()
+  const startReview = useStartReview()
+  const [custom, setCustom] = useState(false)
+  const queue = useQuery('review.queue.get', {}, [useMinute()], true)
+  const kinds = [
+    { key: 'review', value: queue?.review ?? 0, className: 'bg-ink-1' },
+    { key: 'learning', value: queue?.learning ?? 0, className: 'bg-amber' },
+    { key: 'new', value: queue?.new ?? 0, className: 'bg-brand' },
+  ] as const
+  return (
+    <Panel pad="normal" className={cn('flex-row flex-wrap gap-7', !phone && 'flex-[2_1_460px]')}>
+      <PanelColumn basis={240} gap={4}>
+        <div className="text-ui font-medium text-ink-3">{t('home.dueToday')}</div>
+        <BigNumber
+          size="jumbo"
+          value={format.number(queue?.total ?? 0)}
+          unit={t('home.dueTotal', {
+            cards: queue?.total ?? 0,
+            minutes: queue?.estimatedMinutes ?? 0,
+          })}
+        />
+        <div className="flex flex-col gap-2">
+          <StackedMeter segments={kinds} />
+          <div className="flex flex-wrap gap-4 text-ui text-ink-3">
+            {kinds.map(({ key, value, className }) => (
+              <LegendItem
+                key={key}
+                swatch={className}
+                label={t(`home.kind.${key}`)}
+                value={format.number(value)}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="mt-1 flex flex-wrap gap-2">
+          <Button
+            className={cn('h-10 gap-2 ps-3.5 pe-4', phone && 'h-11 w-full')}
+            onClick={() => void startReview({ scope: { kind: 'all' } })}
+          >
+            <Play className="size-4 fill-current" />
+            {t('home.startReview')}
+            <CommandKeys id="review.start" tone="onBrand" />
+          </Button>
+          {!phone && (
+            <Button variant="outline" className="h-10 px-3.5" onClick={() => setCustom(true)}>
+              {t('home.customSession')}
+            </Button>
+          )}
+        </div>
+      </PanelColumn>
+      {!phone && (
+        <PanelColumn basis={220} gap={3} className="border-line-soft ps-6 sm:border-s">
+          <WeekForecast />
+        </PanelColumn>
+      )}
+      <CustomSessionDialog open={custom} onOpenChange={setCustom} />
+    </Panel>
+  )
+}

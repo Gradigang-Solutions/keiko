@@ -1,23 +1,11 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import {
-  BarChart3,
-  Home,
-  Layers,
-  PanelLeft,
-  Play,
-  Search,
-  Settings,
-  Sparkles,
-  Tags,
-} from 'lucide-react'
+import { BarChart3, Home, Layers, PanelLeft, Search, Settings, Sparkles, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import { useT } from '@/lib/language'
 import { useQueries } from '@/lib/read'
 import { pathOf } from '@/lib/routes'
-import { useFormat } from '@/lib/format'
-import { useStartReview } from '@/features/review'
+import { ReviewNavItem } from '@/features/review'
 import { AccountStatus } from './AccountStatus'
-import { useDueToday } from './PhoneShell'
 import { NavGroup } from '@/components/nav/NavGroup'
 import { NavItem } from '@/components/nav/NavItem'
 import { LogoMark } from '@/components/page/LogoMark'
@@ -66,12 +54,9 @@ export function Sidebar() {
     </button>
   )
   const { pathname } = useLocation()
-  const format = useFormat()
-  const due = useDueToday()
   // One line in every language: a short label, the full one in its tooltip.
   const aiOn = useAiEnabled()
   const shownItems = items.filter((item) => aiOn || item.command !== 'nav.ai.open')
-  const startReview = useStartReview()
   const pinned = useQueries(
     async (ask) => (await ask('topic.paths.list')).filter((topic) => topic.pinned),
     [],
@@ -113,13 +98,7 @@ export function Sidebar() {
             {t(item.label)}
           </NavItem>
         ))}
-        <NavItem
-          run={() => void startReview({ scope: { kind: 'all' } })}
-          icon={<Play />}
-          rail={rail}
-          label={t('shell.review')}
-          {...(due !== undefined && due > 0 ? { count: format.number(due) } : {})}
-        />
+        <ReviewNavItem rail={rail} />
         {shownItems.slice(1).map((item) => (
           <NavItem
             key={item.command}

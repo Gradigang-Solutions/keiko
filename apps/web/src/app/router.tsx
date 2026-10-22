@@ -11,7 +11,9 @@ import { useKeyboard } from '@/lib/shortcuts'
 import { useStartScreen } from './startScreen'
 import { pathOf } from '@/lib/routes'
 import { BrowsePage } from '@/pages/BrowsePage'
+import { CaughtUpPage } from '@/pages/CaughtUpPage'
 import { ChatPage } from '@/pages/ChatPage'
+import { ReviewPage } from '@/pages/ReviewPage'
 import { Decks } from '@/features/decks'
 import { MaterialScreen } from './MaterialScreen'
 import { Home } from '@/features/home'
@@ -21,7 +23,6 @@ import { usePersistentStorage } from './persist'
 import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Surfaces } from './surfaces'
-import { CaughtUp, ReviewScreen } from '@/features/review'
 import { FullScreen } from '@/components/page/FullScreen'
 import { NotFound } from '@/components/page/NotFound'
 import { Settings } from '@/features/settings'
@@ -63,22 +64,28 @@ const root = createRootRoute({
 })
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
 
-const caughtUp = createRoute({
+// The review screens are outside the shell, so their layout mounts the keyboard itself.
+const reviewLayout = createRoute({
   getParentRoute: () => root,
+  id: 'review',
+  component: function ReviewLayout() {
+    useKeyboard()
+    return <Outlet />
+  },
+})
+const caughtUp = createRoute({
+  getParentRoute: () => reviewLayout,
   path: '/review/caught-up',
   validateSearch: (search: Record<string, unknown>): { next?: number } =>
     Number.isFinite(Number(search['next'])) ? { next: Number(search['next']) } : {},
-  component: function CaughtUpRoute() {
-    const { next } = caughtUp.useSearch()
-    return <CaughtUp nextDueAt={next ?? null} />
-  },
+  component: CaughtUpPage,
 })
 const review = createRoute({
-  getParentRoute: () => root,
+  getParentRoute: () => reviewLayout,
   path: '/review/$sessionId',
   component: function ReviewRoute() {
     const { sessionId } = review.useParams()
-    return <ReviewScreen key={sessionId} sessionId={sessionId} />
+    return <ReviewPage key={sessionId} />
   },
 })
 
@@ -167,8 +174,7 @@ const tree = root.addChildren([
       },
     }),
   ]),
-  caughtUp,
-  review,
+  reviewLayout.addChildren([caughtUp, review]),
 ])
 
 export function createAppRouter() {
