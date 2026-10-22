@@ -1,5 +1,5 @@
 import { Play } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useStartReview } from '@/features/review'
 import { IconButton } from '@/components/buttons/IconButton'
 

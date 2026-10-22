@@ -1,7 +1,7 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { CommandKeys } from '@/components/CommandKeys'
 import { HeaderBar } from '@/components/page/HeaderBar'
 

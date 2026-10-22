@@ -1,8 +1,8 @@
 import type { QueryMap, SearchFilter } from '@keiko/commands'
 import type { ReactNode } from 'react'
-import type { useRunAndClose } from '@/lib/errors'
-import type { useFormat } from '@/lib/format'
-import type { useT } from '@/lib/language'
+import type { useRunAndClose } from '@/lib/device/errors'
+import type { useFormat } from '@/lib/i18n/useFormat'
+import type { useT } from '@/lib/i18n/useT'
 
 export type Results = QueryMap['search.results.get']['result']
 

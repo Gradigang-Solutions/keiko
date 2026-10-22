@@ -1,5 +1,5 @@
-import { useT } from '@/lib/language'
-import type { CardSummary } from '@/lib/cards'
+import { useT } from '@/lib/i18n/useT'
+import type { CardSummary } from '@/lib/content/questionOf'
 
 export function useStatus() {
   const t = useT()

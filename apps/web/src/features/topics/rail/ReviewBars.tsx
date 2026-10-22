@@ -1,9 +1,10 @@
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { BarSeries } from '@/components/Series'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, useQueryOrNull } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueryOrNull } from '@/lib/read/useQuery'
 
 /** Reviews of the topic each day over the last 30, the last week in the brand colour. */
 export function ReviewBars({ topicId }: { topicId: string }) {

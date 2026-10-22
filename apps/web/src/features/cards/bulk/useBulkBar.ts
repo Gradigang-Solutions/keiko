@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQueries } from '@/lib/read'
+import { useQueries } from '@/lib/read/useQueries'
 import { useBrowse } from '../browse/state/useBrowse'
 
 export type BulkDialog = 'retag' | 'move' | 'dueDate' | 'reposition' | 'noteType' | 'delete'

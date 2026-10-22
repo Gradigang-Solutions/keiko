@@ -1,9 +1,9 @@
 import type { StatsRange } from '@keiko/commands'
-import { useDevice } from './deviceContext'
-import { reportFailure, useRun } from './errors'
-import { useFormat } from './format'
-import { useT } from './language'
-import { useAiEnabled } from '@/lib/ai/useAiEnabled'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useAiEnabled } from './useAiEnabled'
 
 // Null while AI is off, so no screen shows a way in.
 export function useAskAi() {

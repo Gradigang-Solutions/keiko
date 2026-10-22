@@ -1,8 +1,8 @@
 import type { ProposalRow } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { useLongChanges } from '@/components/LongChange'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { DeckImpact } from '../types'
 
 /** Create or discard a proposed deck; open it once created. */

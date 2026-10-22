@@ -1,8 +1,9 @@
 import type { DeckColor } from '@keiko/core'
 import { SelectItem } from '@keiko/ui-web/components/select'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
-import { flatDecks, type DeckNode } from '@/lib/decks'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { flatDecks } from '@/lib/content/flatDecks'
+import type { DeckNode } from '@keiko/commands'
 import { ColorDot } from './controls/ColorDot'
 import { NullableSelect } from './forms/select/NullableSelect'
 

@@ -18,9 +18,9 @@ import { Kbd } from '@keiko/ui-web/components/kbd'
 import { Progress as ProgressBar } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { createContext, type ReactNode, useContext, useRef, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 
 export interface Reach {
   cards: number

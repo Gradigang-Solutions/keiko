@@ -1,5 +1,5 @@
-import { act } from '@/lib/actions'
-import { viewsFor } from '@/lib/views'
+import { act } from '@/lib/device/uiActions'
+import { viewsFor } from '@/lib/screen/views'
 import type { RebuildProgress } from '@keiko/core'
 import { CONNECT_PATH } from '@/features/account'
 import { startDevice, type WebDevice } from './device'

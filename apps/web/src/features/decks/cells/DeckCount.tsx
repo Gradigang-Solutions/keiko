@@ -1,5 +1,5 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 
 const tones = {
   new: 'text-brand-text',

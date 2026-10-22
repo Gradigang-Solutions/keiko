@@ -2,8 +2,8 @@ import { Row } from '@/components/SettingRow'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useSetting } from '@/components/settings/useSetting'
-import { useT } from '@/lib/language'
-import { settingDefault } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { settingDefault } from '@/lib/read/useSettingValue'
 import { SyncStatusRow } from './SyncStatusRow'
 
 /** How sync stands, and its switches; they wait for an account. */

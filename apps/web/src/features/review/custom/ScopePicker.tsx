@@ -6,9 +6,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { flatDecks } from '@/lib/decks'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { flatDecks } from '@/lib/content/flatDecks'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import type { ScopeKind } from './customSession'
 
 export interface ScopeFields {

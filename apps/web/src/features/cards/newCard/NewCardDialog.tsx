@@ -1,4 +1,4 @@
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ModalFrame } from '@/components/ModalFrame'
 import { NewCardForm } from './NewCardForm'
 

@@ -1,5 +1,5 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { DeckTile } from '@/components/DeckTile'
 import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'

@@ -6,8 +6,8 @@ import {
   Outlet,
   useParams,
 } from '@tanstack/react-router'
-import { useKeyboard } from '@/lib/shortcuts'
-import { pathOf } from '@/lib/routes'
+import { useKeyboard } from '@/lib/keys/useKeyboard'
+import { pathOf } from '@/lib/screen/pathOf'
 import { BrowsePage } from '@/pages/BrowsePage'
 import { CaughtUpPage } from '@/pages/CaughtUpPage'
 import { ChatPage } from '@/pages/ChatPage'

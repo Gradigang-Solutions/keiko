@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useNoteTypeDraft } from '../NoteTypeDraft'
 import { FieldDialog, type FieldDialogKind } from './FieldDialog'

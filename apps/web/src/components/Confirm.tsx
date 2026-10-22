@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
 } from '@keiko/ui-web/components/alert-dialog'
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /**
  * Asks before an action. `stay` keeps it open after the action (the caller closes it, as when a

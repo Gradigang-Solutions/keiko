@@ -1,7 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { HeaderBar } from '@/components/page/HeaderBar'
 import { SidePanelToggle } from '@/components/SidePanel'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { TreePanel } from '../tree/useTopicTreePanel'
 import type { Topic } from '../useTopic'
 import { TopicMeta } from './TopicMeta'

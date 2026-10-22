@@ -1,8 +1,9 @@
 import type { ContextItem } from '@keiko/commands'
-import { questionOf } from '@/lib/cards'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePages, useQuery } from '@/lib/read'
+import { questionOf } from '@/lib/content/questionOf'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePages } from '@/lib/read/usePages'
+import { useQuery } from '@/lib/read/useQuery'
 
 export type Pointer = Exclude<ContextItem, { kind: 'file' }>
 

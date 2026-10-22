@@ -1,6 +1,6 @@
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { ChevronRight } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { LauncherBar } from '@/components/launcher/LauncherBar'
 import { LauncherInput } from '@/components/launcher/LauncherInput'
 import type { PaletteState } from './state/usePalette'

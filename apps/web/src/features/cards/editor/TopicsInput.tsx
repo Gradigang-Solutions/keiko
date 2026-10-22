@@ -3,8 +3,8 @@ import { Popover, PopoverAnchor, PopoverContent } from '@keiko/ui-web/components
 import { cn } from '@keiko/ui-web/lib/utils'
 import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { FormField } from '@/components/forms/FormField'
 
 export function TopicsInput({

@@ -1,4 +1,4 @@
-import type { useDevice } from '@/lib/deviceContext'
+import type { useDevice } from '@/lib/device/DeviceContext'
 import type { Profile } from '@/lib/libraries'
 
 /** Saves the profile to the account, then keeps it with this library for offline use. */

@@ -1,4 +1,4 @@
-import { useQuery } from '@/lib/read'
+import { useQuery } from '@/lib/read/useQuery'
 
 /** A deck's queue today. It takes the minute, so a long list of decks shares one timer. */
 export function useDeckToday(deckId: string, minute: number) {

@@ -1,5 +1,5 @@
 import { EmptyNote } from '@/components/feedback/EmptyNote'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useFileUrl } from '../useFileUrl'
 
 export function ImageMaterial({

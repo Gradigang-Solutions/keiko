@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { LinkRow } from '@/components/rows/LinkRow'
 
 /** More's Browse row, with the number of cards. */

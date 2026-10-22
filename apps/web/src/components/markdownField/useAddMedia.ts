@@ -2,9 +2,9 @@ import type { EditorView } from '@codemirror/view'
 import { FILE_MAX_SIZE, mediaNameOf, type FieldFormat } from '@keiko/core'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 
 export const mediaIn = (files: FileList | undefined | null) =>
   [...(files ?? [])].filter((file) => /^(image|audio|video)\//.test(file.type))

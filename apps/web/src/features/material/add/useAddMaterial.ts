@@ -1,7 +1,7 @@
 import { toast } from '@keiko/ui-web/components/sonner'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { kindOf, titleOf } from './materialFiles'
 
 /** Stored on this device first, so the file syncs before the material does. */

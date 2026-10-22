@@ -1,6 +1,6 @@
 import type { ProposalRow } from '@keiko/core'
 import { Section } from '@/components/panel/Section'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ItemList } from '../items/ItemList'
 import type { Impact } from '../types'
 import { DeckCards } from './DeckCards'

@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { usePhone } from '@/lib/phone'
-import { saveView, useView } from '@/lib/views'
+import { usePhone } from '@/lib/screen/usePhone'
+import { saveView, useView } from '@/lib/screen/views'
 
 const PAGE_WIDTH = 600
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]

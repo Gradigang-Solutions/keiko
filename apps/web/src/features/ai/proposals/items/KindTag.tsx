@@ -1,5 +1,5 @@
 import { Pill } from '@/components/controls/Pill'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { ItemImpact, SplitRole } from '../types'
 import { tagOf } from '../useDescribe'
 

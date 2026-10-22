@@ -1,5 +1,5 @@
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { ModelMenu } from './ModelMenu'
 import { ModelSheet } from './ModelSheet'
 import { useModelEffort } from './useModelEffort'

@@ -1,7 +1,7 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 /** AI is off, or has no provider, with a way to its settings; `screen` centres it on the screen. */
 export function AiUnavailable({ off = true, screen = false }: { off?: boolean; screen?: boolean }) {

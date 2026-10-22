@@ -1,8 +1,8 @@
 import { Inbox } from 'lucide-react'
 import { NavItem } from '@/components/nav/NavItem'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { usePendingCount } from './usePendingCount'
 
 /** The sidebar's row to Pending changes, with how many wait. */

@@ -1,5 +1,5 @@
 import type { ChatEntry } from '@keiko/commands'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ContextChip } from '../context/ContextChip'
 import { UserCharts } from './UserCharts'
 

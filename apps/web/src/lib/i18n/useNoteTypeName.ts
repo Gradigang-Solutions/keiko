@@ -1,6 +1,6 @@
 import { builtInNoteTypeIds } from '@keiko/core'
 import type { MessageKey } from '@keiko/i18n'
-import { useT } from './language'
+import { useT } from './useT'
 
 export function useNoteTypeName(): (type: {
   id: string

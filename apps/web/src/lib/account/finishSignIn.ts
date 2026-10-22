@@ -1,8 +1,9 @@
 import { CommandError, type SignedInAccount } from '@keiko/commands'
 import type { WebDevice } from '@/app/device'
-import { currentAccount, signInSettled } from '@/lib/auth'
-import { reloadLibrary } from '@/lib/openLibrary'
-import { reloadIntoSplash } from '@/lib/splash'
+import { currentAccount } from '@/lib/account/auth/sessions'
+import { signInSettled } from '@/lib/account/auth/startSignIn'
+import { reloadLibrary } from './openLibrary'
+import { reloadIntoSplash } from '@/lib/screen/splash'
 import { deviceName } from './deviceName'
 import { setLeaving } from './leaving'
 

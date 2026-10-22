@@ -2,7 +2,7 @@ import type { CommandListItem } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { useMemo } from 'react'
 import { useAccount } from '@/lib/account/useAccount'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { groupTitles, paletteOf } from './groups'
 import { rankRows, type Listed, type Picker, type Row } from './rankRows'
 

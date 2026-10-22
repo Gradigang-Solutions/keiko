@@ -1,8 +1,9 @@
 import type { ProviderId, Reasoning } from '@keiko/ai'
 import type { MessageKey } from '@keiko/i18n'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery, useSettingValue } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
+import { useSettingValue } from '@/lib/read/useSettingValue'
 
 /** Each provider's own names for the levels (the API values are the same). */
 const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {

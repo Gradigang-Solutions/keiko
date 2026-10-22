@@ -6,10 +6,10 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
 import { Confirm } from '@/components/Confirm'
 import { Row } from '@/components/SettingRow'
-import { useDevice } from '@/lib/deviceContext'
-import { useBusy } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useBusy } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 
 /** A provider: its key's hint, test and disconnect; or a form to connect it with a key. */
 export function ProviderRow({

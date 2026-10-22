@@ -1,6 +1,6 @@
 import { usePeek, type Peek } from '@/components/SidePanel'
-import { useUiAction } from '@/lib/actions'
-import { saveView, useView } from '@/lib/views'
+import { useUiAction } from '@/lib/device/uiActions'
+import { saveView, useView } from '@/lib/screen/views'
 
 export interface TreePanel {
   open: boolean

@@ -2,9 +2,9 @@ import { topicName } from '@keiko/core'
 import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
 import { TopicRow } from '@/components/topics/TopicRow'
-import { useRun } from '@/lib/errors'
+import { useRun } from '@/lib/device/errors'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { Topic } from '../useTopic'
 
 /** A topic's subtopics on phone. */

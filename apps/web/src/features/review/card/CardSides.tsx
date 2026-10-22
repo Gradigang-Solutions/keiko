@@ -1,7 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { RefObject } from 'react'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { Face, type CardFaces } from '@/components/CardFace'
 import { LabeledDivider } from '@/components/page/LabeledDivider'
 

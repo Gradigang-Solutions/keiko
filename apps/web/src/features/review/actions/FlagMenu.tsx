@@ -5,9 +5,9 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Flag } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { flagDots } from '@/components/flags'
 import { IconButton } from '@/components/buttons/IconButton'
 import { useReviewStep } from '../session/reviewUndo'

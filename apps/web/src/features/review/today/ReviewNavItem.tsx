@@ -1,6 +1,6 @@
 import { Play } from 'lucide-react'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { NavItem } from '@/components/nav/NavItem'
 import { useStartReview } from '../useStartReview'
 import { useDueToday } from './useDueToday'

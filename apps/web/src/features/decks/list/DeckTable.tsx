@@ -1,4 +1,4 @@
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ColumnHead } from '@/components/table/ColumnHead'
 import { DeckRow } from './DeckRow'
 import { COLUMNS, type DeckRowItem, PHONE_COLUMNS } from './deckRows'

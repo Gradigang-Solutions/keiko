@@ -1,8 +1,8 @@
 import type { QueryMap } from '@keiko/commands'
 import { Metric } from '@/components/figures/Metric'
 import { MetricStrip } from '@/components/figures/MetricStrip'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { cacheHit } from './logFormat'
 
 /** The range's requests, tokens in and out, and cache hit rate. */

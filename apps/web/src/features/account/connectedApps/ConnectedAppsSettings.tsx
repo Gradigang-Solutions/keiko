@@ -1,7 +1,7 @@
 import { Row } from '@/components/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useAccount } from '@/lib/account/useAccount'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useServiceQuery } from '@/lib/read/useServiceQuery'
 import { ConnectedAppsGroup } from './ConnectedAppsGroup'
 import { McpAddressGroup } from './McpAddressGroup'

@@ -1,6 +1,6 @@
 import { Switch } from '@keiko/ui-web/components/switch'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { Row } from '@/components/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useNoteTypeDraft } from '../NoteTypeDraft'

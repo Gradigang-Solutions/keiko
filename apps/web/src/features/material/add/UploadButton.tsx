@@ -1,7 +1,7 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Upload } from 'lucide-react'
 import { useRef } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { MATERIAL_TYPES } from './materialFiles'
 
 export function UploadButton({ onFiles }: { onFiles: (files: File[]) => void }) {

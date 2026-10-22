@@ -1,17 +1,10 @@
 import type { SignedInAccount } from '@keiko/commands'
 import { useEffect, useState } from 'react'
-import {
-  answerApp,
-  connectingApp,
-  makeActive,
-  signInWithPasskey,
-  signInWithProvider,
-  type ConnectingApp,
-  type DeviceSession,
-  type Provider,
-} from '@/lib/auth'
-import { messageOf, useBusy } from '@/lib/errors'
-import { signedIn, signedQuery } from './connecting'
+import { makeActive, type DeviceSession } from '@/lib/account/auth/sessions'
+import { signInWithPasskey, signInWithProvider } from '@/lib/account/auth/startSignIn'
+import type { Provider } from '@/lib/account/auth/authClient'
+import { messageOf, useBusy } from '@/lib/device/errors'
+import { answerApp, connectingApp, signedIn, signedQuery, type ConnectingApp } from './connecting'
 
 export type ConnectStep =
   | { step: 'loading' }

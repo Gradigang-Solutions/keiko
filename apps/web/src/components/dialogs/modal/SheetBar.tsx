@@ -1,5 +1,5 @@
 import type { ElementType, ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /** The phone sheet's top bar. The action submits `form` when given, else calls `onAction`. */
 export function SheetBar({

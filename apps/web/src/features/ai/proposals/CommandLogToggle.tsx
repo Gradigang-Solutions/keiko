@@ -1,6 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Terminal } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /** Shows the commands in place of the changes. */
 export function CommandLogToggle({

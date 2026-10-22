@@ -2,7 +2,7 @@ import type { SyncProgress } from '@keiko/data'
 import type { MessageKey } from '@keiko/i18n'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { SyncView } from './view'
 
 export function useSince(at: number | null): string | null {

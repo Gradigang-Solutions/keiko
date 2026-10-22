@@ -2,17 +2,13 @@ import type { SignedInAccount } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useState } from 'react'
 import { isAnotherLibrary, routeSignIn } from '@/lib/account/finishSignIn'
-import {
-  recover,
-  signInWithPasskey,
-  signInWithProvider,
-  signUpWithPasskey,
-  type Provider,
-} from '@/lib/auth'
-import { useDevice } from '@/lib/deviceContext'
-import { messageOf, useBusy } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { reloadIntoSplash } from '@/lib/splash'
+import { recover, signUpWithPasskey } from '@/lib/account/auth/passkeyAccount'
+import { signInWithPasskey, signInWithProvider } from '@/lib/account/auth/startSignIn'
+import type { Provider } from '@/lib/account/auth/authClient'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { messageOf, useBusy } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { reloadIntoSplash } from '@/lib/screen/splash'
 import { useSync } from '@/lib/sync/context'
 import { askName } from '../profile/NameStepDialog'
 import { showRecoveryKey } from '../recoveryKey'

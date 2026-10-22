@@ -1,8 +1,10 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { useRouter } from '@tanstack/react-router'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useMinute, useQueries, useQuery } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueries } from '@/lib/read/useQueries'
+import { useQuery } from '@/lib/read/useQuery'
 import { Banner } from '@/components/feedback/Banner'
 import { reviewPath } from '../useStartReview'
 

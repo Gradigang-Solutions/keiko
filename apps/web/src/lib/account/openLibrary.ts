@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'react'
 import type { WebDevice } from '@/app/device'
-import { useDevice } from './deviceContext'
-import type { Library } from './libraries'
+import { useDevice } from '@/lib/device/DeviceContext'
+import type { Library } from '@/lib/libraries'
 
 const listeners = new Set<() => void>()
 

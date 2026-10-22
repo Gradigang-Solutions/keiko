@@ -3,9 +3,9 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef, useState } from 'react'
 import { Row } from '@/components/SettingRow'
 import { TypedConfirm } from '@/components/TypedConfirm'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useBusy } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useBusy } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useSync } from '@/lib/sync/context'
 
 export function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {

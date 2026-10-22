@@ -15,7 +15,7 @@ import {
 import { ChevronDown } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import { Pill } from '@/components/controls/Pill'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { modelTrigger, type ModelEffortState } from './useModelEffort'
 
 /** Model and effort on wide: the models, with the levels in a submenu. */

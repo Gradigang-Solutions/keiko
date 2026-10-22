@@ -1,7 +1,7 @@
 import { DrawerTitle } from '@keiko/ui-web/components/drawer'
 import { IconButton } from '@/components/buttons/IconButton'
 import { ChevronBack } from '@/components/rows/ChevronBack'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /** A drawer's title: for screen readers alone, or shown with a way back. */
 export function DrawerHeader({ title, onBack }: { title: string; onBack?: () => void }) {

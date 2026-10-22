@@ -1,6 +1,6 @@
 import { Switch } from '@keiko/ui-web/components/switch'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { FormField } from '@/components/forms/FormField'
 import { OptionText } from '@/components/forms/OptionText'

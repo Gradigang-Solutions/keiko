@@ -4,9 +4,9 @@ import {
   type SettingKey,
   type SettingValue,
 } from '@keiko/commands'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useSettingValue } from '@/lib/read'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useSettingValue } from '@/lib/read/useSettingValue'
 import { useLongChanges } from '../LongChange'
 
 type SettingParams<K extends SettingKey> = CommandMap[`settings.${K}.set`]['params']

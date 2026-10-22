@@ -14,8 +14,8 @@ import {
   DrawerTitle,
 } from '@keiko/ui-web/components/drawer'
 import { DialogActions } from '@/components/dialogs/DialogActions'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 import { ImportSteps } from './ImportSteps'
 import { useImport } from './useImport'
 

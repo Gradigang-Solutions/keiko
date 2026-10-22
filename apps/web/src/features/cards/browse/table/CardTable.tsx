@@ -1,6 +1,6 @@
 import { browseColumns } from '@keiko/commands'
 import { useEffect, useRef, useState } from 'react'
-import { saveView } from '@/lib/views'
+import { saveView } from '@/lib/screen/views'
 import { useBrowse } from '../state/useBrowse'
 import { useVirtualRows } from '../useVirtualRows'
 import { CardTableHeader } from './CardTableHeader'

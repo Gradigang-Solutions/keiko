@@ -1,4 +1,4 @@
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 

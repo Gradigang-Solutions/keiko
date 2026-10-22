@@ -12,8 +12,8 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { IconTile } from '@/components/controls/IconTile'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { progressLine, stepShare } from '@/lib/sync/status'
 
 /** A quick sync doesn't flash Y1. */

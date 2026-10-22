@@ -16,7 +16,7 @@ import {
   SelectionBar,
   useBrowseLayout,
 } from '@/features/cards'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function BrowsePage() {
   const search: { q?: string } = useSearch({ strict: false })

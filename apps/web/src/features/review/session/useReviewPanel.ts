@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useUiAction } from '@/lib/actions'
+import { useUiAction } from '@/lib/device/uiActions'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 
 export type PanelKind = 'material' | 'explain'

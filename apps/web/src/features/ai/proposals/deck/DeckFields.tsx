@@ -3,8 +3,8 @@ import { Input } from '@keiko/ui-web/components/input'
 import { useEffect, useState } from 'react'
 import { DeckSelect } from '@/components/DeckSelect'
 import { FormField } from '@/components/forms/FormField'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { DeckImpact } from '../types'
 
 /** The proposed deck's name and parent, renamed or moved before it's created. */

@@ -13,7 +13,7 @@ import {
   TopicStatsTable,
   WeakestTopics,
 } from '@/features/stats'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function StatsPage() {
   const phone = usePhone()

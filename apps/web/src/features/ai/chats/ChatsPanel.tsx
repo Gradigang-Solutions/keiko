@@ -1,7 +1,7 @@
 import { SidePanel } from '@/components/SidePanel'
-import { useUiAction } from '@/lib/actions'
-import { useT } from '@/lib/language'
-import { saveView, useView } from '@/lib/views'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useT } from '@/lib/i18n/useT'
+import { saveView, useView } from '@/lib/screen/views'
 import { ChatList } from './ChatList'
 
 /** The chat list as a side panel beside the conversation. */

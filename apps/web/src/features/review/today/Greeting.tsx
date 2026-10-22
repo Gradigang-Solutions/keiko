@@ -1,7 +1,9 @@
-import { useDevice } from '@/lib/deviceContext'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute, useQueries, useQuery } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQueries } from '@/lib/read/useQueries'
+import { useQuery } from '@/lib/read/useQuery'
 import { PageHeader } from '@/components/page/PageHeader'
 import { Pending } from '@/components/panel/Pending'
 

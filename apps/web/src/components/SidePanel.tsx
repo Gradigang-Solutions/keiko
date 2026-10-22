@@ -1,7 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { useRun } from '@/lib/errors'
+import { useRun } from '@/lib/device/errors'
 import { useResize } from './resize'
 import { ResizeHandle } from './sidePanel/ResizeHandle'
 

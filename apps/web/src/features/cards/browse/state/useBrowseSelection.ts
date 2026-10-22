@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { type CardSummary } from '@/lib/cards'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { readPages } from '@/lib/read'
+import { useUiAction } from '@/lib/device/uiActions'
+import type { CardSummary } from '@/lib/content/questionOf'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { readPages } from '@/lib/read/usePages'
 
 export interface BrowseSelection {
   selected: ReadonlySet<string>

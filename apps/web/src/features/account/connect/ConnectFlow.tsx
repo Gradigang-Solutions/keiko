@@ -1,5 +1,5 @@
 import { FormError } from '@/components/forms/FormError'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { AuthFrame } from '../AuthFrame'
 import { AllowStep } from './AllowStep'
 import { ConnectSignIn } from './ConnectSignIn'

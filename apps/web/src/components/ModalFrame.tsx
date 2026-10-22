@@ -14,7 +14,7 @@ import {
 } from '@keiko/ui-web/components/drawer'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { useState, type ReactNode } from 'react'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 import { SheetBar } from './dialogs/modal/SheetBar'
 import { ModalReady } from './dialogs/modal/useModalReady'
 

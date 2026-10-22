@@ -1,7 +1,7 @@
 import type { SettingKey, SettingValue } from '@keiko/commands'
 import { interfaceLanguages } from '@keiko/core'
 import { useIntl } from 'react-intl'
-import { useT } from './language'
+import { useT } from '@/lib/i18n/useT'
 
 type Options<K extends SettingKey> = readonly { value: SettingValue<K> & string; label: string }[]
 

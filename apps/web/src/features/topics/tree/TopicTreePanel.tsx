@@ -1,9 +1,9 @@
 import { Plus } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { SidePanel } from '@/components/SidePanel'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { saveView } from '@/lib/views'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { saveView } from '@/lib/screen/views'
 import { TopicTree } from './TopicTree'
 import type { TreePanel } from './useTopicTreePanel'
 

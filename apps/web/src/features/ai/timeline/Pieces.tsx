@@ -6,7 +6,7 @@ import {
 import { ChevronDown } from 'lucide-react'
 import { MarkdownView } from '@/components/cards/MarkdownView'
 import { Shimmer } from '@/components/feedback/Shimmer'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Activity } from './Activity'
 import { ActivityRow } from './ActivityRow'
 import { grouped, type Piece } from './answerPieces'

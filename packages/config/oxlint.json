@@ -184,8 +184,8 @@
                   "@/**",
                   "!@/components/**",
                   "!@/features/*",
-                  "!@/lib/phone",
-                  "!@/lib/language"
+                  "!@/lib/screen/usePhone",
+                  "!@/lib/i18n/useT"
                 ],
                 "message": "A page only arranges: structural components, feature indexes, usePhone and useT."
               },

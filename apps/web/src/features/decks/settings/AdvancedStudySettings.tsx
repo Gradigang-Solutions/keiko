@@ -1,6 +1,6 @@
 import { presetSettings, type EffectiveDeckSettings } from '@keiko/core'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { Field, listOf, numberOf } from '@/components/StudyField'
 import { StudySettingRow } from './StudySettingRow'
 import type { Own, SetStudySetting, StudyKey } from './settingsDraft'

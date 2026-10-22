@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 export interface MenuTopic {
   id: string

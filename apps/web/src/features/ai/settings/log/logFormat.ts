@@ -1,8 +1,8 @@
 import { modelOf, type LoggedRequest } from '@keiko/ai'
 import type { QueryMap } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
-import type { useFormat } from '@/lib/format'
-import type { useT } from '@/lib/language'
+import type { useFormat } from '@/lib/i18n/useFormat'
+import type { useT } from '@/lib/i18n/useT'
 
 export type LogGroup = QueryMap['ai.request.group.list']['result']['groups'][number]
 export type LogRequest = LogGroup['requests'][number]

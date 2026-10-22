@@ -1,5 +1,5 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useBrowse } from '../browse/state/useBrowse'
 import { BulkDialogs } from './dialogs/BulkDialogs'
 import { MoreActionsMenu } from './MoreActionsMenu'

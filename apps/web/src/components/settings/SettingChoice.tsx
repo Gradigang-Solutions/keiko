@@ -1,4 +1,4 @@
-import { useSettingOptions, type SettingOptions } from '@/lib/settingOptions'
+import { useSettingOptions, type SettingOptions } from '@/lib/settings/useSettingOptions'
 import { Choice } from './Choice'
 import { useSetting } from './useSetting'
 

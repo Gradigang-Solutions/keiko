@@ -13,7 +13,7 @@ import type {
 import type { RebuildProgress } from '@keiko/core'
 import type { ServerStatus, SyncProgress } from '@keiko/data'
 import type { Library, Profile } from '@/lib/libraries'
-import { noticeUndo } from '@/lib/undoNotice'
+import { noticeUndo } from '@/lib/device/undoNotice'
 import {
   receiveError,
   sendError,

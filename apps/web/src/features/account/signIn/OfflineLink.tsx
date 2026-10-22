@@ -1,6 +1,6 @@
 import { TextLink } from '@/components/buttons/TextLink'
-import { useDevice } from '@/lib/deviceContext'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useT } from '@/lib/i18n/useT'
 
 export function OfflineLink() {
   const t = useT()

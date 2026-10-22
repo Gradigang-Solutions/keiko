@@ -1,8 +1,8 @@
 import type { BrowseColumn } from '@keiko/commands'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useT } from '@/lib/language'
-import type { CardSummary } from '@/lib/cards'
+import { useT } from '@/lib/i18n/useT'
+import type { CardSummary } from '@/lib/content/questionOf'
 import { CardCell } from './CardCell'
 
 export function CardTableRow({

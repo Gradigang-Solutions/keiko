@@ -1,12 +1,12 @@
 import { Input } from '@keiko/ui-web/components/input'
 import { useEffect, useState } from 'react'
 import { Row } from '@/components/SettingRow'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { libraryLabel } from '@/lib/libraries'
-import { reloadLibrary, useOpenLibrary } from '@/lib/openLibrary'
-import { usePhone } from '@/lib/phone'
+import { reloadLibrary, useOpenLibrary } from '@/lib/account/openLibrary'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function LibraryNameRow() {
   const t = useT()

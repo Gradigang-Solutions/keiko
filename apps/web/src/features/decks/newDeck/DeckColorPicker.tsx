@@ -2,7 +2,7 @@ import { type DeckColor, deckColors } from '@keiko/core'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { Check, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Swatch } from '../cells/Swatch'
 
 /** The new deck's colour: a swatch that opens the colours to choose from. */

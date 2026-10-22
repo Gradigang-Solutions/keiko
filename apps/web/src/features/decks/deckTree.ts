@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useQuery } from '@/lib/read'
+import { useQuery } from '@/lib/read/useQuery'
 
 type DeckTree = readonly { id: string; children: DeckTree }[]
 

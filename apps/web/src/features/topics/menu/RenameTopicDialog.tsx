@@ -3,7 +3,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { useState } from 'react'
 import { FormDialog } from '@/components/dialogs/FormDialog'
 import { FormError } from '@/components/forms/FormError'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { useTopicEdits } from '../useTopicEdits'
 import type { MenuTopic } from './TopicMenuItems'
 

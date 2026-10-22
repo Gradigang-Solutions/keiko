@@ -1,5 +1,5 @@
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useFileUrl } from '../useFileUrl'
 import { MaterialMenu } from './MaterialMenu'
 import type { MaterialItem } from './useMaterial'

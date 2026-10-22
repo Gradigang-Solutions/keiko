@@ -1,9 +1,9 @@
 import type { ReviewRating } from '@keiko/core'
 import { CommandError } from '@keiko/commands'
 import { useRef, type RefObject } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { Current } from './useReviewSession'
 
 export interface Showing {

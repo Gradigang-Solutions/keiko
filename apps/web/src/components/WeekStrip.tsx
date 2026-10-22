@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
-import { useFormat } from '@/lib/format'
-import { useSettingValue } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useSettingValue } from '@/lib/read/useSettingValue'
 
 export function WeekStrip({ week, today }: { week: readonly boolean[]; today?: number }) {
   const format = useFormat()

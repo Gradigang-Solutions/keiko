@@ -2,10 +2,10 @@ import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
 import { Row } from '@/components/SettingRow'
 import { TypedConfirm } from '@/components/TypedConfirm'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { reloadIntoSplash } from '@/lib/splash'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { reloadIntoSplash } from '@/lib/screen/splash'
 
 export function RemoveLibraryRow() {
   const t = useT()

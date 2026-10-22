@@ -2,8 +2,8 @@ import type { CommandId } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useCallback, useState } from 'react'
-import { useDevice } from './deviceContext'
-import { useT } from './language'
+import { useDevice } from './DeviceContext'
+import { useT } from '@/lib/i18n/useT'
 
 export function reportFailure(t: (key: MessageKey) => string, error: unknown) {
   console.error(error)

@@ -3,7 +3,7 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
 import { DataTable } from '@/components/table/DataTable'
 import { TableHead } from '@/components/table/TableHead'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { LogGroupRow } from './LogGroupRow'
 import type { LogGroup } from './logFormat'
 

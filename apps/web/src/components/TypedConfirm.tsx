@@ -10,8 +10,8 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import { useState, type ReactNode } from 'react'
-import { useT } from '@/lib/language'
-import { useBusy } from '@/lib/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useBusy } from '@/lib/device/errors'
 
 /** An invisible separator standing in for the word in a message. */
 export const WORD_MARK = '\u2063'

@@ -1,7 +1,7 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Pin } from 'lucide-react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 export function PinToggle({
   topic,

@@ -2,9 +2,9 @@ import { Plus, Search } from 'lucide-react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { BackLink } from '@/components/page/BackLink'
 import { usePhoneBar } from '@/components/PhoneBar'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { AccountStatus } from '@/features/account'
-import { useRun } from '@/lib/errors'
+import { useRun } from '@/lib/device/errors'
 
 export function PhoneTopBar() {
   const { back, actions } = usePhoneBar()

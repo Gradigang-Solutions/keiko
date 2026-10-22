@@ -6,9 +6,9 @@ import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { Meter } from '@/components/figures/Meter'
 import { Panel } from '@/components/panel/Panel'
 import { PanelHeader } from '@/components/panel/PanelHeader'
-import { useRun } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import { useRecentTopics } from './useRecentTopics'
 
 /** Home's recent topics on wide screens: each with its mastery, materials and cards. */

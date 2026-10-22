@@ -2,8 +2,8 @@ import { Button } from '@keiko/ui-web/components/button'
 import { ChevronRight, Plug } from 'lucide-react'
 import { Panel } from '@/components/panel/Panel'
 import { useAccount } from '@/lib/account/useAccount'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useServiceQuery } from '@/lib/read/useServiceQuery'
 
 /** Use your own AI through MCP instead, with this account's endpoint. */

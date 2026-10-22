@@ -2,9 +2,9 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Sparkle } from 'lucide-react'
 import { Shimmer } from '@/components/feedback/Shimmer'
 import { useProposalToast } from '@/lib/ai/useProposalToast'
-import { useDevice } from '@/lib/deviceContext'
-import { useBusy } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useBusy } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 export function DraftCards({ materialId }: { materialId: string }) {
   const t = useT()

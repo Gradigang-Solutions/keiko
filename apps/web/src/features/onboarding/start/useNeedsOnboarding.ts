@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useQueries } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useQueries } from '@/lib/read/useQueries'
 import type { SyncController } from '@/lib/sync/controller'
 import { useSyncView } from '@/lib/sync/view'
 

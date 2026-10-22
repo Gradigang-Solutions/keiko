@@ -1,15 +1,9 @@
 import type { InterfaceLanguage } from '@keiko/core'
-import {
-  directionOf,
-  messagesOf,
-  resolveLanguage,
-  type LanguageSetting,
-  type MessageKey,
-} from '@keiko/i18n'
+import { directionOf, messagesOf, resolveLanguage, type LanguageSetting } from '@keiko/i18n'
 import { DirectionProvider } from '@keiko/ui-web/components/direction'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { IntlProvider, useIntl } from 'react-intl'
-import { useSettingValue } from './read'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { IntlProvider } from 'react-intl'
+import { useSettingValue } from '@/lib/read/useSettingValue'
 
 function usePreferredLanguages(): readonly string[] {
   const [languages, setLanguages] = useState(() => navigator.languages)
@@ -46,13 +40,4 @@ export function LanguageProvider({
 export function LanguageFromSettings({ children }: { children: ReactNode }) {
   const setting = useSettingValue('general.language')
   return <LanguageProvider setting={setting ?? 'system'}>{children}</LanguageProvider>
-}
-
-export function useT(): (key: MessageKey, values?: Record<string, string | number>) => string {
-  const intl = useIntl()
-  return useCallback(
-    (key: MessageKey, values?: Record<string, string | number>) =>
-      intl.formatMessage({ id: key }, values),
-    [intl],
-  )
 }

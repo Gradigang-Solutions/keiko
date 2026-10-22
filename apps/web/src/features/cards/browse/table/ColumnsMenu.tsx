@@ -6,8 +6,8 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Settings2 } from 'lucide-react'
-import { useT } from '@/lib/language'
-import { saveView, useView } from '@/lib/views'
+import { useT } from '@/lib/i18n/useT'
+import { saveView, useView } from '@/lib/screen/views'
 import { IconButton } from '@/components/buttons/IconButton'
 
 export function ColumnsMenu() {

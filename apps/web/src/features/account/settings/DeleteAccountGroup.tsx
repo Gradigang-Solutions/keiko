@@ -2,7 +2,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
 import { Row } from '@/components/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 
 export function DeleteAccountGroup() {

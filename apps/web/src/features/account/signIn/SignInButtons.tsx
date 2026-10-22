@@ -1,8 +1,9 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { KeyRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { hasPasskeys, providers as loadProviders, type Provider } from '@/lib/auth'
-import { useT } from '@/lib/language'
+import { hasPasskeys } from '@/lib/account/auth/startSignIn'
+import { providers as loadProviders, type Provider } from '@/lib/account/auth/authClient'
+import { useT } from '@/lib/i18n/useT'
 import { providerNames, providerStyle } from './providers'
 
 /** The passkey button, then one per provider the server offers. `compact` for a small dialog. */

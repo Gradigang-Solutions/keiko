@@ -1,8 +1,8 @@
 import { BackLink } from '@/components/page/BackLink'
 import { PhoneBar } from '@/components/PhoneBar'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function BackToTopic({ topicId }: { topicId: string }) {
   const t = useT()

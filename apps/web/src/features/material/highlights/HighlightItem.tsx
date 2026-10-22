@@ -10,9 +10,9 @@ import { Check, MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { ListRow } from '@/components/rows/ListRow'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure, useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure, useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import type { Highlight } from './useHighlights'
 
 export function HighlightItem({

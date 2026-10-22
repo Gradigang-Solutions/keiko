@@ -1,6 +1,6 @@
 import type { SettingsSection } from '@keiko/commands'
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Page } from '@/components/page/Page'
 import { PageHeader } from '@/components/page/PageHeader'
 import { sectionTitle } from './sections'

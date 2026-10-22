@@ -13,7 +13,7 @@ import {
 } from '@keiko/ui-web/components/select'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Field, numberOf } from '@/components/StudyField'
 import { AdvancedStudySettings } from './AdvancedStudySettings'
 import { StudySettingRow } from './StudySettingRow'

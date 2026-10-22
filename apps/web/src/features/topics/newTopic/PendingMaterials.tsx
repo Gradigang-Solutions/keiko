@@ -4,7 +4,7 @@ import { DropZone } from '@/components/DropZone'
 import { IconButton } from '@/components/buttons/IconButton'
 import { FormField } from '@/components/forms/FormField'
 import { AddLinkForm, MATERIAL_TYPES } from '@/features/material'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /** Files and links picked before the topic exists; they're added once it's created. */
 export function PendingMaterials({

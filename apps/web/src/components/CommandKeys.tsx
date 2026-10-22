@@ -1,7 +1,7 @@
 import type { CommandId } from '@keiko/commands'
 import type { KbdTone } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
-import { useCommandKeys } from '@/lib/shortcuts'
+import { useCommandKeys } from '@/lib/keys/useShortcuts'
 
 export function CommandKeys({
   id,

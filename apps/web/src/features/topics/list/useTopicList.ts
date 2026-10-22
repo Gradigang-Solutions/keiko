@@ -1,6 +1,8 @@
 import type { QueryMap } from '@keiko/commands'
-import { useMinute, usePages, useQuery } from '@/lib/read'
-import { useView } from '@/lib/views'
+import { useMinute } from '@/lib/read/useMinute'
+import { usePages } from '@/lib/read/usePages'
+import { useQuery } from '@/lib/read/useQuery'
+import { useView } from '@/lib/screen/views'
 
 export type ListedTopic = QueryMap['topic.list']['page']['topics'][number]
 

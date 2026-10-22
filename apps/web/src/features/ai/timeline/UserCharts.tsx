@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { Panel } from '@/components/panel/Panel'
 import { PanelTitle } from '@/components/panel/PanelTitle'
 import { BarSeries, LineSeries } from '@/components/Series'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useQueryOrNull } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useQueryOrNull } from '@/lib/read/useQuery'
 
 /** A session's or a trend's chart in your message: what the AI was asked about. */
 export function UserCharts({ entry }: { entry: Extract<ChatEntry, { role: 'user' }> }) {

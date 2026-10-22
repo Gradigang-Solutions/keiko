@@ -1,7 +1,7 @@
 import type { EditorMode } from '@keiko/commands'
 import { useId, useState } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { usePhone } from '@/lib/phone'
+import { useUiAction } from '@/lib/device/uiActions'
+import { usePhone } from '@/lib/screen/usePhone'
 
 const nextMode: Record<EditorMode, EditorMode> = {
   write: 'split',

@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { Hovered, type ChartPoint } from './ChartTooltip'
 import { axisTick, ChartFrame } from './charts/ChartFrame'
 

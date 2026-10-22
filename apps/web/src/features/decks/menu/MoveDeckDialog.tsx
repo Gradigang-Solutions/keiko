@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { DeckSelect } from '@/components/DeckSelect'
 import { useLongChanges } from '@/components/LongChange'
 import { FormDialog } from '@/components/dialogs/FormDialog'

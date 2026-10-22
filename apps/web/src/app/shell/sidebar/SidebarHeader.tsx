@@ -1,7 +1,7 @@
 import { PanelLeft } from 'lucide-react'
 import { LogoMark } from '@/components/page/LogoMark'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 /** The logo, which toggles the sidebar, and the wordmark when expanded. */
 export function SidebarHeader({ expanded }: { expanded: boolean }) {

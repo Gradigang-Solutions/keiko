@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useDevice } from './deviceContext'
+import { useDevice } from '@/lib/device/DeviceContext'
 import { typedBlob } from './files'
 
 const urls = new Map<string, string>()

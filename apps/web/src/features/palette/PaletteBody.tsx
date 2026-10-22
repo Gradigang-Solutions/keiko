@@ -1,7 +1,7 @@
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Sparkle } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { CommandRows } from './commands/CommandRows'
 import { PaletteRow } from './PaletteRow'

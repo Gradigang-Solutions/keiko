@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ListRow } from '@/components/rows/ListRow'
 import type { Own, SetStudySetting, StudyKey } from './settingsDraft'
 

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { SearchSelect } from '@/components/forms/select/SearchSelect'
 import { Row } from '@/components/SettingRow'
 import { useSetting } from '@/components/settings/useSetting'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 

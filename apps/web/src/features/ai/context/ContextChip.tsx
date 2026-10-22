@@ -3,7 +3,7 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { FileText, Image, Layers, Play, Rows3, Tag, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 const icons: Record<ContextItem['kind'], ReactNode> = {
   cards: <Rows3 />,

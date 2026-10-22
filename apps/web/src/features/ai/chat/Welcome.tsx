@@ -1,9 +1,9 @@
 import { BarChart3, FileText, Flag, Hash, Tag } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { CalloutButton } from '@/components/buttons/CalloutButton'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { usePages } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { usePages } from '@/lib/read/usePages'
 import { AiMark } from '../AiMark'
 import type { Analysis } from './useConversation'
 

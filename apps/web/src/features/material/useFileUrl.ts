@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
+import { useDevice } from '@/lib/device/DeviceContext'
 import { typedBlob } from '@/lib/files'
 
 export function useFileUrl(hash: string | null): string | null | undefined {

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Row } from '@/components/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { LibraryNameRow } from '@/features/library'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { SignInDialog } from '../signIn/SignInDialog'
 
 export function SignedOutGroup() {

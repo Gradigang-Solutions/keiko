@@ -1,4 +1,4 @@
-import { useQuery } from '@/lib/read'
+import { useQuery } from '@/lib/read/useQuery'
 
 /** How many changes wait in pending proposals. */
 export function usePendingCount(): number {

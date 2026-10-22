@@ -1,13 +1,12 @@
-import { importedDeckName } from '@keiko/commands'
+import { importedDeckName, type DeckNode } from '@keiko/commands'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { useState } from 'react'
 import { DialogActions } from '@/components/dialogs/DialogActions'
 import { Panel } from '@/components/panel/Panel'
 import { ListRow } from '@/components/rows/ListRow'
-import type { DeckNode } from '@/lib/decks'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import type { Inspection } from '../useImport'
 
 export function ChooseDecks({

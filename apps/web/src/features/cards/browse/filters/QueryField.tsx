@@ -1,6 +1,6 @@
 import { useRef } from 'react'
-import { useUiAction } from '@/lib/actions'
-import { useT } from '@/lib/language'
+import { useUiAction } from '@/lib/device/uiActions'
+import { useT } from '@/lib/i18n/useT'
 import { CommandKeys } from '@/components/CommandKeys'
 import { FilterField } from '@/components/forms/FilterField'
 import { useBrowse } from '../state/useBrowse'

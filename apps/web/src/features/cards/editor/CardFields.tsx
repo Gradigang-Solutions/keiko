@@ -1,5 +1,5 @@
 import { colorsOf, type NoteType } from '@keiko/core'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { DeckSelect } from '@/components/DeckSelect'
 import { FormField } from '@/components/forms/FormField'
 import { MarkdownField } from '@/components/markdownField/MarkdownField'

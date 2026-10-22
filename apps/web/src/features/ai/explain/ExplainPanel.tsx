@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { OverlayPanel } from '@/components/sidePanel/OverlayPanel'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /** The overlay panel, a drawer on phone, that holds an explanation. */
 export function ExplainPanel({

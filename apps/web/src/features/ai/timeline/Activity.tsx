@@ -6,7 +6,7 @@ import {
 import { ChevronDown } from 'lucide-react'
 import { Shimmer } from '@/components/feedback/Shimmer'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { ActivityRow } from './ActivityRow'
 import { tallyOf, type Piece } from './answerPieces'
 

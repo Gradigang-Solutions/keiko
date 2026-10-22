@@ -1,4 +1,5 @@
-import { useMinute, useQuery } from '@/lib/read'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery } from '@/lib/read/useQuery'
 
 /** The `count` most recently studied topics; undefined while loading. */
 export function useRecentTopics(count: number) {

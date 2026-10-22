@@ -8,7 +8,7 @@ import { HowItWorks, StartWayGrid, StartWayList, useLibraryEmpty } from '@/featu
 import { DueToday, Greeting, ResumeSession, StartReviewShortcut } from '@/features/review'
 import { RecentRetention, Streak } from '@/features/stats'
 import { RecentTopicCards, RecentTopics } from '@/features/topics'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function HomePage() {
   const phone = usePhone()

@@ -1,8 +1,8 @@
 import { Confirm } from '@/components/Confirm'
 import { NameDialog } from '@/components/dialogs/NameDialog'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 export type FieldDialogKind =
   { kind: 'addField' } | { kind: 'renameField' | 'removeField'; field: string }

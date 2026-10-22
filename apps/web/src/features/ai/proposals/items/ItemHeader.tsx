@@ -1,7 +1,7 @@
 import type { ProposalItem, ProposalRow } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Check, CornerDownRight, Pencil, X } from 'lucide-react'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { ItemImpact, SplitRole } from '../types'
 import { useToggle } from '../useProposal'
 import { KindTag } from './KindTag'

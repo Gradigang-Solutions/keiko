@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 
 /** Ask again more simply, by analogy, or have a card proposed from the explanation. */
 export function FollowUps({ chatId, onAsk }: { chatId: string; onAsk: (text: string) => void }) {

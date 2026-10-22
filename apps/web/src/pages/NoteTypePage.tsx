@@ -16,7 +16,7 @@ import {
   TemplatesPanel,
   type NoteTypePane,
 } from '@/features/noteTypes'
-import { usePhone } from '@/lib/phone'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function NoteTypePage() {
   const { noteTypeId } = useParams({ strict: false }) as { noteTypeId: string }

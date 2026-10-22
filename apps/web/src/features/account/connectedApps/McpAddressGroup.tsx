@@ -3,7 +3,7 @@ import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Row } from '@/components/SettingRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 /** The address an app uses to reach this account, with copy. */
 export function McpAddressGroup({

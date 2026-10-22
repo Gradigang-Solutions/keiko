@@ -1,7 +1,7 @@
 import { Panel } from '@/components/panel/Panel'
 import { MaterialIcon } from '@/components/topics/MaterialIcon'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { MaterialMenu } from './MaterialMenu'
 import type { MaterialItem } from './useMaterial'
 

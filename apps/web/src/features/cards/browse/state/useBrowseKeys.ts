@@ -1,5 +1,5 @@
-import { useRun } from '@/lib/errors'
-import { useScreenKeys } from '@/lib/shortcuts'
+import { useRun } from '@/lib/device/errors'
+import { useScreenKeys } from '@/lib/keys/useScreenKeys'
 import type { BrowseSelection } from './useBrowseSelection'
 
 export function useBrowseKeys(

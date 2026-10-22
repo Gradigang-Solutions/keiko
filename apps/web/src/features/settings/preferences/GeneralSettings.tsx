@@ -1,4 +1,4 @@
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { Row } from '@/components/SettingRow'
 import { Choice } from '@/components/settings/Choice'
 import { SettingChoice } from '@/components/settings/SettingChoice'

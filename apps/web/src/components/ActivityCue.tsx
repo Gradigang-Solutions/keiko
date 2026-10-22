@@ -1,8 +1,8 @@
 import { type Activity, commands, type Progress } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useState } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useT } from '@/lib/language'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useT } from '@/lib/i18n/useT'
 import { useLongChanges } from './LongChange'
 
 const CUE_AFTER_MS = 300

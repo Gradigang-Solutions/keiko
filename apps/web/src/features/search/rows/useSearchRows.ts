@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import type { QueryMap } from '@keiko/commands'
-import type { DeckNode } from '@/lib/decks'
+import type { DeckNode, QueryMap } from '@keiko/commands'
 import { actionRows } from './actionRows'
 import { cardRows } from './cardRows'
 import { libraryRows } from './libraryRows'

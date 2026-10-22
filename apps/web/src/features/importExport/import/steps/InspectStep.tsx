@@ -5,8 +5,8 @@ import { MetricStrip } from '@/components/figures/MetricStrip'
 import { Panel } from '@/components/panel/Panel'
 import { Section } from '@/components/panel/Section'
 import { ItemRow } from '@/components/rows/ItemRow'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 import type { Inspection } from '../useImport'
 
 export function InspectStep({ file, inspection }: { file: File; inspection: Inspection }) {

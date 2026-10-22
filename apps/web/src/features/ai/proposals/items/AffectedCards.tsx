@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { TextLink } from '@/components/buttons/TextLink'
 import { ListRow } from '@/components/rows/ListRow'
 import { TableHead } from '@/components/table/TableHead'
-import { questionOf } from '@/lib/cards'
-import { useFormat } from '@/lib/format'
+import { questionOf } from '@/lib/content/questionOf'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { metaLine } from '@/lib/i18n/metaLine'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { Facts, ItemImpact } from '../types'
 
 const FIRST = 5

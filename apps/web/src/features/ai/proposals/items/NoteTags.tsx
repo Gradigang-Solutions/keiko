@@ -1,5 +1,5 @@
 import { ListRow } from '@/components/rows/ListRow'
-import { questionOf } from '@/lib/cards'
+import { questionOf } from '@/lib/content/questionOf'
 import type { ItemImpact } from '../types'
 
 const FIRST = 5

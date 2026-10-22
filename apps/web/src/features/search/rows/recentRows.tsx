@@ -1,6 +1,6 @@
-import type { QueryMap } from '@keiko/commands'
+import type { DeckNode, QueryMap } from '@keiko/commands'
 import { Hash } from 'lucide-react'
-import { flatDecks, type DeckNode } from '@/lib/decks'
+import { flatDecks } from '@/lib/content/flatDecks'
 import { DeckTile } from '@/components/DeckTile'
 import type { Row, RowContext } from './row'
 

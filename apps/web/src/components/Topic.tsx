@@ -1,6 +1,6 @@
 import { topicColor } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { ColorDot } from './controls/ColorDot'
 import { Meter } from './figures/Meter'
 

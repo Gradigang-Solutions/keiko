@@ -8,9 +8,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { useDevice } from '@/lib/deviceContext'
-import { useBusy } from '@/lib/errors'
-import { useQuery } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { useBusy } from '@/lib/device/errors'
+import { useQuery } from '@/lib/read/useQuery'
 import { changesOf, draftOf, withEdit, type Draft, type DraftChanges, type Side } from './draft'
 import type { TemplateCodeHandle } from './templates/code/TemplateCode'
 

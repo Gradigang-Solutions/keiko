@@ -1,4 +1,4 @@
-import { saveView, useView } from '@/lib/views'
+import { saveView, useView } from '@/lib/screen/views'
 
 export const NEW_CHAT_DRAFT = 'new'
 

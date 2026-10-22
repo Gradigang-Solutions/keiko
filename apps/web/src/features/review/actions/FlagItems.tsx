@@ -1,6 +1,6 @@
 import { type FlagColor, flagColors } from '@keiko/core'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@keiko/ui-web/components/dropdown-menu'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { flagDots } from '@/components/flags'
 import { ColorDot } from '@/components/controls/ColorDot'
 

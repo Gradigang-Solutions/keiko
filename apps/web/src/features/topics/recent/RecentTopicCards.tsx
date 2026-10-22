@@ -1,8 +1,8 @@
 import { MasteryBar } from '@/components/Topic'
 import { TextLink } from '@/components/buttons/TextLink'
 import { Section } from '@/components/panel/Section'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
 import { useRecentTopics } from './useRecentTopics'
 
 /** Home's recent topics on phone: cards scrolling sideways, each bar coloured by mastery. */

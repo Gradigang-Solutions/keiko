@@ -6,8 +6,8 @@ import { ChartFrame } from '@/components/charts/ChartFrame'
 import { ColorDot } from '@/components/controls/ColorDot'
 import { Metric } from '@/components/figures/Metric'
 import { Panel } from '@/components/panel/Panel'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
 
 export interface SpendCost {
   input: number

@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { Progress } from '@keiko/ui-web/components/progress'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { LibraryOpener } from './useOpenLibraryFile'
 
 /** The hidden `.keiko` file input and the progress dialog while the library opens. */

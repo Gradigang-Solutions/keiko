@@ -1,6 +1,7 @@
-import { useMinute, useQuery } from '@/lib/read'
-import { usePhone } from '@/lib/phone'
-import { useView } from '@/lib/views'
+import { useMinute } from '@/lib/read/useMinute'
+import { useQuery } from '@/lib/read/useQuery'
+import { usePhone } from '@/lib/screen/usePhone'
+import { useView } from '@/lib/screen/views'
 
 /** Whether every deck is empty; undefined until known. Asks what Home's deck list asks, so the device shares it. */
 export function useLibraryEmpty(): boolean | undefined {

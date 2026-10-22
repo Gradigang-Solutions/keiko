@@ -9,8 +9,8 @@ import {
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Plus } from 'lucide-react'
-import { useT } from '@/lib/language'
-import { useQuery } from '@/lib/read'
+import { useT } from '@/lib/i18n/useT'
+import { useQuery } from '@/lib/read/useQuery'
 import { useDeckOptions } from '@/components/DeckSelect'
 
 export function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {

@@ -1,5 +1,5 @@
 import { Section } from '@/components/panel/Section'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { AddLinkForm } from '../add/AddLinkForm'
 import { UploadButton } from '../add/UploadButton'
 import { useAddMaterial } from '../add/useAddMaterial'

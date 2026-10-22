@@ -11,7 +11,7 @@ import { Check, ChevronDown } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Pill } from '@/components/controls/Pill'
 import { ChevronForward } from '@/components/rows/ChevronForward'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import { DrawerHeader } from '../DrawerHeader'
 import { modelTrigger, type ModelEffortState } from './useModelEffort'
 

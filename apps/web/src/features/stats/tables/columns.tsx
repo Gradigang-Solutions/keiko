@@ -1,4 +1,4 @@
-import { useFormat } from '@/lib/format'
+import { useFormat } from '@/lib/i18n/useFormat'
 import { NumberCell } from '@/components/table/NumberCell'
 
 export const TABLE_HEIGHT = 480

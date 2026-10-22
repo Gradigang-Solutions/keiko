@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { keysOf } from '@/lib/shortcuts'
+import { keysOf } from './keyNames'
 
 interface Recorder {
   keys: (keys: string) => unknown

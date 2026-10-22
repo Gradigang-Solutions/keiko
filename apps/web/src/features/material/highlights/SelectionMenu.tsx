@@ -1,8 +1,8 @@
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Plus, Sparkle } from 'lucide-react'
-import { useT } from '@/lib/language'
-import { usePhone } from '@/lib/phone'
+import { useT } from '@/lib/i18n/useT'
+import { usePhone } from '@/lib/screen/usePhone'
 
 export function SelectionMenu({
   x,

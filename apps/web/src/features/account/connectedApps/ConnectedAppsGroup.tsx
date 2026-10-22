@@ -7,11 +7,11 @@ import { IconTile } from '@/components/controls/IconTile'
 import { EmptyNote } from '@/components/feedback/EmptyNote'
 import { ItemRow } from '@/components/rows/ItemRow'
 import { SettingsGroup } from '@/components/settings/SettingsGroup'
-import { useDevice } from '@/lib/deviceContext'
-import { reportFailure } from '@/lib/errors'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import { useMinute } from '@/lib/read'
+import { useDevice } from '@/lib/device/DeviceContext'
+import { reportFailure } from '@/lib/device/errors'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import { useMinute } from '@/lib/read/useMinute'
 
 type Connection = QueryMap['connection.list']['result']['connections'][number]
 

@@ -1,7 +1,7 @@
 import { SelectItem } from '@keiko/ui-web/components/select'
 import { FormField } from '@/components/forms/FormField'
 import { NullableSelect } from '@/components/forms/select/NullableSelect'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 
 export function TopicParentSelect({
   topics,

@@ -1,7 +1,7 @@
 import type { ProposalItem, ProposalRow } from '@keiko/core'
-import { useRun } from '@/lib/errors'
-import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
+import { useRun } from '@/lib/device/errors'
+import { useT } from '@/lib/i18n/useT'
+import { useQueries } from '@/lib/read/useQueries'
 import type { DeckImpact, Impact } from './types'
 
 /** A proposal with what it would change; null when it's gone. */

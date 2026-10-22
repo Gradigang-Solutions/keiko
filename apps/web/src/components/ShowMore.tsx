@@ -1,8 +1,8 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useFormat } from '@/lib/format'
-import { useT } from '@/lib/language'
-import type { Pages } from '@/lib/read'
+import { useFormat } from '@/lib/i18n/useFormat'
+import { useT } from '@/lib/i18n/useT'
+import type { Pages } from '@/lib/read/usePages'
 
 export function ShowMore({ pages, className }: { pages: Pages<unknown>; className?: string }) {
   const t = useT()

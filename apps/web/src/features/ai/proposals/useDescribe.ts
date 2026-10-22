@@ -1,7 +1,7 @@
 import { plainLine, type JsonValue } from '@keiko/core'
 import type { MessageKey } from '@keiko/i18n'
 import { useCommandTitle } from '@/lib/i18n/useCommandTitle'
-import { useT } from '@/lib/language'
+import { useT } from '@/lib/i18n/useT'
 import type { ItemImpact } from './types'
 
 export const tagOf = (item: ItemImpact): MessageKey => {

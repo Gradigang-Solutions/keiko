@@ -23,7 +23,7 @@ import { openOpfsSqlite, opfsFiles } from '@keiko/store-sqlite/web'
 import { openDeviceAi } from '@/lib/ai'
 import { libraryFileService } from '@/lib/libraryFile'
 import { ankiService, exportService } from '@/lib/anki'
-import { authService } from '@/lib/auth'
+import { authService } from '@/lib/account/auth/signOut'
 import { openDeviceFiles } from '@/lib/files'
 import { libraryDatabases, openRegistry } from '@/lib/libraries'
 import {
