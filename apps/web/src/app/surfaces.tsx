@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useUiAction } from '@/lib/actions'
-import { NewTopicDialog } from '@/features/create'
+import { NewTopicDialog } from '@/features/topics'
 import { CardEditorDialog, NewCardDialog, type NewCardRequest } from '@/features/cards'
 import { AccountSurfaces } from '@/features/account'
 import { NewDeckDialog, PresetDialog } from '@/features/decks'

@@ -5,7 +5,6 @@ import {
   createRouter,
   Outlet,
   useParams,
-  useSearch,
 } from '@tanstack/react-router'
 import { useKeyboard } from '@/lib/shortcuts'
 import { useStartScreen } from './startScreen'
@@ -15,7 +14,9 @@ import { CaughtUpPage } from '@/pages/CaughtUpPage'
 import { ChatPage } from '@/pages/ChatPage'
 import { DecksPage } from '@/pages/DecksPage'
 import { ReviewPage } from '@/pages/ReviewPage'
-import { MaterialScreen } from './MaterialScreen'
+import { MaterialPage } from '@/pages/MaterialPage'
+import { TopicPage } from '@/pages/TopicPage'
+import { TopicsPage } from '@/pages/TopicsPage'
 import { Home } from '@/features/home'
 import { Palette } from '@/features/palette'
 import { usePhone } from '@/lib/phone'
@@ -28,7 +29,6 @@ import { NotFound } from '@/components/page/NotFound'
 import { Settings } from '@/features/settings'
 import { StatsPage } from '@/pages/StatsPage'
 import { PhoneBarProvider } from '@/components/PhoneBar'
-import { TopicPage, Topics } from '@/features/topics'
 
 // One tree at every width, so turning a phone keeps the screen and what's on it.
 function Shell() {
@@ -130,17 +130,14 @@ const tree = root.addChildren([
       path: '/topics',
       validateSearch: (search: Record<string, unknown>): { deck?: string } =>
         typeof search['deck'] === 'string' ? { deck: search['deck'] } : {},
-      component: function TopicsRoute() {
-        const search: { deck?: string } = useSearch({ strict: false })
-        return <Topics {...(search.deck ? { deckId: search.deck } : {})} />
-      },
+      component: TopicsPage,
     }),
     createRoute({
       getParentRoute: () => shell,
       path: '/topics/$topicId',
       component: function TopicRoute() {
         const { topicId } = useParams({ strict: false }) as { topicId: string }
-        return <TopicPage key={topicId} topicId={topicId} />
+        return <TopicPage key={topicId} />
       },
     }),
     createRoute({
@@ -148,7 +145,7 @@ const tree = root.addChildren([
       path: '/materials/$materialId',
       component: function MaterialRoute() {
         const { materialId } = useParams({ strict: false }) as { materialId: string }
-        return <MaterialScreen key={materialId} materialId={materialId} />
+        return <MaterialPage key={materialId} />
       },
     }),
     createRoute({

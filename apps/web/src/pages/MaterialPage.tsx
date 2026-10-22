@@ -1,3 +1,4 @@
+import { useParams } from '@tanstack/react-router'
 import { NotFound } from '@/components/page/NotFound'
 import { Page } from '@/components/page/Page'
 import { PageHeader } from '@/components/page/PageHeader'
@@ -11,12 +12,13 @@ import {
   useMaterialItem,
   type ViewedDocument,
 } from '@/features/material'
-import { TopicTreePanel, useSidePanel } from '@/features/topics'
+import { TopicTreePanel, useTopicTreePanel } from '@/features/topics'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 
-/** `/materials/$materialId` until MaterialPage: a PDF in the viewer, anything else as a reading page. */
-export function MaterialScreen({ materialId }: { materialId: string }) {
+/** A PDF in the viewer, anything else as a reading page. */
+export function MaterialPage() {
+  const { materialId } = useParams({ strict: false }) as { materialId: string }
   const item = useMaterialItem(materialId)
   if (item === undefined) return null
   if (item === null) return <NotFound title="screen.notFound" />
@@ -40,7 +42,7 @@ export function MaterialScreen({ materialId }: { materialId: string }) {
 function TreeDocumentViewer({ document }: { document: ViewedDocument }) {
   const t = useT()
   const phone = usePhone()
-  const panel = useSidePanel()
+  const panel = useTopicTreePanel()
   return (
     <DocumentViewer
       document={document}

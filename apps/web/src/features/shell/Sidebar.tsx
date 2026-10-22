@@ -2,15 +2,12 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { BarChart3, Home, Layers, PanelLeft, Search, Settings, Sparkles, Tags } from 'lucide-react'
 import { useLocation } from '@tanstack/react-router'
 import { useT } from '@/lib/language'
-import { useQueries } from '@/lib/read'
-import { pathOf } from '@/lib/routes'
 import { ReviewNavItem } from '@/features/review'
 import { AccountStatus } from './AccountStatus'
 import { NavGroup } from '@/components/nav/NavGroup'
 import { NavItem } from '@/components/nav/NavItem'
 import { LogoMark } from '@/components/page/LogoMark'
-import { TopicContextMenu } from '@/features/topics'
-import { TopicDot } from '@/components/Topic'
+import { PinnedTopicsNav } from '@/features/topics'
 import { PendingNavItem } from '@/features/ai'
 import { useUiAction } from '@/lib/actions'
 import { saveView, useView } from '@/lib/views'
@@ -57,10 +54,6 @@ export function Sidebar() {
   // One line in every language: a short label, the full one in its tooltip.
   const aiOn = useAiEnabled()
   const shownItems = items.filter((item) => aiOn || item.command !== 'nav.ai.open')
-  const pinned = useQueries(
-    async (ask) => (await ask('topic.paths.list')).filter((topic) => topic.pinned),
-    [],
-  )
   // On the rail the pinned label and the account keep their heights: no row moves on collapse.
   const go = (command: (typeof items)[number]['command'] | 'nav.settings.open') => () =>
     run(command)
@@ -114,32 +107,7 @@ export function Sidebar() {
         ))}
       </NavGroup>
 
-      {pinned && pinned.length > 0 && (
-        <NavGroup rail={rail} label={t('shell.pinnedTopics')}>
-          {pinned.map((topic) => {
-            const route = { screen: 'topic', topicId: topic.id } as const
-            return (
-              <TopicContextMenu key={topic.id} topic={topic}>
-                <div>
-                  <NavItem
-                    href={pathOf(route)}
-                    run={() => run('nav.topic.open', { topicId: topic.id })}
-                    active={pathname === pathOf(route)}
-                    className="h-[30px] gap-2.25 font-mono text-ui"
-                    icon={<TopicDot path={topic.path} />}
-                    rail={rail}
-                    label={topic.path}
-                  >
-                    <span dir="auto" className="truncate">
-                      {topic.path}
-                    </span>
-                  </NavItem>
-                </div>
-              </TopicContextMenu>
-            )
-          })}
-        </NavGroup>
-      )}
+      <PinnedTopicsNav rail={rail} />
 
       <NavGroup rail={rail} end>
         <PendingNavItem rail={rail} />
