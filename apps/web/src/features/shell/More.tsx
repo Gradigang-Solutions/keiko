@@ -6,7 +6,7 @@ import { LinkRow } from '@/components/rows/LinkRow'
 import { useT } from '@/lib/language'
 import { PendingChangesRow } from '@/features/ai'
 import { BrowseNavRow } from '@/features/cards'
-import { AccountStatus } from './AccountStatus'
+import { AccountStatus } from '@/features/account'
 
 export function More() {
   const t = useT()

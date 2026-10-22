@@ -12,7 +12,8 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { pathOf } from '@/lib/routes'
 import { AiLog, AiSettings } from '@/features/ai'
-import { ImportExportSettings } from './ImportExport'
+import { ImportExportSettings } from '@/features/importExport'
+import { LibraryDangerZone } from '@/features/library'
 import { NoteTypeEditor } from './NoteTypeEditor'
 import { NoteTypeSettings } from './NoteTypes'
 import { AppearanceSettings, GeneralSettings, ReviewSettings } from './Preferences'
@@ -20,8 +21,8 @@ import { SettingsMenu, SettingsPage } from './rows'
 import { SettingSwitch } from '@/components/settings/SettingSwitch'
 import { useSetting } from '@/components/settings/useSetting'
 import { ShortcutSettings } from './Shortcuts'
-import { ConnectedAppsSettings } from './ConnectedApps'
-import { SyncAccountSettings } from './SyncAccount'
+import { ConnectedAppsSettings } from '@/features/account'
+import { SyncSettings } from '@/features/sync'
 import { useRun } from '@/lib/errors'
 
 const sections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey }[] = [
@@ -52,9 +53,22 @@ const pages: Record<SettingsSection, (t: ReturnType<typeof useT>) => ReactNode> 
   appearance: () => <AppearanceSettings />,
   noteTypes: () => <NoteTypeSettings />,
   shortcuts: () => <ShortcutSettings />,
-  sync: () => <SyncAccountSettings />,
-  connectedApps: () => <ConnectedAppsSettings />,
-  data: () => <ImportExportSettings />,
+  sync: (t) => (
+    <SettingsPage title={t('settings.sync')}>
+      <SyncSettings />
+    </SettingsPage>
+  ),
+  connectedApps: (t) => (
+    <SettingsPage title={t('settings.connectedApps')}>
+      <ConnectedAppsSettings />
+    </SettingsPage>
+  ),
+  data: (t) => (
+    <SettingsPage title={t('settings.data')}>
+      <ImportExportSettings />
+      <LibraryDangerZone />
+    </SettingsPage>
+  ),
 }
 
 const open = (run: ReturnType<typeof useRun>, section?: SettingsSection) =>

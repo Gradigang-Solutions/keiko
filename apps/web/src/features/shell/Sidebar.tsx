@@ -3,7 +3,7 @@ import { BarChart3, Home, Layers, PanelLeft, Search, Settings, Sparkles, Tags } 
 import { useLocation } from '@tanstack/react-router'
 import { useT } from '@/lib/language'
 import { ReviewNavItem } from '@/features/review'
-import { AccountStatus } from './AccountStatus'
+import { AccountStatus } from '@/features/account'
 import { NavGroup } from '@/components/nav/NavGroup'
 import { NavItem } from '@/components/nav/NavItem'
 import { LogoMark } from '@/components/page/LogoMark'

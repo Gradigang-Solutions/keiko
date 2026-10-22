@@ -4,7 +4,9 @@ import { toast, Toaster } from '@keiko/ui-web/components/sonner'
 import { TooltipProvider } from '@keiko/ui-web/components/tooltip'
 import { RouterProvider } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { ConnectPage, NameDialog, RecoveryKeyDialog, SignInPage } from '@/features/account'
+import { NameStepDialog, RecoveryKeyDialog } from '@/features/account'
+import { ConnectPage } from '@/pages/ConnectPage'
+import { SignInPage } from '@/pages/SignInPage'
 import { isAnotherLibrary } from '@/lib/account/finishSignIn'
 import { finishUnderway, resumeSession } from '@/lib/account/resume'
 import { connecting, onStartProgress, OpenElsewhere, router, starting, takeOver } from './boot'
@@ -162,7 +164,7 @@ function Running({ device }: { device: WebDevice }) {
             <SyncScreens />
             <UndoToasts />
             <RecoveryKeyDialog />
-            <NameDialog />
+            <NameStepDialog />
             <ActivityCue />
             <Toaster theme={theme} position={phone ? 'top-center' : 'bottom-right'} />
           </LongChangesProvider>

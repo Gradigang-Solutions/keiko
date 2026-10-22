@@ -1,33 +1,37 @@
-import type { SyncProgress } from '@keiko/data'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import { Button } from '@keiko/ui-web/components/button'
-import { Progress } from '@keiko/ui-web/components/progress'
-import { cn } from '@keiko/ui-web/lib/utils'
-import { RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { IconTile } from '@/components/controls/IconTile'
-import { ChoiceOption } from '@/components/dialogs/ChoiceOption'
-import { RequiredDialog } from '@/components/dialogs/RequiredDialog'
-import { useFormat } from '@/lib/format'
+import { useEffect } from 'react'
+import { AnotherAccountDialog } from '@/features/account'
 import { useT } from '@/lib/language'
-import { progressLine, stepShare } from '@/lib/sync/status'
 import { useSync } from '@/lib/sync/context'
 import { useSyncView } from '@/lib/sync/view'
-import { AnotherAccountDialog, AttachDialog } from './Accounts'
-import { useDrastic } from './Drastic'
+import { AttachDialog } from './dialogs/AttachDialog'
+import { ReplacedDialog } from './dialogs/ReplacedDialog'
+import { SyncingDialog } from './dialogs/SyncingDialog'
 
+/** The syncing overlay, the dialog the controller asks for, and the sync toasts. */
 export function SyncScreens() {
+  const t = useT()
   const sync = useSync()
   const view = useSyncView(sync)
-  useSyncedToast()
-  useNoticeToast()
+  const { notice, synced } = view
+  useEffect(() => {
+    if (!synced) return
+    sync.dismissSynced()
+    toast.success(t('synced.title'), {
+      description: t('synced.summary', { incoming: synced.incoming }),
+      duration: SYNCED_TOAST_MS,
+    })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per sync that brought changes
+  }, [synced])
+  useEffect(() => {
+    if (!notice) return
+    sync.dismissNotice()
+    if (notice.kind === 'synced') toast.success(t('sync.done'), { duration: SYNCED_TOAST_MS })
+    else if (notice.kind === 'offline') toast(t('sync.offlineNow'))
+    else if (notice.kind === 'reviewing') toast(t('sync.afterReview'))
+    else toast.error(t('sync.failed'), notice.reason ? { description: notice.reason } : {})
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per notice
+  }, [notice])
   const close = () => sync.show(null)
   return (
     <>
@@ -45,128 +49,4 @@ export function SyncScreens() {
   )
 }
 
-/** A quick sync doesn't flash Y1. */
-const OVERLAY_DELAY = 300
-/** A library coming down, not a few changes. */
-const OVERLAY_ROWS = 1000
-
-function SyncingDialog({
-  progress,
-  watching,
-  onHide,
-}: {
-  progress: SyncProgress | null
-  watching: boolean
-  onHide: () => void
-}) {
-  const t = useT()
-  const format = useFormat()
-  const big =
-    (progress?.step === 'download' && (progress.total ?? 0) >= OVERLAY_ROWS) ||
-    progress?.step === 'prepare'
-  const wanted = watching || big
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    if (!wanted) {
-      setShown(false)
-      return
-    }
-    const timer = setTimeout(() => setShown(true), OVERLAY_DELAY)
-    return () => clearTimeout(timer)
-  }, [wanted])
-  const line = progress ? progressLine(progress, t, format.number) : t('syncing.starting')
-  const keep = (event: Event) => {
-    if (!watching) event.preventDefault()
-  }
-  return (
-    <Dialog open={wanted && shown} onOpenChange={(open) => !open && watching && onHide()}>
-      <DialogContent
-        showCloseButton={false}
-        onEscapeKeyDown={keep}
-        onPointerDownOutside={keep}
-        aria-describedby={undefined}
-        className="max-w-sm"
-      >
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <IconTile icon={<RefreshCw className="motion-safe:animate-spin" />} tone="brand" />
-            <DialogTitle>{t('syncing.title')}</DialogTitle>
-          </div>
-        </DialogHeader>
-        <p role="status" className="text-ui text-ink-3">
-          {line}
-        </p>
-        <Progress
-          value={progress?.total ? stepShare(progress) * 100 : 0}
-          className={cn(!progress?.total && 'motion-safe:animate-pulse')}
-        />
-        {watching && (
-          <>
-            <p className="text-ui text-ink-4">{t('syncing.keepUsing')}</p>
-            <DialogFooter>
-              <Button variant="outline" onClick={onHide}>
-                {t('syncing.hide')}
-              </Button>
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function ReplacedDialog({ count, onClose }: { count: number; onClose: () => void }) {
-  const t = useT()
-  const drastic = useDrastic(onClose)
-  const option = (
-    word: 'discard' | 'overwrite',
-    title: Parameters<typeof t>[0],
-    hint: Parameters<typeof t>[0],
-  ) => <ChoiceOption title={t(title)} hint={t(hint)} onSelect={() => drastic.ask(word)} />
-  return (
-    <RequiredDialog
-      title={t('replaced.title')}
-      description={t('replaced.body', { count })}
-      choices={
-        <>
-          {option('discard', 'replaced.download', 'replaced.downloadHint')}
-          {option('overwrite', 'replaced.upload', 'replaced.uploadHint')}
-        </>
-      }
-    >
-      {drastic.dialog}
-    </RequiredDialog>
-  )
-}
-
 const SYNCED_TOAST_MS = 1200
-
-function useNoticeToast() {
-  const t = useT()
-  const sync = useSync()
-  const { notice } = useSyncView(sync)
-  useEffect(() => {
-    if (!notice) return
-    sync.dismissNotice()
-    if (notice.kind === 'synced') toast.success(t('sync.done'), { duration: SYNCED_TOAST_MS })
-    else if (notice.kind === 'offline') toast(t('sync.offlineNow'))
-    else if (notice.kind === 'reviewing') toast(t('sync.afterReview'))
-    else toast.error(t('sync.failed'), notice.reason ? { description: notice.reason } : {})
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per notice
-  }, [notice])
-}
-
-function useSyncedToast() {
-  const t = useT()
-  const sync = useSync()
-  const { synced } = useSyncView(sync)
-  useEffect(() => {
-    if (!synced) return
-    sync.dismissSynced()
-    toast.success(t('synced.title'), {
-      description: t('synced.summary', { incoming: synced.incoming }),
-      duration: SYNCED_TOAST_MS,
-    })
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per sync that brought changes
-  }, [synced])
-}

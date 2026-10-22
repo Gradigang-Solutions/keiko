@@ -3,7 +3,7 @@ import { DueToday, Greeting, ResumeSession, StartReviewShortcut } from '@/featur
 import { useView } from '@/lib/views'
 import { usePhone } from '@/lib/phone'
 import { EmptyHome } from './EmptyHome'
-import { ResumeImport } from '@/features/import'
+import { ResumeImport } from '@/features/importExport'
 import { PhoneTodayDecks, TodayDeckTable } from '@/features/decks'
 import { RecentRetention, Streak } from '@/features/stats'
 import { RecentTopicCards, RecentTopics } from '@/features/topics'
