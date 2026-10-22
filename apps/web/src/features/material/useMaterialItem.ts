@@ -1,7 +1,7 @@
 import { useQueryOrNull } from '@/lib/read'
 import type { ViewedDocument } from './document/types'
 
-export type MaterialDetail = NonNullable<ReturnType<typeof useMaterialItem>>['material']
+type MaterialDetail = NonNullable<ReturnType<typeof useMaterialItem>>['material']
 export type MaterialOf<K extends MaterialDetail['kind']> = Extract<MaterialDetail, { kind: K }>
 
 /** Undefined while loading, null when missing; a stored PDF opens in the viewer. */

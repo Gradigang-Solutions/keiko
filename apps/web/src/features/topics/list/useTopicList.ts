@@ -3,7 +3,6 @@ import { useMinute, usePages, useQuery } from '@/lib/read'
 import { useView } from '@/lib/views'
 
 export type ListedTopic = QueryMap['topic.list']['page']['topics'][number]
-export type TopicCounts = NonNullable<ReturnType<typeof useTopicCounts>>
 
 /** The topics in the saved order and filter, a page at a time; kept until a new order is read. */
 export function useTopicList(deckId?: string) {

@@ -8,7 +8,7 @@ import { PendingChangesRow } from '@/features/ai'
 import { BrowseNavRow } from '@/features/cards'
 import { AccountStatus } from '@/features/account'
 
-export function More() {
+export function MorePage() {
   const t = useT()
   return (
     <Page layout="phone" top="bar" bottom="roomy">

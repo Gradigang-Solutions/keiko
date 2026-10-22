@@ -5,7 +5,7 @@ import { reportFailure, useRun } from '@/lib/errors'
 import { useAiEnabled } from '@/lib/ai/useAiEnabled'
 import { useOpenLibraryFile } from '../useOpenLibraryFile'
 
-export interface StartWay {
+interface StartWay {
   key: string
   icon: LucideIcon
   title: string

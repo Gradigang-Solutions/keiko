@@ -7,7 +7,6 @@ import {
   useParams,
 } from '@tanstack/react-router'
 import { useKeyboard } from '@/lib/shortcuts'
-import { useStartScreen } from './startScreen'
 import { pathOf } from '@/lib/routes'
 import { BrowsePage } from '@/pages/BrowsePage'
 import { CaughtUpPage } from '@/pages/CaughtUpPage'
@@ -20,40 +19,11 @@ import { SettingsPage } from '@/pages/SettingsPage'
 import { TopicPage } from '@/pages/TopicPage'
 import { TopicsPage } from '@/pages/TopicsPage'
 import { HomePage } from '@/pages/HomePage'
-import { Palette } from '@/features/palette'
-import { usePhone } from '@/lib/phone'
-import { usePersistentStorage } from './persist'
-import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
-import { cn } from '@keiko/ui-web/lib/utils'
+import { MorePage } from '@/pages/MorePage'
+import { Shell } from './shell/Shell'
 import { Surfaces } from './surfaces'
-import { FullScreen } from '@/components/page/FullScreen'
 import { NotFound } from '@/components/page/NotFound'
 import { StatsPage } from '@/pages/StatsPage'
-import { PhoneBarProvider } from '@/components/PhoneBar'
-
-// One tree at every width, so turning a phone keeps the screen and what's on it.
-function Shell() {
-  usePersistentStorage()
-  useKeyboard()
-  useStartScreen()
-  const phone = usePhone()
-  // On wide screens the page doesn't bounce at its ends: a pane kept in place (a topic's tree)
-  // would bounce with it while the sidebar stays still. A phone keeps its native bounce.
-  const wide = 'min-w-0 overscroll-y-none'
-  return (
-    <PhoneBarProvider>
-      <FullScreen row={!phone}>
-        {!phone && <Sidebar />}
-        {phone && <PhoneTopBar />}
-        <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : wide)}>
-          <Outlet />
-        </main>
-        {phone && <TabBar />}
-        <Palette />
-      </FullScreen>
-    </PhoneBarProvider>
-  )
-}
 
 const root = createRootRoute({
   component: () => (
@@ -113,7 +83,7 @@ const settingsSection = createRoute({
 const tree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: HomePage }),
-    createRoute({ getParentRoute: () => shell, path: '/more', component: More }),
+    createRoute({ getParentRoute: () => shell, path: '/more', component: MorePage }),
     decks.addChildren([deck]),
     createRoute({
       getParentRoute: () => shell,

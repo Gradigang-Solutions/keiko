@@ -1,5 +1,4 @@
 export { useMaterialItem } from './useMaterialItem'
-export type { MaterialDetail } from './useMaterialItem'
 export { DocumentViewer } from './document/DocumentViewer'
 export type { ViewedDocument } from './document/types'
 export { BackToTopic } from './reader/BackToTopic'

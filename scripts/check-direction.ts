@@ -1,7 +1,8 @@
 // Fails on Tailwind classes tied to left or right, on text sizes written in px instead of a type
-// role (`text-meta`, `text-ui`…), and on a relative import that leaves its feature (another feature
-// is reached through its index.ts). A class that must stay is allowed with `direction-ok: <reason>`
-// or `type-ok: <reason>` on its line or the line above.
+// role (`text-meta`, `text-ui`…), on a relative import that leaves its feature (another feature
+// is reached through its index.ts), and on a feature file over 200 lines or a page over 80. A class
+// that must stay is allowed with `direction-ok: <reason>` or `type-ok: <reason>` on its line or the
+// line above; a long file with `size-ok: <reason>` on its first line.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 
@@ -22,7 +23,9 @@ function* files(dir: string): Generator<string> {
 }
 
 const features = join(root, 'apps/web/src/features')
+const pages = join(root, 'apps/web/src/pages')
 const problems: string[] = []
+const long: string[] = []
 const sizes: string[] = []
 const leaving: string[] = []
 for (const file of [...dirs].flatMap((dir) => [...files(dir)])) {
@@ -36,6 +39,11 @@ for (const file of [...dirs].flatMap((dir) => [...files(dir)])) {
     }
   }
   const lines = source.split('\n')
+  const limit = file.startsWith(pages + sep) ? 80 : file.startsWith(features + sep) ? 200 : null
+  const length = source.endsWith('\n') ? lines.length - 1 : lines.length
+  if (limit !== null && length > limit && !lines[0]!.includes('size-ok:')) {
+    long.push(`${relative(root, file)}: ${length} lines (at most ${limit})`)
+  }
   lines.forEach((line, i) => {
     const allowed = (mark: string) => line.includes(mark) || lines[i - 1]?.includes(mark)
     if (/^\s*(\/\/|\/?\*)/.test(line)) return
@@ -69,6 +77,14 @@ if (sizes.length > 0) {
 if (leaving.length > 0) {
   console.error(
     `Relative imports that leave their feature (import @/features/<name>):\n${leaving
+      .map((line) => `  ${line}`)
+      .join('\n')}`,
+  )
+  process.exit(1)
+}
+if (long.length > 0) {
+  console.error(
+    `Files too long (split them, or say why on the first line with size-ok: <reason>):\n${long
       .map((line) => `  ${line}`)
       .join('\n')}`,
   )
