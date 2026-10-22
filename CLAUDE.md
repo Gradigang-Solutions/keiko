@@ -113,7 +113,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 
 `apps/web/src` has four folders, each importing only from the ones before it: `shared/` → `features/` → `pages/` → `app/`; `theme/` (the theme, appearance and fonts) and `worker/` sit beside them.
 
-- `shared/`: what several pages or features use. `ui/` draws (structural components and shared pieces, grouped by area: `page/`, `panel/`, `rows/`, `dialogs/`…; shadcn's primitives stay in `packages/ui-web`), `hooks/` reads and keeps React state (`useQuery`, `useT`, `usePhone`, `useDevice`, `useRun`…), `lib/` holds plain code (sync, account, views, the device's types). `hooks/` never imports `ui/`; `lib/` imports neither.
+- `shared/`: what several pages or features use; `node scripts/check-direction.ts` fails a file there that fewer than two areas use (features, page folders, `app/`, `theme/`, the worker), counting through other `shared/` files. `ui/` draws (structural components and shared pieces, grouped by area: `page/`, `panel/`, `rows/`, `dialogs/`…; shadcn's primitives stay in `packages/ui-web`), `hooks/` reads and keeps React state (`useQuery`, `useT`, `usePhone`, `useDevice`, `useRun`…), `lib/` holds plain code (sync, account, views, the device's types). `hooks/` never imports `ui/`; `lib/` imports neither.
 - Domain code goes in its feature. It sits in `shared/` only when the worker or `shared/` itself needs it (account sign-in, which sync uses), or when its feature can't hold it without an import loop (`TopicChip`: `material` shows it and `topics` imports `material`).
 - `features/<domain>/`: what several pages (or the app) use from one domain, by the data it shows and acts on: `review`, `decks`, `topics`, `material`, `cards`, `noteTypes`, `stats`, `ai`, `account`, `sync`, `importExport`, `onboarding`, `search`, `palette`.
 - `pages/<page>/`: one folder per route, with its `<Name>Page.tsx` and the pieces only that page uses; App also renders `signIn`, `connect` and `onboarding` outside the router.
@@ -125,7 +125,8 @@ Each of `shared/`, a feature and a page folder splits by kind: `components/` (`u
 Pages:
 
 - The page file only arranges: it reads route params and search (`useParams`, `useSearch({ strict: false })`), picks the phone or wide arrangement with `usePhone`, and places its folder's pieces, feature pieces and structural components. It never calls `useQuery`, `useRun`, `useDevice` or the bus, and may keep arrangement state with `useState`. Lint lets it import only its own folder, `shared/ui`, feature indexes, `usePhone` and `useT`.
-- The page's `components/` and `hooks/` read their own data and run their commands, like a feature's. Pieces placed apart that share screen state outside the store get a provider (`BrowseProvider`, `NoteTypeDraft`, `StatsFilterProvider`).
+- A page may read, through its own hooks, what decides its arrangement: the route's entity and whether it exists (`useTopic`, `useMaterialItem`, `useReviewSession`), or whether there's anything to show (`useLibraryEmpty`). It passes that entity down, so it is read once, "not found" is shown once and every piece shows the same version.
+- Everything else, the page's `components/` and `hooks/` read themselves and run their own commands, like a feature's. Pieces placed apart that share screen state outside the store get a provider (`BrowseProvider`, `NoteTypeDraft`, `StatsFilterProvider`).
 - A page folder never imports another page's; a piece two pages need goes to a feature or `shared/`. Nothing below `app/` imports a page.
 
 Features:
