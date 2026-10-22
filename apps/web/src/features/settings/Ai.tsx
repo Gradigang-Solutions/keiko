@@ -14,7 +14,7 @@ import { Switch } from '@keiko/ui-web/components/switch'
 import { toast } from '@keiko/ui-web/components/sonner'
 import type { MessageKey } from '@keiko/i18n'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { ArrowLeft, ArrowUpRight, ChevronRight, Lock, Plug } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, Lock, Plug } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
@@ -24,7 +24,16 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useAsync, useLastAnswer, useQuery, settingDefault } from '@/lib/read'
 import { Choice } from './Preferences'
-import { Group, SettingsPage, useSetting } from './rows'
+import { SettingsPage, useSetting } from './rows'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
+import { Pill } from '@/components/controls/Pill'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { Metric } from '@/components/figures/Metric'
+import { MetricStrip } from '@/components/figures/MetricStrip'
+import { BackLink } from '@/components/page/BackLink'
+import { Panel } from '@/components/panel/Panel'
+import { DataTable } from '@/components/table/DataTable'
+import { TableHead } from '@/components/table/TableHead'
 import { Row, Segmented } from '@/components/SettingRow'
 import { Field, numberOf } from '@/components/StudyField'
 import { Spend } from './Spend'
@@ -54,7 +63,7 @@ function McpInstead() {
       .catch(() => {})
   }, [bus, signedIn])
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-brand/30 bg-brand-soft px-5 py-4">
+    <Panel as="section" pad="normal" tone="brand">
       <div className="flex gap-3">
         <Plug aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-text" />
         <div className="flex min-w-0 flex-col gap-1">
@@ -80,7 +89,7 @@ function McpInstead() {
           <ChevronRight className="rtl:-scale-x-100" />
         </Button>
       </div>
-    </section>
+    </Panel>
   )
 }
 
@@ -111,7 +120,7 @@ export function AiSettings() {
   return (
     <SettingsPage title={t('settings.ai')}>
       <McpInstead />
-      <Group title={t('settings.aiFeatures')}>
+      <SettingsGroup title={t('settings.aiFeatures')}>
         <Row
           label={t('settings.aiFeatures')}
           description={t('settings.aiFeaturesBody')}
@@ -123,9 +132,9 @@ export function AiSettings() {
             onCheckedChange={(on) => (on ? setAsking(true) : setEnabled(false))}
           />
         </Row>
-      </Group>
+      </SettingsGroup>
 
-      <Group title={t('settings.group.providers')} caption={t('settings.providersBody')}>
+      <SettingsGroup title={t('settings.group.providers')} caption={t('settings.providersBody')}>
         {(['anthropic', 'openai'] as const).map((provider) => (
           <ProviderRow
             key={provider}
@@ -134,9 +143,9 @@ export function AiSettings() {
             onChange={reload}
           />
         ))}
-      </Group>
+      </SettingsGroup>
 
-      <Group title={t('settings.group.models')} caption={t('settings.modelsBody')}>
+      <SettingsGroup title={t('settings.group.models')} caption={t('settings.modelsBody')}>
         {kinds.map((kind) => (
           <Row key={kind.feature} label={t(kind.label)} description={t(kind.body)}>
             {models && models.models.length > 0 ? (
@@ -153,9 +162,9 @@ export function AiSettings() {
             )}
           </Row>
         ))}
-      </Group>
+      </SettingsGroup>
 
-      <Group title={t('settings.group.behaviour')}>
+      <SettingsGroup title={t('settings.group.behaviour')}>
         <Row label={t('settings.previewChanges')} description={t('settings.previewChangesBody')}>
           <span className="flex items-center gap-1.5 text-ui text-ink-3">
             <Lock className="size-3.5" />
@@ -172,9 +181,9 @@ export function AiSettings() {
             />
           )}
         </Row>
-      </Group>
+      </SettingsGroup>
 
-      <Group title={t('settings.group.usage')} caption={t('settings.usageBody')}>
+      <SettingsGroup title={t('settings.group.usage')} caption={t('settings.usageBody')}>
         <Row
           label={t('settings.usageLast30')}
           description={
@@ -191,7 +200,7 @@ export function AiSettings() {
             {t('settings.viewLog')}
           </Button>
         </Row>
-      </Group>
+      </SettingsGroup>
 
       <Confirm
         open={asking}
@@ -381,14 +390,10 @@ export function AiLogSettings() {
     <SettingsPage title={t('settings.aiLog')} wide>
       <div className="flex flex-wrap items-center gap-3">
         {!phone && (
-          <button
-            type="button"
-            className="flex items-center gap-1 text-body text-brand-text"
-            onClick={() => run('nav.settings.open', { section: 'ai' })}
-          >
-            <ArrowLeft className="size-4 rtl:-scale-x-100" />
-            {t('settings.ai')}
-          </button>
+          <BackLink
+            label={t('settings.ai')}
+            onBack={() => run('nav.settings.open', { section: 'ai' })}
+          />
         )}
         <div className="ms-auto flex items-center gap-2">
           <Segmented
@@ -403,212 +408,207 @@ export function AiLogSettings() {
         </div>
       </div>
       {usage && (
-        <Totals
-          cells={[
-            {
-              label: t('settings.logRequests'),
-              value: format.number(usage.requests),
-              detail: t('settings.logProblems', { errors: usage.errors, stopped: usage.stopped }),
-            },
-            { label: t('settings.logInput'), value: format.number(usage.input) },
-            { label: t('settings.logOutput'), value: format.number(usage.output) },
-            {
-              label: t('settings.logCacheHitRate'),
-              value: hit(usage),
-              detail: t('settings.logCacheDetail', {
-                read: format.number(usage.cached),
-                written: format.number(usage.cacheWrite),
-              }),
-            },
-          ]}
-        />
+        <MetricStrip>
+          <Metric
+            label={t('settings.logRequests')}
+            value={format.number(usage.requests)}
+            detail={t('settings.logProblems', { errors: usage.errors, stopped: usage.stopped })}
+            size="title"
+          />
+          <Metric label={t('settings.logInput')} value={format.number(usage.input)} size="title" />
+          <Metric
+            label={t('settings.logOutput')}
+            value={format.number(usage.output)}
+            size="title"
+          />
+          <Metric
+            label={t('settings.logCacheHitRate')}
+            value={hit(usage)}
+            detail={t('settings.logCacheDetail', {
+              read: format.number(usage.cached),
+              written: format.number(usage.cacheWrite),
+            })}
+            size="title"
+          />
+        </MetricStrip>
       )}
       {usage && usage.requests > 0 && <Spend cost={usage.cost} asOf={usage.pricesAsOf} />}
       {log && log.total === 0 ? (
-        <p className="text-body text-ink-4">{t('settings.logEmpty')}</p>
+        <EmptyNote align="start">{t('settings.logEmpty')}</EmptyNote>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-          <table className="w-full text-ui">
-            <thead className="text-caption text-ink-4 uppercase">
-              <tr className="border-b border-line">
-                <th className="whitespace-nowrap px-4 py-2 text-start font-medium">
-                  {t('settings.logTime')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-start font-medium max-2xl:hidden">
-                  {t('settings.logFeature')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-start font-medium">
-                  {t('settings.logContext')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-start font-medium">
-                  {t('settings.logModel')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
-                  {t('settings.logIn')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
-                  {t('settings.logCacheRead')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
-                  {t('settings.logCacheWritten')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
-                  {t('settings.logCacheHit')}
-                </th>
-                <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
-                  {t('settings.logOut')}
-                </th>
-                <th className="whitespace-nowrap px-4 py-2 text-end font-medium">
-                  {t('settings.logCost')}
-                </th>
-              </tr>
-            </thead>
-            {log?.groups.map((group) => {
-              const shown = open.has(group.key)
-              return (
-                <tbody key={group.key} className="border-b border-line-soft last:border-b-0">
-                  <tr className="hover:bg-pane/50">
-                    <td className="px-4 py-2 whitespace-nowrap text-ink-3 tabular-nums">
-                      {format.date(group.at, {
-                        month: 'numeric',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                    <td className="px-2 py-2 whitespace-nowrap max-2xl:hidden">
-                      {t(featureLabels[group.feature])}
-                    </td>
-                    <td className="max-w-[360px] px-2 py-2">
-                      <span className="flex min-w-0 items-center gap-1.5">
+        <DataTable>
+          <TableHead>
+            <tr>
+              <th className="whitespace-nowrap px-4 py-2 text-start font-medium">
+                {t('settings.logTime')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-start font-medium max-2xl:hidden">
+                {t('settings.logFeature')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-start font-medium">
+                {t('settings.logContext')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-start font-medium">
+                {t('settings.logModel')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                {t('settings.logIn')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                {t('settings.logCacheRead')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                {t('settings.logCacheWritten')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                {t('settings.logCacheHit')}
+              </th>
+              <th className="whitespace-nowrap px-2 py-2 text-end font-medium">
+                {t('settings.logOut')}
+              </th>
+              <th className="whitespace-nowrap px-4 py-2 text-end font-medium">
+                {t('settings.logCost')}
+              </th>
+            </tr>
+          </TableHead>
+          {log?.groups.map((group) => {
+            const shown = open.has(group.key)
+            return (
+              <tbody key={group.key} className="border-b border-line-soft last:border-b-0">
+                <tr className="hover:bg-pane/50">
+                  <td className="px-4 py-2 whitespace-nowrap text-ink-3 tabular-nums">
+                    {format.date(group.at, {
+                      month: 'numeric',
+                      day: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </td>
+                  <td className="px-2 py-2 whitespace-nowrap max-2xl:hidden">
+                    {t(featureLabels[group.feature])}
+                  </td>
+                  <td className="max-w-[360px] px-2 py-2">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-expanded={shown}
+                        aria-label={t('settings.logShowRequests')}
+                        className="flex min-w-0 items-center gap-1.5 text-start"
+                        onClick={() => toggle(group.key)}
+                      >
+                        <ChevronRight
+                          className={cn(
+                            'size-3.5 shrink-0 text-ink-4 transition-transform rtl:-scale-x-100',
+                            shown && 'rotate-90 rtl:rotate-90',
+                          )}
+                        />
+                        <span dir="auto" className="truncate">
+                          {group.context}
+                        </span>
+                        <Pill>{format.number(group.requests.length)}</Pill>
+                      </button>
+                      {(group.errors > 0 || group.stopped > 0) && (
+                        <span className="shrink-0 text-caption text-ink-4">
+                          {t('settings.logProblems', {
+                            errors: group.errors,
+                            stopped: group.stopped,
+                          })}
+                        </span>
+                      )}
+                      {group.opens && group.chatId && (
                         <button
                           type="button"
-                          aria-expanded={shown}
-                          aria-label={t('settings.logShowRequests')}
-                          className="flex min-w-0 items-center gap-1.5 text-start"
-                          onClick={() => toggle(group.key)}
+                          aria-label={t('settings.logOpenChat')}
+                          title={t('settings.logOpenChat')}
+                          className="shrink-0 text-brand-text"
+                          onClick={() => run('nav.ai.open', { chatId: group.chatId! })}
                         >
-                          <ChevronRight
-                            className={cn(
-                              'size-3.5 shrink-0 text-ink-4 transition-transform rtl:-scale-x-100',
-                              shown && 'rotate-90 rtl:rotate-90',
-                            )}
-                          />
-                          <span dir="auto" className="truncate">
-                            {group.context}
-                          </span>
-                          <span className="shrink-0 rounded bg-pane px-1.5 text-caption text-ink-3 tabular-nums">
-                            {format.number(group.requests.length)}
-                          </span>
+                          <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
                         </button>
-                        {(group.errors > 0 || group.stopped > 0) && (
-                          <span className="shrink-0 text-caption text-ink-4">
-                            {t('settings.logProblems', {
-                              errors: group.errors,
-                              stopped: group.stopped,
-                            })}
+                      )}
+                    </span>
+                  </td>
+                  <td className="px-2 py-2 whitespace-nowrap text-ink-3" title={group.model}>
+                    {modelName(group.model)}
+                  </td>
+                  <td className="px-2 py-2 text-end tabular-nums">
+                    {format.number(group.usage.input)}
+                  </td>
+                  <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
+                    {format.number(group.usage.cached)}
+                  </td>
+                  <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
+                    {format.number(group.usage.cacheWrite)}
+                  </td>
+                  <td className="px-2 py-2 text-end text-ink-3 tabular-nums">{hit(group.usage)}</td>
+                  <td className="px-2 py-2 text-end tabular-nums">
+                    {format.number(group.usage.output)}
+                  </td>
+                  <td className="px-4 py-2 text-end tabular-nums">{format.usd(group.cost)}</td>
+                </tr>
+                {shown &&
+                  group.requests.map((request) => (
+                    <tr key={request.id} className="bg-pane/40 text-ink-2">
+                      <td className="py-1.5 ps-8 pe-2 whitespace-nowrap text-ink-3 tabular-nums">
+                        {format.date(request.at, { timeStyle: 'medium' })}
+                      </td>
+                      <td className="px-2 py-1.5 whitespace-nowrap max-2xl:hidden">
+                        {t(featureLabels[request.feature])}
+                      </td>
+                      <td className="px-2 py-1.5 text-ink-3">
+                        {request.task && (
+                          <code dir="ltr" className="font-mono text-caption">
+                            {request.task}
+                          </code>
+                        )}
+                        {request.outcome !== 'done' && (
+                          <Pill caps className="ms-2" title={request.error}>
+                            {t(
+                              request.outcome === 'error'
+                                ? 'settings.logError'
+                                : 'settings.logStopped',
+                            )}
+                          </Pill>
+                        )}
+                        {request.cacheNote && (
+                          <span
+                            className="ms-2 text-meta text-amber"
+                            title={JSON.stringify(request.fingerprint)}
+                          >
+                            {cacheNote(request.cacheNote)}
                           </span>
                         )}
-                        {group.opens && group.chatId && (
-                          <button
-                            type="button"
-                            aria-label={t('settings.logOpenChat')}
-                            title={t('settings.logOpenChat')}
-                            className="shrink-0 text-brand-text"
-                            onClick={() => run('nav.ai.open', { chatId: group.chatId! })}
-                          >
-                            <ArrowUpRight className="size-3.5 rtl:-scale-x-100" />
-                          </button>
-                        )}
-                      </span>
-                    </td>
-                    <td className="px-2 py-2 whitespace-nowrap text-ink-3" title={group.model}>
-                      {modelName(group.model)}
-                    </td>
-                    <td className="px-2 py-2 text-end tabular-nums">
-                      {format.number(group.usage.input)}
-                    </td>
-                    <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
-                      {format.number(group.usage.cached)}
-                    </td>
-                    <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
-                      {format.number(group.usage.cacheWrite)}
-                    </td>
-                    <td className="px-2 py-2 text-end text-ink-3 tabular-nums">
-                      {hit(group.usage)}
-                    </td>
-                    <td className="px-2 py-2 text-end tabular-nums">
-                      {format.number(group.usage.output)}
-                    </td>
-                    <td className="px-4 py-2 text-end tabular-nums">{format.usd(group.cost)}</td>
-                  </tr>
-                  {shown &&
-                    group.requests.map((request) => (
-                      <tr key={request.id} className="bg-pane/40 text-ink-2">
-                        <td className="py-1.5 ps-8 pe-2 whitespace-nowrap text-ink-3 tabular-nums">
-                          {format.date(request.at, { timeStyle: 'medium' })}
-                        </td>
-                        <td className="px-2 py-1.5 whitespace-nowrap max-2xl:hidden">
-                          {t(featureLabels[request.feature])}
-                        </td>
-                        <td className="px-2 py-1.5 text-ink-3">
-                          {request.task && (
-                            <code dir="ltr" className="font-mono text-caption">
-                              {request.task}
-                            </code>
-                          )}
-                          {request.outcome !== 'done' && (
-                            <span
-                              className="ms-2 rounded bg-pane px-1.5 py-0.5 text-caption text-ink-3 uppercase"
-                              title={request.error}
-                            >
-                              {t(
-                                request.outcome === 'error'
-                                  ? 'settings.logError'
-                                  : 'settings.logStopped',
-                              )}
-                            </span>
-                          )}
-                          {request.cacheNote && (
-                            <span
-                              className="ms-2 text-meta text-amber"
-                              title={JSON.stringify(request.fingerprint)}
-                            >
-                              {cacheNote(request.cacheNote)}
-                            </span>
-                          )}
-                        </td>
-                        <td
-                          className="px-2 py-1.5 whitespace-nowrap text-ink-3"
-                          title={request.model}
-                        >
-                          {modelName(request.model)}
-                        </td>
-                        <td className="px-2 py-1.5 text-end tabular-nums">
-                          {format.number(request.usage.input)}
-                        </td>
-                        <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
-                          {format.number(request.usage.cached)}
-                        </td>
-                        <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
-                          {format.number(request.usage.cacheWrite ?? 0)}
-                        </td>
-                        <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
-                          {hit(request.usage)}
-                        </td>
-                        <td className="px-2 py-1.5 text-end tabular-nums">
-                          {format.number(request.usage.output)}
-                        </td>
-                        <td className="px-4 py-1.5 text-end text-ink-3 tabular-nums">
-                          {request.cost === null ? '-' : format.usd(request.cost)}
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              )
-            })}
-          </table>
-        </div>
+                      </td>
+                      <td
+                        className="px-2 py-1.5 whitespace-nowrap text-ink-3"
+                        title={request.model}
+                      >
+                        {modelName(request.model)}
+                      </td>
+                      <td className="px-2 py-1.5 text-end tabular-nums">
+                        {format.number(request.usage.input)}
+                      </td>
+                      <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
+                        {format.number(request.usage.cached)}
+                      </td>
+                      <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
+                        {format.number(request.usage.cacheWrite ?? 0)}
+                      </td>
+                      <td className="px-2 py-1.5 text-end text-ink-3 tabular-nums">
+                        {hit(request.usage)}
+                      </td>
+                      <td className="px-2 py-1.5 text-end tabular-nums">
+                        {format.number(request.usage.output)}
+                      </td>
+                      <td className="px-4 py-1.5 text-end text-ink-3 tabular-nums">
+                        {request.cost === null ? '-' : format.usd(request.cost)}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            )
+          })}
+        </DataTable>
       )}
       {log && log.total > LOG_PAGE && (
         <div className="flex items-center justify-end gap-3 text-ui text-ink-3">
@@ -638,24 +638,5 @@ export function AiLogSettings() {
         </div>
       )}
     </SettingsPage>
-  )
-}
-
-function Totals({ cells }: { cells: { label: string; value: string; detail?: string }[] }) {
-  return (
-    <div className="flex flex-wrap rounded-xl border border-line bg-surface">
-      {cells.map((cell) => (
-        <div
-          key={cell.label}
-          className="flex min-w-[150px] flex-[1_1_150px] flex-col gap-1 border-e border-line-soft px-4 py-3.5 last:border-e-0"
-        >
-          <span className="text-ui text-ink-3">{cell.label}</span>
-          <span className="text-title font-semibold tracking-heading tabular-nums">
-            {cell.value}
-          </span>
-          {cell.detail && <span className="text-meta text-ink-4">{cell.detail}</span>}
-        </div>
-      ))}
-    </div>
   )
 }

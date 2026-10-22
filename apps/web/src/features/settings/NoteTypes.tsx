@@ -1,13 +1,5 @@
 import type { QueryMap } from '@keiko/commands'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
 import {
   Select,
@@ -16,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { ChevronRight, Copy, Plus, Search } from 'lucide-react'
+import { Copy, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { UnusedNotice } from '@/components/UnusedNotice'
 import { useDevice } from '@/lib/deviceContext'
@@ -25,7 +17,15 @@ import { useT } from '@/lib/language'
 import { useNoteTypeName } from '@/lib/noteTypes'
 import { usePhone } from '@/lib/phone'
 import { useQuery } from '@/lib/read'
-import { Group, SettingsPage } from './rows'
+import { SettingsPage } from './rows'
+import { Pill } from '@/components/controls/Pill'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { FilterField } from '@/components/forms/FilterField'
+import { FormField } from '@/components/forms/FormField'
+import { Panel } from '@/components/panel/Panel'
+import { ItemRow } from '@/components/rows/ItemRow'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
 
 type NoteTypeRow = QueryMap['noteType.list']['result'][number]
 
@@ -63,68 +63,61 @@ export function NoteTypeSettings() {
 
   const row = (type: NoteTypeRow) =>
     type.builtIn ? (
-      <div
+      <ItemRow
         key={type.id}
-        className="flex items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
-      >
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-2 text-body font-medium">
-            {typeName(type)}
-            {!phone && (
-              <span className="rounded-md bg-pane px-1.5 py-0.5 text-micro font-semibold tracking-caps text-ink-3 uppercase">
-                {t('settings.builtIn')}
-              </span>
-            )}
-          </span>
-          <span className="text-ui text-ink-4">{counts(type)}</span>
-        </span>
-        <Button variant="outline" size="sm" onClick={() => setMaking({ from: type.id })}>
-          <Copy />
-          {t('noteTypes.duplicate')}
-        </Button>
-      </div>
+        title={typeName(type)}
+        badge={
+          !phone && (
+            <Pill caps radius="md">
+              {t('settings.builtIn')}
+            </Pill>
+          )
+        }
+        meta={counts(type)}
+        end={
+          <Button variant="outline" size="sm" onClick={() => setMaking({ from: type.id })}>
+            <Copy />
+            {t('noteTypes.duplicate')}
+          </Button>
+        }
+      />
     ) : (
-      <button
+      <ItemRow
         key={type.id}
-        type="button"
-        className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0 hover:bg-pane sm:px-5"
+        title={type.name}
+        badge={
+          type.imported && <span className="text-meta text-ink-4">{t('noteTypes.fromAnki')}</span>
+        }
+        meta={counts(type)}
+        chevron
         onClick={() => open(type.id)}
-      >
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-2 text-body font-medium">
-            <span dir="auto" className="truncate">
-              {type.name}
-            </span>
-            {type.imported && (
-              <span className="text-meta font-normal text-ink-4">{t('noteTypes.fromAnki')}</span>
-            )}
-          </span>
-          <span className="text-ui text-ink-4">{counts(type)}</span>
-        </span>
-        <ChevronRight className="size-4 text-muted rtl:-scale-x-100" />
-      </button>
+      />
     )
 
   const filterBar = (
-    <div className="flex h-12 items-center gap-2.5 border-b border-line-soft ps-4 pe-2.5">
-      <label className="flex h-full min-w-0 flex-1 items-center gap-2.5 text-ink-4">
-        <Search className="size-4 shrink-0" />
-        <input
-          value={filter}
-          aria-label={t('noteTypes.filter')}
-          placeholder={t('noteTypes.filter')}
-          className="min-w-0 flex-1 bg-transparent text-body text-ink-1 outline-none placeholder:text-ink-4"
-          onChange={(event) => setFilter(event.target.value)}
-        />
-      </label>
-      <span className="h-4.5 w-px bg-line" />
-      <Button variant="ghost" size="sm" onClick={() => setMaking({ from: 'basic' })}>
-        <Plus />
-        {t('noteTypes.new')}
-      </Button>
-    </div>
+    <FilterField
+      frame="bar"
+      size="lg"
+      value={filter}
+      onChange={setFilter}
+      label={t('noteTypes.filter')}
+      placeholder={t('noteTypes.filter')}
+      end={
+        <>
+          <span className="h-4.5 w-px bg-line" />
+          <Button variant="ghost" size="sm" onClick={() => setMaking({ from: 'basic' })}>
+            <Plus />
+            {t('noteTypes.new')}
+          </Button>
+        </>
+      }
+    />
   )
-  const none = <p className="px-5 py-4 text-ui text-ink-4">{t('noteTypes.noMatch')}</p>
+  const none = (
+    <EmptyNote align="start" inset>
+      {t('noteTypes.noMatch')}
+    </EmptyNote>
+  )
 
   const unused = (types ?? []).filter((type) => !type.builtIn && type.notes === 0)
   const notice = (
@@ -145,21 +138,21 @@ export function NoteTypeSettings() {
       {notice}
       {phone ? (
         <>
-          <div className="overflow-hidden rounded-xl border border-line bg-surface">
-            {filterBar}
-          </div>
-          {mine.length > 0 && <Group title={t('noteTypes.mine')}>{mine.map(row)}</Group>}
+          <Panel clip="hidden">{filterBar}</Panel>
+          {mine.length > 0 && (
+            <SettingsGroup title={t('noteTypes.mine')}>{mine.map(row)}</SettingsGroup>
+          )}
           {builtIn.length > 0 && (
-            <Group title={t('noteTypes.builtInGroup')}>{builtIn.map(row)}</Group>
+            <SettingsGroup title={t('noteTypes.builtInGroup')}>{builtIn.map(row)}</SettingsGroup>
           )}
           {shown.length === 0 && none}
         </>
       ) : (
-        <Group title={t('settings.noteTypes')} caption={t('noteTypes.filterCaption')}>
+        <SettingsGroup title={t('settings.noteTypes')} caption={t('noteTypes.filterCaption')}>
           {filterBar}
           {[...mine, ...builtIn].map(row)}
           {types && shown.length === 0 && none}
-        </Group>
+        </SettingsGroup>
       )}
       {making && (
         <NewNoteTypeDialog
@@ -206,55 +199,40 @@ export function NewNoteTypeDialog({
     }
   }
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('noteTypes.newTitle')}</DialogTitle>
-          <DialogDescription>{t('noteTypes.newBody')}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void make()
-          }}
-        >
-          <label className="flex flex-col gap-1.5 text-ui font-medium">
-            {t('noteTypes.name')}
-            <Input
-              autoFocus
-              dir="auto"
-              value={name}
-              placeholder={suggested}
-              maxLength={100}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-ui font-medium">
-            {t('noteTypes.startFrom')}
-            <Select value={base} onValueChange={setBase}>
-              <SelectTrigger aria-label={t('noteTypes.startFrom')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(types ?? []).map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    <span dir="auto">{typeName(type)}</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button type="submit" disabled={busy || !source}>
-              {t('noteTypes.create')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      onClose={onClose}
+      title={t('noteTypes.newTitle')}
+      description={t('noteTypes.newBody')}
+      gap="4"
+      submitLabel={t('noteTypes.create')}
+      submitDisabled={busy || !source}
+      onSubmit={() => void make()}
+    >
+      <FormField label={t('noteTypes.name')} htmlFor="new-note-type-name">
+        <Input
+          id="new-note-type-name"
+          autoFocus
+          dir="auto"
+          value={name}
+          placeholder={suggested}
+          maxLength={100}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </FormField>
+      <FormField label={t('noteTypes.startFrom')}>
+        <Select value={base} onValueChange={setBase}>
+          <SelectTrigger aria-label={t('noteTypes.startFrom')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(types ?? []).map((type) => (
+              <SelectItem key={type.id} value={type.id}>
+                <span dir="auto">{typeName(type)}</span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FormField>
+    </FormDialog>
   )
 }

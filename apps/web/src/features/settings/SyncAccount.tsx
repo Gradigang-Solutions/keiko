@@ -28,7 +28,12 @@ import { useMinute, useQuery, settingDefault } from '@/lib/read'
 import { statusLine, useDrastic, useSince, useSyncView } from '@/features/sync'
 import { useSync } from '@/lib/syncContext'
 import { reloadIntoSplash } from '@/lib/splash'
-import { Group, SettingsPage, useSetting } from './rows'
+import { SettingsPage, useSetting } from './rows'
+import { IconTile } from '@/components/controls/IconTile'
+import { Pill } from '@/components/controls/Pill'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { ItemRow } from '@/components/rows/ItemRow'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { Row } from '@/components/SettingRow'
 import { Avatar } from '@/components/Avatar'
 import { WithWord, WORD_MARK } from '@/components/TypedConfirm'
@@ -44,14 +49,14 @@ export function SyncAccountSettings() {
         (signedIn ? (
           <AccountGroup />
         ) : (
-          <Group title={t('settings.group.account')}>
+          <SettingsGroup title={t('settings.group.account')}>
             <LibraryNameRow />
             <Row label={t('settings.signedOut')} description={t('settings.signedOutBody')}>
               <Button size="sm" onClick={() => setSigningIn(true)}>
                 {t('signIn.title')}
               </Button>
             </Row>
-          </Group>
+          </SettingsGroup>
         ))}
       <SyncGroup signedIn={signedIn} />
       {signedIn && <DevicesGroup />}
@@ -114,7 +119,7 @@ function AccountGroup() {
   const editProfile = () => run('ui.profileEditor.open')
   const newKey = () => run('ui.recoveryKey.replace')
   return (
-    <Group title={t('settings.group.account')}>
+    <SettingsGroup title={t('settings.group.account')}>
       <div className="flex flex-wrap items-center gap-4 border-b border-line-soft px-4 py-4 sm:px-5">
         <span className="scale-[1.6] p-2">
           <Avatar name={name} image={account.image} />
@@ -146,7 +151,7 @@ function AccountGroup() {
           {t('settings.signOut')}
         </Button>
       </Row>
-    </Group>
+    </SettingsGroup>
   )
 }
 
@@ -164,46 +169,41 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
   const ok = view.state === 'idle' && view.phase === 'idle' && view.pending === 0
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'replaced'
   return (
-    <Group
+    <SettingsGroup
       title={t('settings.group.sync')}
       {...(signedIn ? {} : { caption: t('settings.syncNeedsAccount') })}
     >
       {signedIn && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3.5 sm:px-5">
-          <span
-            className={cn(
-              'flex size-8 items-center justify-center rounded-full',
-              warn
-                ? 'bg-warn-tint text-amber'
-                : ok
-                  ? 'bg-ok-tint text-green'
-                  : 'bg-pane text-ink-3',
-            )}
-          >
-            {warn ? <TriangleAlert className="size-4" /> : <Check className="size-4" />}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-body font-medium">
-              {statusLine(view, since, t, format.number)}
-            </span>
-            <span className="text-ui text-ink-3">
+        <ItemRow
+          icon={
+            <IconTile
+              shape="round"
+              tone={warn ? 'warn' : ok ? 'ok' : 'muted'}
+              icon={warn ? <TriangleAlert /> : <Check />}
+            />
+          }
+          title={statusLine(view, since, t, format.number)}
+          meta={
+            <>
               {[
                 t('home.cards', { count: cards ?? 0 }),
                 t('topics.countTopics', { count: topics?.length ?? 0 }),
               ].join(' · ')}
-            </span>
-            {view.reason && <span className="text-meta text-ink-4">{view.reason}</span>}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={view.state === 'syncing'}
-            onClick={() => void sync.syncNow({ asked: true })}
-          >
-            <RefreshCw className={cn(view.state === 'syncing' && 'animate-spin')} />
-            {t('sync.now')}
-          </Button>
-        </div>
+              {view.reason && <span className="block text-meta text-ink-4">{view.reason}</span>}
+            </>
+          }
+          end={
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={view.state === 'syncing'}
+              onClick={() => void sync.syncNow({ asked: true })}
+            >
+              <RefreshCw className={cn(view.state === 'syncing' && 'animate-spin')} />
+              {t('sync.now')}
+            </Button>
+          }
+        />
       )}
       <Row label={t('setting.sync.auto')} description={t('settings.autoBody')} htmlFor="sync-auto">
         <Switch
@@ -239,7 +239,7 @@ function SyncGroup({ signedIn }: { signedIn: boolean }) {
           onCheckedChange={setMedia}
         />
       </Row>
-    </Group>
+    </SettingsGroup>
   )
 }
 
@@ -266,50 +266,46 @@ function DevicesGroup() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, and after a removal
   }, [])
   return (
-    <Group
+    <SettingsGroup
       title={t('settings.group.devices')}
       {...(devices ? { caption: t('settings.devicesCount', { count: devices.length }) } : {})}
     >
-      {failed && <p className="px-5 py-4 text-ui text-ink-4">{t('settings.devicesOffline')}</p>}
+      {failed && (
+        <EmptyNote align="start" inset>
+          {t('settings.devicesOffline')}
+        </EmptyNote>
+      )}
       {devices?.map((other) => {
         const here = other.deviceId === device.deviceId
         const Icon = /ios|android|phone/i.test(other.platform) ? Smartphone : Laptop
         return (
-          <div
+          <ItemRow
             key={other.deviceId}
-            className="flex items-center gap-3 border-b border-line-soft px-4 py-3 last:border-b-0 sm:px-5"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
-              <Icon className="size-4" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="flex items-center gap-2 text-body font-medium">
-                <span dir="auto" className="truncate">
-                  {other.name}
-                </span>
-                {here && (
-                  <span className="rounded bg-brand-soft px-1.5 py-0.5 text-micro font-semibold tracking-caps text-brand-text uppercase">
-                    {t('settings.thisDevice')}
-                  </span>
-                )}
-              </span>
-              <span className="text-ui text-ink-3">
-                {[
-                  other.platform,
-                  here
-                    ? t('settings.activeNow')
-                    : other.lastSyncAt === null
-                      ? t('settings.neverSynced')
-                      : format.ago(other.lastSyncAt, minute * 60_000),
-                ].join(' · ')}
-              </span>
-            </span>
-            {!here && (
-              <Button variant="ghost" size="sm" onClick={() => setRemoving(other)}>
-                {t('settings.remove')}
-              </Button>
-            )}
-          </div>
+            icon={<IconTile icon={<Icon />} />}
+            title={other.name}
+            badge={
+              here && (
+                <Pill tone="brand" caps>
+                  {t('settings.thisDevice')}
+                </Pill>
+              )
+            }
+            meta={[
+              other.platform,
+              here
+                ? t('settings.activeNow')
+                : other.lastSyncAt === null
+                  ? t('settings.neverSynced')
+                  : format.ago(other.lastSyncAt, minute * 60_000),
+            ].join(' · ')}
+            end={
+              !here && (
+                <Button variant="ghost" size="sm" onClick={() => setRemoving(other)}>
+                  {t('settings.remove')}
+                </Button>
+              )
+            }
+          />
         )
       })}
       <Confirm
@@ -327,7 +323,7 @@ function DevicesGroup() {
             .catch((error: unknown) => reportFailure(t, error))
         }}
       />
-    </Group>
+    </SettingsGroup>
   )
 }
 
@@ -337,15 +333,17 @@ function TroubleshootingGroup() {
   const view = useSyncView(sync)
   const drastic = useDrastic(() => toast(t('settings.done')))
   return (
-    <Group title={t('settings.group.troubleshooting')} caption={t('settings.troubleshootingBody')}>
+    <SettingsGroup
+      title={t('settings.group.troubleshooting')}
+      caption={t('settings.troubleshootingBody')}
+    >
       <Row
         label={t('confirm.discardTitle')}
         description={t('settings.discardBody', { count: view.pending })}
       >
         <Button
-          variant="outline"
+          variant="dangerOutline"
           size="sm"
-          className="border-red/40 text-red hover:bg-red/5"
           disabled={view.pending === 0}
           onClick={() => drastic.ask('discard')}
         >
@@ -353,17 +351,12 @@ function TroubleshootingGroup() {
         </Button>
       </Row>
       <Row label={t('confirm.overwriteTitle')} description={t('settings.overwriteBody')}>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-red/40 text-red hover:bg-red/5"
-          onClick={() => drastic.ask('overwrite')}
-        >
+        <Button variant="dangerOutline" size="sm" onClick={() => drastic.ask('overwrite')}>
           {t('settings.overwrite')}
         </Button>
       </Row>
       {drastic.dialog}
-    </Group>
+    </SettingsGroup>
   )
 }
 
@@ -417,12 +410,11 @@ function DangerZone() {
     }
   }
   return (
-    <Group title={t('settings.group.danger')} tone="danger">
+    <SettingsGroup title={t('settings.group.danger')} tone="danger">
       <Row label={t('settings.deleteAccount')} description={t('settings.deleteAccountBody')}>
         <Button
-          variant="outline"
+          variant="dangerOutline"
           size="sm"
-          className="border-red/40 text-red hover:bg-red/5"
           onClick={() => {
             setTyped('')
             setKeep(true)
@@ -493,6 +485,6 @@ function DangerZone() {
         </DialogContent>
       </Dialog>
       {fresh.dialog}
-    </Group>
+    </SettingsGroup>
   )
 }

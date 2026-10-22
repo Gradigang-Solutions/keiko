@@ -15,7 +15,8 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useSettingOptions } from '@/lib/settingOptions'
 import { useChosenThemes } from '@/theme/theme'
-import { Group, SettingsPage, useSetting } from './rows'
+import { SettingsPage, useSetting } from './rows'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { ThemeSelect } from './ThemeSelect'
 import { Row, Segmented } from '@/components/SettingRow'
 import { Field, listOf, numberOf } from '@/components/StudyField'
@@ -63,7 +64,7 @@ export function GeneralSettings() {
   const [resume, setResume] = useSetting('general.resumeSession')
   return (
     <SettingsPage title={t('settings.general')}>
-      <Group title={t('settings.group.language')}>
+      <SettingsGroup title={t('settings.group.language')}>
         <Row
           label={t('settings.language')}
           description={t('settings.languageBody')}
@@ -103,8 +104,8 @@ export function GeneralSettings() {
             )}
           />
         </Row>
-      </Group>
-      <Group title={t('settings.group.startup')}>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.startup')}>
         <Row
           label={t('settings.startScreen')}
           description={t('settings.startScreenBody')}
@@ -128,7 +129,7 @@ export function GeneralSettings() {
             onCheckedChange={setResume}
           />
         </Row>
-      </Group>
+      </SettingsGroup>
     </SettingsPage>
   )
 }
@@ -183,7 +184,10 @@ export function ReviewSettings() {
   const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   return (
     <SettingsPage title={t('settings.review')}>
-      <Group title={t('settings.group.scheduling')} caption={t('settings.group.schedulingBody')}>
+      <SettingsGroup
+        title={t('settings.group.scheduling')}
+        caption={t('settings.group.schedulingBody')}
+      >
         <Row label={t('settings.scheduler')} description={t('settings.schedulerBody')}>
           <Segmented
             label={t('settings.scheduler')}
@@ -240,8 +244,8 @@ export function ReviewSettings() {
             />
           )}
         </Row>
-      </Group>
-      <Group
+      </SettingsGroup>
+      <SettingsGroup
         title={t('settings.group.reviewScreen')}
         caption={t('settings.group.reviewScreenBody')}
       >
@@ -274,7 +278,7 @@ export function ReviewSettings() {
             {t('settings.alwaysOn')}
           </span>
         </Row>
-      </Group>
+      </SettingsGroup>
     </SettingsPage>
   )
 }
@@ -354,10 +358,10 @@ export function AppearanceSettings() {
   const [motion, setMotion] = useSetting('appearance.reduceMotion')
   return (
     <SettingsPage title={t('settings.appearance')}>
-      <Group title={t('settings.group.theme')}>
+      <SettingsGroup title={t('settings.group.theme')}>
         <ThemePicker />
-      </Group>
-      <Group title={t('settings.group.reading')} caption={t('settings.group.readingBody')}>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.reading')} caption={t('settings.group.readingBody')}>
         <Row label={t('settings.cardTextSize')} htmlFor="setting-size" stacked>
           <div className="flex w-full flex-col gap-3">
             <div className="flex items-center gap-3">
@@ -391,8 +395,8 @@ export function AppearanceSettings() {
             options={options['appearance.cardFont']}
           />
         </Row>
-      </Group>
-      <Group title={t('settings.group.interface')}>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.interface')}>
         <Row label={t('settings.density')} description={t('settings.densityBody')}>
           <Segmented
             label={t('settings.density')}
@@ -412,7 +416,7 @@ export function AppearanceSettings() {
             onCheckedChange={setMotion}
           />
         </Row>
-      </Group>
+      </SettingsGroup>
     </SettingsPage>
   )
 }

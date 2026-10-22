@@ -11,6 +11,7 @@ import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { useSettingValue } from '@/lib/read'
 import { useLongChanges } from '@/components/LongChange'
+import { PageHeader } from '@/components/page/PageHeader'
 
 type SettingParams<K extends SettingKey> = CommandMap[`settings.${K}.set`]['params']
 
@@ -41,7 +42,7 @@ export function SettingsPage({
 }) {
   const phone = usePhone()
   const menu = useContext(SettingsMenu)
-  const header = <h1 className="font-serif text-page-title leading-tight">{title}</h1>
+  const header = <PageHeader title={title} />
   // Level with the first group on every page, and in view as the page scrolls.
   if (menu && !phone)
     return (
@@ -61,54 +62,4 @@ export function SettingsPage({
       {children}
     </div>
   )
-}
-
-export function Group({
-  title,
-  caption,
-  children,
-  tone,
-}: {
-  title: string
-  caption?: string
-  children: ReactNode
-  tone?: 'danger'
-}) {
-  return (
-    <section className="flex flex-col gap-2.5">
-      <GroupHeading title={title} {...(caption ? { caption } : {})} {...(tone ? { tone } : {})} />
-      <GroupBox>{children}</GroupBox>
-    </section>
-  )
-}
-
-export function GroupHeading({
-  title,
-  caption,
-  tone,
-}: {
-  title: string
-  caption?: string
-  tone?: 'danger'
-}) {
-  const phone = usePhone()
-  return (
-    <div className="flex flex-col gap-0.5 px-1 sm:px-0">
-      <h2
-        className={cn(
-          phone
-            ? 'text-caption font-medium tracking-caps text-ink-4 uppercase'
-            : 'text-lead font-semibold',
-          tone === 'danger' && !phone && 'text-red',
-        )}
-      >
-        {title}
-      </h2>
-      {caption && <p className="text-ui text-ink-4">{caption}</p>}
-    </div>
-  )
-}
-
-export function GroupBox({ children }: { children: ReactNode }) {
-  return <div className="overflow-hidden rounded-xl border border-line bg-surface">{children}</div>
 }

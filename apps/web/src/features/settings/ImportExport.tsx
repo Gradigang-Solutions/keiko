@@ -3,8 +3,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Confirm } from '@/components/Confirm'
 import { Progress } from '@keiko/ui-web/components/progress'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from '@keiko/ui-web/lib/utils'
-import { ChevronRight, FileArchive, LoaderCircle } from 'lucide-react'
+import { FileArchive, LoaderCircle } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
@@ -14,7 +13,10 @@ import { ExportForm } from '@/features/export'
 import { useT } from '@/lib/language'
 import { useAsync, useQuery } from '@/lib/read'
 import { useSync } from '@/lib/syncContext'
-import { Group, SettingsPage } from './rows'
+import { SettingsPage } from './rows'
+import { IconTile } from '@/components/controls/IconTile'
+import { ItemRow } from '@/components/rows/ItemRow'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { Row } from '@/components/SettingRow'
 import { DropZone } from '@/components/DropZone'
 import { useOpenLibrary } from '@/lib/openLibrary'
@@ -58,7 +60,7 @@ function ImportGroup() {
     return found
   }, [JSON.stringify((imports ?? []).map((row) => row.blobId))])
   return (
-    <Group title={t('settings.group.import')} caption={t('settings.importBody')}>
+    <SettingsGroup title={t('settings.group.import')} caption={t('settings.importBody')}>
       <div className="p-3">
         <DropZone
           title={t('import.drop')}
@@ -81,71 +83,64 @@ function ImportGroup() {
             const onDevice = here?.has(row.blobId) ?? false
             const unfinished = row.status === 'running'
             const finished = row.status === 'finished'
-            const rowClass =
-              'flex w-full flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0 sm:px-5'
-            const about = (
-              <>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
-                  <FileArchive className="size-4" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span dir="auto" className="truncate font-mono text-ui">
-                    {row.name}
-                  </span>
-                  <span className="text-ui text-ink-3">
-                    {[
-                      format.date(row.startedAt, { day: 'numeric', month: 'short' }),
-                      t('home.cards', { count: row.totals.cards }),
-                      unfinished
-                        ? t('settings.importProgress', {
-                            done: row.done.notes,
-                            total: row.totals.notes,
-                          })
-                        : null,
-                      unfinished && !onDevice ? t('settings.importElsewhere') : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </span>
-              </>
-            )
-            if (finished) {
+            const meta = [
+              format.date(row.startedAt, { day: 'numeric', month: 'short' }),
+              t('home.cards', { count: row.totals.cards }),
+              unfinished
+                ? t('settings.importProgress', {
+                    done: row.done.notes,
+                    total: row.totals.notes,
+                  })
+                : null,
+              unfinished && !onDevice ? t('settings.importElsewhere') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+            const icon = <IconTile icon={<FileArchive />} />
+            if (finished)
               return (
-                <button
+                <ItemRow
                   key={row.id}
-                  type="button"
-                  className={cn(rowClass, 'hover:bg-pane')}
+                  icon={icon}
+                  title={row.name}
+                  meta={meta}
+                  mono
+                  chevron
                   onClick={() => run('ui.import.open', { importId: row.id })}
-                >
-                  {about}
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
-                </button>
+                />
               )
-            }
             return (
-              <div key={row.id} className={rowClass}>
-                {about}
-                {unfinished ? (
-                  <span className="flex gap-2">
-                    {onDevice && (
-                      <Button size="sm" onClick={() => run('ui.import.open', { importId: row.id })}>
-                        {t('settings.resume')}
+              <ItemRow
+                key={row.id}
+                icon={icon}
+                title={row.name}
+                meta={meta}
+                mono
+                end={
+                  unfinished ? (
+                    <span className="flex gap-2">
+                      {onDevice && (
+                        <Button
+                          size="sm"
+                          onClick={() => run('ui.import.open', { importId: row.id })}
+                        >
+                          {t('settings.resume')}
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy === row.id}
+                        onClick={() => setAborting({ id: row.id, name: row.name })}
+                      >
+                        {t('settings.abort')}
                       </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy === row.id}
-                      onClick={() => setAborting({ id: row.id, name: row.name })}
-                    >
-                      {t('settings.abort')}
-                    </Button>
-                  </span>
-                ) : (
-                  <span className="text-ui text-ink-4">{t('settings.aborted')}</span>
-                )}
-              </div>
+                    </span>
+                  ) : (
+                    <span className="text-ui text-ink-4">{t('settings.aborted')}</span>
+                  )
+                }
+              />
             )
           })}
         </>
@@ -162,14 +157,14 @@ function ImportGroup() {
           abort(aborting.id).catch((error: unknown) => reportFailure(t, error))
         }}
       />
-    </Group>
+    </SettingsGroup>
   )
 }
 
 function ExportGroup() {
   const t = useT()
   return (
-    <Group title={t('settings.group.export')}>
+    <SettingsGroup title={t('settings.group.export')}>
       <ExportForm
         id="settings-export"
         footer={(busy) => (
@@ -181,22 +176,20 @@ function ExportGroup() {
           </div>
         )}
       />
-    </Group>
+    </SettingsGroup>
   )
 }
-
-const dangerButton = 'border-red/40 text-red hover:bg-red/5'
 
 function DangerZone({ signedIn }: { signedIn: boolean }) {
   const t = useT()
   const library = useOpenLibrary()
   return (
-    <Group title={t('settings.group.danger')} tone="danger">
+    <SettingsGroup title={t('settings.group.danger')} tone="danger">
       <ReplaceLibraryRow signedIn={signedIn} />
       <VersionsRow signedIn={signedIn} />
       <CleanUpRow />
       {!signedIn && library.accountId === null && <RemoveLibraryRow />}
-    </Group>
+    </SettingsGroup>
   )
 }
 
@@ -206,7 +199,7 @@ function RemoveLibraryRow() {
   const [asking, setAsking] = useState(false)
   return (
     <Row label={t('settings.libraryRemove')} description={t('settings.libraryRemoveBody')}>
-      <Button variant="outline" size="sm" className={dangerButton} onClick={() => setAsking(true)}>
+      <Button variant="dangerOutline" size="sm" onClick={() => setAsking(true)}>
         {t('settings.libraryRemoveAction')}
       </Button>
       {asking && (
@@ -267,12 +260,7 @@ function VersionsRow({ signedIn }: { signedIn: boolean }) {
                 {t(version.reason ? versionReasons[version.reason] : 'settings.versionUnknown')}
               </span>
             </span>
-            <Button
-              variant="outline"
-              size="sm"
-              className={dangerButton}
-              onClick={() => setRestoring(version)}
-            >
+            <Button variant="dangerOutline" size="sm" onClick={() => setRestoring(version)}>
               {t('settings.versionRestoreAction')}
             </Button>
           </div>
@@ -359,9 +347,8 @@ function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
         }}
       />
       <Button
-        variant="outline"
+        variant="dangerOutline"
         size="sm"
-        className={dangerButton}
         disabled={busy}
         onClick={() => input.current?.click()}
       >
@@ -416,7 +403,7 @@ function CleanUpRow() {
   }
   return (
     <Row label={t('settings.cleanUp')} description={t('settings.cleanUpBody')}>
-      <Button variant="outline" size="sm" className={dangerButton} onClick={() => setAsking(true)}>
+      <Button variant="dangerOutline" size="sm" onClick={() => setAsking(true)}>
         {t('settings.cleanUpAction')}
       </Button>
       <Confirm

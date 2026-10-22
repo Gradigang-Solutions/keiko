@@ -2,9 +2,12 @@ import type { SettingsSection } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PhoneBar } from '@/components/PhoneBar'
+import { Page } from '@/components/page/Page'
+import { PageHeader } from '@/components/page/PageHeader'
+import { LinkRow } from '@/components/rows/LinkRow'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -70,11 +73,11 @@ export function Settings({
         ? { label: t('settings.ai'), onBack: () => open(run, 'ai') }
         : { label: t('screen.settings'), onBack: () => open(run) }
     return (
-      <div className="flex flex-col gap-4 px-4 pt-1 pb-4">
+      <Page layout="phone" gap="tight" top="bar">
         <PhoneBar back={back} />
-        <h1 className="font-serif text-page-title leading-tight">{t(title)}</h1>
+        <PageHeader title={t(title)} />
         {pages[section]()}
-      </div>
+      </Page>
     )
   }
   const current = noteType ? 'noteTypes' : (section ?? 'general')
@@ -103,105 +106,71 @@ export function Settings({
     </nav>
   )
   return (
-    <div className={cn('mx-auto w-full px-7 pt-7 pb-7', !fullWidth && 'max-w-content')}>
+    <Page layout="wide" className={cn(fullWidth && 'max-w-none')}>
       <SettingsMenu.Provider value={menu}>{noteType ?? pages[current]()}</SettingsMenu.Provider>
-    </div>
-  )
-}
-
-function IndexRow({
-  label,
-  value,
-  onClick,
-}: {
-  label: string
-  value?: ReactNode
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      className="flex w-full items-center gap-3 border-b border-line-soft px-4 py-3 text-start last:border-b-0"
-      onClick={onClick}
-    >
-      <span className="flex-1 text-lead">{label}</span>
-      {value !== undefined && <span className="text-body text-ink-3">{value}</span>}
-      <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
-    </button>
+    </Page>
   )
 }
 
 function PhoneIndex() {
   const t = useT()
   const format = useFormat()
-  const run = useRun()
   const [scheduler] = useSetting('review.scheduler')
   const [retention] = useSetting('review.retention')
   const [steps] = useSetting('review.learningSteps')
   const [bury, setBury] = useSetting('review.buryRelated')
   const [intervals, setIntervals] = useSetting('review.showIntervals')
   const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
-  const card = 'overflow-hidden rounded-xl border border-line bg-surface'
-  const heading = 'px-1 text-caption font-medium tracking-caps text-ink-4 uppercase'
   return (
-    <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-      <h1 className="font-serif text-page-title leading-tight">{t('screen.settings')}</h1>
-      <section className="flex flex-col gap-2">
-        <h2 className={heading}>{t('settings.group.scheduling')}</h2>
-        <div className={card}>
-          <IndexRow
-            label={t('settings.scheduler')}
-            value={scheduler === 'sm2' ? 'SM-2' : 'FSRS'}
-            onClick={() => open(run, 'review')}
+    <Page layout="phone" top="bar">
+      <PageHeader title={t('screen.settings')} />
+      <SettingsGroup title={t('settings.group.scheduling')}>
+        <LinkRow
+          label={t('settings.scheduler')}
+          value={scheduler === 'sm2' ? 'SM-2' : 'FSRS'}
+          command={['nav.settings.open', { section: 'review' }]}
+        />
+        <LinkRow
+          label={t('settings.retention')}
+          value={retention === undefined ? '' : format.percent(retention)}
+          command={['nav.settings.open', { section: 'review' }]}
+        />
+        <LinkRow
+          label={t('settings.learningSteps')}
+          value={steps?.join(' ') ?? ''}
+          command={['nav.settings.open', { section: 'review' }]}
+        />
+        <label className="flex items-center gap-3 px-4 py-3">
+          <span className="flex-1 text-lead">{t('settings.buryRelated')}</span>
+          <Switch
+            checked={bury ?? settingDefault('review.buryRelated')}
+            onCheckedChange={setBury}
           />
-          <IndexRow
-            label={t('settings.retention')}
-            value={retention === undefined ? '' : format.percent(retention)}
-            onClick={() => open(run, 'review')}
+        </label>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.reviewScreen')}>
+        <label className="flex items-center gap-3 px-4 py-3">
+          <span className="flex-1 text-lead">{t('settings.showIntervals')}</span>
+          <Switch
+            checked={intervals ?? settingDefault('review.showIntervals')}
+            onCheckedChange={setIntervals}
           />
-          <IndexRow
-            label={t('settings.learningSteps')}
-            value={steps?.join(' ') ?? ''}
-            onClick={() => open(run, 'review')}
+        </label>
+        <label className="flex items-center gap-3 px-4 py-3">
+          <span className="flex-1 text-lead">{t('settings.autoplayAudio')}</span>
+          <Switch
+            checked={autoplay ?? settingDefault('review.autoplayAudio')}
+            onCheckedChange={setAutoplay}
           />
-          <label className="flex items-center gap-3 px-4 py-3">
-            <span className="flex-1 text-lead">{t('settings.buryRelated')}</span>
-            <Switch
-              checked={bury ?? settingDefault('review.buryRelated')}
-              onCheckedChange={setBury}
-            />
-          </label>
-        </div>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className={heading}>{t('settings.group.reviewScreen')}</h2>
-        <div className={card}>
-          <label className="flex items-center gap-3 px-4 py-3">
-            <span className="flex-1 text-lead">{t('settings.showIntervals')}</span>
-            <Switch
-              checked={intervals ?? settingDefault('review.showIntervals')}
-              onCheckedChange={setIntervals}
-            />
-          </label>
-          <label className="flex items-center gap-3 px-4 py-3">
-            <span className="flex-1 text-lead">{t('settings.autoplayAudio')}</span>
-            <Switch
-              checked={autoplay ?? settingDefault('review.autoplayAudio')}
-              onCheckedChange={setAutoplay}
-            />
-          </label>
-        </div>
-      </section>
-      <section className="flex flex-col gap-2">
-        <h2 className={heading}>{t('settings.group.app')}</h2>
-        <div className={card}>
-          {sections
-            .filter(({ section }) => section !== 'review' && section !== 'shortcuts')
-            .map(({ section, title }) => (
-              <IndexRow key={section} label={t(title)} onClick={() => open(run, section)} />
-            ))}
-        </div>
-      </section>
-    </div>
+        </label>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.app')}>
+        {sections
+          .filter(({ section }) => section !== 'review' && section !== 'shortcuts')
+          .map(({ section, title }) => (
+            <LinkRow key={section} label={t(title)} command={['nav.settings.open', { section }]} />
+          ))}
+      </SettingsGroup>
+    </Page>
   )
 }

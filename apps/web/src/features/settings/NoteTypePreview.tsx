@@ -18,6 +18,9 @@ import {
   type Platform,
 } from '@/components/CardFace'
 import { Segmented } from '@/components/SettingRow'
+import { Pill } from '@/components/controls/Pill'
+import { Panel } from '@/components/panel/Panel'
+import { PanelHeader } from '@/components/panel/PanelHeader'
 
 const SCOPE = 'note-type-preview'
 const PICKER_CARDS = 20
@@ -171,42 +174,32 @@ export function NoteTypePreview({
       : (noteType.templates.find((template) => template.id === templateId)?.name ?? '')
 
   return (
-    <aside
-      className={cn(
-        'flex flex-col overflow-hidden rounded-xl border border-line bg-surface',
-        className,
-      )}
-    >
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-line-soft px-4 py-3">
-        <span className="text-caption font-medium tracking-caps text-ink-4 uppercase">
-          {t('noteTypes.preview')}
-        </span>
-        <span className="ms-auto flex flex-wrap gap-2">
-          <Segmented
-            label={t('noteTypes.side')}
-            value={side}
-            options={[
-              { value: 'front', label: t('noteTypes.front') },
-              { value: 'back', label: t('noteTypes.back') },
-            ]}
-            onChange={onSide}
-          />
-          <Segmented
-            label={t('noteTypes.previewTheme')}
-            value={theme}
-            options={[
-              { value: 'light', label: t('noteTypes.light') },
-              { value: 'dark', label: t('noteTypes.dark') },
-            ]}
-            onChange={setTheme}
-          />
-        </span>
-      </div>
+    <Panel as="aside" clip="hidden" className={cn('flex flex-col', className)}>
+      <PanelHeader title={t('noteTypes.preview')} look="label">
+        <Segmented
+          label={t('noteTypes.side')}
+          value={side}
+          options={[
+            { value: 'front', label: t('noteTypes.front') },
+            { value: 'back', label: t('noteTypes.back') },
+          ]}
+          onChange={onSide}
+        />
+        <Segmented
+          label={t('noteTypes.previewTheme')}
+          value={theme}
+          options={[
+            { value: 'light', label: t('noteTypes.light') },
+            { value: 'dark', label: t('noteTypes.dark') },
+          ]}
+          onChange={setTheme}
+        />
+      </PanelHeader>
       {sample && (
         <div className="flex items-center gap-2 border-b border-line-soft bg-pane/60 px-4 py-2.5">
-          <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-micro font-semibold tracking-caps text-brand-text uppercase">
+          <Pill tone="brand" caps radius="md">
             {t('noteTypes.sample')}
-          </span>
+          </Pill>
           <span className="text-ui text-ink-3">
             {t(notes === 0 ? 'noteTypes.sampleBody' : 'noteTypes.sampleNoCard')}
           </span>
@@ -337,6 +330,6 @@ export function NoteTypePreview({
           onChange={setPlatform}
         />
       </div>
-    </aside>
+    </Panel>
   )
 }

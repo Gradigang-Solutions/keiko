@@ -1,7 +1,11 @@
-import { ChartContainer, ChartTooltip } from '@keiko/ui-web/components/chart'
+import { ChartTooltip } from '@keiko/ui-web/components/chart'
 import type { MessageKey } from '@keiko/i18n'
 import { Cell, Pie, PieChart } from 'recharts'
 import { Hovered, type ChartPoint } from '@/components/ChartTooltip'
+import { ChartFrame } from '@/components/charts/ChartFrame'
+import { ColorDot } from '@/components/controls/ColorDot'
+import { Metric } from '@/components/figures/Metric'
+import { Panel } from '@/components/panel/Panel'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 
@@ -34,15 +38,13 @@ export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
     tooltip: `${t(part.label)} · ${format.usd(cost[part.key])} · ${format.percent(share(cost[part.key]))}`,
   }))
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-xl border border-line bg-surface px-5 py-4">
+    <Panel pad="normal" className="flex-row flex-wrap items-center gap-x-8">
       <div className="flex min-w-[200px] flex-1 flex-col gap-1">
-        <span className="text-ui text-ink-3">{t('settings.costTotal')}</span>
-        <span className="text-figure font-semibold tracking-heading tabular-nums">
-          {format.usd(cost.total)}
-        </span>
-        <span className="text-meta text-ink-4">
-          {t('settings.costBody', { date: format.day(asOf, { dateStyle: 'medium' }) })}
-        </span>
+        <Metric
+          label={t('settings.costTotal')}
+          value={format.usd(cost.total)}
+          detail={t('settings.costBody', { date: format.day(asOf, { dateStyle: 'medium' }) })}
+        />
         {cost.unpriced > 0 && (
           <span className="text-meta text-ink-4">
             {t('settings.costUnpriced', { count: cost.unpriced })}
@@ -51,12 +53,7 @@ export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
       </div>
       {cost.total > 0 && (
         <>
-          <ChartContainer
-            config={Object.fromEntries(
-              points.map((point) => [point.label, { label: point.label, color: point.color }]),
-            )}
-            className="aspect-square h-[128px] shrink-0"
-          >
+          <ChartFrame height={128} width={128}>
             <PieChart>
               <ChartTooltip isAnimationActive={false} content={<Hovered />} />
               <Pie
@@ -75,15 +72,11 @@ export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
                 ))}
               </Pie>
             </PieChart>
-          </ChartContainer>
+          </ChartFrame>
           <ul className="flex min-w-[240px] flex-col gap-1.5 text-ui">
             {points.map((point) => (
               <li key={point.label} className="flex items-center gap-2.5">
-                <span
-                  aria-hidden
-                  className="size-2.5 shrink-0 rounded-swatch"
-                  style={{ background: point.color }}
-                />
+                <ColorDot color={point.color} shape="square" />
                 <span className="flex-1 text-ink-2">{point.label}</span>
                 <span className="text-end text-ink-1 tabular-nums">
                   {format.usd(point.value ?? 0)}
@@ -96,6 +89,6 @@ export function Spend({ cost, asOf }: { cost: SpendCost; asOf: string }) {
           </ul>
         </>
       )}
-    </div>
+    </Panel>
   )
 }

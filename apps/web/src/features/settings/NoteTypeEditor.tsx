@@ -3,34 +3,16 @@ import { clozeFieldNames, templateFieldNames } from '@keiko/core'
 import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from '@keiko/ui-web/lib/utils'
-import {
-  ArrowLeft,
-  Braces,
-  Copy,
-  GripVertical,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react'
+import { Braces, Copy, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
@@ -41,7 +23,17 @@ import { PhoneBar } from '@/components/PhoneBar'
 import { useQuery } from '@/lib/read'
 import { NoteTypePreview } from './NoteTypePreview'
 import { NewNoteTypeDialog } from './NoteTypes'
-import { Group, GroupBox, GroupHeading } from './rows'
+import { IconButton } from '@/components/buttons/IconButton'
+import { TextLink } from '@/components/buttons/TextLink'
+import { Pill } from '@/components/controls/Pill'
+import { NameDialog } from '@/components/dialogs/NameDialog'
+import { BackLink } from '@/components/page/BackLink'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Panel } from '@/components/panel/Panel'
+import { PanelColumn } from '@/components/panel/PanelColumn'
+import { PanelRow } from '@/components/panel/PanelRow'
+import { Section } from '@/components/panel/Section'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { Row, Segmented } from '@/components/SettingRow'
 import { formatCode } from './formatCode'
 import { TemplateCode, type TemplateCodeHandle } from './TemplateCode'
@@ -220,12 +212,8 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     'Tags',
   ]
 
-  // Apart on a wide screen, so the box and the preview start level.
-  const cardsHeading = (
-    <GroupHeading title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')} />
-  )
   const cardsBox = (
-    <GroupBox>
+    <Panel clip="hidden">
       <div className="flex items-center gap-4 overflow-x-auto border-b border-line-soft px-4 sm:px-5">
         {type.templates.map((template, i) => (
           <button
@@ -244,21 +232,17 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           </button>
         ))}
         {type.kind === 'normal' && (
-          <button
-            type="button"
-            className="flex h-10 shrink-0 items-center gap-1 text-ui text-brand-text"
-            onClick={() => setDialog({ kind: 'addCard' })}
-          >
-            <Plus className="size-3.5" />
+          <TextLink className="shrink-0" onClick={() => setDialog({ kind: 'addCard' })}>
+            <Plus />
             {t('noteTypes.addCard')}
-          </button>
+          </TextLink>
         )}
         <span className="ms-auto" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={t('noteTypes.cardMenu')}>
+            <IconButton label={t('noteTypes.cardMenu')} size="lg" tone="normal">
               <MoreHorizontal />
-            </Button>
+            </IconButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
@@ -357,9 +341,9 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       >
         {dirty ? (
           <>
-            <span className="rounded-md bg-warn-tint px-1.5 py-0.5 text-micro font-semibold tracking-caps text-amber uppercase">
+            <Pill tone="warn" caps radius="md">
               {t('noteTypes.notSaved')}
-            </span>
+            </Pill>
             <span
               className={cn(
                 'min-w-0 flex-[1_1_220px] text-ui',
@@ -385,11 +369,11 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           </>
         )}
       </div>
-    </GroupBox>
+    </Panel>
   )
 
   const fields = (
-    <Group title={t('noteTypes.fields')} caption={t('noteTypes.fieldsCaption')}>
+    <SettingsGroup title={t('noteTypes.fields')} caption={t('noteTypes.fieldsCaption')}>
       {type.fields.map((field, index) => (
         <div
           key={field.id}
@@ -413,24 +397,24 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
             </span>
             <span className="text-meta text-ink-4">{shownOn(field.name)}</span>
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('noteTypes.renameField')}
+          <IconButton
+            label={t('noteTypes.renameField')}
+            size="lg"
+            tone="normal"
             onClick={() => setDialog({ kind: 'renameField', field: field.name })}
           >
             <Pencil />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('noteTypes.removeField')}
-            title={fieldShown(field.name) ? t('noteTypes.fieldInUse') : undefined}
+          </IconButton>
+          <IconButton
+            label={t('noteTypes.removeField')}
+            size="lg"
+            tone="normal"
+            {...(fieldShown(field.name) ? { title: t('noteTypes.fieldInUse') } : {})}
             disabled={fieldShown(field.name) || type.fields.length === 1}
             onClick={() => setDialog({ kind: 'removeField', field: field.name })}
           >
             <Trash2 />
-          </Button>
+          </IconButton>
         </div>
       ))}
       <button
@@ -441,7 +425,7 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
         <Plus className="size-4" />
         {t('noteTypes.addField')}
       </button>
-    </Group>
+    </SettingsGroup>
   )
 
   const colors = type.colors ?? {}
@@ -460,15 +444,15 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
     </Row>
   )
   const colours = (
-    <Group title={t('noteTypes.colors')} caption={t('noteTypes.colorsCaption')}>
+    <SettingsGroup title={t('noteTypes.colors')} caption={t('noteTypes.colorsCaption')}>
       {colorRow('paper')}
       {colorRow('text')}
       {colorRow('drawings')}
-    </Group>
+    </SettingsGroup>
   )
 
   const review = (
-    <Group title={t('settings.review')}>
+    <SettingsGroup title={t('settings.review')}>
       <Row label={t('settings.autoplayAudio')} description={t('noteTypes.autoplayBody')}>
         <Segmented
           label={t('settings.autoplayAudio')}
@@ -480,11 +464,11 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           onChange={(next) => run('noteType.update', { noteTypeId, autoplay: next === 'setting' })}
         />
       </Row>
-    </Group>
+    </SettingsGroup>
   )
 
   const danger = (
-    <Group title={t('settings.group.danger')} tone="danger">
+    <SettingsGroup title={t('settings.group.danger')} tone="danger">
       <Row
         label={t('noteTypes.delete')}
         description={
@@ -494,16 +478,15 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
         }
       >
         <Button
-          variant="outline"
+          variant="dangerOutline"
           size="sm"
-          className="border-red/40 text-red hover:bg-red/5"
           disabled={type.notes > 0}
           onClick={() => setDialog({ kind: 'delete' })}
         >
           {t('noteTypes.deleteAction')}
         </Button>
       </Row>
-    </Group>
+    </SettingsGroup>
   )
 
   const previewPanel = (
@@ -522,40 +505,56 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
       {phone ? (
         <PhoneBar back={{ label: t('settings.noteTypes'), onBack: backToList }} />
       ) : (
-        <button
-          type="button"
-          className="flex items-center gap-1 self-start text-ui text-ink-3 hover:text-ink-1"
-          onClick={backToList}
-        >
-          <ArrowLeft className="size-3.5 rtl:-scale-x-100" />
-          {t('settings.noteTypes')}
-        </button>
+        <BackLink tone="quiet" label={t('settings.noteTypes')} onBack={backToList} />
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 dir="auto" className="font-serif text-page-title leading-tight">
-          {type.name}
-        </h1>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('noteTypes.rename')}
-          onClick={() => setDialog({ kind: 'rename' })}
-        >
-          <Pencil />
-        </Button>
-        <span className="ms-auto flex gap-2">
-          <Button variant="outline" onClick={() => setDialog({ kind: 'duplicate' })}>
-            <Copy />
-            {t('noteTypes.duplicate')}
-          </Button>
-        </span>
-      </div>
-      <span className="text-ui text-ink-4">
-        {type.notes === 0
-          ? t('noteTypes.noNotes')
-          : t('settings.notesCount', { count: type.notes })}
-      </span>
+      <PageHeader
+        title={type.name}
+        titleDir="auto"
+        lead={
+          type.notes === 0
+            ? t('noteTypes.noNotes')
+            : t('settings.notesCount', { count: type.notes })
+        }
+        actions={
+          <>
+            <IconButton
+              label={t('noteTypes.rename')}
+              size="lg"
+              tone="normal"
+              onClick={() => setDialog({ kind: 'rename' })}
+            >
+              <Pencil />
+            </IconButton>
+            <Button variant="outline" onClick={() => setDialog({ kind: 'duplicate' })}>
+              <Copy />
+              {t('noteTypes.duplicate')}
+            </Button>
+          </>
+        }
+      />
     </div>
+  )
+
+  const columns = (
+    <PanelRow align="start" gap={6}>
+      {(!phone || pane === 'edit') && (
+        <PanelColumn basis={520} gap={8}>
+          {phone ? (
+            <Section title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')}>
+              {cardsBox}
+            </Section>
+          ) : (
+            cardsBox
+          )}
+          {fields}
+          {colours}
+          {review}
+          {danger}
+        </PanelColumn>
+      )}
+      {!phone && <div className="sticky top-4 w-[440px] max-w-full shrink-0">{previewPanel}</div>}
+      {phone && pane === 'preview' && <div className="w-full">{previewPanel}</div>}
+    </PanelRow>
   )
 
   return (
@@ -573,31 +572,13 @@ export function NoteTypeEditor({ noteTypeId }: { noteTypeId: string }) {
           onChange={setPane}
         />
       )}
-      <div className="flex flex-col gap-2.5">
-        {!phone && cardsHeading}
-        <div className="flex flex-wrap items-start gap-6">
-          {(!phone || pane === 'edit') && (
-            <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-7">
-              {phone ? (
-                <section className="flex flex-col gap-2.5">
-                  {cardsHeading}
-                  {cardsBox}
-                </section>
-              ) : (
-                cardsBox
-              )}
-              {fields}
-              {colours}
-              {review}
-              {danger}
-            </div>
-          )}
-          {!phone && (
-            <div className="sticky top-4 w-[440px] max-w-full shrink-0">{previewPanel}</div>
-          )}
-          {phone && pane === 'preview' && <div className="w-full">{previewPanel}</div>}
-        </div>
-      </div>
+      {phone ? (
+        columns
+      ) : (
+        <Section title={t('noteTypes.cards')} caption={t('noteTypes.cardsCaption')}>
+          {columns}
+        </Section>
+      )}
       <Dialogs
         dialog={dialog}
         type={type}
@@ -643,9 +624,10 @@ function Dialogs({
         <NameDialog
           title={t('noteTypes.renameTitle')}
           label={t('noteTypes.name')}
+          submitLabel={t('noteTypes.save')}
           initial={type.name}
           onClose={onClose}
-          onSubmit={(name) => done(() => bus.execute('noteType.rename', { noteTypeId, name }))()}
+          onSubmit={(name) => bus.execute('noteType.rename', { noteTypeId, name })}
         />
       )
     case 'duplicate':
@@ -660,20 +642,19 @@ function Dialogs({
       return (
         <NameDialog
           title={t('noteTypes.addCardTitle')}
-          body={t('noteTypes.addCardBody')}
+          description={t('noteTypes.addCardBody')}
           label={t('noteTypes.cardName')}
+          submitLabel={t('noteTypes.save')}
           initial=""
           onClose={onClose}
           onSubmit={async (name) => {
             const first = type.templates[0]!
-            await done(() =>
-              bus.execute('noteType.template.add', {
-                noteTypeId,
-                name,
-                front: first.front,
-                back: first.back,
-              }),
-            )()
+            await bus.execute('noteType.template.add', {
+              noteTypeId,
+              name,
+              front: first.front,
+              back: first.back,
+            })
             const made = (await bus.query('noteType.get', { noteTypeId })).templates.find(
               (template) => template.name === name,
             )
@@ -687,15 +668,14 @@ function Dialogs({
         <NameDialog
           title={t('noteTypes.renameCard')}
           label={t('noteTypes.cardName')}
+          submitLabel={t('noteTypes.save')}
           initial={template.name}
           onClose={onClose}
           onSubmit={(name) =>
-            done(() =>
-              bus.execute('noteType.update', {
-                noteTypeId,
-                templates: [{ template: template.name, name }],
-              }),
-            )()
+            bus.execute('noteType.update', {
+              noteTypeId,
+              templates: [{ template: template.name, name }],
+            })
           }
         />
       )
@@ -705,23 +685,23 @@ function Dialogs({
         <NameDialog
           title={t('noteTypes.addField')}
           label={t('noteTypes.fieldName')}
+          submitLabel={t('noteTypes.save')}
           initial=""
           onClose={onClose}
-          onSubmit={(name) => done(() => bus.execute('noteType.field.add', { noteTypeId, name }))()}
+          onSubmit={(name) => bus.execute('noteType.field.add', { noteTypeId, name })}
         />
       )
     case 'renameField':
       return (
         <NameDialog
           title={t('noteTypes.renameField')}
-          body={t('noteTypes.renameFieldBody')}
+          description={t('noteTypes.renameFieldBody')}
           label={t('noteTypes.fieldName')}
+          submitLabel={t('noteTypes.save')}
           initial={dialog.field}
           onClose={onClose}
           onSubmit={(name) =>
-            done(() =>
-              bus.execute('noteType.field.rename', { noteTypeId, field: dialog.field, name }),
-            )()
+            bus.execute('noteType.field.rename', { noteTypeId, field: dialog.field, name })
           }
         />
       )
@@ -781,61 +761,4 @@ function Dialogs({
         />
       )
   }
-}
-
-function NameDialog({
-  title,
-  body,
-  label,
-  initial,
-  onClose,
-  onSubmit,
-}: {
-  title: string
-  body?: string
-  label: string
-  initial: string
-  onClose: () => void
-  onSubmit: (name: string) => Promise<void>
-}) {
-  const t = useT()
-  const [name, setName] = useState(initial)
-  const [busy, setBusy] = useState(false)
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {body && <DialogDescription>{body}</DialogDescription>}
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!name.trim()) return
-            setBusy(true)
-            void onSubmit(name.trim()).finally(() => setBusy(false))
-          }}
-        >
-          <Input
-            autoFocus
-            dir="auto"
-            aria-label={label}
-            placeholder={label}
-            value={name}
-            maxLength={100}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button type="submit" disabled={busy || !name.trim() || name.trim() === initial}>
-              {t('noteTypes.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
 }
