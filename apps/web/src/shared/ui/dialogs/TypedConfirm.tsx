@@ -36,7 +36,7 @@ export function TypedConfirm({
   const [busy, during] = useBusy()
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t(title)}</DialogTitle>
           <DialogDescription>

@@ -99,6 +99,7 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 - Sidebar 232 px (`w-sidebar`), or collapsed to a 56 px rail of its icons (⌘B, or the toggle at the end of the logo's row; collapsed, the logo is the toggle, showing the expand icon on hover; each icon named in a tooltip, counts as a badge on its corner, the account as its avatar). No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
 - Content max 1240 px (`max-w-content`), 28 px padding. Reading column 760 (`max-w-reading`): chat, material, settings.
 - Review column 640 px (`max-w-review`) centred on the window; side panel 392 px overlay (`w-overlay`).
+- Dialogs come in four widths: prompts 448 px (`max-w-prompt`: rename, move, short forms), confirmations and messages 512 (`max-w-dialog`, the default), forms 600 (`max-w-form`: new deck, new topic, export, settings), editors 720 (`max-w-editor`: cards, import, proposals). Search and the palette are 640. On a phone a dialog keeps 16 px on each side, or becomes a full-screen sheet.
 - Side panels (topic tree, chat list) at the screen's start, 200–480 px, resizable by their end edge: a 48 px header with the page's title and, at its end, the panel's actions and its toggle (panel icon). Closed, the toggle floats at the page's top-start corner (bordered, on the surface) and scrolls with it.
 - Mobile: 390 × 844 frames, tab bar (Home, Decks, Topics, Ask AI, More), sheets instead of side panels, 44 px minimum touch targets.
 

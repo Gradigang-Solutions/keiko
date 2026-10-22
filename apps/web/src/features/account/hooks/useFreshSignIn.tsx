@@ -83,7 +83,7 @@ export function useFreshSignIn(): {
         setPending(null)
       }}
     >
-      <DialogContent className="max-w-sm">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('fresh.title')}</DialogTitle>
           <DialogDescription>{t('fresh.body')}</DialogDescription>

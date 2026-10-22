@@ -22,7 +22,7 @@ export function NewCardDialog({
       open={request !== null}
       title={t('newCard.title')}
       description={t('newCard.body')}
-      width="sm:max-w-[720px]"
+      size="editor"
       phoneLayout="full"
       form="new-card"
       action={t('newCard.addShort')}

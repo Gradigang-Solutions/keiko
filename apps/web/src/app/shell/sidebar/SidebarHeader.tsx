@@ -10,7 +10,7 @@ export function SidebarHeader({ expanded }: { expanded: boolean }) {
     <button
       type="button"
       aria-label={t(expanded ? 'shell.collapseSidebar' : 'shell.expandSidebar')}
-      className="group relative flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
+      className="group relative flex size-mark shrink-0 cursor-pointer items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
       onClick={() => run('ui.sidebar.set')}
     >
       <LogoMark

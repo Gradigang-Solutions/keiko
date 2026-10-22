@@ -56,7 +56,6 @@ export function SyncingDialog({
         onEscapeKeyDown={keep}
         onPointerDownOutside={keep}
         aria-describedby={undefined}
-        className="max-w-sm"
       >
         <DialogHeader>
           <div className="flex items-center gap-3">

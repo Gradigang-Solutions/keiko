@@ -17,7 +17,7 @@ export function ExportDialog() {
       open={open}
       title={t('settings.group.export')}
       description={t('export.body')}
-      width="sm:max-w-[600px]"
+      size="form"
       phoneLayout="sheet"
       form="export-dialog"
       action={t('settings.exportRun')}

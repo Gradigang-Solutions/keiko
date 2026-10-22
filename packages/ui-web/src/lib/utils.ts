@@ -31,8 +31,9 @@ export const cn: CnFunction = createCn({
       tracking: [{ tracking: ['caps', 'column', 'heading', 'display'] }],
       leading: [{ leading: ['reading'] }],
       rounded: [{ rounded: ['swatch'] }],
-      'max-w': [{ 'max-w': ['reading', 'review'] }],
+      'max-w': [{ 'max-w': ['reading', 'review', 'prompt', 'dialog', 'form', 'editor'] }],
       w: [{ w: ['overlay'] }],
+      size: [{ size: ['mark'] }],
     },
   },
 })

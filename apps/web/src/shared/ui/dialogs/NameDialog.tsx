@@ -34,7 +34,6 @@ export function NameDialog({
       onOpen={() => setName(initial)}
       title={title}
       description={description}
-      width="sm"
       gap="4"
       submitLabel={submitLabel}
       submitDisabled={busy || !trimmed || trimmed === initial}

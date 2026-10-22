@@ -39,7 +39,6 @@ export function DueDateDialog({
       onClose={() => onOpenChange(false)}
       title={t('review.dueDateTitle')}
       description={t('review.dueDateBody')}
-      width="sm"
       submitLabel={t('review.dueDateSet')}
       onSubmit={submit}
     >

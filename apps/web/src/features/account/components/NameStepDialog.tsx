@@ -59,7 +59,7 @@ export function NameStepDialog() {
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && set(null)}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl font-normal">{t('name.title')}</DialogTitle>
           <DialogDescription>{t('name.body')}</DialogDescription>

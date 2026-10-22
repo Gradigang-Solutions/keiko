@@ -87,7 +87,7 @@ export function NoteTypeDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-[520px]">
+      <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-form">
         <DialogHeader>
           <DialogTitle>{t('noteTypeChange.title')}</DialogTitle>
           <DialogDescription>

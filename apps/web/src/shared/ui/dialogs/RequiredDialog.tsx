@@ -27,7 +27,6 @@ export function RequiredDialog({
         onEscapeKeyDown={keep}
         onPointerDownOutside={keep}
         {...(description ? {} : { 'aria-describedby': undefined })}
-        className="max-w-md"
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

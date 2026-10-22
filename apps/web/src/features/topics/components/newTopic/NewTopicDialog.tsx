@@ -15,7 +15,7 @@ export function NewTopicDialog({
       open={request !== null}
       title={t('newTopic.title')}
       description={t('newTopic.body')}
-      width="sm:max-w-[600px]"
+      size="form"
       phoneLayout="sheet"
       form="new-topic"
       action={t('newTopic.createShort')}
