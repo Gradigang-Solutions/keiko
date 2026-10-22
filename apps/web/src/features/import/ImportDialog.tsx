@@ -36,6 +36,15 @@ import { usePhone } from '@/lib/phone'
 import { useQuery } from '@/lib/read'
 import type { DeckNode } from '@/lib/decks'
 import { DropZone } from '@/components/DropZone'
+import { IconTile } from '@/components/controls/IconTile'
+import { DialogActions } from '@/components/dialogs/DialogActions'
+import { Metric } from '@/components/figures/Metric'
+import { MetricStrip } from '@/components/figures/MetricStrip'
+import { FormError } from '@/components/forms/FormError'
+import { Panel } from '@/components/panel/Panel'
+import { Section } from '@/components/panel/Section'
+import { ItemRow } from '@/components/rows/ItemRow'
+import { ListRow } from '@/components/rows/ListRow'
 import { reportFailure, useRun } from '@/lib/errors'
 
 export const ANKI_TYPES = '.apkg,.colpkg'
@@ -211,7 +220,7 @@ export function ImportDialog() {
           />
         )}
         {step.kind === 'reading' && (
-          <p className="py-8 text-center text-[14px] text-ink-3">
+          <p className="py-8 text-center text-body text-ink-3">
             {t('import.reading', { name: step.name })}
           </p>
         )}
@@ -234,33 +243,26 @@ export function ImportDialog() {
             <Progress
               value={progress && progress.total ? (100 * progress.done) / progress.total : 0}
             />
-            <p className="text-[13.5px] text-ink-2">
+            <p className="text-body text-ink-2">
               {progress
                 ? t('import.progress', { done: progress.done, total: progress.total })
                 : t('import.starting')}
             </p>
-            <p className="flex items-start gap-2 text-[12.5px] text-ink-4">
+            <p className="flex items-start gap-2 text-ui text-ink-4">
               <Info className="mt-0.5 size-3.5 shrink-0" />
               {t('import.keepUsing')}
             </p>
           </div>
         )}
         {step.kind === 'done' && <Done importId={step.importId} onClose={close} />}
-        {step.kind === 'failed' && (
-          <p role="alert" className="py-6 text-[13.5px] text-red">
-            {step.message}
-          </p>
-        )}
+        {step.kind === 'failed' && <FormError className="py-6">{step.message}</FormError>}
       </div>
       {step.kind === 'inspect' && (
-        <DialogFooter>
-          <Button variant="ghost" onClick={close}>
-            {t('dialog.cancel')}
-          </Button>
-          <Button onClick={() => setStep({ ...step, kind: 'decks' })}>
-            {t('import.chooseDecks')}
-          </Button>
-        </DialogFooter>
+        <DialogActions
+          onCancel={close}
+          action={t('import.chooseDecks')}
+          onAction={() => setStep({ ...step, kind: 'decks' })}
+        />
       )}
       {step.kind === 'running' && (
         <DialogFooter>
@@ -293,7 +295,7 @@ export function ImportDialog() {
     <Dialog open={open} onOpenChange={(on) => !on && close()}>
       <DialogContent
         showCloseButton={!running}
-        className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-[640px]"
+        className="flex max-h-[90dvh] flex-col gap-4 overflow-hidden sm:max-w-review"
       >
         {body}
       </DialogContent>
@@ -307,20 +309,18 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
   const { file, inspection } = step
   const totals = inspection.totals
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
-      <div className="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5">
-        <FileArchive className="size-5 text-ink-3" />
-        <span className="flex min-w-0 flex-col">
-          <span dir="auto" className="truncate font-mono text-[13px]">
-            {file.name}
-          </span>
-          <span className="text-[12px] text-ink-4">
-            {sizeOf(file.size, format)} ·{' '}
-            {/\.colpkg$/i.test(file.name) ? t('import.collection') : t('import.deckPackage')}
-          </span>
-        </span>
-      </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+    <div className="flex flex-col gap-4 text-body">
+      <Panel size="sm" clip="hidden">
+        <ItemRow
+          icon={<IconTile icon={<FileArchive />} />}
+          mono
+          title={file.name}
+          meta={`${sizeOf(file.size, format)} · ${
+            /\.colpkg$/i.test(file.name) ? t('import.collection') : t('import.deckPackage')
+          }`}
+        />
+      </Panel>
+      <MetricStrip padding="snug">
         {(
           [
             ['import.notes', totals.notes],
@@ -329,21 +329,15 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
             ['import.media', totals.media],
           ] as const
         ).map(([label, value]) => (
-          <div key={label} className="flex flex-col rounded-lg bg-pane px-3 py-2">
-            <dt className="text-[12px] text-ink-4">{t(label)}</dt>
-            <dd className="text-[17px] font-semibold">{format.number(value)}</dd>
-          </div>
+          <Metric key={label} size="title" label={t(label)} value={format.number(value)} />
         ))}
-      </dl>
+      </MetricStrip>
       {totals.media > 0 && (
-        <p className="text-[12.5px] text-ink-3">
+        <p className="text-ui text-ink-3">
           {t('import.mediaSize', { size: sizeOf(inspection.mediaBytes, format) })}
         </p>
       )}
-      <div className="flex flex-col gap-1">
-        <span className="text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-          {t('import.noteTypes')}
-        </span>
+      <Section title={t('import.noteTypes')} heading="label">
         <span dir="auto" className="text-ink-2">
           {inspection.noteTypes
             .map((type) =>
@@ -351,23 +345,20 @@ function Inspect({ step }: { step: Extract<Step, { kind: 'inspect' }> }) {
             )
             .join(' · ')}
         </span>
-      </div>
+      </Section>
       {inspection.alreadyHere > 0 && (
         <p className="text-ink-2">{t('import.alreadyHere', { count: inspection.alreadyHere })}</p>
       )}
       <p className="text-ink-2">
         {inspection.scheduler === 'fsrs' ? t('import.usedFsrs') : t('import.usedSm2')}
       </p>
-      <div className="flex flex-col gap-1">
-        <span className="text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-          {t('import.notKept')}
-        </span>
+      <Section title={t('import.notKept')} heading="label">
         <ul className="list-disc ps-5 text-ink-3">
           {inspection.decks.some((deck) => deck.filtered) && <li>{t('import.notKeptFiltered')}</li>}
           <li>{t('import.notKeptRollover')}</li>
         </ul>
-      </div>
-      <p className="rounded-lg bg-brand-soft px-3 py-2.5 text-[13px] text-ink-2">
+      </Section>
+      <p className="rounded-lg bg-brand-soft px-3 py-2.5 text-ui text-ink-2">
         {t('import.dueWarning')}
       </p>
     </div>
@@ -406,12 +397,12 @@ function ChooseDecks({
     .reduce((sum, deck) => sum + deck.cards, 0)
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col rounded-lg border border-line">
+      <Panel as="ul" size="sm" clip="hidden">
         {decks.map((deck) => {
           const depth = deck.path.length - 1
           const merges = paths.get(deck.path.map(importedDeckName).join('::').toLowerCase())
           return (
-            <li key={deck.sourceId} className="border-b border-line-soft last:border-b-0">
+            <ListRow as="li" key={deck.sourceId}>
               <label
                 className="flex cursor-pointer items-center gap-2.5 py-2 pe-3"
                 style={{ paddingInlineStart: 12 + depth * 18 }}
@@ -428,31 +419,28 @@ function ChooseDecks({
                   }
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span dir="auto" className="truncate text-[13.5px]">
+                  <span dir="auto" className="truncate text-body">
                     {deck.path.at(-1)}
                   </span>
                   {merges && (
-                    <span dir="auto" className="text-[12px] text-ink-4">
+                    <span dir="auto" className="text-meta text-ink-4">
                       {t('import.merges', { deck: merges })}
                     </span>
                   )}
                 </span>
-                <span className="font-mono text-[12px] text-ink-4">
-                  {format.number(deck.cards)}
-                </span>
+                <span className="font-mono text-meta text-ink-4">{format.number(deck.cards)}</span>
               </label>
-            </li>
+            </ListRow>
           )
         })}
-      </ul>
-      <DialogFooter>
-        <Button variant="ghost" onClick={onBack}>
-          {t('import.back')}
-        </Button>
-        <Button disabled={chosen.size === 0} onClick={() => onImport([...chosen])}>
-          {t('import.importCards', { count: cards })}
-        </Button>
-      </DialogFooter>
+      </Panel>
+      <DialogActions
+        onCancel={onBack}
+        cancel={t('import.back')}
+        action={t('import.importCards', { count: cards })}
+        disabled={chosen.size === 0}
+        onAction={() => onImport([...chosen])}
+      />
     </div>
   )
 }
@@ -477,40 +465,33 @@ function Done({ importId, onClose }: { importId: string; onClose: () => void }) 
     { key: 'media', count: done.media, label: 'import.figureMedia', icon: <ImageIcon /> },
   ]
   return (
-    <div className="flex flex-col gap-4 text-[13.5px]">
+    <div className="flex flex-col gap-4 text-body">
       <p className="flex items-center gap-2 font-medium text-green">
         <Check className="size-4" />
         {t('import.finished', { name: row.name })}
       </p>
       <dl className="flex flex-col rounded-lg border border-line-soft bg-pane">
         {figures.map((figure) => (
-          <div
-            key={figure.key}
-            className="flex items-center gap-2.5 border-b border-line-soft px-3 py-2 last:border-b-0"
-          >
+          <ListRow key={figure.key} className="flex items-center gap-2.5 px-3 py-2">
             <dt className="flex min-w-0 flex-1 items-center gap-2.5 text-ink-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-4">
               {figure.icon}
               {t(figure.label, { count: figure.count })}
             </dt>
-            <dd className="font-mono text-[14px] font-medium text-ink-1">
+            <dd className="font-mono text-body font-medium text-ink-1">
               {format.number(figure.count)}
             </dd>
-          </div>
+          </ListRow>
         ))}
       </dl>
-      <DialogFooter>
-        <Button variant="ghost" onClick={onClose}>
-          {t('import.done')}
-        </Button>
-        <Button
-          onClick={() => {
-            onClose()
-            run('nav.decks.open')
-          }}
-        >
-          {t('import.goToDecks')}
-        </Button>
-      </DialogFooter>
+      <DialogActions
+        onCancel={onClose}
+        cancel={t('import.done')}
+        action={t('import.goToDecks')}
+        onAction={() => {
+          onClose()
+          run('nav.decks.open')
+        }}
+      />
     </div>
   )
 }

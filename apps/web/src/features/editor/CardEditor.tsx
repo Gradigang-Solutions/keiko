@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@keiko/ui-web/components/select'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Eye, PenLine } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
@@ -23,7 +23,13 @@ import { MarkdownField } from './MarkdownField'
 import { NoteTypeDialog } from './NoteTypeDialog'
 import { TopicsInput } from './TopicsInput'
 import { DeckSelect } from '@/components/DeckSelect'
-import { FieldLabel } from '@/components/FieldLabel'
+import { TooltipBox } from '@/components/charts/TooltipBox'
+import { SheetBar } from '@/components/dialogs/modal/SheetBar'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { FormField } from '@/components/forms/FormField'
+import { HeaderBar } from '@/components/page/HeaderBar'
+import { Panel } from '@/components/panel/Panel'
+import { Section } from '@/components/panel/Section'
 import { useNoteTypeName } from '@/lib/noteTypes'
 
 interface Draft {
@@ -159,47 +165,36 @@ export function CardEditor({
   return (
     <div ref={root} className="flex h-full min-h-0 flex-col">
       {phone ? (
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-          <button
-            type="button"
-            className="text-[15px] text-brand-text"
-            onClick={() => {
-              setDraft(null)
-              pending.current = null
-              onClose?.()
-            }}
-          >
-            {t('dialog.cancel')}
-          </button>
-          <span className="flex-1 text-center text-[15px] font-semibold">
-            {t('editor.editCard')}
-          </span>
-          <button
-            type="button"
-            className="text-[15px] font-semibold text-brand-text"
-            onClick={() => void saveNow().then(() => onClose?.())}
-          >
-            {t('editor.save')}
-          </button>
-        </div>
+        <SheetBar
+          title={t('editor.editCard')}
+          onCancel={() => {
+            setDraft(null)
+            pending.current = null
+            onClose?.()
+          }}
+          action={t('editor.save')}
+          onAction={() => void saveNow().then(() => onClose?.())}
+        />
       ) : (
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line-soft px-4">
-          <span className="text-[13px] font-semibold">{t('editor.card')}</span>
+        <HeaderBar border>
+          <span className="text-ui font-semibold">{t('editor.card')}</span>
           {header}
           <Button
             variant="ghost"
             size="sm"
-            className="ms-auto h-7 gap-1.5 text-[12.5px]"
+            className="ms-auto h-7 gap-1.5 text-ui"
             onClick={() => setPreview((on) => !on)}
           >
             {preview ? <PenLine className="size-3.5" /> : <Eye className="size-3.5" />}
             {preview ? t('editor.backToEdit') : t('editor.asInReview')}
           </Button>
           {controls}
-        </div>
+        </HeaderBar>
       )}
       {card === null ? (
-        <p className="flex-1 px-4 py-6 text-[13.5px] text-ink-4">{t('editor.cardGone')}</p>
+        <EmptyNote align="start" inset className="flex-1">
+          {t('editor.cardGone')}
+        </EmptyNote>
       ) : !card || !current || !noteType ? (
         <div className="flex-1" />
       ) : (
@@ -208,8 +203,7 @@ export function CardEditor({
             <ReviewPreview cardId={cardId} />
           ) : (
             <>
-              <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor="editor-note-type">{t('newCard.noteType')}</FieldLabel>
+              <FormField label={t('newCard.noteType')} htmlFor="editor-note-type">
                 <Select value={noteType.id} onValueChange={setChangingType}>
                   <SelectTrigger id="editor-note-type" className="w-full">
                     <SelectValue />
@@ -222,7 +216,7 @@ export function CardEditor({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </FormField>
               {noteType.fields.map((field) => (
                 <MarkdownField
                   key={`${cardId}:${field.id}`}
@@ -242,27 +236,21 @@ export function CardEditor({
                 value={current.tags}
                 onChange={(tags) => edit((d) => ({ ...d, tags }))}
               />
-              <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor="editor-deck">{t('newCard.deck')}</FieldLabel>
+              <FormField label={t('newCard.deck')} htmlFor="editor-deck">
                 <DeckSelect
                   id="editor-deck"
                   value={current.deckId}
                   onChange={(deckId) => deckId && edit((d) => ({ ...d, deckId }))}
                 />
-              </div>
+              </FormField>
             </>
           )}
           <CardInfo cardId={cardId} />
         </div>
       )}
-      <div
-        className={cn(
-          'h-14 shrink-0 items-center gap-2 border-t border-line-soft px-4',
-          phone ? 'hidden' : 'flex',
-        )}
-      >
-        {dirty && <span className="text-[12.5px] text-amber">{t('editor.unsaved')}</span>}
-        <span className="text-[12px] text-ink-4">{!dirty && t('editor.formats')}</span>
+      <HeaderBar edge="bottom" border className={cn(phone && 'hidden')}>
+        {dirty && <span className="text-ui text-amber">{t('editor.unsaved')}</span>}
+        <span className="text-meta text-ink-4">{!dirty && t('editor.formats')}</span>
         <Button
           variant="ghost"
           className="ms-auto"
@@ -278,7 +266,7 @@ export function CardEditor({
             className="border-on-brand/30 bg-on-brand/15 text-on-brand"
           />
         </Button>
-      </div>
+      </HeaderBar>
       {card && noteType && changingType && changingType !== noteType.id && (
         <NoteTypeDialog
           noteIds={[card.noteId]}
@@ -295,21 +283,21 @@ function ReviewPreview({ cardId }: { cardId: string }) {
   const faces = useCardFaces(cardId, SCOPE)
   if (!faces) return null
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface px-6 py-5">
+    <Panel pad="normal" size="sm">
       <Face
         html={faces.front}
         scope={SCOPE}
         css={faces.css}
-        className="font-serif text-[22px] leading-[1.3]"
+        className="font-serif text-title leading-[1.3]"
       />
       <div className="h-px bg-line-soft" />
       <Face
         html={faces.back}
         scope={SCOPE}
         css={faces.css}
-        className="font-serif text-[17px] leading-[1.5]"
+        className="font-serif text-reading leading-normal"
       />
-    </div>
+    </Panel>
   )
 }
 
@@ -358,9 +346,8 @@ export function CardInfo({ cardId }: { cardId: string }) {
     [t('editor.info.created'), format.date(card.createdAt, { dateStyle: 'medium' })],
   ]
   return (
-    <section className="flex flex-col gap-3">
-      <FieldLabel>{t('editor.info')}</FieldLabel>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[13px]">
+    <Section title={t('editor.info')} heading="label" gap="normal">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-ui">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-2">
             <dt className="text-ink-4">{label}</dt>
@@ -389,7 +376,7 @@ export function CardInfo({ cardId }: { cardId: string }) {
                   key={i}
                   aria-label={label}
                   onPointerEnter={hover}
-                  className="size-3 rounded-[3px]"
+                  className="size-3 rounded-swatch"
                   style={
                     entry.scheduled
                       ? { background: ratingColors[entry.rating] }
@@ -407,9 +394,9 @@ export function CardInfo({ cardId }: { cardId: string }) {
             })}
           </div>
           {hovered && (
-            <div
+            <TooltipBox
               className={cn(
-                'pointer-events-none absolute z-10 -translate-y-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] whitespace-nowrap text-ink-1 shadow-sm',
+                'absolute z-10 -translate-y-full',
                 hovered.align === 'center' && '-translate-x-1/2',
                 hovered.align === 'end' && '-translate-x-full',
               )}
@@ -420,10 +407,10 @@ export function CardInfo({ cardId }: { cardId: string }) {
               }}
             >
               {hovered.label}
-            </div>
+            </TooltipBox>
           )}
         </div>
       )}
-    </section>
+    </Section>
   )
 }

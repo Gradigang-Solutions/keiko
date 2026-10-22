@@ -1,15 +1,9 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import { Label } from '@keiko/ui-web/components/label'
 import { Check, Copy, Download } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
+import { RequiredDialog } from '@/components/dialogs/RequiredDialog'
 import { useT } from '@/lib/language'
 
 /** In memory only: a reload loses it, and a new one comes from Settings. */
@@ -57,53 +51,40 @@ export function RecoveryKeyDialog() {
     next?.()
   }
   return (
-    <Dialog open>
-      <DialogContent
-        showCloseButton={false}
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        className="max-w-md"
+    <RequiredDialog title={t('recoveryKey.title')} description={t('recoveryKey.body')}>
+      <code
+        dir="ltr"
+        className="rounded-md border border-line bg-pane px-3 py-2.5 text-center font-mono text-body select-all"
       >
-        <DialogHeader>
-          <DialogTitle className="font-serif text-2xl font-normal">
-            {t('recoveryKey.title')}
-          </DialogTitle>
-          <DialogDescription>{t('recoveryKey.body')}</DialogDescription>
-        </DialogHeader>
-        <code
-          dir="ltr"
-          className="rounded-md border border-line bg-pane px-3 py-2.5 text-center font-mono text-[14px] select-all"
+        {key}
+      </code>
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            void navigator.clipboard.writeText(key).then(() => setCopied(true))
+          }}
         >
-          {key}
-        </code>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void navigator.clipboard.writeText(key).then(() => setCopied(true))
-            }}
-          >
-            {copied ? <Check /> : <Copy />}
-            {copied ? t('recoveryKey.copied') : t('recoveryKey.copy')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={download}>
-            <Download />
-            {t('recoveryKey.download')}
-          </Button>
-        </div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="key-saved"
-            checked={saved}
-            onCheckedChange={(state) => setSaved(state === true)}
-          />
-          <Label htmlFor="key-saved">{t('recoveryKey.saved')}</Label>
-        </div>
-        <Button disabled={!saved} onClick={done}>
-          {t('recoveryKey.continue')}
+          {copied ? <Check /> : <Copy />}
+          {copied ? t('recoveryKey.copied') : t('recoveryKey.copy')}
         </Button>
-      </DialogContent>
-    </Dialog>
+        <Button variant="outline" size="sm" onClick={download}>
+          <Download />
+          {t('recoveryKey.download')}
+        </Button>
+      </div>
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="key-saved"
+          checked={saved}
+          onCheckedChange={(state) => setSaved(state === true)}
+        />
+        <Label htmlFor="key-saved">{t('recoveryKey.saved')}</Label>
+      </div>
+      <Button disabled={!saved} onClick={done}>
+        {t('recoveryKey.continue')}
+      </Button>
+    </RequiredDialog>
   )
 }

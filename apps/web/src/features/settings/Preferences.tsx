@@ -8,14 +8,15 @@ import {
 } from '@keiko/ui-web/components/select'
 import { Switch } from '@keiko/ui-web/components/switch'
 import { darkThemeIds, lightThemeIds, type ThemeId } from '@keiko/tokens'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useSettingOptions } from '@/lib/settingOptions'
 import { useChosenThemes } from '@/theme/theme'
-import { Group, SettingsPage, useSetting } from './rows'
+import { SettingsPage, useSetting } from './rows'
+import { SettingsGroup } from '@/components/settings/SettingsGroup'
 import { ThemeSelect } from './ThemeSelect'
 import { Row, Segmented } from '@/components/SettingRow'
 import { Field, listOf, numberOf } from '@/components/StudyField'
@@ -63,7 +64,7 @@ export function GeneralSettings() {
   const [resume, setResume] = useSetting('general.resumeSession')
   return (
     <SettingsPage title={t('settings.general')}>
-      <Group title={t('settings.group.language')}>
+      <SettingsGroup title={t('settings.group.language')}>
         <Row
           label={t('settings.language')}
           description={t('settings.languageBody')}
@@ -103,8 +104,8 @@ export function GeneralSettings() {
             )}
           />
         </Row>
-      </Group>
-      <Group title={t('settings.group.startup')}>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.startup')}>
         <Row
           label={t('settings.startScreen')}
           description={t('settings.startScreenBody')}
@@ -128,7 +129,7 @@ export function GeneralSettings() {
             onCheckedChange={setResume}
           />
         </Row>
-      </Group>
+      </SettingsGroup>
     </SettingsPage>
   )
 }
@@ -155,7 +156,7 @@ function RetentionSlider() {
         step={0.01}
         value={value}
         aria-valuetext={format.percent(value)}
-        className="w-40 accent-[var(--accent)]"
+        className="w-40 accent-brand"
         onChange={(event) => setShown(Number(event.target.value))}
         onPointerUp={commit}
         onKeyUp={commit}
@@ -163,7 +164,7 @@ function RetentionSlider() {
       />
       <span
         aria-label={t('settings.retention')}
-        className="w-14 rounded-md border border-line px-2 py-1 text-center font-mono text-[12.5px]"
+        className="w-14 rounded-md border border-line px-2 py-1 text-center font-mono text-ui"
       >
         {format.percent(value)}
       </span>
@@ -183,7 +184,10 @@ export function ReviewSettings() {
   const [autoplay, setAutoplay] = useSetting('review.autoplayAudio')
   return (
     <SettingsPage title={t('settings.review')}>
-      <Group title={t('settings.group.scheduling')} caption={t('settings.group.schedulingBody')}>
+      <SettingsGroup
+        title={t('settings.group.scheduling')}
+        caption={t('settings.group.schedulingBody')}
+      >
         <Row label={t('settings.scheduler')} description={t('settings.schedulerBody')}>
           <Segmented
             label={t('settings.scheduler')}
@@ -205,7 +209,7 @@ export function ReviewSettings() {
               value={steps.join(' ')}
               parse={listOf(settingSpecs['review.learningSteps'].schema)}
               onCommit={(value) => setSteps(value as string[])}
-              className="h-8 w-28 text-end font-mono text-[12.5px]"
+              className="h-8 w-28 text-end font-mono text-ui"
             />
           )}
         </Row>
@@ -240,8 +244,8 @@ export function ReviewSettings() {
             />
           )}
         </Row>
-      </Group>
-      <Group
+      </SettingsGroup>
+      <SettingsGroup
         title={t('settings.group.reviewScreen')}
         caption={t('settings.group.reviewScreenBody')}
       >
@@ -268,13 +272,13 @@ export function ReviewSettings() {
           />
         </Row>
         <Row label={t('settings.sidePanel')} description={t('settings.sidePanelBody')}>
-          <span className="text-[13px] text-ink-2">{t('settings.overlay')}</span>
-          <span className="flex items-center gap-1 text-[12px] text-ink-4">
+          <span className="text-ui text-ink-2">{t('settings.overlay')}</span>
+          <span className="flex items-center gap-1 text-meta text-ink-4">
             <Lock className="size-3" />
             {t('settings.alwaysOn')}
           </span>
         </Row>
-      </Group>
+      </SettingsGroup>
     </SettingsPage>
   )
 }
@@ -354,14 +358,14 @@ export function AppearanceSettings() {
   const [motion, setMotion] = useSetting('appearance.reduceMotion')
   return (
     <SettingsPage title={t('settings.appearance')}>
-      <Group title={t('settings.group.theme')}>
+      <SettingsGroup title={t('settings.group.theme')}>
         <ThemePicker />
-      </Group>
-      <Group title={t('settings.group.reading')} caption={t('settings.group.readingBody')}>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.reading')} caption={t('settings.group.readingBody')}>
         <Row label={t('settings.cardTextSize')} htmlFor="setting-size" stacked>
           <div className="flex w-full flex-col gap-3">
             <div className="flex items-center gap-3">
-              <span aria-hidden className="font-serif text-[13px] text-ink-3">
+              <span aria-hidden className="font-serif text-ui text-ink-3">
                 A
               </span>
               <input
@@ -371,10 +375,10 @@ export function AppearanceSettings() {
                 max={3}
                 step={1}
                 value={size ?? 0}
-                className="flex-1 accent-[var(--accent)]"
+                className="flex-1 accent-brand"
                 onChange={(event) => setSize(Number(event.target.value))}
               />
-              <span aria-hidden className="font-serif text-[20px] text-ink-3">
+              <span aria-hidden className="font-serif text-title text-ink-3">
                 A
               </span>
             </div>
@@ -391,8 +395,8 @@ export function AppearanceSettings() {
             options={options['appearance.cardFont']}
           />
         </Row>
-      </Group>
-      <Group title={t('settings.group.interface')}>
+      </SettingsGroup>
+      <SettingsGroup title={t('settings.group.interface')}>
         <Row label={t('settings.density')} description={t('settings.densityBody')}>
           <Segmented
             label={t('settings.density')}
@@ -412,7 +416,7 @@ export function AppearanceSettings() {
             onCheckedChange={setMotion}
           />
         </Row>
-      </Group>
+      </SettingsGroup>
     </SettingsPage>
   )
 }

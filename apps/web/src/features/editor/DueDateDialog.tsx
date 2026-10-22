@@ -1,20 +1,12 @@
-import { Button } from '@keiko/ui-web/components/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
-import { Label } from '@keiko/ui-web/components/label'
 import { addDays } from '@keiko/core'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { FormField } from '@/components/forms/FormField'
 
 export function DueDateDialog({
   cardIds,
@@ -42,32 +34,24 @@ export function DueDateDialog({
       .catch((error: unknown) => reportFailure(t, error))
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{t('review.dueDateTitle')}</DialogTitle>
-          <DialogDescription>{t('review.dueDateBody')}</DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            submit()
-          }}
-          className="flex flex-col gap-2"
-        >
-          <Label htmlFor="due-day">{t('review.dueDateDay')}</Label>
-          <Input
-            id="due-day"
-            type="date"
-            min={today}
-            value={day}
-            onChange={(event) => setDay(event.target.value)}
-          />
-          <DialogFooter className="mt-2">
-            <Button type="submit">{t('review.dueDateSet')}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      title={t('review.dueDateTitle')}
+      description={t('review.dueDateBody')}
+      width="sm"
+      submitLabel={t('review.dueDateSet')}
+      onSubmit={submit}
+    >
+      <FormField label={t('review.dueDateDay')} htmlFor="due-day">
+        <Input
+          id="due-day"
+          type="date"
+          min={today}
+          value={day}
+          onChange={(event) => setDay(event.target.value)}
+        />
+      </FormField>
+    </FormDialog>
   )
 }

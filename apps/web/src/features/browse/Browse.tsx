@@ -2,7 +2,6 @@ import { CommandKeys } from '@/components/CommandKeys'
 import { browseColumns, sortsDescending } from '@keiko/commands'
 import { withoutQueryTerm, withQueryTerm } from '@keiko/core'
 import { Dialog, DialogContent, DialogTitle } from '@keiko/ui-web/components/dialog'
-import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useDevice } from '@/lib/deviceContext'
@@ -11,6 +10,10 @@ import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
 import { PhoneBar } from '@/components/PhoneBar'
+import { PhoneTextButton } from '@/components/buttons/PhoneTextButton'
+import { TextLink } from '@/components/buttons/TextLink'
+import { FilterField } from '@/components/forms/FilterField'
+import { Page } from '@/components/page/Page'
 import { useScreenKeys } from '@/lib/shortcuts'
 import { saveView, useView } from '@/lib/views'
 import { BulkBar } from './BulkBar'
@@ -127,50 +130,38 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
   return (
     <div className="flex min-h-0 flex-1">
       {!(editorOpen && maximized) && (
-        <div className="relative flex min-w-0 flex-1 flex-col gap-3 px-4 pt-4 sm:px-7 sm:pt-6">
+        <Page width="workspace" gap="tight" top="tight" bottom="none" className="relative">
           {phone && (selecting || selected.size > 0) && (
             <PhoneBar
               actions={
-                <div className="flex flex-1 items-center justify-between text-[15px]">
-                  <button
-                    type="button"
-                    className="text-brand-text"
-                    onClick={() => void selectAll()}
-                  >
+                <div className="flex flex-1 items-center justify-between text-lead">
+                  <PhoneTextButton onClick={() => void selectAll()}>
                     {t('browse.selectAll')}
-                  </button>
+                  </PhoneTextButton>
                   <span className="font-semibold">
                     {t('browse.selected', { count: selected.size })}
                   </span>
-                  <button
-                    type="button"
-                    className="font-semibold text-brand-text"
-                    onClick={() => run('ui.browse.selection.clear')}
-                  >
+                  <PhoneTextButton strong onClick={() => run('ui.browse.selection.clear')}>
                     {t('browse.done')}
-                  </button>
+                  </PhoneTextButton>
                 </div>
               }
             />
           )}
-          <label className="flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 focus-within:border-brand/60">
-            <Search className="size-4 text-ink-4" />
-            <input
-              ref={input}
-              dir="auto"
-              value={typed}
-              spellCheck={false}
-              aria-label={t('browse.query')}
-              placeholder={t('browse.queryPlaceholder')}
-              className="min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-ink-4"
-              onChange={(event) => setTyped(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') setQuery(typed)
-                if (event.key === 'Escape') input.current?.blur()
-              }}
-            />
-            {!phone && <CommandKeys id="ui.pageFilter.focus" />}
-          </label>
+          <FilterField
+            inputRef={input}
+            value={typed}
+            onChange={setTyped}
+            spellCheck={false}
+            mono
+            label={t('browse.query')}
+            placeholder={t('browse.queryPlaceholder')}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') setQuery(typed)
+              if (event.key === 'Escape') input.current?.blur()
+            }}
+            {...(phone ? {} : { end: <CommandKeys id="ui.pageFilter.focus" /> })}
+          />
           <div className="flex flex-wrap items-center gap-2">
             {terms.map((term) => (
               <Pill
@@ -180,7 +171,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               />
             ))}
             <AddFilter onAdd={(term) => setTerms(withQueryTerm(query, term))} />
-            <span className="ms-auto text-[12.5px] text-ink-4">
+            <span className="ms-auto text-ui text-ink-4">
               {results?.error ? (
                 <span className="text-red">{results.error}</span>
               ) : (
@@ -189,13 +180,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
             </span>
             {phone ? (
               !selecting && (
-                <button
-                  type="button"
-                  className="text-[13px] text-brand-text"
-                  onClick={() => setSelecting(true)}
-                >
-                  {t('browse.select')}
-                </button>
+                <TextLink onClick={() => setSelecting(true)}>{t('browse.select')}</TextLink>
               )
             ) : (
               <ColumnsMenu
@@ -253,7 +238,7 @@ export function Browse({ initialQuery }: { initialQuery: string }) {
               onDone={() => setSelected(new Set())}
             />
           )}
-        </div>
+        </Page>
       )}
       {editorOpen && shown && (
         <DockedEditor

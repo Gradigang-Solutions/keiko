@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   BarChart3,
   Home,
@@ -19,7 +19,9 @@ import { useFormat } from '@/lib/format'
 import { useStartReview } from '@/features/review'
 import { AccountStatus } from './AccountStatus'
 import { useDueToday } from './PhoneShell'
-import { NavItem, RailTip } from './NavItem'
+import { NavGroup } from '@/components/nav/NavGroup'
+import { NavItem } from '@/components/nav/NavItem'
+import { LogoMark } from '@/components/page/LogoMark'
 import { TopicContextMenu } from '@/features/topics'
 import { TopicDot } from '@/components/Topic'
 import { usePendingCount } from '@/features/ai'
@@ -39,14 +41,6 @@ const items = [
 const within = (pathname: string, path: string) =>
   path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
 
-function RailCount({ count }: { count: string }) {
-  return (
-    <span className="absolute -end-2 -top-1 min-w-4 rounded-full bg-brand px-1 text-center font-mono text-[10px] leading-4 text-on-brand">
-      {count}
-    </span>
-  )
-}
-
 export function Sidebar() {
   const t = useT()
   const run = useRun()
@@ -64,12 +58,10 @@ export function Sidebar() {
       className="group relative flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-nav hover:bg-pane focus-visible:bg-pane"
       onClick={toggleSidebar}
     >
-      <span
-        aria-hidden
-        className="flex size-[26px] items-center justify-center rounded-nav bg-brand font-logo text-base leading-none font-semibold text-on-brand transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0"
-      >
-        稽
-      </span>
+      <LogoMark
+        size="sm"
+        className="transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0"
+      />
       <PanelLeft className="absolute size-5 text-ink-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:-scale-x-100" />
     </button>
   )
@@ -93,14 +85,14 @@ export function Sidebar() {
     <nav
       aria-label={t('shell.primaryNav')}
       className={cn(
-        'flex shrink-0 flex-col gap-[18px] overflow-x-hidden overflow-y-auto bg-sidebar py-3.5',
+        'flex shrink-0 flex-col gap-4.5 overflow-x-hidden overflow-y-auto bg-sidebar py-3.5',
         expanded ? 'w-sidebar px-2.5' : 'w-14 items-center px-2',
       )}
     >
       {expanded ? (
         <div className="flex items-center gap-2.5 ps-2">
           {toggle}
-          <div className="flex-1 font-serif text-lg leading-none font-medium tracking-[-0.01em] [text-box:trim-both_cap_alphabetic]">
+          <div className="flex-1 font-serif text-lg leading-none font-medium tracking-heading [text-box:trim-both_cap_alphabetic]">
             Keiko
           </div>
         </div>
@@ -108,7 +100,7 @@ export function Sidebar() {
         toggle
       )}
 
-      <div className={cn('flex flex-col gap-px', rail && 'items-center')}>
+      <NavGroup rail={rail}>
         {items.slice(0, 1).map((item) => (
           <NavItem
             key={item.command}
@@ -122,29 +114,13 @@ export function Sidebar() {
             {t(item.label)}
           </NavItem>
         ))}
-        <RailTip rail={rail} label={t('shell.review')}>
-          <button
-            type="button"
-            aria-label={rail ? t('shell.review') : undefined}
-            className={cn(
-              'relative flex h-8 items-center gap-2.5 rounded-nav px-2.5 text-ink-2 transition-colors hover:bg-pane [&_svg]:size-4 [&_svg]:shrink-0',
-              rail && 'w-9 justify-center px-0',
-            )}
-            onClick={() => void startReview({ scope: { kind: 'all' } })}
-          >
-            <Play />
-            {!rail && t('shell.review')}
-            {due !== undefined &&
-              due > 0 &&
-              (rail ? (
-                <RailCount count={format.number(due)} />
-              ) : (
-                <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-on-brand">
-                  {format.number(due)}
-                </span>
-              ))}
-          </button>
-        </RailTip>
+        <NavItem
+          run={() => void startReview({ scope: { kind: 'all' } })}
+          icon={<Play />}
+          rail={rail}
+          label={t('shell.review')}
+          {...(due !== undefined && due > 0 ? { count: format.number(due) } : {})}
+        />
         {shownItems.slice(1).map((item) => (
           <NavItem
             key={item.command}
@@ -158,20 +134,10 @@ export function Sidebar() {
             {t(item.label)}
           </NavItem>
         ))}
-      </div>
+      </NavGroup>
 
       {pinned && pinned.length > 0 && (
-        <div className={cn('flex flex-col gap-px', rail && 'items-center')}>
-          {rail ? (
-            <div aria-hidden className="flex w-6 items-center pb-1.5 text-[11.5px]">
-              <span className="invisible">·</span>
-              <span className="h-px flex-1 bg-line" />
-            </div>
-          ) : (
-            <div className="px-2.5 pb-1.5 text-[11.5px] font-medium tracking-[0.02em] text-ink-4">
-              {t('shell.pinnedTopics')}
-            </div>
-          )}
+        <NavGroup rail={rail} label={t('shell.pinnedTopics')}>
           {pinned.map((topic) => {
             const route = { screen: 'topic', topicId: topic.id } as const
             return (
@@ -181,7 +147,7 @@ export function Sidebar() {
                     href={pathOf(route)}
                     run={() => run('nav.topic.open', { topicId: topic.id })}
                     active={pathname === pathOf(route)}
-                    className="h-[30px] gap-[9px] font-mono text-[12.5px]"
+                    className="h-[30px] gap-2.25 font-mono text-ui"
                     icon={<TopicDot path={topic.path} />}
                     rail={rail}
                     label={topic.path}
@@ -194,35 +160,21 @@ export function Sidebar() {
               </TopicContextMenu>
             )
           })}
-        </div>
+        </NavGroup>
       )}
 
-      <div className={cn('mt-auto flex flex-col gap-px', rail && 'items-center')}>
+      <NavGroup rail={rail} end>
         {pendingChanges > 0 && (
-          <RailTip rail={rail} label={t('ask.pending')}>
-            <button
-              type="button"
-              title={rail ? undefined : t('ask.pending')}
-              aria-label={rail ? t('ask.pending') : undefined}
-              className={cn(
-                'relative flex h-8 items-center gap-2.5 rounded-nav px-2.5 text-ink-2 transition-colors hover:bg-pane [&_svg]:size-4 [&_svg]:shrink-0',
-                rail && 'w-9 justify-center px-0',
-              )}
-              onClick={() => run('ui.pendingChanges.open')}
-            >
-              <Inbox />
-              {rail ? (
-                <RailCount count={format.number(pendingChanges)} />
-              ) : (
-                <>
-                  <span className="min-w-0 truncate text-start">{t('shell.pending')}</span>
-                  <span className="ms-auto rounded-full bg-brand px-1.5 font-mono text-[11px] leading-[18px] text-on-brand">
-                    {format.number(pendingChanges)}
-                  </span>
-                </>
-              )}
-            </button>
-          </RailTip>
+          <NavItem
+            run={() => run('ui.pendingChanges.open')}
+            icon={<Inbox />}
+            rail={rail}
+            label={t('ask.pending')}
+            title={t('ask.pending')}
+            count={format.number(pendingChanges)}
+          >
+            <span className="min-w-0 truncate text-start">{t('shell.pending')}</span>
+          </NavItem>
         )}
         <NavItem
           href="/settings"
@@ -235,7 +187,7 @@ export function Sidebar() {
           {t('screen.settings')}
         </NavItem>
         <AccountStatus variant={rail ? 'rail' : 'sidebar'} />
-      </div>
+      </NavGroup>
     </nav>
   )
 }

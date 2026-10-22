@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 
 export function Row({
@@ -27,10 +27,10 @@ export function Row({
           !stacked && 'flex-[1_1_112px] sm:flex-[1_1_240px]',
         )}
       >
-        <label htmlFor={htmlFor} className="text-[14px] font-medium text-ink-1">
+        <label htmlFor={htmlFor} className="text-body font-medium text-ink-1">
           {label}
         </label>
-        {description && <span className="text-[12.5px] text-ink-3">{description}</span>}
+        {description && <span className="text-ui text-ink-3">{description}</span>}
       </div>
       {children && (
         <div className={cn('flex items-center gap-2', !stacked && 'ms-auto')}>{children}</div>
@@ -56,7 +56,7 @@ export function Segmented<V extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn('flex rounded-lg bg-pane p-0.5', fill && 'w-full p-[3px]')}
+      className={cn('flex rounded-lg bg-pane p-0.5', fill && 'w-full p-0.75')}
     >
       {options.map((option) => (
         <button
@@ -65,8 +65,8 @@ export function Segmented<V extends string>({
           role="radio"
           aria-checked={value === option.value}
           className={cn(
-            'h-7 rounded-md px-3 text-[13px] text-ink-3',
-            fill && 'h-9 flex-1 text-[14px]',
+            'h-7 rounded-md px-3 text-ui text-ink-3',
+            fill && 'h-9 flex-1 text-body',
             value === option.value && 'bg-surface font-medium text-ink-1 shadow-xs',
           )}
           onClick={() => onChange(option.value)}

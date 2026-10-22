@@ -8,6 +8,7 @@ import {
 import { useCallback, useState } from 'react'
 import { openNewLibrary } from './flow'
 import { SignInPanel, type SignInState } from './SignIn'
+import { TextLink } from '@/components/buttons/TextLink'
 import { reportFailure } from '@/lib/errors'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
@@ -40,13 +41,13 @@ export function SignInDialog({
         </DialogHeader>
         {mode !== null && <SignInPanel onDone={onClose} onState={onSignInState} />}
         {mode === 'add' && state.view === 'main' && !ceremony && (
-          <button
-            type="button"
-            className="self-center text-[13.5px] text-ink-3 underline-offset-4 hover:text-ink-1 hover:underline"
+          <TextLink
+            tone="muted"
+            className="self-center"
             onClick={() => void offline().catch((error: unknown) => reportFailure(t, error))}
           >
             {t('signIn.offline')}
-          </button>
+          </TextLink>
         )}
       </DialogContent>
     </Dialog>

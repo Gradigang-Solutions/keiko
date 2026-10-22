@@ -81,7 +81,7 @@ export function NameDialog() {
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-          {failed && <p className="text-[13px] text-amber">{t('name.failed')}</p>}
+          {failed && <p className="text-ui text-amber">{t('name.failed')}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" disabled={busy} onClick={() => set(null)}>
               {t('name.skip')}

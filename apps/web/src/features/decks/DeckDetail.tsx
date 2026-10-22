@@ -3,14 +3,6 @@ import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -22,17 +14,11 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Input } from '@keiko/ui-web/components/input'
 import { Progress } from '@keiko/ui-web/components/progress'
-import { RadioGroup, RadioGroupItem } from '@keiko/ui-web/components/radio-group'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@keiko/ui-web/components/select'
-import { cn } from 'cn'
-import { ChevronRight, MoreHorizontal, Play } from 'lucide-react'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { RadioGroup } from '@keiko/ui-web/components/radio-group'
+import { SelectItem } from '@keiko/ui-web/components/select'
+import { cn } from '@keiko/ui-web/lib/utils'
+import { MoreHorizontal, Play } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -40,34 +26,26 @@ import { useT } from '@/lib/language'
 import { useMinute, useQuery, useQueryOrNull } from '@/lib/read'
 import { useStartReview } from '@/features/review'
 import { type Own, type StudyKey, StudySettings } from './StudySettings'
-import { DeckSelect, NONE } from '@/components/DeckSelect'
+import { DeckSelect } from '@/components/DeckSelect'
 import { DeckTile } from '@/components/DeckTile'
 import { PhoneBar } from '@/components/PhoneBar'
 import { Swatch } from '@/components/Swatch'
 import { useLongChanges } from '@/components/LongChange'
+import { IconButton } from '@/components/buttons/IconButton'
+import { TextLink } from '@/components/buttons/TextLink'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { NameDialog } from '@/components/dialogs/NameDialog'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { Meter } from '@/components/figures/Meter'
+import { Metric } from '@/components/figures/Metric'
+import { MetricStrip } from '@/components/figures/MetricStrip'
+import { RadioOption } from '@/components/forms/RadioOption'
+import { NullableSelect } from '@/components/forms/select/NullableSelect'
+import { Page } from '@/components/page/Page'
+import { Panel } from '@/components/panel/Panel'
+import { Section } from '@/components/panel/Section'
+import { ChevronForward } from '@/components/rows/ChevronForward'
 import { PresetDialog } from './PresetDialog'
-
-function Section({
-  title,
-  children,
-  end,
-}: {
-  title: string
-  children: ReactNode
-  end?: ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <h2 className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-          {title}
-        </h2>
-        {end && <div className="ms-auto">{end}</div>}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }) {
   const t = useT()
@@ -85,9 +63,9 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const fail = (error: unknown) => reportFailure(t, error)
   if (deck === null) {
     return (
-      <div className="rounded-xl border border-dashed border-line px-5 py-8 text-center text-[13.5px] text-ink-4">
+      <EmptyNote dashed space="roomy">
         {t('screen.notFound')}
-      </div>
+      </EmptyNote>
     )
   }
   if (!deck) return null
@@ -123,11 +101,11 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       <div className="flex min-w-0 flex-1 flex-col">
         <h1
           dir="auto"
-          className={cn('font-semibold', phone ? 'text-[22px]' : 'truncate text-[17px]')}
+          className={cn('font-semibold', phone ? 'text-title' : 'truncate text-reading')}
         >
           {deck.name}
         </h1>
-        <p className="text-[12.5px] text-ink-4">
+        <p className="text-ui text-ink-4">
           {t('decks.meta', {
             created: format.date(deck.createdAt, { month: 'long', year: 'numeric' }),
             subdecks: subdecks,
@@ -144,13 +122,8 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
     </div>
   )
 
-  return (
-    <div
-      className={cn(
-        'flex flex-col gap-5',
-        phone ? 'px-4 pt-3 pb-4' : 'rounded-xl border border-line bg-surface px-5 py-5',
-      )}
-    >
+  const body = (
+    <>
       {phone && (
         <PhoneBar
           back={{
@@ -160,24 +133,25 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
         />
       )}
       {header}
-      <div className="grid grid-cols-4 overflow-hidden rounded-lg border border-line-soft">
-        {[
-          [today?.review, t('decks.due'), 'text-ink-1'],
-          [today?.learning, t('decks.learning'), 'text-amber'],
-          [today?.new, t('decks.new'), 'text-brand-text'],
-          [deck.total, t('decks.total'), 'text-ink-1'],
-        ].map(([value, label, tone], i) => (
-          <div
+      <MetricStrip columns={4} padding="snug">
+        {(
+          [
+            [today?.review, t('decks.due'), 'normal'],
+            [today?.learning, t('decks.learning'), 'warn'],
+            [today?.new, t('decks.new'), 'brand'],
+            [deck.total, t('decks.total'), 'normal'],
+          ] as const
+        ).map(([value, label, tone], i) => (
+          <Metric
             key={i}
-            className="flex flex-col items-center gap-0.5 border-line-soft py-2.5 not-first:border-s"
-          >
-            <span className={cn('font-mono text-[17px] font-medium', tone as string)}>
-              {value === undefined ? '–' : format.number(value as number)}
-            </span>
-            <span className="text-[11.5px] text-ink-4">{label as string}</span>
-          </div>
+            look="cell"
+            size="title"
+            tone={tone}
+            label={label}
+            value={value === undefined ? '–' : format.number(value)}
+          />
         ))}
-      </div>
+      </MetricStrip>
       <div className="flex gap-2">
         <Button
           className="flex-1"
@@ -197,14 +171,11 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       {deck.topTopics.length > 0 && (
         <Section
           title={t('decks.topics')}
+          heading="label"
           end={
-            <button
-              type="button"
-              className="text-[12.5px] text-brand-text hover:underline"
-              onClick={() => run('nav.topics.open', { deckId: deck.id })}
-            >
+            <TextLink onClick={() => run('nav.topics.open', { deckId: deck.id })}>
               {t('decks.allTopics', { count: deck.topics })}
-            </button>
+            </TextLink>
           }
         >
           {deck.topTopics.map((topic) => {
@@ -217,30 +188,21 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
                 className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane"
                 onClick={() => known && run('nav.topic.open', { topicId: known.id })}
               >
-                <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-[12.5px]">
+                <span dir="auto" className="min-w-0 flex-1 truncate font-mono text-ui">
                   {topic.path}
                 </span>
-                <span className="text-[12px] text-ink-4">
+                <span className="text-meta text-ink-4">
                   {t('home.cards', { count: topic.cards })}
                 </span>
-                {known && (
-                  <span className="w-16">
-                    <span className="block h-1 overflow-hidden rounded-sm bg-line-soft">
-                      <span
-                        className="block h-full bg-green"
-                        style={{ width: `${known.mastery}%` }}
-                      />
-                    </span>
-                  </span>
-                )}
-                {phone && <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />}
+                {known && <Meter value={known.mastery / 100} fill="bg-green" className="w-16" />}
+                {phone && <ChevronForward />}
               </button>
             )
           })}
         </Section>
       )}
       {deck.noteTypes.length > 0 && (
-        <Section title={t('decks.noteTypes')}>
+        <Section title={t('decks.noteTypes')} heading="label">
           {deck.noteTypes.map((type) => (
             <button
               key={type.id}
@@ -249,26 +211,24 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
               className="flex items-center gap-3 rounded-md px-1 py-1 text-start hover:bg-pane disabled:hover:bg-transparent"
               onClick={() => run('nav.noteType.open', { noteTypeId: type.id })}
             >
-              <span dir="auto" className="min-w-0 flex-1 truncate text-[13px]">
+              <span dir="auto" className="min-w-0 flex-1 truncate text-ui">
                 {type.name}
               </span>
               {type.builtIn && (
-                <span className="text-[12px] text-ink-4">{t('noteTypes.builtInGroup')}</span>
+                <span className="text-meta text-ink-4">{t('noteTypes.builtInGroup')}</span>
               )}
-              <span className="text-[12px] text-ink-4">
+              <span className="text-meta text-ink-4">
                 {t('settings.notesCount', { count: type.notes })}
               </span>
-              {phone && !type.builtIn && (
-                <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
-              )}
+              {phone && !type.builtIn && <ChevronForward />}
             </button>
           ))}
         </Section>
       )}
-      <Section title={t('decks.preset')}>
+      <Section title={t('decks.preset')} heading="label">
         <PresetPicker deckId={deckId} presetId={deck.presetId} />
       </Section>
-      <Section title={t('decks.settings')}>
+      <Section title={t('decks.settings')} heading="label">
         <StudySettings
           effective={shown}
           own={{ ...(deck.settings as Own), ...draft }}
@@ -285,7 +245,14 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
           </div>
         )}
       </Section>
-    </div>
+    </>
+  )
+  return phone ? (
+    <Page layout="phone" top="tight">
+      {body}
+    </Page>
+  ) : (
+    <Panel pad="normal">{body}</Panel>
   )
 }
 
@@ -302,13 +269,9 @@ function DeckMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('decks.more')}
-            className="flex size-8 items-center justify-center rounded-md text-ink-3 hover:bg-pane"
-          >
-            <MoreHorizontal className="size-4" />
-          </button>
+          <IconButton label={t('decks.more')}>
+            <MoreHorizontal />
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setOpen('rename')}>
@@ -336,72 +299,17 @@ function DeckMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <RenameDialog
+      <NameDialog
         title={t('decks.renameTitle')}
-        value={deck.name}
+        initial={deck.name}
+        submitLabel={t('decks.rename')}
         open={open === 'rename'}
         onClose={() => setOpen(null)}
-        onRename={(name) => bus.execute('deck.rename', { deckId: deck.id, name })}
+        onSubmit={(name) => bus.execute('deck.rename', { deckId: deck.id, name })}
       />
       <MoveDeckDialog deck={deck} open={open === 'move'} onClose={() => setOpen(null)} />
       <DeleteDeckDialog deck={deck} open={open === 'delete'} onClose={() => setOpen(null)} />
     </>
-  )
-}
-
-function RenameDialog({
-  title,
-  value,
-  open,
-  onClose,
-  onRename,
-}: {
-  title: string
-  value: string
-  open: boolean
-  onClose: () => void
-  onRename: (name: string) => Promise<unknown>
-}) {
-  const t = useT()
-  const [name, setName] = useState(value)
-  // The dialog stays mounted and can be another preset's.
-  useEffect(() => {
-    if (open) setName(value)
-  }, [open, value])
-  return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription className="sr-only">{title}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!name.trim()) return
-            onRename(name.trim())
-              .then(onClose)
-              .catch((error: unknown) => reportFailure(t, error))
-          }}
-        >
-          <Input
-            dir="auto"
-            autoFocus
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button type="submit" disabled={!name.trim() || name.trim() === value}>
-              {t('decks.rename')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }
 
@@ -446,37 +354,28 @@ function MoveDeckDialog({
   const [parentId, setParentId] = useState<string | null>(deck.parentId)
   const subtree = useSubtree(deck.id)
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('decks.moveTitle')}</DialogTitle>
-          <DialogDescription>{t('decks.moveBody')}</DialogDescription>
-        </DialogHeader>
-        <DeckSelect
-          value={parentId}
-          onChange={setParentId}
-          none={t('newDeck.topLevel')}
-          exclude={subtree}
-        />
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t('dialog.cancel')}
-          </Button>
-          <Button
-            disabled={parentId === deck.parentId}
-            onClick={() =>
-              void long
-                .run('deck.move', { deckId: deck.id, parentId })
-                // Cancelled: nothing moved, so it stays open.
-                .then((moved) => moved && onClose())
-                .catch((error: unknown) => reportFailure(t, error))
-            }
-          >
-            {t('decks.move')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t('decks.moveTitle')}
+      description={t('decks.moveBody')}
+      submitLabel={t('decks.move')}
+      submitDisabled={parentId === deck.parentId}
+      onSubmit={() =>
+        void long
+          .run('deck.move', { deckId: deck.id, parentId })
+          // Cancelled: nothing moved, so it stays open.
+          .then((moved) => moved && onClose())
+          .catch((error: unknown) => reportFailure(t, error))
+      }
+    >
+      <DeckSelect
+        value={parentId}
+        onChange={setParentId}
+        none={t('newDeck.topLevel')}
+        exclude={subtree}
+      />
+    </FormDialog>
   )
 }
 
@@ -545,17 +444,11 @@ function DeleteDeckDialog({
       }}
     >
       <RadioGroup value={cards} onValueChange={(v) => setCards(v as 'delete' | 'moveTo')}>
-        <label className="flex items-center gap-2.5 text-[13.5px]">
-          <RadioGroupItem value="delete" />
-          {t('decks.deleteCards')}
-        </label>
-        <label className="flex items-center gap-2.5 text-[13.5px]">
-          <RadioGroupItem value="moveTo" />
-          {t('decks.moveCards')}
-        </label>
+        <RadioOption value="delete">{t('decks.deleteCards')}</RadioOption>
+        <RadioOption value="moveTo">{t('decks.moveCards')}</RadioOption>
       </RadioGroup>
       {cards === 'delete' && (
-        <label className="flex items-start gap-2.5 text-[13.5px]">
+        <label className="flex items-start gap-2.5 text-body">
           <Checkbox
             className="mt-0.5"
             checked={withHistory}
@@ -563,16 +456,14 @@ function DeleteDeckDialog({
           />
           <span className="flex flex-col gap-0.5">
             {t('decks.deleteHistory')}
-            <span className="text-[12.5px] text-ink-3">{t('decks.deleteHistoryHint')}</span>
-            {purge && (
-              <span className="text-[12.5px] font-medium text-red">{t('decks.cantUndo')}</span>
-            )}
+            <span className="text-ui text-ink-3">{t('decks.deleteHistoryHint')}</span>
+            {purge && <span className="text-ui font-medium text-red">{t('decks.cantUndo')}</span>}
           </span>
         </label>
       )}
       {purging && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] text-ink-3">{t('decks.purging')}</span>
+          <span className="text-ui text-ink-3">{t('decks.purging')}</span>
           <Progress value={purging.share === null ? null : purging.share * 100} />
         </div>
       )}
@@ -596,56 +487,29 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
   const fail = (error: unknown) => reportFailure(t, error)
   return (
     <div className="flex flex-col gap-2">
-      <Select
-        value={presetId ?? NONE}
-        onValueChange={(id) =>
-          void long
-            .run('deck.preset.set', { deckId, presetId: id === NONE ? null : id })
-            .catch(fail)
-        }
+      <NullableSelect
+        value={presetId}
+        none={t('decks.noPreset')}
+        onChange={(id) => void long.run('deck.preset.set', { deckId, presetId: id }).catch(fail)}
       >
-        <SelectTrigger className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE}>{t('decks.noPreset')}</SelectItem>
-          {(presets ?? []).map((p) => (
-            <SelectItem key={p.id} value={p.id}>
-              <span dir="auto">{p.name}</span>
-              <span className="text-ink-4">· {t('decks.presetDecks', { count: p.decks })}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[12.5px]">
+        {(presets ?? []).map((p) => (
+          <SelectItem key={p.id} value={p.id}>
+            <span dir="auto">{p.name}</span>
+            <span className="text-ink-4">· {t('decks.presetDecks', { count: p.decks })}</span>
+          </SelectItem>
+        ))}
+      </NullableSelect>
+      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
         {preset && (
           <>
-            <button
-              type="button"
-              className="text-brand-text hover:underline"
-              onClick={() => setOpen('edit')}
-            >
-              {t('decks.editPreset')}
-            </button>
-            <button
-              type="button"
-              className="text-brand-text hover:underline"
-              onClick={() => setOpen('rename')}
-            >
-              {t('decks.rename')}
-            </button>
-            <button
-              type="button"
-              className="text-red hover:underline"
-              onClick={() => setOpen('delete')}
-            >
+            <TextLink onClick={() => setOpen('edit')}>{t('decks.editPreset')}</TextLink>
+            <TextLink onClick={() => setOpen('rename')}>{t('decks.rename')}</TextLink>
+            <TextLink tone="danger" onClick={() => setOpen('delete')}>
               {t('decks.delete')}
-            </button>
+            </TextLink>
           </>
         )}
-        <button
-          type="button"
-          className="text-brand-text hover:underline"
+        <TextLink
           onClick={() => {
             setName('')
             setNewPresetId(crypto.randomUUID())
@@ -653,18 +517,19 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
           }}
         >
           {t('decks.newPreset')}
-        </button>
+        </TextLink>
       </div>
       {preset && (
         <PresetDialog presetId={preset.id} open={open === 'edit'} onClose={() => setOpen(null)} />
       )}
       {preset && (
-        <RenameDialog
+        <NameDialog
           title={t('decks.renamePreset')}
-          value={preset.name}
+          initial={preset.name}
+          submitLabel={t('decks.rename')}
           open={open === 'rename'}
           onClose={() => setOpen(null)}
-          onRename={(next) => bus.execute('preset.rename', { presetId: preset.id, name: next })}
+          onSubmit={(next) => bus.execute('preset.rename', { presetId: preset.id, name: next })}
         />
       )}
       {preset && (
@@ -680,42 +545,31 @@ function PresetPicker({ deckId, presetId }: { deckId: string; presetId: string |
           }
         />
       )}
-      <Dialog open={open === 'new'} onOpenChange={(on) => !on && setOpen(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t('decks.newPreset')}</DialogTitle>
-            <DialogDescription>{t('decks.newPresetBody')}</DialogDescription>
-          </DialogHeader>
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!name.trim()) return
-              bus
-                .execute('preset.create', { name: name.trim(), presetId: newPresetId })
-                .then(({ presetId: id }) => long.run('deck.preset.set', { deckId, presetId: id }))
-                // Cancelled: the preset exists but the deck doesn't use it yet, so it stays open.
-                .then((assigned) => assigned && setOpen(null))
-                .catch(fail)
-            }}
-          >
-            <Input
-              dir="auto"
-              autoFocus
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setOpen(null)}>
-                {t('dialog.cancel')}
-              </Button>
-              <Button type="submit" disabled={!name.trim()}>
-                {t('decks.createPreset')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={open === 'new'}
+        onClose={() => setOpen(null)}
+        title={t('decks.newPreset')}
+        description={t('decks.newPresetBody')}
+        width="sm"
+        gap="4"
+        submitLabel={t('decks.createPreset')}
+        submitDisabled={!name.trim()}
+        onSubmit={() =>
+          void bus
+            .execute('preset.create', { name: name.trim(), presetId: newPresetId })
+            .then(({ presetId: id }) => long.run('deck.preset.set', { deckId, presetId: id }))
+            // Cancelled: the preset exists but the deck doesn't use it yet, so it stays open.
+            .then((assigned) => assigned && setOpen(null))
+            .catch(fail)
+        }
+      >
+        <Input
+          dir="auto"
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </FormDialog>
     </div>
   )
 }

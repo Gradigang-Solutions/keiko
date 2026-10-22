@@ -2,7 +2,7 @@
 
 Calm density for managing, reading comfort for learning. Warm paper and graphite, one accent (Keiko's own themes; others bring their own palette, the roles stay).
 
-Tokens belong in `packages/tokens` and are exported to CSS (web) and React Native.
+Colour themes live in `packages/tokens`. Sizes, radii, shadows and widths are named in `packages/ui-web/src/styles/globals.css` and used as the Tailwind classes below; no screen writes its own.
 
 ## Principles
 
@@ -66,35 +66,44 @@ Nine names (terracotta, amber, green, teal, blue, violet, purple, rose, grey), e
 
 ## Typography
 
-| Role | Font | Size / line |
-|---|---|---|
-| Topic title | Newsreader 400 | 42 / 1.05 |
-| Page title | Newsreader 400 | 34–36 |
-| Card front | Newsreader 400 | 30 / 1.28 (mobile 25) |
-| Reading, AI answers | Newsreader 400 | 16–17 / 1.6 |
-| Section title | Geist 600 | 15 |
-| UI body | Geist 400 | 14 / 1.45 |
-| Meta | Geist 400 | 12 |
-| Tags, numbers, keys, Markdown source | Geist Mono 400–500 | 11–13 |
-| Logo | 稽 in Noto Serif JP 600, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500 | - |
+Each role is a class that sets the size; an element adds its weight, line height and tracking. No text size is written in px.
+
+| Role | Class | Size phone / wide | Use |
+|---|---|---|---|
+| Micro | `text-micro` | 10.5 | status pills, chart ticks, key hints, badges |
+| Caption | `text-caption` | 11.5 | column heads, small notes, ids; caps labels with `uppercase tracking-caps` |
+| Meta | `text-meta` | 12 | secondary lines, meta |
+| UI | `text-ui` | 13 | most interface text, mono paths and counts |
+| Body | `text-body` | 14 | row titles, inputs, body (line height 1.45) |
+| Lead | `text-lead` | 15 | section titles (600), leads, chat text |
+| Reading | `text-reading` | 16.5 | reading and AI answers (Newsreader, `leading-reading` 1.6), large inputs |
+| Title | `text-title` | 22 | small titles, deck title on phone |
+| Figure | `text-figure` | 26 | figures in strips and panels |
+| Page title | `text-page-title` | 32 / 34 | page titles (Newsreader 400) |
+| Display | `text-display` | 32 / 42 | the topic title, How to start, Caught up, Session complete (Newsreader 400, 1.1) |
+| Jumbo | `text-jumbo` | 56 | Home's Due today figure |
+
+Card front 30 / 1.28 (phone 25) is card content CSS. Logo: 稽 in Noto Serif JP 600, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500. Mono (Geist Mono) takes the micro, caption, meta and UI sizes.
 
 Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [Fonts](../architecture/i18n.md#6-fonts).
 
 ## Space, shape, depth
 
-- Spacing: 4 px base - 4, 8, 12, 16, 20, 24, 28, 32, 40.
-- Radius: 5 kbd · 7 nav, chips · 8 controls · 11 grade buttons · 14 cards · 16 dialogs, review card · 20 mobile card.
-- Elevation: hairline borders first; shadows only for floating layers (popovers, toasts, dialogs).
+- Spacing: 4 px base - 4, 8, 12, 16, 20, 24, 28, 32, 40. Off-grid values use Tailwind's quarter steps (`gap-4.5` = 18); compact density shrinks every step.
+- Radius: 2 marks (`xs`) · 3 swatches (`swatch`) · 4 inline chips · 5 kbd · 7 nav, chips · 8 controls (`md`) · 11 grade and sign-in buttons (`lg`) · 14 cards (`xl`) · 16 dialogs, review card (`2xl`) · 20 phone review card (`3xl`).
+- Elevation: hairline borders first; shadows only for floating layers (popovers, toasts, dialogs). Named shadows: `raised`, `selected`, `overlay`, `float`, `review-card`; the selected row's accent edge is `mark-start`.
 - Scrollbars: thin, a rounded thumb in the theme's faintest ink (`--ink-4` at 45%) on a clear track, everywhere in the app.
 
 ## Layout
 
-- Sidebar 232 px, or collapsed to a 56 px rail of its icons (⌘B, or the toggle at the end of the logo's row; collapsed, the logo is the toggle, showing the expand icon on hover; each icon named in a tooltip, counts as a badge on its corner, the account as its avatar). No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
-- Content max 1240 px, 28 px padding.
-- Review column 640 px centred on the window; side panel 392 px overlay.
+- Sidebar 232 px (`w-sidebar`), or collapsed to a 56 px rail of its icons (⌘B, or the toggle at the end of the logo's row; collapsed, the logo is the toggle, showing the expand icon on hover; each icon named in a tooltip, counts as a badge on its corner, the account as its avatar). No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
+- Content max 1240 px (`max-w-content`), 28 px padding. Reading column 760 (`max-w-reading`): chat, material, settings.
+- Review column 640 px (`max-w-review`) centred on the window; side panel 392 px overlay (`w-overlay`).
 - Side panels (topic tree, chat list) at the screen's start, 200–480 px, resizable by their end edge: a 48 px header with the page's title and, at its end, the panel's actions and its toggle (panel icon). Closed, the toggle floats at the page's top-start corner (bordered, on the surface) and scrolls with it.
 - Mobile: 390 × 844 frames, tab bar (Home, Decks, Topics, Ask AI, More), sheets instead of side panels, 44 px minimum touch targets.
 
 ## Components
+
+Repeated markup is a structural component in `apps/web/src/components/`, each option a fixed class list: the page frame (`Page`, `PageHeader`, `BackLink`, `FullScreen`, `HeaderBar`), panels and sections (`Panel`, `PanelTitle`, `PanelHeader`, `PanelRow`, `PanelColumn`, `PanelGrid`, `Section`), rows (`ListRow`, `ItemRow`, `LinkRow`), empty states and notices (`EmptyState`, `EmptyNote`, `Notice`, `Banner`), buttons (`IconButton`, `TextLink`, `AskAiButton`, `CalloutButton`), small controls (`Pill`, `IconTile`, `ColorDot`, `InfoHint`), forms (`FormField`, `FormError`, `FilterField`, selects), dialogs (`FormDialog`, `NameDialog`, `RequiredDialog`), the launcher (search and palette), figures (`Metric`, `MetricStrip`, `BigNumber`, `Meter`, `StackedMeter`, `LegendItem`), tables (`DataTable`, `SortHeader`, `NumberCell`), nav (`NavItem`, `CountBadge`) and side panels (`OverlayPanel`, `ResizeHandle`).
 
 Buttons (primary 40 / default 32 / compact 28; primary, secondary, ghost, dark, icon) · keyboard hints (⌘ drawn as an icon, same height as the letter) · tag chip (root-tag colour dot + mono path) · nav item (default / hover / active / count / shortcut) · segmented control · switch (on / off / locked "Always on") · search field (top-bar global, page filter with `/`) · mastery bar (green ≥ 70, grey 50–69, amber < 50) · grade buttons · status pills · topic material row · empty-material state · AI proposal item (old struck through, new marked, per-item accept/reject) · Markdown field (Write / Split / Preview, M↓ marker, syntax colours: markers grey, math plum, LaTeX commands umber, HTML teal).

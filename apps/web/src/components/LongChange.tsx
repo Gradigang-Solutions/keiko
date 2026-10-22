@@ -172,7 +172,7 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
                 value={total ? (done / total) * 100 : 0}
                 aria-label={t('recalculate.running')}
               />
-              <span className="text-[12.5px] text-ink-4">
+              <span className="text-ui text-ink-4">
                 {total
                   ? t('recalculate.progress', { done: format.number(done), total })
                   : t('recalculate.starting')}
@@ -191,7 +191,7 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
             {shown?.phase === 'ask' && (
               <Button data-default="" onClick={() => answer.current?.(true)}>
                 {t('recalculate.confirm')}
-                <Kbd className="border-on-brand/30 bg-on-brand/15 text-on-brand">↵</Kbd>
+                <Kbd tone="onBrand">↵</Kbd>
               </Button>
             )}
           </AlertDialogFooter>

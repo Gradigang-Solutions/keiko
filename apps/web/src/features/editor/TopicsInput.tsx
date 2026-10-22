@@ -1,10 +1,11 @@
 import { normalizeTopicPath } from '@keiko/core'
 import { Popover, PopoverAnchor, PopoverContent } from '@keiko/ui-web/components/popover'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { FormField } from '@/components/forms/FormField'
 
 export function TopicsInput({
   label,
@@ -39,13 +40,7 @@ export function TopicsInput({
   const typed = needle ? normalizeTopicPath(needle) : null
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={`${listId}-input`}
-        className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase"
-      >
-        {label}
-      </label>
+    <FormField label={label} htmlFor={`${listId}-input`}>
       <Popover open={open && suggestions.length > 0} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div
@@ -57,7 +52,7 @@ export function TopicsInput({
                 key={path}
                 dir="auto"
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[12px]',
+                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-meta',
                   known.has(path)
                     ? 'bg-pane text-ink-2'
                     : 'border border-dashed border-brand/50 text-brand-text',
@@ -84,7 +79,7 @@ export function TopicsInput({
               aria-invalid={typed === null && needle !== ''}
               value={text}
               placeholder={value.length === 0 ? t('topics.placeholder') : undefined}
-              className="min-w-[120px] flex-1 bg-transparent font-mono text-[12.5px] outline-none placeholder:font-sans placeholder:text-ink-4"
+              className="min-w-[120px] flex-1 bg-transparent font-mono text-ui outline-none placeholder:font-sans placeholder:text-ink-4"
               onChange={(event) => {
                 setText(event.target.value)
                 setActive(0)
@@ -121,7 +116,7 @@ export function TopicsInput({
                 aria-selected={i === active}
                 dir="auto"
                 className={cn(
-                  'cursor-pointer rounded-sm px-2 py-1.5 font-mono text-[12.5px]',
+                  'cursor-pointer rounded-sm px-2 py-1.5 font-mono text-ui',
                   i === active && 'bg-pane',
                 )}
                 onMouseDown={(event) => {
@@ -130,7 +125,7 @@ export function TopicsInput({
                 }}
               >
                 {topic.path}
-                <span className="ms-2 font-sans text-[11.5px] text-ink-4">
+                <span className="ms-2 font-sans text-caption text-ink-4">
                   {t('home.cards', { count: topic.cards })}
                 </span>
               </li>
@@ -138,6 +133,6 @@ export function TopicsInput({
           </ul>
         </PopoverContent>
       </Popover>
-    </div>
+    </FormField>
   )
 }

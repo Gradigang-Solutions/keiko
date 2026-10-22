@@ -7,7 +7,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@keiko/ui-web/components/drawer'
-import { ChevronRight, Hash, Upload } from 'lucide-react'
+import { Hash, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -18,13 +18,17 @@ import {
   ImageFigure,
   LinkRows,
   MATERIAL_TYPES,
-  Section,
   useAddMaterial,
   useMaterial,
 } from './Material'
 import { TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
-import { MasteryBar } from '@/components/Topic'
+import { IconButton } from '@/components/buttons/IconButton'
+import { Page } from '@/components/page/Page'
+import { Panel } from '@/components/panel/Panel'
+import { Section } from '@/components/panel/Section'
+import { LinkRow } from '@/components/rows/LinkRow'
+import { TopicRow } from '@/components/topics/TopicRow'
 import { PhoneBar } from '@/components/PhoneBar'
 import { StatsStrip, Summary, TopicHeader, type Topic } from './TopicPage'
 
@@ -41,7 +45,7 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
   const add = useAddMaterial()
   const browse = useRef<HTMLInputElement>(null)
   return (
-    <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
+    <Page layout="phone" top="bar">
       <PhoneBar
         back={{
           label: parent ? topicName(parent.path) : t('screen.topics'),
@@ -54,55 +58,41 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
         phone
         actions={
           <>
-            <button
-              type="button"
-              aria-label={t('topic.showTree')}
-              className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-pane"
+            <IconButton
+              label={t('topic.showTree')}
+              shape="round"
+              tone="normal"
               onClick={() => setTree(true)}
             >
               <Hash className="size-4.5" />
-            </button>
+            </IconButton>
             <TopicMenu topic={topic} />
           </>
         }
       />
       <StatsStrip topic={topic} phone />
       {topic.subtopics.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-            {t('topic.subtopics')}
-          </h2>
-          <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+        <Section title={t('topic.subtopics')} heading="label">
+          <Panel as="ul" clip="hidden">
             {topic.subtopics.map((sub) => (
-              <li key={sub.id} className="border-b border-line-soft last:border-0">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-3 px-4 py-3 text-start"
-                  onClick={() => run('nav.topic.open', { topicId: sub.id })}
-                >
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span dir="auto" className="truncate font-mono text-[14px]">
-                      {topicName(sub.path)}
-                    </span>
-                    <span className="text-[12.5px] text-ink-4">
-                      {[
-                        t('home.cards', { count: sub.cards }),
-                        ...(sub.hasMaterial ? [t('topics.hasMaterial')] : []),
-                      ].join(' · ')}
-                    </span>
-                  </span>
-                  <MasteryBar mastery={sub.mastery} className="w-[96px]" />
-                  <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
-                </button>
-              </li>
+              <TopicRow
+                key={sub.id}
+                name={topicName(sub.path)}
+                detail={[
+                  t('home.cards', { count: sub.cards }),
+                  ...(sub.hasMaterial ? [t('topics.hasMaterial')] : []),
+                ].join(' · ')}
+                mastery={sub.mastery}
+                onOpen={() => run('nav.topic.open', { topicId: sub.id })}
+              />
             ))}
-          </ul>
-        </section>
+          </Panel>
+        </Section>
       )}
       <Summary topic={topic} phone />
       <Section
         title={t('topic.material')}
-        action={
+        end={
           <Button variant="outline" size="sm" onClick={() => browse.current?.click()}>
             <Upload />
             {t('topic.upload')}
@@ -139,17 +129,14 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
         )}
         <AddLinkForm onAdd={(url) => add.addLink(topic.id, url)} />
       </Section>
-      <button
-        type="button"
-        className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 text-[14px]"
-        onClick={() => run('nav.browse.open', { query: queryTerm('tag', topic.path) })}
-      >
-        {t('home.cards', { count: topic.cards })}
-        <span className="flex items-center gap-1 text-brand-text">
-          {t('topic.openInBrowse')}
-          <ChevronRight className="size-4 rtl:-scale-x-100" />
-        </span>
-      </button>
+      <Panel clip="hidden">
+        <LinkRow
+          label={t('home.cards', { count: topic.cards })}
+          value={t('topic.openInBrowse')}
+          valueTone="link"
+          command={['nav.browse.open', { query: queryTerm('tag', topic.path) }]}
+        />
+      </Panel>
       <Drawer open={tree} onOpenChange={setTree}>
         <DrawerContent>
           <DrawerHeader>
@@ -161,6 +148,6 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
           </div>
         </DrawerContent>
       </Drawer>
-    </div>
+    </Page>
   )
 }

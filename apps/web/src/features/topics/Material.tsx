@@ -1,14 +1,6 @@
 import type { MaterialKind } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -16,9 +8,14 @@ import {
 } from '@keiko/ui-web/components/dropdown-menu'
 import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { cn } from 'cn'
-import { AlignLeft, ExternalLink, FileText, Link2, MoreHorizontal } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { ExternalLink, Link2, MoreHorizontal } from 'lucide-react'
+import { useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { IconTile } from '@/components/controls/IconTile'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { Panel } from '@/components/panel/Panel'
+import { ListRow } from '@/components/rows/ListRow'
+import { MaterialIcon } from '@/components/topics/MaterialIcon'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
@@ -109,29 +106,23 @@ function isWebUrl(text: string) {
   }
 }
 
-function MaterialMenu({ item, className }: { item: MaterialItem; className?: string }) {
+function MaterialMenu({ item }: { item: MaterialItem }) {
   const t = useT()
   const { bus } = useDevice()
   const [renaming, setRenaming] = useState(false)
   const [title, setTitle] = useState(item.title)
-  useEffect(() => {
-    if (renaming) setTitle(item.title)
-  }, [renaming, item.title])
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('material.actions', { title: item.title })}
-            className={cn(
-              'flex size-7 shrink-0 items-center justify-center rounded-md text-ink-4 hover:bg-pane hover:text-ink-1',
-              className,
-            )}
+          <IconButton
+            label={t('material.actions', { title: item.title })}
+            size="sm"
+            inkOnHover
             onClick={(event) => event.stopPropagation()}
           >
-            <MoreHorizontal className="size-4" />
-          </button>
+            <MoreHorizontal />
+          </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
           <DropdownMenuItem onSelect={() => setRenaming(true)}>
@@ -150,62 +141,25 @@ function MaterialMenu({ item, className }: { item: MaterialItem; className?: str
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog open={renaming} onOpenChange={setRenaming}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t('material.renameTitle')}</DialogTitle>
-            <DialogDescription className="sr-only">{t('material.renameTitle')}</DialogDescription>
-          </DialogHeader>
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!title.trim()) return
-              bus
-                .execute('topic.material.rename', { materialId: item.id, title: title.trim() })
-                .then(() => setRenaming(false))
-                .catch((error: unknown) => reportFailure(t, error))
-            }}
-          >
-            <Input dir="auto" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setRenaming(false)}>
-                {t('dialog.cancel')}
-              </Button>
-              <Button type="submit" disabled={!title.trim() || title.trim() === item.title}>
-                {t('material.rename')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={renaming}
+        onClose={() => setRenaming(false)}
+        onOpen={() => setTitle(item.title)}
+        title={t('material.renameTitle')}
+        width="sm"
+        gap="4"
+        submitLabel={t('material.rename')}
+        submitDisabled={!title.trim() || title.trim() === item.title}
+        onSubmit={() =>
+          void bus
+            .execute('topic.material.rename', { materialId: item.id, title: title.trim() })
+            .then(() => setRenaming(false))
+            .catch((error: unknown) => reportFailure(t, error))
+        }
+      >
+        <Input dir="auto" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
+      </FormDialog>
     </>
-  )
-}
-
-export function Section({
-  title,
-  count,
-  note,
-  action,
-  children,
-}: {
-  title: string
-  count?: number
-  note?: ReactNode
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-        {count !== undefined && <span className="text-[12.5px] text-ink-4">{count}</span>}
-        {note}
-        {action && <div className="ms-auto">{action}</div>}
-      </div>
-      {children}
-    </section>
   )
 }
 
@@ -215,9 +169,10 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
   return (
     <>
       {items.map((item) => (
-        <div
+        <Panel
           key={item.id}
-          className="flex min-w-0 flex-[1_1_240px] items-start gap-3 rounded-xl border border-line bg-surface p-3 sm:max-w-[320px]"
+          pad="compact"
+          className="flex-[1_1_240px] flex-row items-start sm:max-w-xs"
         >
           <button
             type="button"
@@ -225,17 +180,13 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
             onClick={() => run('nav.material.open', { materialId: item.id })}
           >
             <span className="flex h-[72px] w-[56px] shrink-0 items-center justify-center rounded-md border border-line bg-paper text-ink-4">
-              {item.kind === 'note' ? (
-                <AlignLeft className="size-5" />
-              ) : (
-                <FileText className="size-5" />
-              )}
+              <MaterialIcon kind={item.kind} className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <span dir="auto" className="line-clamp-2 text-[13.5px] font-medium text-ink-1">
+              <span dir="auto" className="line-clamp-2 text-body font-medium text-ink-1">
                 {item.title}
               </span>
-              <span className="text-[12px] text-ink-4">
+              <span className="text-meta text-ink-4">
                 {item.kind === 'note'
                   ? t(item.drafted ? 'material.drafted' : 'material.note')
                   : t('material.pdfHighlights', { count: item.highlights })}
@@ -243,7 +194,7 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
             </span>
           </button>
           <MaterialMenu item={item} />
-        </div>
+        </Panel>
       ))}
     </>
   )
@@ -251,34 +202,29 @@ export function DocumentCards({ items }: { items: readonly MaterialItem[] }) {
 
 export function LinkRows({ items }: { items: readonly MaterialItem[] }) {
   return (
-    <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+    <Panel as="ul" clip="hidden">
       {items.map((item) => {
         const host = item.url ? new URL(item.url).host : ''
         return (
-          <li
-            key={item.id}
-            className="flex items-center gap-3 border-b border-line-soft px-4 py-2.5 last:border-0"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-pane text-ink-3">
-              <Link2 className="size-3.5" />
-            </span>
+          <ListRow as="li" key={item.id} className="flex items-center gap-3 px-4 py-2.5">
+            <IconTile icon={<MaterialIcon kind="link" />} shape="round" />
             <a
               href={item.url ?? undefined}
               target="_blank"
               rel="noreferrer noopener"
               className="flex min-w-0 flex-1 flex-col hover:underline"
             >
-              <span dir="auto" className="truncate text-[13.5px] font-medium">
+              <span dir="auto" className="truncate text-body font-medium">
                 {item.title}
               </span>
-              <span className="truncate text-[12px] text-ink-4">{host}</span>
+              <span className="truncate text-meta text-ink-4">{host}</span>
             </a>
             <ExternalLink className="size-3.5 shrink-0 text-ink-4" />
             <MaterialMenu item={item} />
-          </li>
+          </ListRow>
         )
       })}
-    </ul>
+    </Panel>
   )
 }
 
@@ -296,13 +242,13 @@ export function ImageFigure({ item }: { item: MaterialItem }) {
         {url ? (
           <img src={url} alt={item.title} className="size-full object-cover" />
         ) : (
-          <span className="text-[12px] text-ink-4">
+          <span className="text-meta text-ink-4">
             {url === null ? t('material.unavailable') : '…'}
           </span>
         )}
       </button>
       <figcaption className="flex items-center gap-2 px-3 py-2">
-        <span dir="auto" className="min-w-0 flex-1 truncate text-[12.5px] text-ink-2">
+        <span dir="auto" className="min-w-0 flex-1 truncate text-ui text-ink-2">
           {item.title}
         </span>
         <MaterialMenu item={item} />

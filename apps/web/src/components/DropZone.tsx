@@ -1,6 +1,7 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { IconTile } from './controls/IconTile'
 
 export function DropZone({
   onFiles,
@@ -39,12 +40,10 @@ export function DropZone({
         onFiles([...event.dataTransfer.files])
       }}
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
-        <Upload className="size-4" />
-      </span>
+      <IconTile icon={<Upload />} />
       <span className="flex flex-col gap-0.5">
-        <span className="text-[13.5px] text-ink-1">{title}</span>
-        <span className="text-[12px] text-ink-4">{detail}</span>
+        <span className="text-body text-ink-1">{title}</span>
+        <span className="text-meta text-ink-4">{detail}</span>
       </span>
       <input
         ref={input}

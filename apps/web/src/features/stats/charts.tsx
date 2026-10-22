@@ -1,8 +1,10 @@
 import { addDays, daysBetween, weekday } from '@keiko/core'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFormat } from '@/lib/format'
+import { TooltipBox } from '@/components/charts/TooltipBox'
+import { Meter } from '@/components/figures/Meter'
 
 /** Fixed steps, so a busy day reads the same in any range. */
 const shadeSteps = [1, 50, 100, 200] as const
@@ -48,7 +50,7 @@ export function Heatmap({
   return (
     <div ref={scroller} className="relative flex flex-col gap-1.5 overflow-x-auto" dir="ltr">
       <div className="flex flex-col gap-0.5">
-        <div className="flex gap-[3px] text-[10.5px] text-ink-4">
+        <div className="flex gap-0.75 text-micro text-ink-4">
           {columns.map((_days, w) => {
             const mark = labels.get(w)
             return (
@@ -58,7 +60,7 @@ export function Heatmap({
             )
           })}
         </div>
-        <div className="flex gap-[3px] text-[10.5px] text-ink-4">
+        <div className="flex gap-0.75 text-micro text-ink-4">
           {columns.map((_days, w) => {
             const mark = labels.get(w)
             return (
@@ -70,13 +72,13 @@ export function Heatmap({
         </div>
       </div>
       <div
-        className="flex gap-[3px]"
+        className="flex gap-0.75"
         role="img"
         aria-label={label(today, counts.get(today) ?? 0)}
         onPointerLeave={() => setHovered(null)}
       >
         {columns.map((days, w) => (
-          <div key={w} className="flex flex-col gap-[3px]">
+          <div key={w} className="flex flex-col gap-0.75">
             {days.map((day) => {
               const count = counts.get(day) ?? 0
               const shown = day >= start && day <= today
@@ -91,7 +93,7 @@ export function Heatmap({
                     )
                   }
                   className={cn(
-                    'size-[13px] rounded-[3px]',
+                    'size-[13px] rounded-swatch',
                     shown ? shades[level(count)] : 'bg-transparent',
                   )}
                 />
@@ -134,13 +136,13 @@ function DayBox({
     return () => window.removeEventListener('scroll', onGone, { capture: true })
   }, [onGone])
   return createPortal(
-    <div
+    <TooltipBox
       ref={box}
-      className="pointer-events-none fixed z-50 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] whitespace-nowrap text-ink-1 shadow-sm"
+      className="fixed z-50"
       style={place ?? { left: 0, top: 0, visibility: 'hidden' }}
     >
       {children}
-    </div>,
+    </TooltipBox>,
     document.body,
   )
 }
@@ -154,15 +156,16 @@ export function Shares({
   return (
     <div className="flex flex-col gap-3">
       {rows.map((row) => (
-        <div key={row.label} className="flex items-center gap-3 text-[13px]">
+        <div key={row.label} className="flex items-center gap-3 text-ui">
           <span className="w-14 shrink-0 text-ink-2">{row.label}</span>
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line-soft">
-            <span
-              className={cn('block h-full rounded-full', row.color)}
-              style={{ width: `${row.share * 100}%` }}
-            />
-          </span>
-          <span className="w-11 text-end font-mono text-[12px] text-ink-3">
+          <Meter
+            value={row.share}
+            fill={row.color}
+            height="thick"
+            round="full"
+            className="flex-1"
+          />
+          <span className="w-11 text-end font-mono text-meta text-ink-3">
             {format.percent(row.share)}
           </span>
         </div>

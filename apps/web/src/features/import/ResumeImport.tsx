@@ -5,6 +5,7 @@ import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useAsync, useQuery } from '@/lib/read'
+import { Banner } from '@/components/feedback/Banner'
 import { useAbortImport } from './ImportDialog'
 
 export function ResumeImport() {
@@ -21,22 +22,20 @@ export function ResumeImport() {
   const [asking, setAsking] = useState(false)
   if (!unfinished) return null
   return (
-    <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface px-6 py-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[14px] font-semibold">{t('home.importTitle')}</span>
-        <span dir="auto" className="truncate text-[13px] text-ink-3">
-          {[
-            unfinished.name,
-            t('settings.importProgress', {
-              done: unfinished.done.notes,
-              total: unfinished.totals.notes,
-            }),
-            here ? null : t('settings.importElsewhere'),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-      </div>
+    <Banner
+      title={t('home.importTitle')}
+      detailTruncate
+      detail={[
+        unfinished.name,
+        t('settings.importProgress', {
+          done: unfinished.done.notes,
+          total: unfinished.totals.notes,
+        }),
+        here ? null : t('settings.importElsewhere'),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    >
       {here && (
         <Button onClick={() => run('ui.import.open', { importId: unfinished.id })}>
           {t('settings.resume')}
@@ -56,6 +55,6 @@ export function ResumeImport() {
           void abort(unfinished.id).catch((error: unknown) => reportFailure(t, error))
         }
       />
-    </section>
+    </Banner>
   )
 }

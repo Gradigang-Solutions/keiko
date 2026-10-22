@@ -12,7 +12,7 @@ export function WeekStrip({ week, today }: { week: readonly boolean[]; today?: n
   return (
     <div className="flex gap-1.5">
       {week.map((studied, i) => (
-        <div key={i} className="flex flex-1 flex-col items-center gap-[5px]">
+        <div key={i} className="flex flex-1 flex-col items-center gap-1.25">
           <div
             className={
               studied
@@ -24,7 +24,7 @@ export function WeekStrip({ week, today }: { week: readonly boolean[]; today?: n
           >
             {studied && <Check className="size-3" />}
           </div>
-          <span className="text-[10.5px] text-ink-4">{name(i)}</span>
+          <span className="text-micro text-ink-4">{name(i)}</span>
         </div>
       ))}
     </div>

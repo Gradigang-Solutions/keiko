@@ -2,9 +2,12 @@ import type { ContextItem } from '@keiko/commands'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { FileText, Layers, Play, Plus, Rows3, Tag } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { FilterField } from '@/components/forms/FilterField'
 import { questionOf } from '@/lib/cards'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
+import { usePhone } from '@/lib/phone'
 import { usePages, useQuery } from '@/lib/read'
 
 type Pointer = Exclude<ContextItem, { kind: 'file' }>
@@ -21,7 +24,7 @@ function Option({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-[13px] text-ink-2 hover:bg-pane [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-ink-4"
+      className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start text-ui text-ink-2 hover:bg-pane [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-ink-4"
       onClick={onPick}
     >
       {icon}
@@ -35,6 +38,7 @@ function Option({
 export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const t = useT()
   const format = useFormat()
+  const phone = usePhone()
   const [text, setText] = useState('')
   const [settled, setSettled] = useState('')
   useEffect(() => {
@@ -52,12 +56,14 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
   const latest = sessions?.[0]
   return (
     <>
-      <input
+      <FilterField
         autoFocus
+        size={phone ? 'md' : 'sm'}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        label={t('ask.contextSearch')}
         placeholder={t('ask.contextSearch')}
-        className="mb-1 h-8 w-full rounded-md border border-line bg-surface px-2.5 text-[13px] outline-none focus:border-brand max-sm:h-10 max-sm:text-[15px]"
+        onChange={setText}
+        className="mb-1"
       />
       <div className="flex max-h-72 flex-col overflow-y-auto max-sm:max-h-[50dvh]">
         {!settled && latest && (
@@ -94,7 +100,7 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
             icon={<Tag />}
             onPick={() => pick({ kind: 'topic', id: topic.id, label: topic.path })}
           >
-            <span className="font-mono text-[12.5px]">{topic.path}</span>
+            <span className="font-mono text-ui">{topic.path}</span>
           </Option>
         ))}
         {results?.material.map((material) => (
@@ -127,7 +133,11 @@ export function ContextSearch({ onPick }: { onPick: (item: Pointer) => void }) {
             results.topics.length +
             results.material.length +
             results.cards.length ===
-            0 && <p className="px-2.5 py-2 text-[13px] text-ink-4">{t('ask.contextNone')}</p>}
+            0 && (
+            <EmptyNote align="start" className="px-2.5">
+              {t('ask.contextNone')}
+            </EmptyNote>
+          )}
       </div>
     </>
   )
@@ -138,7 +148,7 @@ export function ContextPicker({ onPick }: { onPick: (item: Pointer) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="flex h-7 items-center gap-1 rounded-md px-1.5 text-[13px] text-ink-3 hover:bg-pane hover:text-ink-1">
+      <PopoverTrigger className="flex h-7 items-center gap-1 rounded-md px-1.5 text-ui text-ink-3 hover:bg-pane hover:text-ink-1">
         <Plus className="size-3.5" />
         {t('ask.context')}
       </PopoverTrigger>

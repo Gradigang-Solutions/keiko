@@ -3,7 +3,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
@@ -15,6 +14,7 @@ import { squarePicture } from '@/lib/files'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { Avatar } from '@/components/Avatar'
+import { DialogActions } from '@/components/dialogs/DialogActions'
 
 export function ProfileDialog({
   name: current,
@@ -114,17 +114,12 @@ export function ProfileDialog({
             />
           </div>
           <Input dir="auto" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button
-              type="submit"
-              disabled={busy || !name.trim() || (!renamed && picture === undefined)}
-            >
-              {t('editor.save')}
-            </Button>
-          </DialogFooter>
+          <DialogActions
+            onCancel={onClose}
+            action={t('editor.save')}
+            disabled={busy || !name.trim() || (!renamed && picture === undefined)}
+            submit
+          />
         </form>
       </DialogContent>
     </Dialog>

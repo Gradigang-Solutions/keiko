@@ -12,7 +12,6 @@ export const ru: Catalog = {
   'screen.stats': 'Статистика',
   'screen.settings': 'Настройки',
   'screen.notFound': 'Не найдено',
-  'screen.comingWith': 'Этот экран появится в {step}.',
   'shell.primaryNav': 'Основная навигация',
   'shell.collapseSidebar': 'Свернуть боковую панель',
   'shell.expandSidebar': 'Развернуть боковую панель',

@@ -16,6 +16,7 @@ import { type ReactNode, useState } from 'react'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { Field, listOf, numberOf } from '@/components/StudyField'
+import { ListRow } from '@/components/rows/ListRow'
 
 export type StudyKey = Exclude<keyof EffectiveDeckSettings, never>
 export type Own = { [K in StudyKey]?: EffectiveDeckSettings[K] | null }
@@ -33,15 +34,15 @@ function Row({
 }) {
   const t = useT()
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft py-1.5 last:border-b-0">
-      <span className="text-[13px] text-ink-2">{label}</span>
+    <ListRow className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+      <span className="text-ui text-ink-2">{label}</span>
       <span className="ms-auto flex items-center gap-2">
         {inherited ? (
-          <span className="text-[11.5px] text-ink-4">{t('settings.inherited')}</span>
+          <span className="text-caption text-ink-4">{t('settings.inherited')}</span>
         ) : (
           <button
             type="button"
-            className="text-[11.5px] text-brand-text hover:underline"
+            className="text-caption text-brand-text hover:underline"
             onClick={onInherit}
           >
             {t('settings.useInherited')}
@@ -49,7 +50,7 @@ function Row({
         )}
         {children}
       </span>
-    </div>
+    </ListRow>
   )
 }
 
@@ -107,7 +108,7 @@ export function StudySettings({
         'scheduler',
         t('settings.scheduler'),
         <Select value={effective.scheduler} onValueChange={(v) => onSet('scheduler', v)}>
-          <SelectTrigger className="h-8 w-28 text-[12.5px]">
+          <SelectTrigger className="h-8 w-28 text-ui">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -131,7 +132,7 @@ export function StudySettings({
         'order',
         t('settings.order'),
         <Select value={effective.order} onValueChange={(v) => onSet('order', v)}>
-          <SelectTrigger className="h-8 w-40 text-[12.5px]">
+          <SelectTrigger className="h-8 w-40 text-ui">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -144,7 +145,7 @@ export function StudySettings({
         </Select>,
       )}
       <Collapsible open={advanced} onOpenChange={setAdvanced} className="mt-2">
-        <CollapsibleTrigger className="flex items-center gap-1.5 py-1.5 text-[12.5px] font-medium text-ink-3">
+        <CollapsibleTrigger className="flex items-center gap-1.5 py-1.5 text-ui font-medium text-ink-3">
           <ChevronRight
             className={`size-3.5 transition-transform rtl:-scale-x-100 ${advanced ? 'rotate-90' : ''}`}
           />
@@ -157,7 +158,7 @@ export function StudySettings({
             <Field
               value={effective.learningSteps.join(' ')}
               parse={listOf(presetSettings.shape.learningSteps)}
-              className="h-8 w-32 font-mono text-[12.5px]"
+              className="h-8 w-32 font-mono text-ui"
               onCommit={(v) => onSet('learningSteps', v)}
             />,
           )}
@@ -167,7 +168,7 @@ export function StudySettings({
             <Field
               value={effective.relearningSteps.join(' ')}
               parse={listOf(presetSettings.shape.relearningSteps)}
-              className="h-8 w-32 font-mono text-[12.5px]"
+              className="h-8 w-32 font-mono text-ui"
               onCommit={(v) => onSet('relearningSteps', v)}
             />,
           )}
@@ -188,7 +189,7 @@ export function StudySettings({
               <Field
                 value={(effective.fsrsWeights ?? []).join(', ')}
                 parse={listOf(presetSettings.shape.fsrsWeights, Number)}
-                className="h-8 w-56 font-mono text-[11.5px]"
+                className="h-8 w-56 font-mono text-caption"
                 placeholder={t('settings.fsrsDefaults')}
                 onCommit={(v) => onSet('fsrsWeights', v)}
               />,

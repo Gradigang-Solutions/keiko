@@ -1,27 +1,21 @@
 import type { NoteType } from '@keiko/core'
-import { Button } from '@keiko/ui-web/components/button'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@keiko/ui-web/components/select'
+import { SelectItem } from '@keiko/ui-web/components/select'
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
-import { NONE } from '@/components/DeckSelect'
+import { DialogActions } from '@/components/dialogs/DialogActions'
+import { FormField } from '@/components/forms/FormField'
+import { NullableSelect } from '@/components/forms/select/NullableSelect'
 import { useNoteTypeName } from '@/lib/noteTypes'
 
 function defaults(to: readonly string[], from: readonly string[]): Record<string, string | null> {
@@ -48,26 +42,21 @@ function MapRows({
 }) {
   return names.map((name) => (
     <div key={name} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-      <span dir="auto" className="truncate text-[13px] font-medium">
+      <span dir="auto" className="truncate text-ui font-medium">
         {name}
       </span>
       <ArrowLeft className="size-3.5 text-ink-4 rtl:-scale-x-100" />
-      <Select
-        value={map[name] ?? NONE}
-        onValueChange={(value) => onChange({ ...map, [name]: value === NONE ? null : value })}
+      <NullableSelect
+        value={map[name] ?? null}
+        onChange={(value) => onChange({ ...map, [name]: value })}
+        none={none}
       >
-        <SelectTrigger className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={NONE}>{none}</SelectItem>
-          {choices.map((choice) => (
-            <SelectItem key={choice} value={choice}>
-              <span dir="auto">{choice}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        {choices.map((choice) => (
+          <SelectItem key={choice} value={choice}>
+            <span dir="auto">{choice}</span>
+          </SelectItem>
+        ))}
+      </NullableSelect>
     </div>
   ))
 }
@@ -142,27 +131,24 @@ export function NoteTypeDialog({
           </DialogDescription>
         </DialogHeader>
         {asks && (
-          <Select value={toId ?? ''} onValueChange={setToId}>
-            <SelectTrigger aria-label={t('noteTypeChange.to')} className="w-full">
-              <SelectValue placeholder={t('noteTypeChange.to')} />
-            </SelectTrigger>
-            <SelectContent>
-              {(types ?? [])
-                .filter((type) => type.id !== from.id)
-                .map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    <span dir="auto">{typeName(type)}</span>
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+          <NullableSelect
+            value={toId}
+            onChange={setToId}
+            label={t('noteTypeChange.to')}
+            placeholder={t('noteTypeChange.to')}
+          >
+            {(types ?? [])
+              .filter((type) => type.id !== from.id)
+              .map((type) => (
+                <SelectItem key={type.id} value={type.id}>
+                  <span dir="auto">{typeName(type)}</span>
+                </SelectItem>
+              ))}
+          </NullableSelect>
         )}
         {to && (
           <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6">
-            <div className="flex flex-col gap-2">
-              <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-                {t('noteTypeChange.fields')}
-              </span>
+            <FormField label={t('noteTypeChange.fields')} gap="2">
               <MapRows
                 names={to.fields.map((f) => f.name)}
                 choices={oldFields}
@@ -170,12 +156,9 @@ export function NoteTypeDialog({
                 onChange={setFieldMap}
                 none={t('noteTypeChange.empty')}
               />
-            </div>
+            </FormField>
             {mapsTemplates && to.kind !== 'cloze' && (
-              <div className="flex flex-col gap-2">
-                <span className="text-[11.5px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-                  {t('noteTypeChange.cards')}
-                </span>
+              <FormField label={t('noteTypeChange.cards')} gap="2">
                 <MapRows
                   names={to.templates.map((tpl) => tpl.name)}
                   choices={oldTemplates}
@@ -183,18 +166,16 @@ export function NoteTypeDialog({
                   onChange={setTemplateMap}
                   none={t('noteTypeChange.newCard')}
                 />
-              </div>
+              </FormField>
             )}
           </div>
         )}
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t('dialog.cancel')}
-          </Button>
-          <Button disabled={!to} onClick={() => void submit()}>
-            {t('noteTypeChange.change')}
-          </Button>
-        </DialogFooter>
+        <DialogActions
+          onCancel={onClose}
+          action={t('noteTypeChange.change')}
+          disabled={!to}
+          onAction={() => void submit()}
+        />
       </DialogContent>
     </Dialog>
   )

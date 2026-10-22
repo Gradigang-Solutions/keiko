@@ -106,7 +106,7 @@ export function PresetDialog({
           {warn && (
             <p
               role="status"
-              className="flex items-start gap-2 rounded-lg bg-amber/10 px-3 py-2 text-[12.5px] text-ink-2"
+              className="flex items-start gap-2 rounded-lg bg-amber/10 px-3 py-2 text-ui text-ink-2"
             >
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-amber" />
               {t('recalculate.warning', { cards: reach.cards, decks: reach.decks })}

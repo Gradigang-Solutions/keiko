@@ -12,7 +12,6 @@ export const de: Catalog = {
   'screen.stats': 'Statistik',
   'screen.settings': 'Einstellungen',
   'screen.notFound': 'Nicht gefunden',
-  'screen.comingWith': 'Dieser Bildschirm kommt mit {step}.',
   'shell.primaryNav': 'Hauptnavigation',
   'shell.collapseSidebar': 'Seitenleiste einklappen',
   'shell.expandSidebar': 'Seitenleiste ausklappen',

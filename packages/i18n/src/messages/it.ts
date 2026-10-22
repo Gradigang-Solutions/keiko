@@ -12,7 +12,6 @@ export const it: Catalog = {
   'screen.stats': 'Statistiche',
   'screen.settings': 'Impostazioni',
   'screen.notFound': 'Non trovato',
-  'screen.comingWith': 'Questa schermata arriva con {step}.',
   'shell.primaryNav': 'Principale',
   'shell.collapseSidebar': 'Comprimi la barra laterale',
   'shell.expandSidebar': 'Espandi la barra laterale',

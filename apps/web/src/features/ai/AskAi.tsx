@@ -1,20 +1,14 @@
 import { CONVERSATION_CACHE_MS } from '@keiko/ai'
 import type { StoredMessage } from '@keiko/commands'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Button } from '@keiko/ui-web/components/button'
-import {
-  BarChart3,
-  ChevronRight,
-  FileText,
-  Flag,
-  Hash,
-  Inbox,
-  Plus,
-  Sparkle,
-  Tag,
-} from 'lucide-react'
+import { BarChart3, FileText, Flag, Hash, Inbox, Plus, Sparkle, Tag } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { CalloutButton } from '@/components/buttons/CalloutButton'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { Page } from '@/components/page/Page'
+import { PageHeader } from '@/components/page/PageHeader'
 import { PhoneBar } from '@/components/PhoneBar'
 import { SidePanel } from '@/components/SidePanel'
 import { useUiAction } from '@/lib/actions'
@@ -84,11 +78,11 @@ function Suggestion({
       className="flex flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3.5 text-start hover:border-ink-4/40 [&_svg]:size-4 [&_svg]:text-brand-text"
       onClick={onPick}
     >
-      <span className="flex items-center gap-2 text-[14px] font-semibold text-ink-1">
+      <span className="flex items-center gap-2 text-body font-semibold text-ink-1">
         {icon}
         {title}
       </span>
-      <span className="text-[13px] text-ink-3">{body}</span>
+      <span className="text-ui text-ink-3">{body}</span>
     </button>
   )
 }
@@ -115,36 +109,26 @@ function Welcome({
         <Sparkle className="size-4" />
       </span>
       <div className="flex flex-col gap-2">
-        <h1 className="font-serif text-[32px] leading-tight font-medium tracking-[-0.01em] max-sm:text-[26px]">
+        <h1 className="font-serif text-page-title leading-tight font-medium tracking-heading">
           {t('ask.welcomeTitle')}
         </h1>
-        <p className="text-[14.5px] text-ink-3">{t('ask.welcomeBody')}</p>
+        <p className="text-lead text-ink-3">{t('ask.welcomeBody')}</p>
       </div>
       <div className="grid w-full gap-2.5 text-start sm:grid-cols-2">
         {latest && (
-          <button
-            type="button"
-            className="flex items-center gap-3.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3.5 text-start sm:col-span-2"
-            onClick={() => onAnalysis({ kind: 'session', session: latest })}
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand">
-              <BarChart3 className="size-4" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[14.5px] font-semibold text-ink-1">
-                {t('ask.suggest.session')}
-              </span>
-              <span className="text-[13px] text-ink-3">
-                {t('ask.sessionSummary', {
-                  when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
-                  cards: latest.answers,
-                  minutes: Math.max(1, Math.round(latest.durationMs / 60_000)),
-                  lapses: latest.lapses,
-                })}
-              </span>
-            </span>
-            <ChevronRight className="size-4 shrink-0 text-brand-text rtl:-scale-x-100" />
-          </button>
+          <div className="sm:col-span-2">
+            <CalloutButton
+              icon={<BarChart3 />}
+              title={t('ask.suggest.session')}
+              hint={t('ask.sessionSummary', {
+                when: format.date(latest.startedAt, { dateStyle: 'medium', timeStyle: 'short' }),
+                cards: latest.answers,
+                minutes: Math.max(1, Math.round(latest.durationMs / 60_000)),
+                lapses: latest.lapses,
+              })}
+              onClick={() => onAnalysis({ kind: 'session', session: latest })}
+            />
+          </div>
         )}
         <Suggestion
           icon={<FileText />}
@@ -182,10 +166,10 @@ function TaskWelcome({ task }: { task: 'deck' | 'edit' }) {
       <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
         <Sparkle className="size-4" />
       </span>
-      <h1 className="font-serif text-[28px] leading-tight font-medium max-sm:text-[24px]">
+      <h1 className="font-serif text-figure leading-tight font-medium">
         {t(task === 'deck' ? 'ask.deckWelcome' : 'ask.editWelcome')}
       </h1>
-      <p className="max-w-[460px] text-[14.5px] text-ink-3">
+      <p className="max-w-[460px] text-lead text-ink-3">
         {t(task === 'deck' ? 'ask.deckWelcomeBody' : 'ask.editWelcomeBody')}
       </p>
     </div>
@@ -196,15 +180,15 @@ function Unavailable({ off }: { off: boolean }) {
   const t = useT()
   const run = useRun()
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-5 py-4 text-center">
-      <p className="text-[14px] font-semibold text-ink-1">
-        {t(off ? 'ask.off' : 'ask.noProvider')}
-      </p>
-      <p className="text-[13px] text-ink-3">{t(off ? 'ask.offBody' : 'ask.noProviderBody')}</p>
-      <Button size="sm" onClick={() => run('nav.settings.open', { section: 'ai' })}>
-        {t('ask.openSettings')}
-      </Button>
-    </div>
+    <EmptyState
+      title={t(off ? 'ask.off' : 'ask.noProvider')}
+      body={t(off ? 'ask.offBody' : 'ask.noProviderBody')}
+      actions={
+        <Button size="sm" onClick={() => run('nav.settings.open', { section: 'ai' })}>
+          {t('ask.openSettings')}
+        </Button>
+      }
+    />
   )
 }
 
@@ -287,7 +271,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
           <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
             <div
               className={cn(
-                'mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-end px-5 py-6 max-sm:px-4',
+                'mx-auto flex min-h-full w-full max-w-reading flex-col justify-end px-5 py-6 max-sm:px-4',
               )}
             >
               {empty && (task === 'deck' || task === 'edit') ? (
@@ -312,7 +296,7 @@ function Conversation({ chatId, isNew }: { chatId: string; isNew: boolean }) {
               )}
             </div>
           </div>
-          <div className="mx-auto w-full max-w-[760px] px-5 pb-5 max-sm:px-3 max-sm:pb-3">
+          <div className="mx-auto w-full max-w-reading px-5 pb-5 max-sm:px-3 max-sm:pb-3">
             {known && !usable ? (
               <Unavailable off={enabled !== true} />
             ) : (
@@ -383,31 +367,30 @@ export function AskAi({ chatId }: { chatId?: string }) {
 
   if (phone && !chatId) {
     return (
-      <div className="flex flex-col gap-4 px-4 pb-6">
-        <div className="flex items-center justify-between">
-          <h1 className="font-serif text-[28px] font-medium">{t('screen.ai')}</h1>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => run('nav.ai.open', { chatId: draftId })}
-          >
-            <Plus />
-            {t('ask.newChat')}
-          </Button>
-        </div>
+      <Page layout="phone" gap="tight" top="bar" bottom="roomy">
+        <PageHeader
+          title={t('screen.ai')}
+          actions={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => run('nav.ai.open', { chatId: draftId })}
+            >
+              <Plus />
+              {t('ask.newChat')}
+            </Button>
+          }
+        />
         {pendingChanges > 0 && (
-          <button
-            type="button"
-            className="flex items-center gap-2.5 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3 text-start text-[14.5px] text-ink-1"
+          <CalloutButton
+            dense
+            icon={<Inbox />}
+            title={t('ask.pendingCount', { count: pendingChanges })}
             onClick={() => run('ui.pendingChanges.open')}
-          >
-            <Inbox className="size-4 text-brand-text" />
-            <span className="flex-1">{t('ask.pendingCount', { count: pendingChanges })}</span>
-            <ChevronRight className="size-4 text-brand-text rtl:-scale-x-100" />
-          </button>
+          />
         )}
         <ChatList currentId={null} />
-      </div>
+      </Page>
     )
   }
   return (

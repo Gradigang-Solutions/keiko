@@ -1,4 +1,4 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +19,7 @@ import { statusLine, syncShare, useSince, useSyncView } from '@/features/sync'
 import { useFormat } from '@/lib/format'
 import { useSync } from '@/lib/syncContext'
 import { Avatar } from '@/components/Avatar'
+import { Meter } from '@/components/figures/Meter'
 import { reportFailure, useRun } from '@/lib/errors'
 
 function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
@@ -137,23 +138,24 @@ export function AccountStatus({
                   variant === 'rail' && 'invisible w-0 flex-none overflow-hidden',
                 )}
               >
-                <span dir="auto" className="truncate text-[13px] font-medium">
+                <span dir="auto" className="truncate text-ui font-medium">
                   {name}
                 </span>
                 <span
                   className={
-                    warn ? 'truncate text-[11.5px] text-amber' : 'truncate text-[11.5px] text-ink-4'
+                    warn ? 'truncate text-caption text-amber' : 'truncate text-caption text-ink-4'
                   }
                 >
                   {line}
                 </span>
                 {share !== null && (
-                  <span className="mt-1 block h-0.5 overflow-hidden rounded-full bg-line">
-                    <span
-                      className="block h-full bg-brand transition-[width] duration-300"
-                      style={{ width: `${Math.round(share * 100)}%` }}
-                    />
-                  </span>
+                  <Meter
+                    value={share}
+                    fill="bg-brand"
+                    height="hairline"
+                    round="full"
+                    className="mt-1"
+                  />
                 )}
               </span>
             </button>
@@ -171,7 +173,7 @@ export function AccountStatus({
           {others.length > 0 && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[11.5px] font-medium text-ink-4">
+              <DropdownMenuLabel className="text-caption font-medium text-ink-4">
                 {t('switcher.accounts')}
               </DropdownMenuLabel>
               {others.map((other) => {
@@ -191,12 +193,12 @@ export function AccountStatus({
                         {label}
                       </span>
                       {other.accountId === null ? (
-                        <span className="truncate text-[11.5px] text-ink-4">
+                        <span className="truncate text-caption text-ink-4">
                           {t('sync.thisDeviceOnly')}
                         </span>
                       ) : (
                         other.profile?.email && (
-                          <span dir="auto" className="truncate text-[11.5px] text-ink-4">
+                          <span dir="auto" className="truncate text-caption text-ink-4">
                             {other.profile.email}
                           </span>
                         )

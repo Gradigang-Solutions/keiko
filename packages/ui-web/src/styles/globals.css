@@ -114,6 +114,85 @@
   --container-content: 1240px;
 }
 
+/* Named sizes, so no screen writes its own (docs/design/design-system.md). Text sizes stay in px:
+   compact density shrinks spacing, not text. The two title roles grow on wide screens, so they
+   are read through their variable here and changed below. */
+@theme {
+  --text-micro: 10.5px;
+  --text-caption: 11.5px;
+  --text-meta: 12px;
+  --text-ui: 13px;
+  --text-body: 14px;
+  --text-lead: 15px;
+  --text-reading: 16.5px;
+  --text-title: 22px;
+  --text-figure: 26px;
+  --text-page-title: 32px;
+  --text-display: 32px;
+  --text-jumbo: 56px;
+
+  --tracking-caps: 0.04em;
+  --tracking-column: 0.02em;
+  --tracking-heading: -0.01em;
+  --tracking-display: -0.015em;
+  --leading-reading: 1.6;
+  --leading-prose: 1.55;
+
+  --radius-swatch: 3px;
+  --radius-3xl: 20px;
+
+  --shadow-raised: 0 1px 2px rgba(20, 20, 30, 0.04);
+  --shadow-selected: 0 0 0 1px var(--line), 0 1px 2px rgba(20, 20, 30, 0.04);
+  --shadow-overlay: -12px 0 32px rgba(20, 20, 30, 0.06);
+  --shadow-float: 0 12px 40px rgba(20, 20, 30, 0.06);
+  --shadow-review-card: 0 1px 2px rgba(20, 20, 30, 0.03), 0 12px 32px rgba(20, 20, 30, 0.04);
+
+  --container-reading: 760px;
+  --container-review: 640px;
+  --spacing-overlay: 392px;
+
+  --color-flag-red: #d9483b;
+  --color-flag-orange: #e8862a;
+  --color-flag-green: #3e9b5e;
+  --color-flag-blue: #3a78d6;
+  --color-flag-pink: #d6559c;
+  --color-flag-turquoise: #2ba9a9;
+  --color-flag-purple: #8a55c9;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --text-page-title: 34px;
+    --text-display: 42px;
+  }
+}
+
+/* The selected row's accent edge, on the start side in either direction. */
+@utility mark-start {
+  box-shadow: inset 2px 0 0 var(--accent);
+  &:where(:dir(rtl), [dir='rtl'], [dir='rtl'] *) {
+    box-shadow: inset -2px 0 0 var(--accent);
+  }
+}
+@utility px-safe {
+  padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
+}
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pt-safe-frame {
+  padding-top: max(env(safe-area-inset-top), 1.25rem);
+}
+@utility pb-safe-bar {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+@utility pb-safe-sheet {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+@utility pb-safe-page {
+  padding-bottom: max(env(safe-area-inset-bottom), 2rem);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

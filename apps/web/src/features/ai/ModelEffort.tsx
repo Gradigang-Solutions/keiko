@@ -12,8 +12,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { cn } from 'cn'
-import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { cn } from '@keiko/ui-web/lib/utils'
+import { Check, ChevronDown } from 'lucide-react'
 import {
   Drawer,
   DrawerContent,
@@ -22,6 +22,10 @@ import {
   DrawerTrigger,
 } from '@keiko/ui-web/components/drawer'
 import { Fragment, useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
+import { Pill } from '@/components/controls/Pill'
+import { ChevronBack } from '@/components/rows/ChevronBack'
+import { ChevronForward } from '@/components/rows/ChevronForward'
 import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
@@ -46,15 +50,11 @@ const levelNames: Record<ProviderId, Record<Reasoning, MessageKey>> = {
 }
 
 const trigger =
-  'flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[12.5px] whitespace-nowrap text-ink-3 hover:bg-pane hover:text-ink-1 data-[state=open]:bg-pane'
+  'flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-ui whitespace-nowrap text-ink-3 hover:bg-pane hover:text-ink-1 data-[state=open]:bg-pane'
 
 function Recommended() {
   const t = useT()
-  return (
-    <span className="rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-medium text-brand-text">
-      {t('ask.recommended')}
-    </span>
-  )
+  return <Pill tone="brand">{t('ask.recommended')}</Pill>
 }
 
 export function ModelEffort() {
@@ -90,8 +90,8 @@ export function ModelEffort() {
   )
   if (phone) {
     const row =
-      'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start text-[15px] text-ink-1 active:bg-pane'
-    const heading = 'px-3 pt-3 pb-1 text-[11px] font-medium tracking-[0.04em] text-ink-4 uppercase'
+      'flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start text-lead text-ink-1 active:bg-pane'
+    const heading = 'px-3 pt-3 pb-1 text-caption font-medium tracking-caps text-ink-4 uppercase'
     const tick = <Check className="mt-0.5 size-4 shrink-0 text-brand-text" />
     return (
       <Drawer onOpenChange={(open) => open && setLevelsShown(false)}>
@@ -102,17 +102,16 @@ export function ModelEffort() {
         <DrawerContent className="px-2">
           {levelsShown ? (
             <div className="flex items-center gap-1 pb-1">
-              <button
-                type="button"
-                aria-label={t('ask.back')}
-                className="flex size-9 items-center justify-center rounded-full text-ink-2 active:bg-pane"
+              <IconButton
+                label={t('ask.back')}
+                size="lg"
+                shape="round"
+                tone="normal"
                 onClick={() => setLevelsShown(false)}
               >
-                <ChevronLeft className="size-5 rtl:-scale-x-100" />
-              </button>
-              <DrawerTitle className="text-[15px] font-semibold">
-                {t('ask.effortTitle')}
-              </DrawerTitle>
+                <ChevronBack className="text-current" />
+              </IconButton>
+              <DrawerTitle className="text-lead font-semibold">{t('ask.effortTitle')}</DrawerTitle>
             </div>
           ) : (
             <DrawerTitle className="sr-only">{t('ask.modelTitle')}</DrawerTitle>
@@ -121,7 +120,7 @@ export function ModelEffort() {
           <div className="min-h-0 overflow-y-auto">
             {levelsShown ? (
               <>
-                <p className="px-3 pb-1 text-[13px] text-ink-4">{t('ask.effortHint')}</p>
+                <p className="px-3 pb-1 text-ui text-ink-4">{t('ask.effortHint')}</p>
                 {levels.map((option) => (
                   <button
                     key={option}
@@ -159,7 +158,7 @@ export function ModelEffort() {
                           {model.short ?? model.name}
                           {defaultModels[model.provider] === model.id && <Recommended />}
                         </span>
-                        <span className="text-[13px] text-ink-4">
+                        <span className="text-ui text-ink-4">
                           {t(`ask.modelAbout.${model.id}` as MessageKey)}
                         </span>
                       </span>
@@ -176,8 +175,8 @@ export function ModelEffort() {
                       onClick={() => setLevelsShown(true)}
                     >
                       <span className="flex-1">{t('ask.effortTitle')}</span>
-                      <span className="text-[13px] text-ink-4">{level}</span>
-                      <ChevronRight className="size-4 shrink-0 text-ink-4 rtl:-scale-x-100" />
+                      <span className="text-ui text-ink-4">{level}</span>
+                      <ChevronForward />
                     </button>
                   </>
                 )}
@@ -202,7 +201,7 @@ export function ModelEffort() {
                 {model.provider !== models[i - 1]?.provider && (
                   <>
                     {i > 0 && <DropdownMenuSeparator />}
-                    <DropdownMenuLabel className="pt-2 pb-1 text-[11px] font-medium tracking-[0.04em] text-ink-4 uppercase">
+                    <DropdownMenuLabel className="pt-2 pb-1 text-caption font-medium tracking-caps text-ink-4 uppercase">
                       {providerNames[model.provider]}
                     </DropdownMenuLabel>
                   </>
@@ -213,7 +212,7 @@ export function ModelEffort() {
                       {model.short ?? model.name}
                       {defaultModels[model.provider] === model.id && <Recommended />}
                     </span>
-                    <span className="text-[12px] text-ink-4">
+                    <span className="text-meta text-ink-4">
                       {t(`ask.modelAbout.${model.id}` as MessageKey)}
                     </span>
                   </span>
@@ -225,10 +224,10 @@ export function ModelEffort() {
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <span className="flex-1">{t('ask.effortTitle')}</span>
-              <span className="text-[12px] text-ink-4">{level}</span>
+              <span className="text-meta text-ink-4">{level}</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-64">
-              <DropdownMenuLabel className="text-[12px] font-normal text-ink-4">
+              <DropdownMenuLabel className="text-meta font-normal text-ink-4">
                 {t('ask.effortHint')}
               </DropdownMenuLabel>
               <DropdownMenuRadioGroup

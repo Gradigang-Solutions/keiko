@@ -1,6 +1,7 @@
-import { ChartContainer, ChartTooltip } from '@keiko/ui-web/components/chart'
+import { ChartTooltip } from '@keiko/ui-web/components/chart'
 import { Line, LineChart, YAxis } from 'recharts'
 import { Hovered, type ChartPoint } from './ChartTooltip'
+import { ChartFrame } from './charts/ChartFrame'
 
 export function Sparkline({
   points,
@@ -19,12 +20,7 @@ export function Sparkline({
   const middle = (Math.min(...values) + Math.max(...values)) / 2
   const span = Math.max(minSpan, Math.max(...values) - Math.min(...values))
   return (
-    <ChartContainer
-      config={{ value: { label: '', color } }}
-      className="aspect-auto shrink-0"
-      style={{ width, height }}
-      dir="ltr"
-    >
+    <ChartFrame color={color} width={width} height={height}>
       <LineChart data={[...points]} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
         <YAxis hide domain={[middle - span / 2, middle + span / 2]} />
         <ChartTooltip
@@ -44,6 +40,6 @@ export function Sparkline({
           isAnimationActive={false}
         />
       </LineChart>
-    </ChartContainer>
+    </ChartFrame>
   )
 }

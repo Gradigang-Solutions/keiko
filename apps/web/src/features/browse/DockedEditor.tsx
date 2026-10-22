@@ -1,9 +1,11 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react'
 import { CardEditor } from '@/features/editor'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { useResize } from '@/components/resize'
+import { IconButton } from '@/components/buttons/IconButton'
+import { ResizeHandle } from '@/components/sidePanel/ResizeHandle'
 
 export function DockedEditor({
   cardId,
@@ -45,63 +47,39 @@ export function DockedEditor({
       )}
       style={maximized ? undefined : { width: resize.width }}
     >
-      {!maximized && (
-        <div
-          {...resize.separator}
-          className={cn(
-            'absolute inset-y-0 -start-1 z-10 w-2 cursor-col-resize outline-none hover:bg-brand/20 focus-visible:bg-brand/20',
-            resize.dragging && 'bg-brand/20',
-          )}
-        />
-      )}
+      {!maximized && <ResizeHandle resize={resize} edge="start" />}
       <CardEditor
         cardId={cardId}
         escapeCloses={false}
         onClose={onClose}
         header={
           <>
-            <span className="text-[12.5px] text-ink-4">
+            <span className="text-ui text-ink-4">
               {t('browse.position', {
                 position: format.number(position),
                 total: format.number(total),
               })}
             </span>
-            <button
-              type="button"
-              aria-label={t('browse.previous')}
-              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
-              onClick={() => onStep(-1)}
-            >
-              <ChevronLeft className="size-4 rtl:-scale-x-100" />
-            </button>
-            <button
-              type="button"
-              aria-label={t('browse.next')}
-              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
-              onClick={() => onStep(1)}
-            >
-              <ChevronRight className="size-4 rtl:-scale-x-100" />
-            </button>
+            <IconButton label={t('browse.previous')} size="sm" onClick={() => onStep(-1)}>
+              <ChevronLeft className="rtl:-scale-x-100" />
+            </IconButton>
+            <IconButton label={t('browse.next')} size="sm" onClick={() => onStep(1)}>
+              <ChevronRight className="rtl:-scale-x-100" />
+            </IconButton>
           </>
         }
         controls={
           <>
-            <button
-              type="button"
-              aria-label={t(maximized ? 'browse.restoreEditor' : 'browse.maximizeEditor')}
-              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
+            <IconButton
+              label={t(maximized ? 'browse.restoreEditor' : 'browse.maximizeEditor')}
+              size="sm"
               onClick={onMaximize}
             >
-              {maximized ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-            </button>
-            <button
-              type="button"
-              aria-label={t('browse.closeEditor')}
-              className="rounded-sm p-1 text-ink-3 hover:bg-pane"
-              onClick={onClose}
-            >
-              <X className="size-4" />
-            </button>
+              {maximized ? <Minimize2 /> : <Maximize2 />}
+            </IconButton>
+            <IconButton label={t('browse.closeEditor')} size="sm" onClick={onClose}>
+              <X />
+            </IconButton>
           </>
         }
       />

@@ -3,6 +3,10 @@ import { Button } from '@keiko/ui-web/components/button'
 import { BookOpen, Inbox, KeyRound } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Avatar } from '@/components/Avatar'
+import { IconTile } from '@/components/controls/IconTile'
+import { FormError } from '@/components/forms/FormError'
+import { LogoMark } from '@/components/page/LogoMark'
+import { Section } from '@/components/panel/Section'
 import {
   answerApp,
   connectingApp,
@@ -95,27 +99,22 @@ export function ConnectPage() {
     <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-12">
       <div className="flex w-full max-w-[440px] flex-col gap-7">
         <div className="flex flex-col items-center gap-4 text-center">
-          <div
-            aria-hidden
-            className="flex size-11 items-center justify-center rounded-[11px] bg-brand font-logo text-2xl leading-none font-semibold text-on-brand"
-          >
-            稽
-          </div>
-          <h1 className="font-serif text-[30px] leading-[1.15] tracking-[-0.015em]">
+          <LogoMark size="lg" />
+          <h1 className="font-serif text-page-title leading-[1.15] tracking-display">
             {state.step === 'loading' || state.step === 'invalid'
               ? t('connect.title')
               : t('connect.titleApp', { app: state.app.name })}
           </h1>
           {(state.step === 'signIn' || state.step === 'allow') && state.app.site && (
-            <p dir="ltr" className="text-[13px] text-ink-4">
+            <p dir="ltr" className="text-ui text-ink-4">
               {hostOf(state.app.site)}
             </p>
           )}
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-[22px] shadow-[0_12px_40px_rgba(20,20,30,0.06)]">
+        <div className="rounded-2xl border border-line bg-surface p-5.5 shadow-float">
           {state.step === 'loading' && <p className="text-ink-3">{t('connect.loading')}</p>}
           {state.step === 'invalid' && (
-            <p className="text-[14.5px] text-ink-2">{t('connect.invalid')}</p>
+            <p className="text-lead text-ink-2">{t('connect.invalid')}</p>
           )}
           {state.step === 'signIn' && (
             <SignInStep app={state.app} busy={busy} onAttempt={attempt} onSignedIn={load} />
@@ -140,16 +139,12 @@ export function ConnectPage() {
                 </Permission>
               </ul>
               <div className="flex flex-col gap-2">
-                <Button
-                  className="h-[46px] rounded-[11px] text-[15px]"
-                  disabled={busy}
-                  onClick={() => answer(state.app, true)}
-                >
+                <Button size="xl" disabled={busy} onClick={() => answer(state.app, true)}>
                   {t('connect.allow')}
                 </Button>
                 <Button
                   variant="ghost"
-                  className="h-[42px] rounded-[11px]"
+                  className="h-[42px] rounded-lg"
                   disabled={busy}
                   onClick={() => answer(state.app, false)}
                 >
@@ -159,20 +154,16 @@ export function ConnectPage() {
             </div>
           )}
           {state.step === 'leaving' && (
-            <p className="text-[14.5px] text-ink-2">
+            <p className="text-lead text-ink-2">
               {state.accepted
                 ? t('connect.allowed', { app: state.app.name })
                 : t('connect.refused', { app: state.app.name })}
             </p>
           )}
-          {error && (
-            <p role="alert" className="mt-3 text-[13px] text-red">
-              {error}
-            </p>
-          )}
+          {error && <FormError className="mt-3">{error}</FormError>}
         </div>
         {state.step === 'allow' && (
-          <p className="self-center text-center text-[13px] text-ink-3">{t('connect.later')}</p>
+          <p className="self-center text-center text-ui text-ink-3">{t('connect.later')}</p>
         )}
       </div>
     </div>
@@ -189,11 +180,9 @@ function hostOf(site: string) {
 
 function Permission({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <li className="flex gap-3 text-[14px] text-ink-2">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-pane text-ink-3">
-        {icon}
-      </span>
-      <span className="pt-1">{children}</span>
+    <li className="flex gap-3 text-body text-ink-2">
+      <IconTile icon={icon} />
+      <span className="pt-1.5">{children}</span>
     </li>
   )
 }
@@ -211,18 +200,15 @@ function AccountRow({
 }) {
   const t = useT()
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-        {t('connect.account')}
-      </p>
+    <Section title={t('connect.account')} heading="label">
       <div className="flex items-center gap-2.5 rounded-xl border border-line-soft px-3 py-2.5">
         <Avatar name={account.name} image={account.image} />
         <span className="flex min-w-0 flex-col">
-          <span dir="auto" className="truncate text-[14px] font-medium">
+          <span dir="auto" className="truncate text-body font-medium">
             {isUnnamed(account) ? t('connect.yourAccount') : account.name}
           </span>
           {account.email && (
-            <span dir="ltr" className="truncate text-start text-[12.5px] text-ink-3">
+            <span dir="ltr" className="truncate text-start text-ui text-ink-3">
               {account.email}
             </span>
           )}
@@ -233,7 +219,7 @@ function AccountRow({
           key={session.token}
           type="button"
           disabled={busy}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-start text-[13.5px] text-ink-3 hover:bg-pane"
+          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-start text-body text-ink-3 hover:bg-pane"
           onClick={() => onSwitch(session)}
         >
           <Avatar name={session.account.name} image={session.account.image} />
@@ -244,7 +230,7 @@ function AccountRow({
           </span>
         </button>
       ))}
-    </div>
+    </Section>
   )
 }
 
@@ -266,13 +252,13 @@ function SignInStep({
       .then(setAvailable)
       .catch(() => {})
   }, [])
-  const button = 'h-[46px] w-full rounded-[11px] text-[15px]'
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="mb-1.5 text-[14.5px] text-ink-2">{t('connect.signIn', { app: app.name })}</p>
+      <p className="mb-1.5 text-lead text-ink-2">{t('connect.signIn', { app: app.name })}</p>
       {hasPasskeys() && (
         <Button
-          className={button}
+          size="xl"
+          className="w-full"
           disabled={busy}
           onClick={() =>
             void onAttempt(async () => {
@@ -290,7 +276,8 @@ function SignInStep({
           <Button
             key={provider}
             variant="outline"
-            className={`${button} ${tint}`}
+            size="xl"
+            className={`w-full ${tint}`}
             disabled={busy}
             onClick={() =>
               void onAttempt(() => signInWithProvider(provider, { returnTo: location.href }))
@@ -301,9 +288,9 @@ function SignInStep({
           </Button>
         )
       })}
-      <p className="mt-1.5 text-[13px] text-ink-3">{t('connect.noAccount')}</p>
+      <p className="mt-1.5 text-ui text-ink-3">{t('connect.noAccount')}</p>
       {hasPasskeys() && (
-        <p className="text-[13px] text-ink-3">
+        <p className="text-ui text-ink-3">
           {t('connect.lostPasskey')}{' '}
           <a href="/" className="text-brand-text underline-offset-4 hover:underline">
             {t('connect.openKeiko')}

@@ -1,13 +1,8 @@
 import type { MessageKey } from '@keiko/i18n'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
 import { useEffect, useState } from 'react'
 import { toast } from '@keiko/ui-web/components/sonner'
+import { ChoiceOption } from '@/components/dialogs/ChoiceOption'
+import { RequiredDialog } from '@/components/dialogs/RequiredDialog'
 import { activateLibraryAccount, goToActiveAccount } from '@/features/account'
 import { currentAccount } from '@/lib/auth'
 import { useDevice } from '@/lib/deviceContext'
@@ -35,34 +30,24 @@ export function AttachDialog({ count, onClose }: { count: number; onClose: () =>
     }
   }
   const option = (merge: boolean, title: MessageKey, hint: MessageKey) => (
-    <button
-      type="button"
+    <ChoiceOption
+      title={t(title)}
+      hint={t(hint)}
       disabled={busy}
-      onClick={() => void choose(merge)}
-      className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 text-start transition-colors hover:bg-pane"
-    >
-      <span className="text-[14px] font-semibold">{t(title)}</span>
-      <span className="text-[13px] text-ink-3">{t(hint)}</span>
-    </button>
+      onSelect={() => void choose(merge)}
+    />
   )
   return (
-    <Dialog open>
-      <DialogContent
-        showCloseButton={false}
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        className="max-w-md"
-      >
-        <DialogHeader>
-          <DialogTitle>{t('attach.title')}</DialogTitle>
-          <DialogDescription>{t('attach.body', { count })}</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-2">
+    <RequiredDialog
+      title={t('attach.title')}
+      description={t('attach.body', { count })}
+      choices={
+        <>
           {option(true, 'attach.merge', 'attach.mergeHint')}
           {option(false, 'attach.useAccount', 'attach.useAccountHint')}
-        </div>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    />
   )
 }
 
@@ -94,33 +79,20 @@ export function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
     }
   }
   const option = (stay: boolean, title: string, hint: string) => (
-    <button
-      type="button"
+    <ChoiceOption
+      title={title}
+      titleDir="auto"
+      hint={hint}
       disabled={busy}
-      onClick={() => void choose(stay)}
-      className="flex flex-col gap-1 rounded-md border border-line bg-surface p-4 text-start transition-colors hover:bg-pane"
-    >
-      <span dir="auto" className="text-[14px] font-semibold">
-        {title}
-      </span>
-      <span className="text-[13px] text-ink-3">{hint}</span>
-    </button>
+      onSelect={() => void choose(stay)}
+    />
   )
   return (
-    <Dialog open>
-      <DialogContent
-        showCloseButton={false}
-        onEscapeKeyDown={(event) => event.preventDefault()}
-        onPointerDownOutside={(event) => event.preventDefault()}
-        className="max-w-md"
-      >
-        <DialogHeader>
-          <DialogTitle>{t('anotherAccount.title')}</DialogTitle>
-          <DialogDescription>
-            {t('anotherAccount.body', { library, active: active ?? '…' })}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-2">
+    <RequiredDialog
+      title={t('anotherAccount.title')}
+      description={t('anotherAccount.body', { library, active: active ?? '…' })}
+      choices={
+        <>
           {option(
             true,
             t('anotherAccount.stay', { library }),
@@ -128,8 +100,8 @@ export function AnotherAccountDialog({ onClose }: { onClose: () => void }) {
           )}
           {active !== null &&
             option(false, t('anotherAccount.leave', { active }), t('anotherAccount.leaveHint'))}
-        </div>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    />
   )
 }

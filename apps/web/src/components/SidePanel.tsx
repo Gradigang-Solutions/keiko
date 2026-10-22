@@ -1,8 +1,9 @@
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { PanelLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useRun } from '@/lib/errors'
 import { useResize } from './resize'
+import { ResizeHandle } from './sidePanel/ResizeHandle'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
@@ -174,9 +175,7 @@ export function SidePanel({
     >
       <div className="flex h-12 shrink-0 items-center gap-1 px-2">
         <SidePanelToggle label={toggleLabel} open={open} />
-        <h2 className="ms-1 min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink-1">
-          {title}
-        </h2>
+        <h2 className="ms-1 min-w-0 flex-1 truncate text-body font-semibold text-ink-1">{title}</h2>
         {actions}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">{children}</div>
@@ -190,13 +189,7 @@ export function SidePanel({
       style={{ width: resize.width }}
     >
       {aside}
-      <div
-        {...resize.separator}
-        className={cn(
-          'absolute inset-y-0 -end-1 z-10 w-2 cursor-col-resize outline-none hover:bg-brand/20 focus-visible:bg-brand/20',
-          resize.dragging && 'bg-brand/20',
-        )}
-      />
+      <ResizeHandle resize={resize} edge="end" />
     </div>
   )
 }

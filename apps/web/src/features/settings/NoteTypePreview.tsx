@@ -3,7 +3,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 import { clozeFieldNames, type NoteType } from '@keiko/core'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronDown, ChevronLeft, ChevronRight, Moon, Shuffle, Sun } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/lib/language'
@@ -18,6 +18,9 @@ import {
   type Platform,
 } from '@/components/CardFace'
 import { Segmented } from '@/components/SettingRow'
+import { Pill } from '@/components/controls/Pill'
+import { Panel } from '@/components/panel/Panel'
+import { PanelHeader } from '@/components/panel/PanelHeader'
 
 const SCOPE = 'note-type-preview'
 const PICKER_CARDS = 20
@@ -171,43 +174,33 @@ export function NoteTypePreview({
       : (noteType.templates.find((template) => template.id === templateId)?.name ?? '')
 
   return (
-    <aside
-      className={cn(
-        'flex flex-col overflow-hidden rounded-xl border border-line bg-surface',
-        className,
-      )}
-    >
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-line-soft px-4 py-3">
-        <span className="text-[12px] font-medium tracking-[0.04em] text-ink-4 uppercase">
-          {t('noteTypes.preview')}
-        </span>
-        <span className="ms-auto flex flex-wrap gap-2">
-          <Segmented
-            label={t('noteTypes.side')}
-            value={side}
-            options={[
-              { value: 'front', label: t('noteTypes.front') },
-              { value: 'back', label: t('noteTypes.back') },
-            ]}
-            onChange={onSide}
-          />
-          <Segmented
-            label={t('noteTypes.previewTheme')}
-            value={theme}
-            options={[
-              { value: 'light', label: t('noteTypes.light') },
-              { value: 'dark', label: t('noteTypes.dark') },
-            ]}
-            onChange={setTheme}
-          />
-        </span>
-      </div>
+    <Panel as="aside" clip="hidden" className={cn('flex flex-col', className)}>
+      <PanelHeader title={t('noteTypes.preview')} look="label">
+        <Segmented
+          label={t('noteTypes.side')}
+          value={side}
+          options={[
+            { value: 'front', label: t('noteTypes.front') },
+            { value: 'back', label: t('noteTypes.back') },
+          ]}
+          onChange={onSide}
+        />
+        <Segmented
+          label={t('noteTypes.previewTheme')}
+          value={theme}
+          options={[
+            { value: 'light', label: t('noteTypes.light') },
+            { value: 'dark', label: t('noteTypes.dark') },
+          ]}
+          onChange={setTheme}
+        />
+      </PanelHeader>
       {sample && (
         <div className="flex items-center gap-2 border-b border-line-soft bg-pane/60 px-4 py-2.5">
-          <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] text-brand-text uppercase">
+          <Pill tone="brand" caps radius="md">
             {t('noteTypes.sample')}
-          </span>
-          <span className="text-[12.5px] text-ink-3">
+          </Pill>
+          <span className="text-ui text-ink-3">
             {t(notes === 0 ? 'noteTypes.sampleBody' : 'noteTypes.sampleNoCard')}
           </span>
         </div>
@@ -221,10 +214,10 @@ export function NoteTypePreview({
                 className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-start hover:bg-pane"
               >
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span dir="auto" className="truncate text-[13px] font-medium">
+                  <span dir="auto" className="truncate text-ui font-medium">
                     {current?.label || '…'}
                   </span>
-                  <span className="truncate text-[11.5px] text-ink-4">
+                  <span className="truncate text-caption text-ink-4">
                     {current ? current.template : ''}
                   </span>
                 </span>
@@ -254,17 +247,17 @@ export function NoteTypePreview({
                       setPicking(false)
                     }}
                   >
-                    <span dir="auto" className="truncate text-[13px]">
+                    <span dir="auto" className="truncate text-ui">
                       {card.label || '…'}
                     </span>
-                    <span className="text-[11.5px] text-ink-4">{card.template}</span>
+                    <span className="text-caption text-ink-4">{card.template}</span>
                   </button>
                 ))}
                 {list && list.cards.length === 0 && (
-                  <p className="px-3 py-3 text-[12.5px] text-ink-4">{t('noteTypes.noCardMatch')}</p>
+                  <p className="px-3 py-3 text-ui text-ink-4">{t('noteTypes.noCardMatch')}</p>
                 )}
                 {list?.more && !searched && (
-                  <p className="px-3 py-2 text-[12px] text-ink-4">{t('noteTypes.searchForMore')}</p>
+                  <p className="px-3 py-2 text-meta text-ink-4">{t('noteTypes.searchForMore')}</p>
                 )}
               </div>
             </PopoverContent>
@@ -304,7 +297,7 @@ export function NoteTypePreview({
           style={cssVariables(themeOf(chosen?.[theme] ?? ''))}
           className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-review-card px-6 pt-5 pb-7 text-ink-1"
         >
-          <span className="flex items-center gap-1.5 text-[11.5px] text-ink-4">
+          <span className="flex items-center gap-1.5 text-caption text-ink-4">
             {theme === 'dark' ? <Moon className="size-3" /> : <Sun className="size-3" />}
             <span dir="auto">
               {noteType.name} · {templateName}
@@ -337,6 +330,6 @@ export function NoteTypePreview({
           onChange={setPlatform}
         />
       </div>
-    </aside>
+    </Panel>
   )
 }

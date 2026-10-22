@@ -13,17 +13,16 @@ apps/
   server/         the server (Hono; a SQLite file per user, Postgres for accounts and devices, Garage): sync API, accounts (Better Auth), devices, files, chats, the MCP endpoint
   web/            web app (current focus)
   mcp/            the MCP server: queries and commands as tools on a library per user, mounted by the server at `/mcp`
-  mobile/         later: React Native (Expo)
 packages/
   core/           domain model, tables and row shapes, derived data, FSRS scheduling - no framework code
   commands/       command + query registry and the bus, and the AI tools, chats and views built on them - no framework code
   data/           storage-neutral: the sync engine, the sync server's rules, and a test sync server
-  store-sqlite/   the store on SQLite (Store / DeviceStore) over a synchronous driver: node:sqlite, opfs-sahpool in the web app's worker, expo-sqlite later
+  store-sqlite/   the store on SQLite (Store / DeviceStore) over a synchronous driver: node:sqlite and opfs-sahpool in the web app's worker
   anki/           Anki package reader (.apkg, .colpkg, every generation) - no framework code; Node adapter in `anki/node`
   ai/             AI providers, the agent loop, prompts
   markdown/       Markdown + KaTeX + HTML rendering and sanitising
   i18n/           interface languages: message catalogs (FormatJS), language resolution, direction
-  tokens/         design tokens for CSS and React Native
+  tokens/         the colour themes, as CSS variables
   ui-web/         React components for web
   config/         shared tsconfig, oxlint, prettier
 ```
@@ -41,7 +40,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 
 Packages import each other's TypeScript source in dev and tests through the `@keiko/source` export condition (`customConditions` in tsconfig, `resolve.conditions` in Vitest), so no build is needed before typechecking or testing.
 
-`core` and `commands` must stay framework-free: they run in the browser, in Node (MCP, server) and in React Native. Share tokens and logic between web and mobile, not UI components.
+`core` and `commands` must stay framework-free: they run in the browser (the web app's worker) and in Node (MCP, server).
 
 ## Architecture: command bus
 
@@ -100,8 +99,9 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 
 ## UI
 
-- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from shadcn's `cn` package.
-- Follow `docs/design/design-system.md`.
+- Web UI components are built on **shadcn/ui** (in `packages/ui-web`), themed with our design tokens so they match `docs/design/design-system.md`. The `shadcn` MCP server is configured in `.mcp.json`: use it to look up, search and add components instead of writing them from scratch. Add components from `apps/web` (`pnpm dlx shadcn@latest add <name>`): they land in `packages/ui-web`. Components import `cn` from `@keiko/ui-web/lib/utils`, which knows Keiko's token names (lint rejects the `cn` package itself).
+- Follow `docs/design/design-system.md`. Sizes come from its tokens, named in `packages/ui-web/src/styles/globals.css`: text takes a type role (`text-meta`, `text-ui`, `text-body`…), never a px size (`pnpm lint` checks); a value that repeats becomes a token, and off-grid spacing uses Tailwind's quarter steps (`gap-4.5`).
+- Repeated markup is a structural component in `apps/web/src/components/` (`Page`, `Panel`, `Section`, `ListRow`, `IconButton`, `Metric`…): use it before writing a panel, a row, a title or an empty line by hand. Each option is a fixed class list, at most three per prop; `className` is only for placement.
 - Every shortcut is bound to a command id. Visible shortcut hints use the shared kbd component.
 - The review card never moves: side panels overlay, never reflow.
 - Card fields are Markdown source (KaTeX, HTML) rendered by `packages/markdown`.
@@ -119,7 +119,7 @@ Before adding more than 3 tests in one task, stop and tell me which ones you pla
 - `features/<name>/`: one folder per screen or flow (home, review, topics, settings, sync, editor…), flat. Another folder reaches a feature only through its `index.ts`, which exports what really belongs to it; a piece two features need goes to `components/` or `lib/`.
 - `app/`: startup and wiring (boot, device, router, surfaces); it may use any feature's index.
 
-Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), within a folder relative ones. `pnpm lint` checks these rules (`no-restricted-imports` in `packages/config/oxlint.json`). Plain logic that mobile would need the same goes to a package (`core`, `markdown`), not `lib/`.
+Imports across folders use the `@/` alias (`@/lib/read`, `@/features/decks`), within a folder relative ones. `pnpm lint` checks these rules (`no-restricted-imports` in `packages/config/oxlint.json`). Plain logic the server or MCP also needs goes to a package (`core`, `commands`, `markdown`), not `lib/`.
 
 ## Docs
 

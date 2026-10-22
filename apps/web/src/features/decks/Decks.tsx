@@ -1,6 +1,6 @@
 import { Kbd } from '@keiko/ui-web/components/kbd'
-import { cn } from 'cn'
-import { ChevronDown, ChevronRight, Play, Search, Upload } from 'lucide-react'
+import { cn } from '@keiko/ui-web/lib/utils'
+import { ChevronDown, ChevronRight, Play, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useFormat } from '@/lib/format'
@@ -14,6 +14,18 @@ import { DeckDetail } from './DeckDetail'
 import type { DeckNode } from '@/lib/decks'
 import { DeckTile } from '@/components/DeckTile'
 import { useRun } from '@/lib/errors'
+import { IconButton } from '@/components/buttons/IconButton'
+import { EmptyNote } from '@/components/feedback/EmptyNote'
+import { Meter } from '@/components/figures/Meter'
+import { FilterField } from '@/components/forms/FilterField'
+import { Page } from '@/components/page/Page'
+import { PageHeader } from '@/components/page/PageHeader'
+import { Panel } from '@/components/panel/Panel'
+import { PanelColumn } from '@/components/panel/PanelColumn'
+import { PanelRow } from '@/components/panel/PanelRow'
+import { ChevronForward } from '@/components/rows/ChevronForward'
+import { ListRow } from '@/components/rows/ListRow'
+import { ColumnHead } from '@/components/table/ColumnHead'
 
 function rowsOf(decks: readonly DeckNode[], collapsed: ReadonlySet<string>, filter: string) {
   const rows: { deck: DeckNode; depth: number }[] = []
@@ -94,75 +106,79 @@ export function Decks({ deckId }: { deckId: string | null }) {
   if (!decks) return null
   if (phone && deckId) return <DeckDetail deckId={deckId} phone />
   return (
-    <div className="mx-auto flex w-full max-w-content flex-col gap-5 px-4 pt-5 pb-4 sm:px-7 sm:pt-8 sm:pb-7">
-      {phone && <h1 className="font-serif text-[32px] leading-tight">{t('screen.decks')}</h1>}
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-[2_1_560px] overflow-hidden rounded-xl border border-line bg-surface max-sm:flex-[1_1_100%]">
-          <label className="flex h-11 items-center gap-2 border-b border-line-soft px-4">
-            <Search className="size-4 text-ink-4" />
-            <input
-              ref={input}
-              dir="auto"
+    <Page>
+      {phone && <PageHeader title={t('screen.decks')} />}
+      <PanelRow align="start">
+        <PanelColumn grow={2} basis={560}>
+          <Panel clip="hidden">
+            <FilterField
+              frame="bar"
+              size="lg"
+              inputRef={input}
               value={filter}
+              label={t('decks.filter')}
               placeholder={t('decks.filter')}
-              className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink-4"
-              onChange={(event) => setFilter(event.target.value)}
+              onChange={setFilter}
+              end={
+                <>
+                  {!phone && <Kbd>/</Kbd>}
+                  <span className="h-5 border-s border-line-soft" />
+                  <button
+                    type="button"
+                    className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-ui text-ink-3 hover:bg-pane hover:text-ink-1"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      run('ui.import.open')
+                    }}
+                  >
+                    <Upload className="size-3.5" />
+                    {phone ? t('decks.importShort') : t('decks.import')}
+                  </button>
+                </>
+              }
             />
-            {!phone && <Kbd>/</Kbd>}
-            <span className="h-5 border-s border-line-soft" />
-            <button
-              type="button"
-              className="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-ink-3 hover:bg-pane hover:text-ink-1"
-              onClick={(event) => {
-                event.preventDefault()
-                run('ui.import.open')
-              }}
-            >
-              <Upload className="size-3.5" />
-              {phone ? t('decks.importShort') : t('decks.import')}
-            </button>
-          </label>
-          <DeckRows
-            rows={rows}
-            selected={phone ? null : selected}
-            collapsed={collapsed}
-            phone={phone}
-            minute={minute}
-            onToggle={(id) =>
-              setCollapsed((current) => {
-                const next = new Set(current)
-                if (next.has(id)) next.delete(id)
-                else next.add(id)
-                return next
-              })
-            }
-            onOpen={open}
-            onStudy={(id) => void startReview({ scope: { kind: 'deck', deckId: id } })}
-          />
-          {rows.length === 0 && (
-            <p className="px-4 py-6 text-center text-[13.5px] text-ink-4">
-              {decks.length === 0 ? t('decks.none') : t('decks.noMatch')}
-            </p>
-          )}
-        </div>
+            <DeckRows
+              rows={rows}
+              selected={phone ? null : selected}
+              collapsed={collapsed}
+              phone={phone}
+              minute={minute}
+              onToggle={(id) =>
+                setCollapsed((current) => {
+                  const next = new Set(current)
+                  if (next.has(id)) next.delete(id)
+                  else next.add(id)
+                  return next
+                })
+              }
+              onOpen={open}
+              onStudy={(id) => void startReview({ scope: { kind: 'deck', deckId: id } })}
+            />
+            {rows.length === 0 && (
+              <EmptyNote inset>
+                {decks.length === 0 ? t('decks.none') : t('decks.noMatch')}
+              </EmptyNote>
+            )}
+          </Panel>
+        </PanelColumn>
         {!phone && (
-          <div className="min-w-[340px] flex-[1_1_340px]">
+          <PanelColumn basis={340} min>
             {selected ? (
               <DeckDetail deckId={selected} phone={false} />
             ) : (
-              <div className="rounded-xl border border-dashed border-line px-5 py-8 text-center text-[13.5px] text-ink-4">
+              <EmptyNote dashed space="roomy">
                 {t('decks.none')}
-              </div>
+              </EmptyNote>
             )}
-          </div>
+          </PanelColumn>
         )}
-      </div>
-    </div>
+      </PanelRow>
+    </Page>
   )
 }
 
-const COLUMNS = 'grid-cols-[minmax(0,1fr)_52px_52px_52px_110px_40px]'
-const PHONE_COLUMNS = 'grid-cols-[minmax(0,1fr)_36px_36px_36px_16px]'
+const COLUMNS = 'minmax(0,1fr) 52px 52px 52px 110px 40px'
+const PHONE_COLUMNS = 'minmax(0,1fr) 36px 36px 36px 16px'
 
 function DeckRows({
   rows,
@@ -187,19 +203,14 @@ function DeckRows({
   return (
     <div className={phone ? '' : 'overflow-x-auto'}>
       <div className={phone ? '' : 'min-w-[600px]'}>
-        <div
-          className={cn(
-            'grid items-center gap-3 border-b border-line-soft px-4 py-2 text-[11.5px] font-medium tracking-[0.02em] text-ink-4',
-            phone ? PHONE_COLUMNS : COLUMNS,
-          )}
-        >
+        <ColumnHead columns={phone ? PHONE_COLUMNS : COLUMNS}>
           <div>{t('home.column.name')}</div>
           <div className="text-end">{t('home.column.new')}</div>
           <div className="text-end">{t(phone ? 'decks.lrn' : 'home.column.learn')}</div>
           <div className="text-end">{t('home.column.due')}</div>
           {!phone && <div>{t('home.column.maturity')}</div>}
           <div />
-        </div>
+        </ColumnHead>
         {rows.map(({ deck, depth }) => (
           <DeckRow
             key={deck.id}
@@ -244,31 +255,30 @@ function DeckRow({
   const format = useFormat()
   const today = useQuery('review.queue.get', { scope: { deckId: deck.id } }, [minute])
   const count = (value: number | undefined, tone: string) => (
-    <div className={cn('text-end font-mono text-[13px]', value ? tone : 'text-ink-4/60')}>
+    <div className={cn('text-end font-mono text-ui', value ? tone : 'text-ink-4/60')}>
       {value === undefined ? '' : format.number(value)}
     </div>
   )
   return (
-    <div
+    <ListRow
       role="button"
       tabIndex={-1}
       aria-current={selected || undefined}
       className={cn(
-        'grid h-[58px] cursor-pointer items-center gap-3 border-b border-line-soft px-4 last:border-b-0',
-        phone ? PHONE_COLUMNS : COLUMNS,
-        selected
-          ? 'bg-brand-soft/60 shadow-[inset_2px_0_0_var(--accent)] rtl:shadow-[inset_-2px_0_0_var(--accent)]'
-          : 'hover:bg-pane',
+        'grid h-[58px] items-center gap-3 px-4',
+        selected && 'bg-brand-soft/60 mark-start hover:bg-brand-soft/60',
       )}
+      style={{ gridTemplateColumns: phone ? PHONE_COLUMNS : COLUMNS }}
       onClick={onOpen}
     >
       <div className="flex min-w-0 items-center gap-2" style={{ paddingInlineStart: depth * 28 }}>
         {deck.children.length > 0 ? (
-          <button
-            type="button"
-            aria-label={t(collapsed ? 'decks.expand' : 'decks.collapse')}
+          <IconButton
+            label={t(collapsed ? 'decks.expand' : 'decks.collapse')}
             aria-expanded={!collapsed}
-            className="-ms-1 rounded-sm p-0.5 text-ink-4 hover:text-ink-1"
+            size="sm"
+            inkOnHover
+            className="-mx-1.5"
             onClick={(event) => {
               event.stopPropagation()
               onToggle()
@@ -279,16 +289,16 @@ function DeckRow({
             ) : (
               <ChevronDown className="size-3.5" />
             )}
-          </button>
+          </IconButton>
         ) : (
-          depth > 0 && <span className="w-3.5" />
+          depth > 0 && <span className="w-4" />
         )}
         <DeckTile deck={deck} size={depth > 0 ? 24 : 30} />
         <span className="flex min-w-0 flex-col leading-[1.3]">
           <span dir="auto" className="truncate font-medium">
             {deck.name}
           </span>
-          <span className="truncate text-[12px] text-ink-4">
+          <span className="truncate text-meta text-ink-4">
             {phone
               ? t('home.cards', { count: deck.total })
               : t('home.deckMeta', { cards: deck.total, topics: deck.topics })}
@@ -299,17 +309,12 @@ function DeckRow({
       {count(today?.learning, 'text-amber')}
       {count(today?.review, 'font-medium text-ink-1')}
       {phone ? (
-        <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
+        <ChevronForward />
       ) : (
         <>
           <div className="flex items-center gap-2">
-            <div className="h-1 flex-1 overflow-hidden rounded-sm bg-line-soft">
-              <div
-                className="h-full rounded-sm bg-green"
-                style={{ width: `${deck.matureShare * 100}%` }}
-              />
-            </div>
-            <span className="w-8 text-end font-mono text-[11.5px] text-ink-3">
+            <Meter value={deck.matureShare} fill="bg-green" className="flex-1" />
+            <span className="w-8 text-end font-mono text-caption text-ink-3">
               {format.percent(deck.matureShare)}
             </span>
           </div>
@@ -326,6 +331,6 @@ function DeckRow({
           </button>
         </>
       )}
-    </div>
+    </ListRow>
   )
 }

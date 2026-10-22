@@ -18,10 +18,11 @@ import { Palette } from '@/features/palette'
 import { usePhone } from '@/lib/phone'
 import { usePersistentStorage } from './persist'
 import { More, PhoneTopBar, Sidebar, TabBar } from '@/features/shell'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Surfaces } from './surfaces'
 import { CaughtUp, ReviewScreen } from '@/features/review'
-import { Placeholder } from '@/components/Placeholder'
+import { FullScreen } from '@/components/page/FullScreen'
+import { NotFound } from '@/components/page/NotFound'
 import { Settings } from '@/features/settings'
 import { Stats } from '@/features/stats'
 import { PhoneBarProvider } from '@/components/PhoneBar'
@@ -39,12 +40,7 @@ function Shell() {
   const wide = 'min-w-0 overscroll-y-none'
   return (
     <PhoneBarProvider>
-      <div
-        className={cn(
-          'flex h-dvh overflow-hidden bg-paper px-[max(env(safe-area-inset-left),env(safe-area-inset-right))] pt-[env(safe-area-inset-top)]',
-          phone && 'flex-col',
-        )}
-      >
+      <FullScreen row={!phone}>
         {!phone && <Sidebar />}
         {phone && <PhoneTopBar />}
         <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : wide)}>
@@ -52,7 +48,7 @@ function Shell() {
         </main>
         {phone && <TabBar />}
         <Palette />
-      </div>
+      </FullScreen>
     </PhoneBarProvider>
   )
 }
@@ -188,7 +184,7 @@ const tree = root.addChildren([
 export function createAppRouter() {
   return createRouter({
     routeTree: tree,
-    defaultNotFoundComponent: () => <Placeholder title="screen.notFound" />,
+    defaultNotFoundComponent: () => <NotFound title="screen.notFound" />,
   })
 }
 

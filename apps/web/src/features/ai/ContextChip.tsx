@@ -1,7 +1,8 @@
 import type { ContextItem } from '@keiko/commands'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { FileText, Image, Layers, Play, Rows3, Tag, X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
 import { useT } from '@/lib/language'
 
 const icons: Record<ContextItem['kind'], ReactNode> = {
@@ -21,7 +22,7 @@ export function ContextChip({ item, onRemove }: { item: ContextItem; onRemove?: 
   return (
     <span
       className={cn(
-        'flex h-7 max-w-64 items-center gap-1.5 rounded-md bg-brand-soft ps-2 text-[12.5px] text-ink-1 [&_svg]:size-3.5 [&_svg]:shrink-0',
+        'flex h-7 max-w-64 items-center gap-1.5 rounded-md bg-brand-soft ps-2 text-ui text-ink-1 [&_svg]:size-3.5 [&_svg]:shrink-0',
         onRemove ? 'pe-1' : 'pe-2',
       )}
     >
@@ -32,14 +33,9 @@ export function ContextChip({ item, onRemove }: { item: ContextItem; onRemove?: 
           : label}
       </span>
       {onRemove && (
-        <button
-          type="button"
-          aria-label={t('ask.removeContext')}
-          className="flex size-5 items-center justify-center rounded text-ink-4 hover:text-ink-1"
-          onClick={onRemove}
-        >
+        <IconButton label={t('ask.removeContext')} size="sm" inkOnHover onClick={onRemove}>
           <X />
-        </button>
+        </IconButton>
       )}
     </span>
   )

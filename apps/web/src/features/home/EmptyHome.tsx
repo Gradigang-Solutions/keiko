@@ -1,5 +1,5 @@
-import { cn } from 'cn'
-import { ChevronRight, FileArchive, Plus, Sparkle, Upload } from 'lucide-react'
+import { cn } from '@keiko/ui-web/lib/utils'
+import { FileArchive, Plus, Sparkle, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useDevice } from '@/lib/deviceContext'
 import { useT } from '@/lib/language'
@@ -7,6 +7,13 @@ import { usePhone } from '@/lib/phone'
 import { useSettingValue } from '@/lib/read'
 import { useOpenLibraryFile } from '@/components/OpenLibraryFile'
 import { reportFailure, useRun } from '@/lib/errors'
+import { IconTile } from '@/components/controls/IconTile'
+import { OptionText } from '@/components/forms/OptionText'
+import { Panel } from '@/components/panel/Panel'
+import { PanelGrid } from '@/components/panel/PanelGrid'
+import { PanelTitle } from '@/components/panel/PanelTitle'
+import { ItemRow } from '@/components/rows/ItemRow'
+import { ListRow } from '@/components/rows/ListRow'
 
 export function EmptyHome() {
   const t = useT()
@@ -72,33 +79,21 @@ export function EmptyHome() {
     <>
       {library.dialog}
       {phone ? (
-        <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+        <Panel as="ul" clip="hidden">
           {ways.map((way) => (
-            <li key={way.key} className="border-b border-line-soft last:border-0">
-              <button
-                type="button"
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-start"
+            <ListRow as="li" key={way.key}>
+              <ItemRow
+                icon={<IconTile icon={way.icon} size="md" tone={way.main ? 'brand' : 'muted'} />}
+                title={way.title}
+                meta={way.body}
+                chevron
                 onClick={way.run}
-              >
-                <span
-                  className={cn(
-                    'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                    way.main ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
-                  )}
-                >
-                  {way.icon}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[15px] font-medium">{way.title}</span>
-                  <span className="text-[13px] text-ink-3">{way.body}</span>
-                </span>
-                <ChevronRight className="size-4 text-ink-4 rtl:-scale-x-100" />
-              </button>
-            </li>
+              />
+            </ListRow>
           ))}
-        </ul>
+        </Panel>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <PanelGrid cols={3} at="sm" gap={3}>
           {ways.map((way) => (
             <button
               key={way.key}
@@ -109,36 +104,28 @@ export function EmptyHome() {
               )}
               onClick={way.run}
             >
-              <span
-                className={cn(
-                  'flex size-9 items-center justify-center rounded-lg',
-                  way.main ? 'bg-brand text-on-brand' : 'bg-pane text-ink-3',
-                )}
-              >
-                {way.icon}
-              </span>
-              <span className="text-[15px] font-semibold">{way.title}</span>
-              <span className="text-[13.5px] text-ink-3">{way.body}</span>
+              <IconTile icon={way.icon} size="md" tone={way.main ? 'brand' : 'muted'} />
+              <OptionText size="md" title={way.title} body={way.body} />
             </button>
           ))}
-        </div>
+        </PanelGrid>
       )}
-      <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface px-6 py-5">
-        <h2 className="text-[14px] font-semibold text-ink-2">{t('home.how')}</h2>
+      <Panel as="section" pad="normal">
+        <PanelTitle size="body" title={t('home.how')} />
         <ol className="grid gap-5 sm:grid-cols-3">
           {steps.map(([title, body], i) => (
             <li key={title} className="flex gap-3">
-              <span className="font-mono text-[12.5px] text-brand-text">
+              <span className="font-mono text-ui text-brand-text">
                 {String(i + 1).padStart(2, '0')}
               </span>
               <span className="flex flex-col gap-1">
-                <span className="text-[14px] font-semibold">{title}</span>
-                <span className="text-[13px] text-ink-3">{body}</span>
+                <span className="text-body font-semibold">{title}</span>
+                <span className="text-ui text-ink-3">{body}</span>
               </span>
             </li>
           ))}
         </ol>
-      </section>
+      </Panel>
     </>
   )
 }

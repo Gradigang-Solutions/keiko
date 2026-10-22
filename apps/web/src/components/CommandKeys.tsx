@@ -1,8 +1,19 @@
 import type { CommandId } from '@keiko/commands'
+import type { KbdTone } from '@keiko/ui-web/components/kbd'
 import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { useCommandKeys } from '@/lib/shortcuts'
 
-export function CommandKeys({ id, className }: { id: CommandId; className?: string }) {
+export function CommandKeys({
+  id,
+  tone,
+  className,
+}: {
+  id: CommandId
+  tone?: KbdTone
+  className?: string
+}) {
   const keys = useCommandKeys(id)
-  return keys ? <Shortcut keys={keys} {...(className ? { className } : {})} /> : null
+  return keys ? (
+    <Shortcut keys={keys} {...(tone ? { tone } : {})} {...(className ? { className } : {})} />
+  ) : null
 }

@@ -1,9 +1,10 @@
 import { attachmentTypes, type ContextItem } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
-import { cn } from 'cn'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { ArrowUp, Globe, Paperclip, Square } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { IconButton } from '@/components/buttons/IconButton'
 import { useDevice } from '@/lib/deviceContext'
 import { reportFailure, useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
@@ -24,12 +25,12 @@ function ColdChat({ tokens, short = false }: { tokens: number; short?: boolean }
         <span
           tabIndex={0}
           aria-label={short ? t('ask.coldTokens', { count: compact }) : undefined}
-          className="flex h-6 items-center rounded-full px-2 text-[12px] whitespace-nowrap text-amber ring-1 ring-amber/60"
+          className="flex h-6 items-center rounded-full px-2 text-meta whitespace-nowrap text-amber ring-1 ring-amber/60"
         >
           {t(short ? 'ask.coldTokensShort' : 'ask.coldTokens', { count: compact })}
         </span>
       </TooltipTrigger>
-      <TooltipContent className="max-w-72 text-[12.5px] leading-relaxed">
+      <TooltipContent className="max-w-72 text-ui leading-relaxed">
         {t('ask.coldHint', { count: format.number(tokens) })}
       </TooltipContent>
     </Tooltip>
@@ -110,7 +111,7 @@ export function Composer({
   }
 
   return (
-    <div className="rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,30,0.04)] focus-within:border-ink-4/50">
+    <div className="rounded-xl border border-line bg-surface shadow-raised focus-within:border-ink-4/50">
       {context.length > 0 && (
         <div className="flex flex-wrap gap-1.5 px-3 pt-3">
           {context.map((item, i) => (
@@ -128,7 +129,7 @@ export function Composer({
         value={draft}
         placeholder={t('ask.placeholder')}
         aria-label={t('ask.placeholder')}
-        className="field-sizing-content max-h-60 min-h-11 w-full resize-none bg-transparent px-3.5 py-3 text-[14.5px] text-ink-1 outline-none placeholder:text-ink-4"
+        className="field-sizing-content max-h-60 min-h-11 w-full resize-none bg-transparent px-3.5 py-3 text-lead text-ink-1 outline-none placeholder:text-ink-4"
         onChange={(event) => onDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -164,16 +165,15 @@ export function Composer({
             />
             <ModelEffort />
             {search && (
-              <button
-                type="button"
-                aria-pressed
-                aria-label={t('ask.search')}
+              <IconButton
+                label={t('ask.search')}
                 title={t('ask.searchHint')}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-text"
+                shape="round"
+                pressed
                 onClick={() => setSearch(false)}
               >
-                <Globe className="size-4" />
-              </button>
+                <Globe />
+              </IconButton>
             )}
             <div className="ms-auto me-1 flex min-w-0 items-center">
               {coldTokens !== null && <ColdChat tokens={coldTokens} short />}
@@ -181,22 +181,21 @@ export function Composer({
           </>
         ) : (
           <>
-            <button
-              type="button"
-              aria-label={t('ask.attach')}
-              title={t('ask.attach')}
-              className="flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-pane hover:text-ink-1"
+            <IconButton
+              label={t('ask.attach')}
+              size="sm"
+              inkOnHover
               onClick={() => fileInput.current?.click()}
             >
-              <Paperclip className="size-4" />
-            </button>
+              <Paperclip />
+            </IconButton>
             <ContextPicker onPick={(item) => void ensureChat().then(() => add([item]))} />
             <button
               type="button"
               aria-pressed={search}
               title={t('ask.searchHint')}
               className={cn(
-                'flex h-7 items-center gap-1 rounded-md px-1.5 text-[13px] hover:bg-pane',
+                'flex h-7 items-center gap-1 rounded-md px-1.5 text-ui hover:bg-pane',
                 search
                   ? 'bg-brand-soft text-brand-text hover:bg-brand-soft'
                   : 'text-ink-3 hover:text-ink-1',

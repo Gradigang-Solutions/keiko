@@ -9,7 +9,6 @@ export const en = {
   'screen.stats': 'Stats',
   'screen.settings': 'Settings',
   'screen.notFound': 'Not found',
-  'screen.comingWith': 'This screen comes with {step}.',
   'shell.primaryNav': 'Primary',
   'shell.collapseSidebar': 'Collapse the sidebar',
   'shell.expandSidebar': 'Expand the sidebar',
