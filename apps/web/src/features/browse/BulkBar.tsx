@@ -2,20 +2,12 @@ import { CONTEXT_CARDS_MAX } from '@keiko/commands'
 import { Confirm } from '@/components/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@keiko/ui-web/components/dialog'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { RadioGroup, RadioGroupItem } from '@keiko/ui-web/components/radio-group'
+import { RadioGroup } from '@keiko/ui-web/components/radio-group'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { ChevronDown, X } from 'lucide-react'
@@ -29,6 +21,9 @@ import { usePhone } from '@/lib/phone'
 import { useQueries, useQuery, useSettingValue } from '@/lib/read'
 import { useView } from '@/lib/views'
 import { DeckSelect } from '@/components/DeckSelect'
+import { IconButton } from '@/components/buttons/IconButton'
+import { FormDialog } from '@/components/dialogs/FormDialog'
+import { RadioOption } from '@/components/forms/RadioOption'
 
 type Open = 'retag' | 'move' | 'dueDate' | 'reposition' | 'noteType' | 'delete' | null
 
@@ -220,14 +215,15 @@ export function BulkBar({
             >
               {deleting.label}
             </Button>
-            <button
-              type="button"
-              aria-label={t('browse.clearSelection')}
-              className="ms-1 rounded-md p-1.5 text-ink-4 hover:bg-pane hover:text-ink-1"
+            <IconButton
+              label={t('browse.clearSelection')}
+              size="sm"
+              inkOnHover
+              className="ms-1"
               onClick={onClear}
             >
-              <X className="size-4" />
-            </button>
+              <X />
+            </IconButton>
           </div>
         </div>
       )}
@@ -284,24 +280,19 @@ function RetagDialog({
       })
       .catch((error: unknown) => reportFailure(t, error))
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('browse.retagTitle')}</DialogTitle>
-          <DialogDescription>{t('browse.retagBody', { count: noteIds.length })}</DialogDescription>
-        </DialogHeader>
-        <TopicsInput label={t('browse.retagAdd')} value={add} onChange={setAdd} />
-        <TopicsInput label={t('browse.retagRemove')} value={remove} onChange={setRemove} />
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t('dialog.cancel')}
-          </Button>
-          <Button disabled={add.length === 0 && remove.length === 0} onClick={() => void submit()}>
-            {t('browse.retag')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t('browse.retagTitle')}
+      description={t('browse.retagBody', { count: noteIds.length })}
+      submitLabel={t('browse.retag')}
+      submitDisabled={add.length === 0 && remove.length === 0}
+      onSubmit={() => void submit()}
+      gap="4"
+    >
+      <TopicsInput label={t('browse.retagAdd')} value={add} onChange={setAdd} />
+      <TopicsInput label={t('browse.retagRemove')} value={remove} onChange={setRemove} />
+    </FormDialog>
   )
 }
 
@@ -318,32 +309,24 @@ function MoveDialog({
   const { bus } = useDevice()
   const [deckId, setDeckId] = useState<string | null>(null)
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('browse.moveTitle', { count: cardIds.length })}</DialogTitle>
-          <DialogDescription>{t('browse.moveBody')}</DialogDescription>
-        </DialogHeader>
-        <DeckSelect value={deckId} onChange={setDeckId} />
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t('dialog.cancel')}
-          </Button>
-          <Button
-            disabled={!deckId}
-            onClick={() =>
-              deckId &&
-              void bus
-                .execute('card.move', { cardIds, deckId })
-                .then(onClose)
-                .catch((error: unknown) => reportFailure(t, error))
-            }
-          >
-            {t('browse.move')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t('browse.moveTitle', { count: cardIds.length })}
+      description={t('browse.moveBody')}
+      submitLabel={t('browse.move')}
+      submitDisabled={!deckId}
+      onSubmit={() =>
+        deckId &&
+        void bus
+          .execute('card.move', { cardIds, deckId })
+          .then(onClose)
+          .catch((error: unknown) => reportFailure(t, error))
+      }
+      gap="4"
+    >
+      <DeckSelect value={deckId} onChange={setDeckId} />
+    </FormDialog>
   )
 }
 
@@ -369,29 +352,19 @@ function RepositionDialog({
       .then(onClose)
       .catch((error: unknown) => reportFailure(t, error))
   return (
-    <Dialog open={open} onOpenChange={(on) => !on && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('browse.repositionTitle', { count: cardIds.length })}</DialogTitle>
-          <DialogDescription>{t('browse.repositionBody')}</DialogDescription>
-        </DialogHeader>
-        <RadioGroup value={order} onValueChange={(v) => setOrder(v as 'shown' | 'shuffle')}>
-          <label className="flex items-center gap-2.5 text-body">
-            <RadioGroupItem value="shown" />
-            {t('browse.repositionShown')}
-          </label>
-          <label className="flex items-center gap-2.5 text-body">
-            <RadioGroupItem value="shuffle" />
-            {t('browse.repositionShuffle')}
-          </label>
-        </RadioGroup>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t('dialog.cancel')}
-          </Button>
-          <Button onClick={() => void submit()}>{t('browse.reposition')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t('browse.repositionTitle', { count: cardIds.length })}
+      description={t('browse.repositionBody')}
+      submitLabel={t('browse.reposition')}
+      onSubmit={() => void submit()}
+      gap="4"
+    >
+      <RadioGroup value={order} onValueChange={(v) => setOrder(v as 'shown' | 'shuffle')}>
+        <RadioOption value="shown">{t('browse.repositionShown')}</RadioOption>
+        <RadioOption value="shuffle">{t('browse.repositionShuffle')}</RadioOption>
+      </RadioGroup>
+    </FormDialog>
   )
 }

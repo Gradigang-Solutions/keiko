@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
+import { FormField } from '@/components/forms/FormField'
 
 export function TopicsInput({
   label,
@@ -39,13 +40,7 @@ export function TopicsInput({
   const typed = needle ? normalizeTopicPath(needle) : null
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={`${listId}-input`}
-        className="text-caption font-medium tracking-caps text-ink-4 uppercase"
-      >
-        {label}
-      </label>
+    <FormField label={label} htmlFor={`${listId}-input`}>
       <Popover open={open && suggestions.length > 0} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div
@@ -138,6 +133,6 @@ export function TopicsInput({
           </ul>
         </PopoverContent>
       </Popover>
-    </div>
+    </FormField>
   )
 }

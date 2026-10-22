@@ -26,6 +26,7 @@ import { useT } from '@/lib/language'
 import { useMedia } from '@/lib/media'
 import { useImageKinds } from '@/components/images'
 import { useSoundButtons } from '@/components/sound'
+import { Pill } from '@/components/controls/Pill'
 
 const highlight = HighlightStyle.define([
   { tag: tags.heading, fontWeight: '600', color: 'var(--ink-1)' },
@@ -299,9 +300,7 @@ export function MarkdownField({
     <div className={cn('flex flex-col gap-1.5', className)}>
       <div className="flex items-center gap-2">
         <span className="text-caption font-medium tracking-caps text-ink-4 uppercase">{label}</span>
-        {format === 'html' && (
-          <span className="rounded bg-pane px-1 font-mono text-micro text-ink-4">HTML</span>
-        )}
+        {format === 'html' && <Pill mono>HTML</Pill>}
         <div role="radiogroup" aria-label={label} className="ms-auto flex gap-0.5">
           {modes.map((m) => (
             <button

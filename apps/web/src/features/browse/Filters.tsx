@@ -22,6 +22,7 @@ import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
 import { useDeckOptions } from '@/components/DeckSelect'
+import { EmptyState } from '@/components/feedback/EmptyState'
 
 type Filter = TopLevelTerm &
   (
@@ -152,17 +153,13 @@ export function NoResults({
     last ? { query: withoutQueryTerm(query, last.text) } : null,
   )
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-12 text-center">
-      <p className="text-lead font-semibold">
-        {query.trim() ? t('browse.noMatch') : t('browse.noCards')}
-      </p>
-      {last && without !== undefined && without > 0 && (
-        <p className="text-body text-ink-3">
-          {t('browse.withoutFilter', { count: without, filter: last.text })}
-        </p>
-      )}
-      <div className="flex gap-2">
-        {query.trim() ? (
+    <EmptyState
+      title={query.trim() ? t('browse.noMatch') : t('browse.noCards')}
+      {...(last && without !== undefined && without > 0
+        ? { body: t('browse.withoutFilter', { count: without, filter: last.text }) }
+        : {})}
+      actions={
+        query.trim() ? (
           <>
             <Button variant="outline" onClick={() => onSet('')}>
               {t('browse.clearFilters')}
@@ -175,8 +172,8 @@ export function NoResults({
           </>
         ) : (
           <Button onClick={() => run('ui.newCard.open')}>{t('shell.newCard')}</Button>
-        )}
-      </div>
-    </div>
+        )
+      }
+    />
   )
 }

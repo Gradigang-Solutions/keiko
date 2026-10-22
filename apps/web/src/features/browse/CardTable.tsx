@@ -20,6 +20,8 @@ import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { type CardSummary, questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
+import { IconButton } from '@/components/buttons/IconButton'
+import { ColumnHead } from '@/components/table/ColumnHead'
 
 const ROW = 44
 
@@ -73,13 +75,9 @@ export function ColumnsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={t('browse.columns')}
-          className="flex size-7 items-center justify-center rounded-md text-ink-3 hover:bg-pane"
-        >
-          <Settings2 className="size-4" />
-        </button>
+        <IconButton label={t('browse.columns')} size="sm">
+          <Settings2 />
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {browseColumns.map((column) => (
@@ -219,11 +217,7 @@ export function CardTable({
       ref={frame}
       className="mb-[88px] flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface"
     >
-      <div
-        role="row"
-        className="grid h-10 shrink-0 items-center gap-3 border-b border-line-soft px-4 text-caption font-medium tracking-column text-ink-4"
-        style={{ gridTemplateColumns: template }}
-      >
+      <ColumnHead role="row" columns={template}>
         <Checkbox
           aria-label={t('browse.selectAll')}
           checked={selected.size === 0 ? false : selected.size >= total ? true : 'indeterminate'}
@@ -250,7 +244,7 @@ export function CardTable({
             </button>
           )
         })}
-      </div>
+      </ColumnHead>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="relative" style={{ height: rows.getTotalSize() }}>
           {items.map((item) => {
