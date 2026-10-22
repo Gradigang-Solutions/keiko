@@ -1,5 +1,4 @@
 import { queryTerm, TOPIC_SEPARATOR, topicName } from '@keiko/core'
-import { Button } from '@keiko/ui-web/components/button'
 import {
   Drawer,
   DrawerContent,
@@ -7,20 +6,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@keiko/ui-web/components/drawer'
-import { Hash, Upload } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Hash } from 'lucide-react'
+import { useState } from 'react'
 import { useRun } from '@/lib/errors'
 import { useT } from '@/lib/language'
 import { useQuery } from '@/lib/read'
-import {
-  AddLinkForm,
-  DocumentCards,
-  ImageFigure,
-  LinkRows,
-  MATERIAL_TYPES,
-  useAddMaterial,
-  useMaterial,
-} from './Material'
+import { PhoneTopicMaterials } from '@/features/material'
 import { TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
 import { IconButton } from '@/components/buttons/IconButton'
@@ -36,15 +27,12 @@ import { metaLine } from '@/lib/i18n/metaLine'
 export function PhoneTopic({ topic }: { topic: Topic }) {
   const t = useT()
   const run = useRun()
-  const items = useMaterial(topic.id)
   const topics = useQuery('topic.list', { sort: 'name' })
   const [tree, setTree] = useState(false)
   const parentPath = topic.path.includes(TOPIC_SEPARATOR)
     ? topic.path.slice(0, topic.path.lastIndexOf(TOPIC_SEPARATOR))
     : null
   const parent = parentPath ? topics?.find((other) => other.path === parentPath) : undefined
-  const add = useAddMaterial()
-  const browse = useRef<HTMLInputElement>(null)
   return (
     <Page layout="phone" top="bar">
       <PhoneBar
@@ -91,45 +79,7 @@ export function PhoneTopic({ topic }: { topic: Topic }) {
         </Section>
       )}
       <Summary topic={topic} phone />
-      <Section
-        title={t('topic.material')}
-        end={
-          <Button variant="outline" size="sm" onClick={() => browse.current?.click()}>
-            <Upload />
-            {t('topic.upload')}
-            <input
-              ref={browse}
-              type="file"
-              multiple
-              accept={MATERIAL_TYPES}
-              className="hidden"
-              onChange={(event) => {
-                void add.addFiles(topic.id, [...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
-          </Button>
-        }
-      >
-        {items && items.filter((m) => m.kind !== 'link').length > 0 && (
-          <div className="flex flex-col gap-2">
-            <DocumentCards
-              items={items.filter((m) => m.kind === 'document' || m.kind === 'note')}
-            />
-            <div className="flex flex-wrap gap-2">
-              {items
-                .filter((m) => m.kind === 'image')
-                .map((item) => (
-                  <ImageFigure key={item.id} item={item} />
-                ))}
-            </div>
-          </div>
-        )}
-        {items && items.some((m) => m.kind === 'link') && (
-          <LinkRows items={items.filter((m) => m.kind === 'link')} />
-        )}
-        <AddLinkForm onAdd={(url) => add.addLink(topic.id, url)} />
-      </Section>
+      <PhoneTopicMaterials topicId={topic.id} />
       <Panel clip="hidden">
         <LinkRow
           label={t('home.cards', { count: topic.cards })}

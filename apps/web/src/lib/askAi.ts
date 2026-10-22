@@ -48,6 +48,8 @@ export function useAskAi() {
           title: t('ask.title.trend', { range: t(`stats.range.${range}`) }),
         }),
       ),
+    draftMaterial: (topicId: string) =>
+      start((chatId) => bus.execute('ai.topic.material.draft', { topicId, chatId })),
     cleanUpTags: () =>
       start((chatId) => bus.execute('ai.tags.cleanup', { chatId, title: t('ask.suggest.tags') })),
   }

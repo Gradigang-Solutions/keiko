@@ -29,7 +29,7 @@ import { ExplainPanel, Explanation } from '@/features/ai'
 import { CardInfo, DueDateDialog } from '@/features/cards'
 import { CardPreload, Face, useCardFaces } from '@/components/CardFace'
 import { useAutoplay } from './autoplay'
-import { MaterialPanel } from './MaterialPanel'
+import { CardMaterialPanel } from '@/features/material'
 import { SessionComplete } from './SessionComplete'
 import { flagDots } from '@/components/flags'
 import { IconButton } from '@/components/buttons/IconButton'
@@ -299,7 +299,7 @@ function Studying({ current }: { current: Current }) {
           <CardPreload key={id} cardId={id} scope={SCOPE} />
         ))}
         {panel?.kind === 'material' && (
-          <MaterialPanel cardId={panelCardId} phone={phone} onClose={() => setPanel(null)} />
+          <CardMaterialPanel cardId={panelCardId} phone={phone} onClose={() => setPanel(null)} />
         )}
         {panel?.kind === 'explain' && ai && (
           <ExplainPanel phone={phone} className="top-14" onClose={() => setPanel(null)}>

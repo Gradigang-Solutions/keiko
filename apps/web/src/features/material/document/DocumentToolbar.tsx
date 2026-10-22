@@ -9,46 +9,53 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { IconButton } from '@/components/buttons/IconButton'
 import { BackLink } from '@/components/page/BackLink'
 import { HeaderBar } from '@/components/page/HeaderBar'
-import { SidePanelToggle } from '@/components/SidePanel'
+import { useDevice } from '@/lib/deviceContext'
 import { useRun } from '@/lib/errors'
 import { useFormat } from '@/lib/format'
 import { useT } from '@/lib/language'
 import { usePhone } from '@/lib/phone'
-import type { useSidePanel } from '@/features/topics'
-import type { ViewedDocument } from './DocumentViewer'
+import type { ViewedDocument } from './types'
 
 export function DocumentToolbar({
   doc,
   page,
   pages,
   zoom,
-  panel,
+  treeToggle,
   go,
   zoomBy,
   toggleHighlights,
-  openOriginal,
 }: {
   doc: ViewedDocument
   page: number
   pages: number
   zoom: number
-  panel: ReturnType<typeof useSidePanel>
+  /** Shown at the start while the topic tree is closed. */
+  treeToggle?: ReactNode | undefined
   go: (page: number) => void
   zoomBy: (step: 1 | -1) => void
   toggleHighlights: () => void
-  openOriginal: () => void
 }) {
   const t = useT()
   const run = useRun()
   const format = useFormat()
   const phone = usePhone()
+  const { files } = useDevice()
+  const openOriginal = () =>
+    void files.get(doc.blobId).then((blob) => {
+      if (!blob) return
+      const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
+      window.open(url, '_blank', 'noopener')
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    })
+  const toggle = !phone && treeToggle
   return (
-    <HeaderBar border className={cn(!phone && !panel.open && 'ps-2')}>
-      {!phone && !panel.open && <SidePanelToggle label={t('topic.showTree')} peek={panel.peek} />}
+    <HeaderBar border className={cn(toggle && 'ps-2')}>
+      {toggle}
       <BackLink
         label={t('screen.topic')}
         tone={phone ? 'brand' : 'quiet'}

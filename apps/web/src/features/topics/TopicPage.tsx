@@ -2,8 +2,8 @@ import { queryTerm, STRUGGLING_LAPSES, topicName } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { AlignLeft, Pencil, Plus, Sparkle, Upload } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { AlignLeft, Pencil, Plus, Sparkle } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import { useUiAction } from '@/lib/actions'
 import { useAskAi } from '@/lib/askAi'
 import { useDevice } from '@/lib/deviceContext'
@@ -38,21 +38,10 @@ import { TableHead } from '@/components/table/TableHead'
 import { TopicChip } from '@/components/topics/TopicChip'
 import { type Peek, SidePanel, SidePanelToggle, usePeek } from '@/components/SidePanel'
 import { saveView, useView } from '@/lib/views'
-import {
-  AddLinkForm,
-  DocumentCards,
-  ImageFigure,
-  LinkRows,
-  MATERIAL_TYPES,
-  type MaterialItem,
-  useAddMaterial,
-  useMaterial,
-  useDraftMaterial,
-} from './Material'
+import { TopicMaterials } from '@/features/material'
 import { PinToggle, TopicMenu } from './TopicMenu'
 import { TopicTree } from './TopicTree'
 import { masteryTone } from '@/components/Topic'
-import { DropZone } from '@/components/DropZone'
 import { questionOf } from '@/lib/cards'
 import { useStatus } from '@/components/cardStatus'
 import { DeckTile } from '@/components/DeckTile'
@@ -148,7 +137,7 @@ export function TopicPage({ topicId }: { topicId: string }) {
           <PanelRow align="start" gap={6}>
             <PanelColumn grow={2} basis={560} gap={8}>
               <Summary topic={topic} />
-              <MaterialSections topicId={topic.id} />
+              <TopicMaterials topicId={topic.id} />
               <TopicCards topic={topic} />
             </PanelColumn>
             <PanelColumn basis={300} gap={4}>
@@ -407,7 +396,7 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
   const { bus } = useDevice()
   const [draft, setDraft] = useState<string | null>(null)
   const [full, setFull] = useState(false)
-  const drafting = useDraftMaterial()
+  const askAi = useAskAi()
   const save = () => {
     if (draft === null) return
     bus
@@ -439,8 +428,10 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
       end={
         draft === null && (
           <div className="flex gap-2">
-            {!topic.summary && drafting && (
-              <AskAiButton onClick={() => drafting(topic.id)}>{t('topic.draftWithAi')}</AskAiButton>
+            {!topic.summary && askAi && (
+              <AskAiButton onClick={() => askAi.draftMaterial(topic.id)}>
+                {t('topic.draftWithAi')}
+              </AskAiButton>
             )}
             <Button variant="outline" size="sm" onClick={() => setDraft(topic.summary ?? '')}>
               <Pencil />
@@ -481,82 +472,6 @@ export function Summary({ topic, phone = false }: { topic: Topic; phone?: boolea
         <EmptyNote align="start">{t('topic.noSummary')}</EmptyNote>
       )}
     </Section>
-  )
-}
-
-function MaterialSections({ topicId }: { topicId: string }) {
-  const t = useT()
-  const items = useMaterial(topicId)
-  const add = useAddMaterial()
-  const browse = useRef<HTMLInputElement>(null)
-  const [adding, setAdding] = useState(false)
-  if (!items) return null
-  const of = (...kinds: MaterialItem['kind'][]) => items.filter((m) => kinds.includes(m.kind))
-  const documents = of('document', 'note')
-  const links = of('link')
-  const images = of('image')
-  const addFiles = (files: File[]) => void add.addFiles(topicId, files)
-  return (
-    <>
-      <Section
-        title={t('topic.documents')}
-        count={documents.length}
-        end={
-          <Button variant="outline" size="sm" onClick={() => browse.current?.click()}>
-            <Upload />
-            {t('topic.upload')}
-            <input
-              ref={browse}
-              type="file"
-              multiple
-              accept={MATERIAL_TYPES}
-              className="hidden"
-              onChange={(event) => {
-                addFiles([...(event.target.files ?? [])])
-                event.target.value = ''
-              }}
-            />
-          </Button>
-        }
-      >
-        <div className="flex flex-wrap gap-3">
-          <DocumentCards items={documents} />
-          <DropZone
-            accept={MATERIAL_TYPES}
-            className="min-w-[240px] flex-[1_1_240px] sm:max-w-xs"
-            title={t('topic.dropFiles')}
-            detail={t('topic.dropDetail')}
-            onFiles={addFiles}
-          />
-        </div>
-      </Section>
-      <Section
-        title={t('topic.links')}
-        count={links.length}
-        end={
-          !adding &&
-          links.length > 0 && (
-            <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-              {t('material.addLink')}
-            </Button>
-          )
-        }
-      >
-        {(adding || links.length === 0) && (
-          <AddLinkForm onAdd={(url) => add.addLink(topicId, url)} />
-        )}
-        {links.length > 0 && <LinkRows items={links} />}
-      </Section>
-      {images.length > 0 && (
-        <Section title={t('topic.images')} count={images.length}>
-          <div className="flex flex-wrap gap-3">
-            {images.map((item) => (
-              <ImageFigure key={item.id} item={item} />
-            ))}
-          </div>
-        </Section>
-      )}
-    </>
   )
 }
 
