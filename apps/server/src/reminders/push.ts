@@ -14,7 +14,7 @@ interface PushSubscription {
 
 export interface PushSender {
   publicKey: string
-  /** 'gone': the push service no longer knows the subscription. */
+  /** 'gone': the push service no longer takes the subscription (unknown, or made with older keys). */
   send(subscription: PushSubscription, push: ReminderPush): Promise<'sent' | 'gone'>
 }
 
@@ -35,7 +35,7 @@ export function webPushSender(keys: {
         })
         return 'sent'
       } catch (error) {
-        if (error instanceof webpush.WebPushError && [404, 410].includes(error.statusCode)) {
+        if (error instanceof webpush.WebPushError && [403, 404, 410].includes(error.statusCode)) {
           return 'gone'
         }
         throw error

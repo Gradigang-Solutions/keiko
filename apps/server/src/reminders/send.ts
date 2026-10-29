@@ -40,14 +40,14 @@ export function createReminders({ pool, libraries, push, liveSession }: Reminder
       await library.sync()
       const { bus } = library.device
       const options = { timeZone: row.time_zone }
-      const found: ReminderPush[] = []
+      const text = (key: MessageKey, values?: Record<string, number>) =>
+        String(new IntlMessageFormat(messagesOf(row.language)[key], row.language).format(values))
+      const found = new Map<ReminderKind, ReminderPush>()
       for (const { kind } of due) {
-        const text = (key: MessageKey, values?: Record<string, number>) =>
-          String(new IntlMessageFormat(messagesOf(row.language)[key], row.language).format(values))
         if (kind === 'daily') {
           const { total } = await bus.query('review.queue.get', {}, options)
           if (total === 0) continue
-          found.push({
+          found.set(kind, {
             kind,
             userId: row.user_id,
             title: text('reminder.daily.title'),
@@ -57,7 +57,7 @@ export function createReminders({ pool, libraries, push, liveSession }: Reminder
           const today = await bus.query('review.today.get', undefined, options)
           const { week } = await bus.query('review.streak.get', undefined, options)
           if (week[today.inWeek]) continue
-          found.push({
+          found.set(kind, {
             kind,
             userId: row.user_id,
             title: text('reminder.streak.title'),
@@ -68,11 +68,11 @@ export function createReminders({ pool, libraries, push, liveSession }: Reminder
       return found
     })
     const subscription = { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }
-    for (const reminder of pushes) {
-      if ((await sender.send(subscription, reminder)) === 'gone') return drop(row)
-    }
-    // Marked whether sent or not: a reminder with nothing to say isn't looked at again that day.
+    // Each marked as soon as it's done, so a later failure never sends it again. Marked whether
+    // sent or not: a reminder with nothing to say isn't looked at again that day.
     for (const { kind, on } of due) {
+      const reminder = pushes.get(kind)
+      if (reminder && (await sender.send(subscription, reminder)) === 'gone') return drop(row)
       await pool.query(
         `UPDATE keiko_reminders SET ${kind}_sent_on = $3 WHERE user_id = $1 AND device_id = $2`,
         [row.user_id, row.device_id, on],

@@ -45,7 +45,13 @@ async function withCards(userId: string, count: number) {
 
 async function remindedDevice(
   userId: string,
-  reminders: { daily?: string; streak?: string; language?: 'en' | 'fr'; endpoint?: string },
+  reminders: {
+    daily?: string
+    streak?: string
+    language?: 'en' | 'fr'
+    endpoint?: string
+    timeZone?: string
+  },
 ) {
   const session = await server.signIn(userId)
   const deviceId = randomUUID()
@@ -56,7 +62,7 @@ async function remindedDevice(
       endpoint: reminders.endpoint ?? `https://push.test/${deviceId}`,
       keys: { p256dh: 'key', auth: 'secret' },
     },
-    timeZone: ZONE,
+    timeZone: reminders.timeZone ?? ZONE,
     language: reminders.language ?? 'en',
     daily: reminders.daily ?? null,
     streak: reminders.streak ?? null,
@@ -86,6 +92,18 @@ test('the daily reminder says what is due, once, in its time zone and language',
   ])
   expect(sentTo(late.endpoint)).toEqual([])
   expect(sentTo(empty.endpoint)).toEqual([])
+})
+
+test('the daily reminder keeps its wall-clock time on the day clocks change', async () => {
+  const userId = await server.newUser()
+  await withCards(userId, 1)
+  const paris = await remindedDevice(userId, { daily: '09:00', timeZone: 'Europe/Paris' })
+
+  // 2027-03-28, clocks forward at 02:00: 09:00 in Paris is 07:00 UTC.
+  await server.reminders.tick(Date.UTC(2027, 2, 28, 6, 30))
+  expect(sentTo(paris.endpoint)).toEqual([])
+  await server.reminders.tick(Date.UTC(2027, 2, 28, 7, 0))
+  expect(sentTo(paris.endpoint)).toHaveLength(1)
 })
 
 test('the streak reminder is sent only before any review that day', async () => {
