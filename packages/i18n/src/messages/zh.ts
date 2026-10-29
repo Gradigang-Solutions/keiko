@@ -845,7 +845,9 @@ export const zh: Catalog = {
   'settings.dailyReminderBody': '在此时间告诉你今天有多少张卡片待复习。没有待复习时不发送。',
   'settings.streakReminder': '连续天数提醒',
   'settings.streakReminderBody': '如果你今天还没有复习，在此时间提醒你。',
-  'settings.reminders.allow': '允许通知',
+  'settings.reminders.allow': '开启通知',
+  'settings.reminders.off': '关闭',
+  'settings.reminders.notifications': '通知',
   'settings.reminders.needsPermission': 'Keiko 需要你的允许才能显示通知。',
   'settings.reminders.denied': 'Keiko 的通知已被屏蔽：请在浏览器的网站设置中允许。',
   'settings.reminders.needsHomeScreen':

@@ -910,7 +910,9 @@ export const it: Catalog = {
     'A quest’ora, quanti ripassi ti aspettano oggi. Non viene inviato nulla se non ce ne sono.',
   'settings.streakReminder': 'Promemoria della serie',
   'settings.streakReminderBody': 'A quest’ora, un promemoria se oggi non hai ancora ripassato.',
-  'settings.reminders.allow': 'Consenti le notifiche',
+  'settings.reminders.allow': 'Attiva le notifiche',
+  'settings.reminders.off': 'Disattivato',
+  'settings.reminders.notifications': 'Notifiche',
   'settings.reminders.needsPermission': 'Keiko ha bisogno del permesso per mostrare notifiche.',
   'settings.reminders.denied':
     'Le notifiche sono bloccate per Keiko: consentile nelle impostazioni del sito del browser.',

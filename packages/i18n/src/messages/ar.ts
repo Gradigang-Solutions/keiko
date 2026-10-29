@@ -908,7 +908,9 @@ export const ar: Catalog = {
     'في هذا الوقت، عدد المراجعات المنتظرة اليوم. لا يُرسل شيء إن لم تكن هناك مراجعات.',
   'settings.streakReminder': 'تذكير سلسلة الأيام',
   'settings.streakReminderBody': 'في هذا الوقت، تنبيه إن لم تراجع اليوم بعد.',
-  'settings.reminders.allow': 'السماح بالإشعارات',
+  'settings.reminders.allow': 'تفعيل الإشعارات',
+  'settings.reminders.off': 'إيقاف',
+  'settings.reminders.notifications': 'الإشعارات',
   'settings.reminders.needsPermission': 'يحتاج Keiko إلى إذن لعرض الإشعارات.',
   'settings.reminders.denied': 'الإشعارات محظورة لـ Keiko: اسمح بها من إعدادات الموقع في متصفحك.',
   'settings.reminders.needsHomeScreen':

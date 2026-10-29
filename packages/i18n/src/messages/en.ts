@@ -1111,7 +1111,9 @@ export const en = {
     'At this time, how many reviews are waiting today. Nothing is sent when none are.',
   'settings.streakReminder': 'Streak reminder',
   'settings.streakReminderBody': 'At this time, a nudge if you haven’t reviewed yet today.',
-  'settings.reminders.allow': 'Allow notifications',
+  'settings.reminders.allow': 'Turn on notifications',
+  'settings.reminders.off': 'Off',
+  'settings.reminders.notifications': 'Notifications',
   'settings.reminders.needsPermission': 'Keiko needs permission to show notifications.',
   'settings.reminders.denied':
     'Notifications are blocked for Keiko: allow them in your browser’s site settings.',

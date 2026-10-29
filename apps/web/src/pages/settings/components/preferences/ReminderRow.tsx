@@ -1,7 +1,5 @@
 import type { MessageKey } from '@keiko/i18n'
-import { Button } from '@keiko/ui-web/components/button'
-import { Switch } from '@keiko/ui-web/components/switch'
-import { useReminderState, type ReminderState } from '@/features/reminders'
+import { useReminderState } from '@/features/reminders'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { settingDefault } from '@/shared/hooks/read/useSettingValue'
 import { SettingRow } from '@/shared/ui/SettingRow'
@@ -9,15 +7,7 @@ import { Choice } from '../Choice'
 import { useSetting } from '../../hooks/useSetting'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
-
-const notes: Partial<Record<ReminderState, MessageKey>> = {
-  needsPermission: 'settings.reminders.needsPermission',
-  denied: 'settings.reminders.denied',
-  needsHomeScreen: 'settings.reminders.needsHomeScreen',
-  unsupported: 'settings.reminders.unsupported',
-  noServer: 'settings.reminders.noServer',
-  noAccount: 'settings.reminders.noAccount',
-}
+const OFF = 'off'
 
 export function ReminderRow({
   setting,
@@ -32,35 +22,26 @@ export function ReminderRow({
   const [stored, set] = useSetting(setting)
   const reminder = stored ?? settingDefault(setting)
   const { state, allow } = useReminderState()
-  const note = reminder.enabled && state ? notes[state] : undefined
   const id = `setting-${setting}`
-  const turn = (on: boolean) => {
-    // The browser asks only from the click itself, before anything is awaited.
-    if (on) void allow()
-    set({ ...reminder, enabled: on })
+  const choose = (value: string) => {
+    if (value === OFF) return set({ ...reminder, enabled: false })
+    // The browser asks only from the user's own action, before anything is awaited.
+    if (state === 'needsPermission') void allow()
+    set({ enabled: true, time: value })
   }
+  const hours = HOURS.includes(reminder.time) ? HOURS : [reminder.time, ...HOURS]
   return (
-    <SettingRow
-      label={t(label)}
-      description={note ? `${t(body)} ${t(note)}` : t(body)}
-      htmlFor={id}
-    >
-      {note === 'settings.reminders.needsPermission' && (
-        <Button variant="outline" size="sm" onClick={() => void allow()}>
-          {t('settings.reminders.allow')}
-        </Button>
-      )}
+    <SettingRow label={t(label)} description={t(body)} htmlFor={id}>
       <Choice
-        id={`${id}-time`}
+        id={id}
         mono
-        value={reminder.time}
-        onChange={(time) => set({ ...reminder, time })}
-        options={(HOURS.includes(reminder.time) ? HOURS : [reminder.time, ...HOURS]).map((h) => ({
-          value: h,
-          label: h,
-        }))}
+        value={reminder.enabled ? reminder.time : OFF}
+        onChange={choose}
+        options={[
+          { value: OFF, label: t('settings.reminders.off') },
+          ...hours.map((h) => ({ value: h, label: h })),
+        ]}
       />
-      <Switch id={id} checked={reminder.enabled} onCheckedChange={turn} />
     </SettingRow>
   )
 }

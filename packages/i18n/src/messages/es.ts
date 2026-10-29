@@ -908,7 +908,9 @@ export const es: Catalog = {
     'A esta hora, cuántos repasos te esperan hoy. No se envía nada si no hay ninguno.',
   'settings.streakReminder': 'Recordatorio de racha',
   'settings.streakReminderBody': 'A esta hora, un aviso si todavía no has repasado hoy.',
-  'settings.reminders.allow': 'Permitir notificaciones',
+  'settings.reminders.allow': 'Activar notificaciones',
+  'settings.reminders.off': 'Desactivado',
+  'settings.reminders.notifications': 'Notificaciones',
   'settings.reminders.needsPermission': 'Keiko necesita permiso para mostrar notificaciones.',
   'settings.reminders.denied':
     'Las notificaciones de Keiko están bloqueadas: permítelas en la configuración del sitio de tu navegador.',

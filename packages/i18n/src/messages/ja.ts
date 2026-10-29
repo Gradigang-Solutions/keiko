@@ -877,7 +877,9 @@ export const ja: Catalog = {
     'この時刻に、今日の復習の件数をお知らせします。復習がない日は送信されません。',
   'settings.streakReminder': '連続記録のリマインダー',
   'settings.streakReminderBody': 'この時刻までに今日まだ復習していなければお知らせします。',
-  'settings.reminders.allow': '通知を許可',
+  'settings.reminders.allow': '通知をオンにする',
+  'settings.reminders.off': 'オフ',
+  'settings.reminders.notifications': '通知',
   'settings.reminders.needsPermission': 'Keiko が通知を表示するには許可が必要です。',
   'settings.reminders.denied':
     'Keiko の通知はブロックされています。ブラウザのサイト設定で許可してください。',

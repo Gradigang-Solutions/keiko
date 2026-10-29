@@ -872,7 +872,9 @@ export const ko: Catalog = {
     '이 시간에 오늘 기다리는 복습 수를 알려 드립니다. 복습이 없으면 보내지 않습니다.',
   'settings.streakReminder': '연속 기록 알림',
   'settings.streakReminderBody': '오늘 아직 복습하지 않았다면 이 시간에 알려 드립니다.',
-  'settings.reminders.allow': '알림 허용',
+  'settings.reminders.allow': '알림 켜기',
+  'settings.reminders.off': '끔',
+  'settings.reminders.notifications': '알림',
   'settings.reminders.needsPermission': 'Keiko가 알림을 표시하려면 권한이 필요합니다.',
   'settings.reminders.denied':
     'Keiko의 알림이 차단되어 있습니다: 브라우저의 사이트 설정에서 허용하세요.',

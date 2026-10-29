@@ -929,7 +929,9 @@ export const ru: Catalog = {
     'В это время — сколько повторений ждёт сегодня. Если их нет, ничего не отправляется.',
   'settings.streakReminder': 'Напоминание о серии',
   'settings.streakReminderBody': 'В это время — напоминание, если вы ещё не повторяли сегодня.',
-  'settings.reminders.allow': 'Разрешить уведомления',
+  'settings.reminders.allow': 'Включить уведомления',
+  'settings.reminders.off': 'Выкл.',
+  'settings.reminders.notifications': 'Уведомления',
   'settings.reminders.needsPermission': 'Keiko нужно разрешение, чтобы показывать уведомления.',
   'settings.reminders.denied':
     'Уведомления Keiko заблокированы: разрешите их в настройках сайта в браузере.',

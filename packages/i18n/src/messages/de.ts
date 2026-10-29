@@ -914,7 +914,9 @@ export const de: Catalog = {
   'settings.streakReminder': 'Serienerinnerung',
   'settings.streakReminderBody':
     'Zu dieser Uhrzeit ein Hinweis, falls du heute noch nicht wiederholt hast.',
-  'settings.reminders.allow': 'Mitteilungen erlauben',
+  'settings.reminders.allow': 'Mitteilungen aktivieren',
+  'settings.reminders.off': 'Aus',
+  'settings.reminders.notifications': 'Mitteilungen',
   'settings.reminders.needsPermission':
     'Keiko braucht deine Erlaubnis, um Mitteilungen anzuzeigen.',
   'settings.reminders.denied':

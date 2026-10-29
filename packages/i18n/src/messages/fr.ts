@@ -917,7 +917,9 @@ export const fr: Catalog = {
   'settings.streakReminder': 'Rappel de série',
   'settings.streakReminderBody':
     'À cette heure, un rappel si vous n’avez pas encore révisé aujourd’hui.',
-  'settings.reminders.allow': 'Autoriser les notifications',
+  'settings.reminders.allow': 'Activer les notifications',
+  'settings.reminders.off': 'Désactivé',
+  'settings.reminders.notifications': 'Notifications',
   'settings.reminders.needsPermission':
     'Keiko a besoin de votre autorisation pour afficher des notifications.',
   'settings.reminders.denied':
