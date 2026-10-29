@@ -158,6 +158,11 @@ export const ru: Catalog = {
     'Сегодня {reviews, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}} в {decks, plural, one {# колоде} few {# колодах} many {# колодах} other {# колодах}} - около {minutes, plural, one {# минуты} few {# минут} many {# минут} other {# минуты}}.',
   'home.summaryNothing': 'Сегодня повторять нечего.',
   'home.dueToday': 'На сегодня',
+  'reminder.daily.title': 'Пора повторить',
+  'reminder.daily.body':
+    '{count, plural, one {# повторение сегодня} few {# повторения сегодня} many {# повторений сегодня} other {# повторения сегодня}}',
+  'reminder.streak.title': 'Не прерывайте серию',
+  'reminder.streak.body': 'Вы ещё не повторяли сегодня.',
   'home.dueTotal':
     '{cards, plural, one {карточка} few {карточки} many {карточек} other {карточки}} · ~{minutes} мин',
   'home.kind.review': 'Повторение',

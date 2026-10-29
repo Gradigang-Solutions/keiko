@@ -30,8 +30,24 @@ async function createTables(pool: PoolClient): Promise<void> {
   await pool.query(
     'CREATE INDEX IF NOT EXISTS i_keiko_devices_session ON keiko_devices (session_id)',
   )
+  // *_sent_on: the local date a reminder was last sent, or skipped for having nothing to say.
+  await pool.query(`CREATE TABLE IF NOT EXISTS keiko_reminders (
+    user_id text NOT NULL,
+    device_id text NOT NULL,
+    endpoint text NOT NULL,
+    p256dh text NOT NULL,
+    auth text NOT NULL,
+    time_zone text NOT NULL,
+    language text NOT NULL,
+    daily_time text,
+    streak_time text,
+    daily_sent_on text,
+    streak_sent_on text,
+    PRIMARY KEY (user_id, device_id)
+  )`)
 }
 
 export async function deleteServerData(pool: Pool, userId: string): Promise<void> {
+  await pool.query('DELETE FROM keiko_reminders WHERE user_id = $1', [userId])
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
 }

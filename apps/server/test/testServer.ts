@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll } from 'vitest'
 import { deleteServerData } from '../src/schema.ts'
-import { createServer, migrateAll } from '../src/server.ts'
+import { createServer, migrateAll, type ServerConfig } from '../src/server.ts'
 import { pool } from './syncBackend.ts'
 
 // On loopback: an MCP resource is HTTPS, or HTTP on loopback only (`@better-auth/mcp`).
@@ -27,7 +27,10 @@ const garage = {
 }
 
 /** Registers its set-up and clean-up hooks. */
-export function testServer({ files = false }: { files?: boolean } = {}) {
+export function testServer({
+  files = false,
+  push,
+}: { files?: boolean; push?: ServerConfig['push'] } = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'keiko-server-'))
   const server = createServer({
     pool,
@@ -40,6 +43,7 @@ export function testServer({ files = false }: { files?: boolean } = {}) {
     providers: {},
     rateLimit: false,
     ...(files ? { files: garage } : {}),
+    ...(push ? { push } : {}),
   })
   const { app, auth } = server
   const fetch: Fetch = async (input, init) =>

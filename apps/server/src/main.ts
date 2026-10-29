@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server'
 import { Pool } from 'pg'
 import { z } from 'zod'
+import { webPushSender } from './reminders/push.ts'
 import { createServer, migrateAll, type ServerConfig } from './server.ts'
 
 // Heard from the start: as PID 1 the process would otherwise ignore SIGTERM while starting. Before
@@ -51,6 +52,10 @@ const environment = z
     GITHUB_CLIENT_SECRET: optional,
     DISCORD_CLIENT_ID: optional,
     DISCORD_CLIENT_SECRET: optional,
+    // Reminders are sent only with all three (`npx web-push generate-vapid-keys`).
+    VAPID_PUBLIC_KEY: optional,
+    VAPID_PRIVATE_KEY: optional,
+    VAPID_SUBJECT: optional,
   })
   .transform((env, ctx) => {
     const providers: ServerConfig['providers'] = {}
@@ -88,7 +93,7 @@ function every(ms: number, task: () => Promise<void>) {
 
 const pool = new Pool({ connectionString: env.DATABASE_URL })
 
-const { app, auth, files, libraries, mcpLibraries, live, collectFiles } = createServer({
+const { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles } = createServer({
   pool,
   dataDir: env.DATA_DIR,
   ...(env.SNAPSHOT_DIR ? { snapshotDir: env.SNAPSHOT_DIR } : {}),
@@ -106,6 +111,15 @@ const { app, auth, files, libraries, mcpLibraries, live, collectFiles } = create
     secretAccessKey: env.S3_SECRET_ACCESS_KEY,
     ...(env.FILES_MAX_SIZE ? { maxSize: env.FILES_MAX_SIZE } : {}),
   },
+  ...(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT
+    ? {
+        push: webPushSender({
+          publicKey: env.VAPID_PUBLIC_KEY,
+          privateKey: env.VAPID_PRIVATE_KEY,
+          subject: env.VAPID_SUBJECT,
+        }),
+      }
+    : {}),
 })
 await migrateAll(pool, auth)
 // Garage may still be starting (compose only waits for its container).
@@ -139,6 +153,10 @@ const collecting = collectFiles
     )
   : undefined
 
+const reminding = every(60 * 1000, () =>
+  reminders.tick(Date.now()).catch((error: unknown) => console.error('Reminders failed', error)),
+)
+
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) =>
   console.log(`Keiko server on port ${info.port}`),
 )
@@ -149,6 +167,7 @@ stop = () => {
   server.close(() => {
     clearInterval(snapshotting)
     clearInterval(collecting)
+    clearInterval(reminding)
     void Promise.all([libraries.close(), mcpLibraries.close()])
       .then(() => pool.end())
       .then(() => process.exit(0))

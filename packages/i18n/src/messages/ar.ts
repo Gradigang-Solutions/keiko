@@ -153,6 +153,11 @@ export const ar: Catalog = {
     '{reviews, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {لا رزم} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}} اليوم - نحو {minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}.',
   'home.summaryNothing': 'لا شيء مستحق اليوم.',
   'home.dueToday': 'المستحق اليوم',
+  'reminder.daily.title': 'حان وقت المراجعة',
+  'reminder.daily.body':
+    '{count, plural, zero {لا مراجعات اليوم} one {مراجعة واحدة اليوم} two {مراجعتان اليوم} few {# مراجعات اليوم} many {# مراجعة اليوم} other {# مراجعة اليوم}}',
+  'reminder.streak.title': 'حافظ على سلسلتك',
+  'reminder.streak.body': 'لم تراجع اليوم بعد.',
   'home.dueTotal': '{cards, plural, other {بطاقة}} · ~{minutes} د',
   'home.kind.review': 'مراجعة',
   'home.kind.learning': 'قيد التعلم',

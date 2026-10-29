@@ -143,7 +143,13 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     async registerDevice(device: { deviceId: string; name: string; platform: string }) {
       await request('POST', '/devices', device)
     },
-    async setReminders({ deviceId, ...reminders }: { deviceId: string }): Promise<void> {
+    async setReminders({
+      deviceId,
+      ...reminders
+    }: {
+      deviceId: string
+      [field: string]: unknown
+    }): Promise<void> {
       await request('PUT', `/devices/${encodeURIComponent(deviceId)}/reminders`, reminders)
     },
     async pushKey(): Promise<string | null> {

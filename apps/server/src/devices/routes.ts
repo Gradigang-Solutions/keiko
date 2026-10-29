@@ -61,6 +61,10 @@ export function deviceRoutes(pool: Pool, auth: Auth) {
       'DELETE FROM keiko_devices WHERE user_id = $1 AND device_id = $2 RETURNING session_id',
       [session.user.id, c.req.param('deviceId')],
     )
+    await pool.query('DELETE FROM keiko_reminders WHERE user_id = $1 AND device_id = $2', [
+      session.user.id,
+      c.req.param('deviceId'),
+    ])
     const sessionId = removed.rows[0]?.session_id
     if (sessionId) {
       const context = await auth.$context

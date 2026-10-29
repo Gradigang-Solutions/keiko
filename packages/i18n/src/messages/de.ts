@@ -157,6 +157,11 @@ export const de: Catalog = {
     '{reviews, plural, one {# Karte} other {# Karten}} in {decks, plural, one {# Stapel} other {# Stapeln}} heute - etwa {minutes, plural, one {# Minute} other {# Minuten}}.',
   'home.summaryNothing': 'Heute ist nichts fällig.',
   'home.dueToday': 'Heute fällig',
+  'reminder.daily.title': 'Zeit zum Wiederholen',
+  'reminder.daily.body':
+    '{count, plural, one {# Wiederholung heute} other {# Wiederholungen heute}}',
+  'reminder.streak.title': 'Halte deine Serie',
+  'reminder.streak.body': 'Du hast heute noch nicht wiederholt.',
   'home.dueTotal': '{cards, plural, one {Karte} other {Karten}} · ~{minutes} Min.',
   'home.kind.review': 'Wiederholung',
   'home.kind.learning': 'Lernen',

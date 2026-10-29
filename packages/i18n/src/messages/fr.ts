@@ -158,6 +158,11 @@ export const fr: Catalog = {
     '{reviews, plural, one {# carte} other {# cartes}} dans {decks, plural, one {# deck} other {# decks}} aujourd’hui - environ {minutes, plural, one {# minute} other {# minutes}}.',
   'home.summaryNothing': 'Rien à réviser aujourd’hui.',
   'home.dueToday': 'À réviser aujourd’hui',
+  'reminder.daily.title': 'C’est l’heure de réviser',
+  'reminder.daily.body':
+    '{count, plural, one {# révision aujourd’hui} other {# révisions aujourd’hui}}',
+  'reminder.streak.title': 'Gardez votre série',
+  'reminder.streak.body': 'Vous n’avez pas encore révisé aujourd’hui.',
   'home.dueTotal': '{cards, plural, one {carte} other {cartes}} · ~{minutes} min',
   'home.kind.review': 'Révision',
   'home.kind.learning': 'Apprentissage',

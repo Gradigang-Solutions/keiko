@@ -17,16 +17,20 @@
     "@keiko/commands": "workspace:*",
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",
+    "@keiko/i18n": "workspace:*",
     "@keiko/mcp": "workspace:*",
     "@keiko/store-sqlite": "workspace:*",
     "better-auth": "^1.7.10",
     "hono": "^4.13.13",
+    "intl-messageformat": "^12.1.4",
     "pg": "^8.23.1",
+    "web-push": "^3.6.7",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.3.1",
     "@simplewebauthn/server": "^13.3.3",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "^8.23.1",
+    "@types/web-push": "^3.6.4"
   }
 }
