@@ -1,0 +1,48 @@
+import type { InterfaceLanguage } from '@keiko/core'
+import { useEffect, useSyncExternalStore } from 'react'
+import { useIntl } from 'react-intl'
+import { useDevice } from '@/shared/hooks/device/useDevice'
+import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
+import { useSyncView } from '@/shared/hooks/sync/useSyncView'
+import type { WebDevice } from '@/shared/lib/device'
+import type { SyncController } from '@/shared/lib/sync/controller'
+import { keepReminders, type ReminderState } from '../lib/keepReminders'
+import { askPermission } from '../lib/push'
+
+let state: ReminderState | null = null
+const listeners = new Set<() => void>()
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+// Upkeep in the background: offline, the next start or sync tries again.
+async function refresh(device: WebDevice, language: InterfaceLanguage) {
+  try {
+    state = await keepReminders(device, language)
+    for (const listener of listeners) listener()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+export function useKeepReminders(device: WebDevice, sync: SyncController) {
+  const language = useIntl().locale as InterfaceLanguage
+  const daily = useSettingValue('general.dailyReminder')
+  const streak = useSettingValue('general.streakReminder')
+  const { lastSyncedAt } = useSyncView(sync)
+  const wanted = JSON.stringify([daily, streak])
+  useEffect(() => {
+    void refresh(device, language)
+  }, [device, language, wanted, lastSyncedAt])
+}
+
+/** What stands between this device and its reminders, and asking for permission. */
+export function useReminderState() {
+  const device = useDevice()
+  const language = useIntl().locale as InterfaceLanguage
+  return {
+    state: useSyncExternalStore(subscribe, () => state),
+    allow: () => askPermission().then(() => refresh(device, language)),
+  }
+}

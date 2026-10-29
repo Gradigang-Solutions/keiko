@@ -5,6 +5,7 @@ import { SyncContext } from '@/shared/hooks/sync/useSync'
 import { useAppearanceFromSettings } from '@/theme/appearance'
 import { ThemeContext, useThemeFromSettings } from '@/theme/theme'
 import { LongChangesProvider } from './LongChangesProvider'
+import { useKeepReminders } from '@/features/reminders'
 import { SyncScreens } from '@/features/sync'
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage'
 import { SignInPage } from '@/pages/signIn/SignInPage'
@@ -20,6 +21,7 @@ export function Running({ device }: { device: WebDevice }) {
   useAppearanceFromSettings()
   const { sync, resumed } = useAccountSync(device)
   const { screen, splash } = useFirstScreen(device, sync, resumed)
+  useKeepReminders(device, sync)
   return (
     <SyncContext.Provider value={sync}>
       <ThemeContext.Provider value={theme}>

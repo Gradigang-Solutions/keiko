@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 import { FullScreen } from '@/shared/ui/page/FullScreen'
 import { PhoneBarProvider } from './PhoneBarProvider'
 import { Palette } from '@/features/palette'
+import { ReminderLauncher } from '@/features/reminders'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { useKeyboard } from './useKeyboard'
@@ -33,6 +34,7 @@ export function Shell() {
         </main>
         {phone && <TabBar />}
         <Palette />
+        <ReminderLauncher />
       </FullScreen>
     </PhoneBarProvider>
   )
@@ -69,7 +71,8 @@ function useStartScreen() {
   useEffect(() => {
     if (started) return
     started = true
-    if (launchedOn !== '/' || pathname !== '/') return
+    // A tapped reminder opens its review instead.
+    if (launchedOn !== '/' || pathname !== '/' || searchStr.includes('reminder=')) return
     void bus.query('settings.get', { section: 'general' }).then((general) => {
       const choice = general['general.startScreen'] as SettingValue<'general.startScreen'>
       if (choice === 'lastScreen') {

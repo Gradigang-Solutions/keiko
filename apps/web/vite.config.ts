@@ -45,6 +45,7 @@ export default defineConfig({
       workbox: {
         // `mjs`: pdf.js's worker; `wasm`: SQLite, for the Anki import.
         globPatterns: ['**/*.{js,mjs,wasm,css,html,svg,woff2}'],
+        importScripts: ['reminders-sw.js'],
         // Workbox skips files over 2 MiB by default and the build fails; the app must be precached whole.
         maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
         // CJK and Arabic fonts come in a hundred slices each: fetched as needed, kept once fetched.
