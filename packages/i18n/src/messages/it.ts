@@ -157,6 +157,10 @@ export const it: Catalog = {
     '{reviews, plural, one {# scheda} other {# schede}} in {decks, plural, one {# mazzo} other {# mazzi}} oggi - circa {minutes, plural, one {# minuto} other {# minuti}}.',
   'home.summaryNothing': 'Oggi non c’è niente da ripassare.',
   'home.dueToday': 'Da ripassare oggi',
+  'reminder.daily.title': 'È ora di ripassare',
+  'reminder.daily.body': '{count, plural, one {# ripasso oggi} other {# ripassi oggi}}',
+  'reminder.streak.title': 'Mantieni la tua serie',
+  'reminder.streak.body': 'Oggi non hai ancora ripassato.',
   'home.dueTotal': '{cards, plural, one {scheda} other {schede}} · ~{minutes} min',
   'home.kind.review': 'Ripasso',
   'home.kind.learning': 'In apprendimento',
@@ -898,6 +902,32 @@ export const it: Catalog = {
   'settings.resumeSession': 'Riprendi la sessione incompiuta',
   'settings.resumeSessionBody':
     'Proponi di continuare una sessione di ripasso lasciata a metà oggi.',
+  'settings.group.reminders': 'Promemoria',
+  'settings.reminders.caption':
+    'Inviati dal server: arrivano su questo dispositivo solo se è online e con l’accesso effettuato.',
+  'settings.dailyReminder': 'Promemoria di ripasso giornaliero',
+  'settings.dailyReminderBody':
+    'A quest’ora, quanti ripassi ti aspettano oggi. Non viene inviato nulla se non ce ne sono.',
+  'settings.streakReminder': 'Promemoria della serie',
+  'settings.streakReminderBody': 'A quest’ora, un promemoria se oggi non hai ancora ripassato.',
+  'settings.reminders.allow': 'Attiva le notifiche',
+  'settings.reminders.off': 'Disattivato',
+  'settings.reminders.needsPermission.title': 'Le notifiche di Keiko sono disattivate',
+  'settings.reminders.needsPermission':
+    'Consentile perché i tuoi promemoria arrivino su questo dispositivo.',
+  'settings.reminders.denied.title': 'Le notifiche sono bloccate',
+  'settings.reminders.denied':
+    'Il browser blocca le notifiche di Keiko. Consentile nelle impostazioni del sito, poi torna qui.',
+  'settings.reminders.needsHomeScreen.title': 'Aggiungi Keiko alla schermata Home',
+  'settings.reminders.needsHomeScreen':
+    'Su iPhone e iPad i promemoria arrivano solo a Keiko aperto dalla schermata Home: Condividi › Aggiungi alla schermata Home.',
+  'settings.reminders.unsupported.title': 'Questo browser non può mostrare notifiche',
+  'settings.reminders.unsupported':
+    'Usa un altro browser, o Keiko su un altro dispositivo, per ricevere i promemoria.',
+  'settings.reminders.noServer.title': 'I promemoria non sono configurati qui',
+  'settings.reminders.noServer': 'Questo server Keiko non invia ancora promemoria.',
+  'settings.reminders.noAccount.title': 'I promemoria richiedono un account',
+  'settings.reminders.noAccount': 'Li invia il server di Keiko: accedi per riceverli.',
   'settings.group.scheduling': 'Pianificazione',
   'settings.group.schedulingBody': 'Come si calcolano gli intervalli',
   'settings.schedulerBody': 'FSRS si adatta alla tua memoria. SM-2 corrisponde all’Anki classico.',
@@ -1772,6 +1802,7 @@ export const it: Catalog = {
   'command.account.signOut': 'Esci',
   'command.account.delete': 'Elimina account',
   'command.device.register': 'Registra questo dispositivo',
+  'command.device.reminders.set': 'Imposta i promemoria di questo dispositivo',
   'command.device.remove': 'Rimuovi dispositivo',
   'command.export.run': 'Esporta',
   'command.library.export': 'Esporta un file della libreria',

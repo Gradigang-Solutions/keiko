@@ -18,6 +18,9 @@ import { fileRoutes } from './files/routes.ts'
 import { createRateLimit } from './rateLimit.ts'
 import { migrateServer } from './schema.ts'
 import { createTokens } from './auth/tokens.ts'
+import type { PushSender } from './reminders/push.ts'
+import { reminderRoutes } from './reminders/routes.ts'
+import { createReminders } from './reminders/send.ts'
 
 export interface ServerConfig extends Omit<
   AuthConfig,
@@ -29,6 +32,8 @@ export interface ServerConfig extends Omit<
   files?: FilesConfig
   syncPerMinute?: number
   publicPerMinute?: number
+  /** Without it, no reminders are sent. */
+  push?: PushSender
 }
 
 // Set by the proxy in front, overwriting what the client sent; without one, every client shares one limit.
@@ -98,6 +103,7 @@ export function createServer(config: ServerConfig) {
   )
   const { storage } = libraries
   app.route('/', deviceRoutes(pool, auth))
+  app.route('/', reminderRoutes(pool, auth, config.push?.publicKey ?? null))
   app.route(
     '/',
     mcpRoutes({
@@ -133,7 +139,20 @@ export function createServer(config: ServerConfig) {
           referencedFiles: (userId) => libraries.referencedFiles(userId),
         })
     : null
-  return { app, auth, files, libraries, mcpLibraries, live, collectFiles: collect }
+  const reminders = createReminders({
+    pool,
+    libraries: mcpLibraries,
+    push: config.push ?? null,
+    async liveSession(sessionId) {
+      const context = await auth.$context
+      const session = await context.adapter.findOne<{ expiresAt: Date }>({
+        model: 'session',
+        where: [{ field: 'id', value: sessionId }],
+      })
+      return session !== null && session.expiresAt > new Date()
+    },
+  })
+  return { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles: collect }
 }
 
 /**

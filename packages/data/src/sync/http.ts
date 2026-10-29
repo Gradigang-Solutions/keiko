@@ -50,7 +50,7 @@ function createApiClient(
     ((input, init) => (globalThis as unknown as { fetch: Fetch }).fetch(input, init))
   const base = options.url.replace(/\/$/, '')
   return async function request<R>(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
     body?: unknown,
     as: 'json' | 'bytes' = 'json',
@@ -142,6 +142,18 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     },
     async registerDevice(device: { deviceId: string; name: string; platform: string }) {
       await request('POST', '/devices', device)
+    },
+    async setReminders({
+      deviceId,
+      ...reminders
+    }: {
+      deviceId: string
+      [field: string]: unknown
+    }): Promise<void> {
+      await request('PUT', `/devices/${encodeURIComponent(deviceId)}/reminders`, reminders)
+    },
+    async pushKey(): Promise<string | null> {
+      return (await request<{ publicKey: string | null }>('GET', '/reminders/key')).publicKey
     },
     async updateProfile(profile: { name?: string; image?: string | null }): Promise<void> {
       await request('POST', '/auth/update-user', profile)

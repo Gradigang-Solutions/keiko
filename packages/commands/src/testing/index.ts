@@ -27,6 +27,7 @@ import { openNodeLibraryFile, openNodeSqlite, writeNodeLibraryFile } from '@keik
 import { openSqliteChats } from '@keiko/store-sqlite'
 import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import type { Bus, ConfirmationRequest, RunRecord } from '../bus.ts'
+import type { DeviceReminders } from '../account/reminders.ts'
 import type { KeptHistory } from '../history.ts'
 import type {
   AnkiService,
@@ -74,6 +75,7 @@ function createFakeAccount(
     signOuts: 0,
     image: null as string | null,
     pictures: [] as string[],
+    reminders: new Map<string, DeviceReminders>(),
   }
   return {
     state,
@@ -118,6 +120,13 @@ function createFakeAccount(
         if (state.deleted) throw refuse('Sign in first')
         state.devices.add(device.deviceId)
         state.names.set(device.deviceId, device.name)
+      },
+      async setReminders(reminders: DeviceReminders) {
+        if (state.deleted) throw refuse('Sign in first')
+        state.reminders.set(reminders.deviceId, reminders)
+      },
+      async pushKey() {
+        return 'test-push-key'
       },
       async updateProfile(profile: { name?: string; image?: string | null }) {
         if (state.deleted) throw refuse('Sign in first')

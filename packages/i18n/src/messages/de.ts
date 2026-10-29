@@ -157,6 +157,11 @@ export const de: Catalog = {
     '{reviews, plural, one {# Karte} other {# Karten}} in {decks, plural, one {# Stapel} other {# Stapeln}} heute - etwa {minutes, plural, one {# Minute} other {# Minuten}}.',
   'home.summaryNothing': 'Heute ist nichts fällig.',
   'home.dueToday': 'Heute fällig',
+  'reminder.daily.title': 'Zeit zum Wiederholen',
+  'reminder.daily.body':
+    '{count, plural, one {# Wiederholung heute} other {# Wiederholungen heute}}',
+  'reminder.streak.title': 'Halte deine Serie',
+  'reminder.streak.body': 'Du hast heute noch nicht wiederholt.',
   'home.dueTotal': '{cards, plural, one {Karte} other {Karten}} · ~{minutes} Min.',
   'home.kind.review': 'Wiederholung',
   'home.kind.learning': 'Lernen',
@@ -900,6 +905,34 @@ export const de: Catalog = {
   'settings.resumeSession': 'Unterbrochene Sitzung fortsetzen',
   'settings.resumeSessionBody': 'Anbieten, eine heute begonnene Sitzung fortzusetzen.',
   'settings.group.scheduling': 'Planung',
+  'settings.group.reminders': 'Erinnerungen',
+  'settings.reminders.caption':
+    'Vom Server gesendet: Sie erreichen dieses Gerät nur, solange es online und angemeldet ist.',
+  'settings.dailyReminder': 'Tägliche Wiederholungserinnerung',
+  'settings.dailyReminderBody':
+    'Zu dieser Uhrzeit, wie viele Wiederholungen heute anstehen. Ist es keine, wird nichts gesendet.',
+  'settings.streakReminder': 'Serienerinnerung',
+  'settings.streakReminderBody':
+    'Zu dieser Uhrzeit ein Hinweis, falls du heute noch nicht wiederholt hast.',
+  'settings.reminders.allow': 'Mitteilungen aktivieren',
+  'settings.reminders.off': 'Aus',
+  'settings.reminders.needsPermission.title': 'Mitteilungen sind für Keiko aus',
+  'settings.reminders.needsPermission':
+    'Erlaube sie, damit deine Erinnerungen dieses Gerät erreichen.',
+  'settings.reminders.denied.title': 'Mitteilungen sind blockiert',
+  'settings.reminders.denied':
+    'Dein Browser blockiert die Mitteilungen von Keiko. Erlaube sie in den Website-Einstellungen und komm dann hierher zurück.',
+  'settings.reminders.needsHomeScreen.title': 'Füge Keiko zum Home-Bildschirm hinzu',
+  'settings.reminders.needsHomeScreen':
+    'Auf iPhone und iPad erreichen Erinnerungen Keiko nur, wenn es vom Home-Bildschirm geöffnet wird: Teilen › Zum Home-Bildschirm.',
+  'settings.reminders.unsupported.title': 'Dieser Browser kann keine Mitteilungen anzeigen',
+  'settings.reminders.unsupported':
+    'Nutze einen anderen Browser oder Keiko auf einem anderen Gerät, um Erinnerungen zu erhalten.',
+  'settings.reminders.noServer.title': 'Erinnerungen sind hier nicht eingerichtet',
+  'settings.reminders.noServer': 'Dieser Keiko-Server sendet noch keine Erinnerungen.',
+  'settings.reminders.noAccount.title': 'Erinnerungen brauchen ein Konto',
+  'settings.reminders.noAccount':
+    'Sie werden vom Server von Keiko gesendet: Melde dich an, um sie zu erhalten.',
   'settings.group.schedulingBody': 'Wie Intervalle berechnet werden',
   'settings.schedulerBody':
     'FSRS passt sich deinem Gedächtnis an. SM-2 entspricht dem klassischen Anki.',
@@ -1775,6 +1808,7 @@ export const de: Catalog = {
   'command.account.signOut': 'Abmelden',
   'command.account.delete': 'Konto löschen',
   'command.device.register': 'Dieses Gerät registrieren',
+  'command.device.reminders.set': 'Erinnerungen dieses Geräts festlegen',
   'command.device.remove': 'Gerät entfernen',
   'command.export.run': 'Exportieren',
   'command.library.export': 'Bibliotheksdatei exportieren',

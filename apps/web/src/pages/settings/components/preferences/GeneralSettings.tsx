@@ -5,6 +5,7 @@ import { SettingChoice } from '../SettingChoice'
 import { SettingSwitch } from '../SettingSwitch'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
 import { useSetting } from '../../hooks/useSetting'
+import { RemindersGroup } from './RemindersGroup'
 
 const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
 
@@ -60,6 +61,7 @@ export function GeneralSettings() {
           <SettingSwitch id="setting-resume" setting="general.resumeSession" />
         </SettingRow>
       </SettingsGroup>
+      <RemindersGroup />
     </>
   )
 }

@@ -158,6 +158,11 @@ export const fr: Catalog = {
     '{reviews, plural, one {# carte} other {# cartes}} dans {decks, plural, one {# deck} other {# decks}} aujourd’hui - environ {minutes, plural, one {# minute} other {# minutes}}.',
   'home.summaryNothing': 'Rien à réviser aujourd’hui.',
   'home.dueToday': 'À réviser aujourd’hui',
+  'reminder.daily.title': 'C’est l’heure de réviser',
+  'reminder.daily.body':
+    '{count, plural, one {# révision aujourd’hui} other {# révisions aujourd’hui}}',
+  'reminder.streak.title': 'Gardez votre série',
+  'reminder.streak.body': 'Vous n’avez pas encore révisé aujourd’hui.',
   'home.dueTotal': '{cards, plural, one {carte} other {cartes}} · ~{minutes} min',
   'home.kind.review': 'Révision',
   'home.kind.learning': 'Apprentissage',
@@ -903,6 +908,34 @@ export const fr: Catalog = {
   'settings.resumeSession': 'Reprendre la séance inachevée',
   'settings.resumeSessionBody':
     'Proposer de reprendre une séance de révision laissée en cours aujourd’hui.',
+  'settings.group.reminders': 'Rappels',
+  'settings.reminders.caption':
+    'Envoyés par le serveur : ils n’arrivent sur cet appareil que s’il est en ligne et connecté.',
+  'settings.dailyReminder': 'Rappel de révision quotidien',
+  'settings.dailyReminderBody':
+    'À cette heure, le nombre de révisions qui vous attendent aujourd’hui. Rien n’est envoyé s’il n’y en a aucune.',
+  'settings.streakReminder': 'Rappel de série',
+  'settings.streakReminderBody':
+    'À cette heure, un rappel si vous n’avez pas encore révisé aujourd’hui.',
+  'settings.reminders.allow': 'Activer les notifications',
+  'settings.reminders.off': 'Désactivé',
+  'settings.reminders.needsPermission.title': 'Les notifications sont désactivées pour Keiko',
+  'settings.reminders.needsPermission':
+    'Autorisez-les pour que vos rappels arrivent sur cet appareil.',
+  'settings.reminders.denied.title': 'Les notifications sont bloquées',
+  'settings.reminders.denied':
+    'Votre navigateur bloque les notifications de Keiko. Autorisez-les dans les réglages du site, puis revenez ici.',
+  'settings.reminders.needsHomeScreen.title': 'Ajoutez Keiko à votre écran d’accueil',
+  'settings.reminders.needsHomeScreen':
+    'Sur iPhone et iPad, les rappels n’arrivent qu’à Keiko ouvert depuis l’écran d’accueil : Partager › Sur l’écran d’accueil.',
+  'settings.reminders.unsupported.title': 'Ce navigateur ne peut pas afficher de notifications',
+  'settings.reminders.unsupported':
+    'Utilisez un autre navigateur, ou Keiko sur un autre appareil, pour recevoir des rappels.',
+  'settings.reminders.noServer.title': 'Les rappels ne sont pas configurés ici',
+  'settings.reminders.noServer': 'Ce serveur Keiko n’envoie pas encore de rappels.',
+  'settings.reminders.noAccount.title': 'Les rappels nécessitent un compte',
+  'settings.reminders.noAccount':
+    'Ils sont envoyés par le serveur de Keiko : connectez-vous pour les recevoir.',
   'settings.group.scheduling': 'Planification',
   'settings.group.schedulingBody': 'Comment les intervalles sont calculés',
   'settings.schedulerBody': 'FSRS s’adapte à votre mémoire. SM-2 reprend l’Anki classique.',
@@ -1786,6 +1819,7 @@ export const fr: Catalog = {
   'command.account.signOut': 'Se déconnecter',
   'command.account.delete': 'Supprimer le compte',
   'command.device.register': 'Enregistrer cet appareil',
+  'command.device.reminders.set': 'Définir les rappels de cet appareil',
   'command.device.remove': 'Retirer l’appareil',
   'command.export.run': 'Exporter',
   'command.library.export': 'Exporter un fichier de bibliothèque',

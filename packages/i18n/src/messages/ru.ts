@@ -158,6 +158,11 @@ export const ru: Catalog = {
     'Сегодня {reviews, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}} в {decks, plural, one {# колоде} few {# колодах} many {# колодах} other {# колодах}} - около {minutes, plural, one {# минуты} few {# минут} many {# минут} other {# минуты}}.',
   'home.summaryNothing': 'Сегодня повторять нечего.',
   'home.dueToday': 'На сегодня',
+  'reminder.daily.title': 'Пора повторить',
+  'reminder.daily.body':
+    '{count, plural, one {# повторение сегодня} few {# повторения сегодня} many {# повторений сегодня} other {# повторения сегодня}}',
+  'reminder.streak.title': 'Не прерывайте серию',
+  'reminder.streak.body': 'Вы ещё не повторяли сегодня.',
   'home.dueTotal':
     '{cards, plural, one {карточка} few {карточки} many {карточек} other {карточки}} · ~{minutes} мин',
   'home.kind.review': 'Повторение',
@@ -916,6 +921,32 @@ export const ru: Catalog = {
   'settings.resumeSession': 'Продолжать незаконченную сессию',
   'settings.resumeSessionBody': 'Предлагать продолжить сессию повторения, прерванную сегодня.',
   'settings.group.scheduling': 'Планирование',
+  'settings.group.reminders': 'Напоминания',
+  'settings.reminders.caption':
+    'Их отправляет сервер: они приходят на это устройство, только пока оно в сети и вход выполнен.',
+  'settings.dailyReminder': 'Ежедневное напоминание о повторении',
+  'settings.dailyReminderBody':
+    'В это время — сколько повторений ждёт сегодня. Если их нет, ничего не отправляется.',
+  'settings.streakReminder': 'Напоминание о серии',
+  'settings.streakReminderBody': 'В это время — напоминание, если вы ещё не повторяли сегодня.',
+  'settings.reminders.allow': 'Включить уведомления',
+  'settings.reminders.off': 'Выкл.',
+  'settings.reminders.needsPermission.title': 'Уведомления Keiko выключены',
+  'settings.reminders.needsPermission':
+    'Разрешите их, чтобы напоминания приходили на это устройство.',
+  'settings.reminders.denied.title': 'Уведомления заблокированы',
+  'settings.reminders.denied':
+    'Браузер блокирует уведомления Keiko. Разрешите их в настройках сайта и вернитесь сюда.',
+  'settings.reminders.needsHomeScreen.title': 'Добавьте Keiko на экран «Домой»',
+  'settings.reminders.needsHomeScreen':
+    'На iPhone и iPad напоминания приходят только в Keiko, открытый с экрана «Домой»: Поделиться › На экран «Домой».',
+  'settings.reminders.unsupported.title': 'Этот браузер не может показывать уведомления',
+  'settings.reminders.unsupported':
+    'Чтобы получать напоминания, используйте другой браузер или Keiko на другом устройстве.',
+  'settings.reminders.noServer.title': 'Напоминания здесь не настроены',
+  'settings.reminders.noServer': 'Этот сервер Keiko пока не отправляет напоминания.',
+  'settings.reminders.noAccount.title': 'Для напоминаний нужен аккаунт',
+  'settings.reminders.noAccount': 'Их отправляет сервер Keiko: войдите, чтобы получать их.',
   'settings.group.schedulingBody': 'Как считаются интервалы',
   'settings.schedulerBody': 'FSRS подстраивается под вашу память. SM-2 - как в классическом Anki.',
   'settings.retentionBody': 'Выше - больше повторений и меньше забытых карточек.',
@@ -1807,6 +1838,7 @@ export const ru: Catalog = {
   'command.account.signOut': 'Выйти',
   'command.account.delete': 'Удалить аккаунт',
   'command.device.register': 'Зарегистрировать это устройство',
+  'command.device.reminders.set': 'Настроить напоминания этого устройства',
   'command.device.remove': 'Удалить устройство',
   'command.export.run': 'Экспорт',
   'command.library.export': 'Экспортировать файл библиотеки',
