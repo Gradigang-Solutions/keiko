@@ -905,6 +905,25 @@ export const de: Catalog = {
   'settings.resumeSession': 'Unterbrochene Sitzung fortsetzen',
   'settings.resumeSessionBody': 'Anbieten, eine heute begonnene Sitzung fortzusetzen.',
   'settings.group.scheduling': 'Planung',
+  'settings.group.reminders': 'Erinnerungen',
+  'settings.reminders.caption':
+    'Vom Server gesendet: Sie erreichen dieses Gerät nur, solange es online und angemeldet ist.',
+  'settings.dailyReminder': 'Tägliche Wiederholungserinnerung',
+  'settings.dailyReminderBody':
+    'Zu dieser Uhrzeit, wie viele Wiederholungen heute anstehen. Ist es keine, wird nichts gesendet.',
+  'settings.streakReminder': 'Serienerinnerung',
+  'settings.streakReminderBody':
+    'Zu dieser Uhrzeit ein Hinweis, falls du heute noch nicht wiederholt hast.',
+  'settings.reminders.allow': 'Mitteilungen erlauben',
+  'settings.reminders.needsPermission':
+    'Keiko braucht deine Erlaubnis, um Mitteilungen anzuzeigen.',
+  'settings.reminders.denied':
+    'Mitteilungen sind für Keiko blockiert: Erlaube sie in den Website-Einstellungen deines Browsers.',
+  'settings.reminders.needsHomeScreen':
+    'Auf iPhone und iPad füge Keiko zuerst zum Home-Bildschirm hinzu (Teilen › Zum Home-Bildschirm) und schalte die Erinnerungen dort ein.',
+  'settings.reminders.unsupported': 'Dieser Browser kann keine Mitteilungen anzeigen.',
+  'settings.reminders.noServer': 'Erinnerungen sind auf diesem Server nicht verfügbar.',
+  'settings.reminders.noAccount': 'Melde dich an, um Erinnerungen zu erhalten.',
   'settings.group.schedulingBody': 'Wie Intervalle berechnet werden',
   'settings.schedulerBody':
     'FSRS passt sich deinem Gedächtnis an. SM-2 entspricht dem klassischen Anki.',

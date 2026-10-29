@@ -900,6 +900,22 @@ export const ar: Catalog = {
   'settings.resumeSession': 'استئناف الجلسة غير المكتملة',
   'settings.resumeSessionBody': 'اقتراح متابعة جلسة مراجعة تركتها في منتصفها اليوم.',
   'settings.group.scheduling': 'الجدولة',
+  'settings.group.reminders': 'التذكيرات',
+  'settings.reminders.caption':
+    'يرسلها الخادم: لا تصل إلى هذا الجهاز إلا وهو متصل بالإنترنت ومسجَّل الدخول.',
+  'settings.dailyReminder': 'تذكير المراجعة اليومية',
+  'settings.dailyReminderBody':
+    'في هذا الوقت، عدد المراجعات المنتظرة اليوم. لا يُرسل شيء إن لم تكن هناك مراجعات.',
+  'settings.streakReminder': 'تذكير سلسلة الأيام',
+  'settings.streakReminderBody': 'في هذا الوقت، تنبيه إن لم تراجع اليوم بعد.',
+  'settings.reminders.allow': 'السماح بالإشعارات',
+  'settings.reminders.needsPermission': 'يحتاج Keiko إلى إذن لعرض الإشعارات.',
+  'settings.reminders.denied': 'الإشعارات محظورة لـ Keiko: اسمح بها من إعدادات الموقع في متصفحك.',
+  'settings.reminders.needsHomeScreen':
+    'على iPhone وiPad، أضف Keiko أولًا إلى الشاشة الرئيسية (مشاركة › إضافة إلى الشاشة الرئيسية) ثم فعّل التذكيرات من هناك.',
+  'settings.reminders.unsupported': 'لا يستطيع هذا المتصفح عرض الإشعارات.',
+  'settings.reminders.noServer': 'التذكيرات غير متاحة على هذا الخادم.',
+  'settings.reminders.noAccount': 'سجّل الدخول لتصلك التذكيرات.',
   'settings.group.schedulingBody': 'كيف تُحسب الفواصل',
   'settings.schedulerBody': 'يتكيّف FSRS مع ذاكرتك. أما SM-2 فهو مثل Anki الكلاسيكي.',
   'settings.retentionBody': 'قيمة أعلى تعني مراجعات أكثر وبطاقات منسية أقل.',

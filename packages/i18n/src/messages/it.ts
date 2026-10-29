@@ -902,6 +902,23 @@ export const it: Catalog = {
   'settings.resumeSession': 'Riprendi la sessione incompiuta',
   'settings.resumeSessionBody':
     'Proponi di continuare una sessione di ripasso lasciata a metà oggi.',
+  'settings.group.reminders': 'Promemoria',
+  'settings.reminders.caption':
+    'Inviati dal server: arrivano su questo dispositivo solo se è online e con l’accesso effettuato.',
+  'settings.dailyReminder': 'Promemoria di ripasso giornaliero',
+  'settings.dailyReminderBody':
+    'A quest’ora, quanti ripassi ti aspettano oggi. Non viene inviato nulla se non ce ne sono.',
+  'settings.streakReminder': 'Promemoria della serie',
+  'settings.streakReminderBody': 'A quest’ora, un promemoria se oggi non hai ancora ripassato.',
+  'settings.reminders.allow': 'Consenti le notifiche',
+  'settings.reminders.needsPermission': 'Keiko ha bisogno del permesso per mostrare notifiche.',
+  'settings.reminders.denied':
+    'Le notifiche sono bloccate per Keiko: consentile nelle impostazioni del sito del browser.',
+  'settings.reminders.needsHomeScreen':
+    'Su iPhone e iPad, aggiungi prima Keiko alla schermata Home (Condividi › Aggiungi alla schermata Home) e attiva i promemoria da lì.',
+  'settings.reminders.unsupported': 'Questo browser non può mostrare notifiche.',
+  'settings.reminders.noServer': 'I promemoria non sono disponibili su questo server.',
+  'settings.reminders.noAccount': 'Accedi per ricevere i promemoria.',
   'settings.group.scheduling': 'Pianificazione',
   'settings.group.schedulingBody': 'Come si calcolano gli intervalli',
   'settings.schedulerBody': 'FSRS si adatta alla tua memoria. SM-2 corrisponde all’Anki classico.',

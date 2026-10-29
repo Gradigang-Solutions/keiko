@@ -7,6 +7,8 @@
     "apps/web": {
       // @tailwindcss/vite's peer, imported by ui-web's globals.css.
       "ignoreDependencies": ["tailwindcss"],
+      // Loaded by the generated service worker (workbox `importScripts`).
+      "entry": ["public/reminders-sw.js"],
     },
     "packages/ui-web": {
       "ignoreIssues": {

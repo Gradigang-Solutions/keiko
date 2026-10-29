@@ -900,6 +900,23 @@ export const es: Catalog = {
   'settings.resumeSession': 'Reanudar la sesión sin terminar',
   'settings.resumeSessionBody': 'Ofrecer continuar una sesión de repaso que dejaste a medias hoy.',
   'settings.group.scheduling': 'Planificación',
+  'settings.group.reminders': 'Recordatorios',
+  'settings.reminders.caption':
+    'Los envía el servidor: solo llegan a este dispositivo mientras esté en línea y con la sesión iniciada.',
+  'settings.dailyReminder': 'Recordatorio diario de repaso',
+  'settings.dailyReminderBody':
+    'A esta hora, cuántos repasos te esperan hoy. No se envía nada si no hay ninguno.',
+  'settings.streakReminder': 'Recordatorio de racha',
+  'settings.streakReminderBody': 'A esta hora, un aviso si todavía no has repasado hoy.',
+  'settings.reminders.allow': 'Permitir notificaciones',
+  'settings.reminders.needsPermission': 'Keiko necesita permiso para mostrar notificaciones.',
+  'settings.reminders.denied':
+    'Las notificaciones de Keiko están bloqueadas: permítelas en la configuración del sitio de tu navegador.',
+  'settings.reminders.needsHomeScreen':
+    'En iPhone y iPad, primero añade Keiko a la pantalla de inicio (Compartir › Añadir a pantalla de inicio) y activa los recordatorios desde ahí.',
+  'settings.reminders.unsupported': 'Este navegador no puede mostrar notificaciones.',
+  'settings.reminders.noServer': 'Los recordatorios no están disponibles en este servidor.',
+  'settings.reminders.noAccount': 'Inicia sesión para recibir recordatorios.',
   'settings.group.schedulingBody': 'Cómo se calculan los intervalos',
   'settings.schedulerBody': 'FSRS se adapta a tu memoria. SM-2 equivale al Anki clásico.',
   'settings.retentionBody': 'Más alto significa más repasos y menos tarjetas olvidadas.',

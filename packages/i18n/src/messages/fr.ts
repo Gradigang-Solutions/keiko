@@ -908,6 +908,25 @@ export const fr: Catalog = {
   'settings.resumeSession': 'Reprendre la séance inachevée',
   'settings.resumeSessionBody':
     'Proposer de reprendre une séance de révision laissée en cours aujourd’hui.',
+  'settings.group.reminders': 'Rappels',
+  'settings.reminders.caption':
+    'Envoyés par le serveur : ils n’arrivent sur cet appareil que s’il est en ligne et connecté.',
+  'settings.dailyReminder': 'Rappel de révision quotidien',
+  'settings.dailyReminderBody':
+    'À cette heure, le nombre de révisions qui vous attendent aujourd’hui. Rien n’est envoyé s’il n’y en a aucune.',
+  'settings.streakReminder': 'Rappel de série',
+  'settings.streakReminderBody':
+    'À cette heure, un rappel si vous n’avez pas encore révisé aujourd’hui.',
+  'settings.reminders.allow': 'Autoriser les notifications',
+  'settings.reminders.needsPermission':
+    'Keiko a besoin de votre autorisation pour afficher des notifications.',
+  'settings.reminders.denied':
+    'Les notifications sont bloquées pour Keiko : autorisez-les dans les réglages du site de votre navigateur.',
+  'settings.reminders.needsHomeScreen':
+    'Sur iPhone et iPad, ajoutez d’abord Keiko à votre écran d’accueil (Partager › Sur l’écran d’accueil), puis activez les rappels depuis celui-ci.',
+  'settings.reminders.unsupported': 'Ce navigateur ne peut pas afficher de notifications.',
+  'settings.reminders.noServer': 'Les rappels ne sont pas disponibles sur ce serveur.',
+  'settings.reminders.noAccount': 'Connectez-vous pour recevoir des rappels.',
   'settings.group.scheduling': 'Planification',
   'settings.group.schedulingBody': 'Comment les intervalles sont calculés',
   'settings.schedulerBody': 'FSRS s’adapte à votre mémoire. SM-2 reprend l’Anki classique.',

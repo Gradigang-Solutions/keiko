@@ -864,6 +864,23 @@ export const ko: Catalog = {
   'settings.resumeSession': '마치지 않은 세션 이어 하기',
   'settings.resumeSessionBody': '오늘 중간에 멈춘 복습 세션을 이어 하도록 제안해요.',
   'settings.group.scheduling': '일정',
+  'settings.group.reminders': '알림',
+  'settings.reminders.caption':
+    '서버에서 보냅니다: 이 기기가 온라인 상태이고 로그인되어 있을 때만 도착합니다.',
+  'settings.dailyReminder': '매일 복습 알림',
+  'settings.dailyReminderBody':
+    '이 시간에 오늘 기다리는 복습 수를 알려 드립니다. 복습이 없으면 보내지 않습니다.',
+  'settings.streakReminder': '연속 기록 알림',
+  'settings.streakReminderBody': '오늘 아직 복습하지 않았다면 이 시간에 알려 드립니다.',
+  'settings.reminders.allow': '알림 허용',
+  'settings.reminders.needsPermission': 'Keiko가 알림을 표시하려면 권한이 필요합니다.',
+  'settings.reminders.denied':
+    'Keiko의 알림이 차단되어 있습니다: 브라우저의 사이트 설정에서 허용하세요.',
+  'settings.reminders.needsHomeScreen':
+    'iPhone과 iPad에서는 먼저 Keiko를 홈 화면에 추가한 뒤(공유 › 홈 화면에 추가) 거기서 알림을 켜세요.',
+  'settings.reminders.unsupported': '이 브라우저는 알림을 표시할 수 없습니다.',
+  'settings.reminders.noServer': '이 서버에서는 알림을 사용할 수 없습니다.',
+  'settings.reminders.noAccount': '알림을 받으려면 로그인하세요.',
   'settings.group.schedulingBody': '간격 계산 방식',
   'settings.schedulerBody': 'FSRS는 기억에 맞춰 조정돼요. SM-2는 기존 Anki와 같아요.',
   'settings.retentionBody': '높을수록 복습이 많아지고 잊는 카드가 줄어요.',

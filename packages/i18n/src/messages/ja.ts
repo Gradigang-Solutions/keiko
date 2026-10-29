@@ -869,6 +869,23 @@ export const ja: Catalog = {
   'settings.resumeSession': '未完了のセッションを再開',
   'settings.resumeSessionBody': '今日途中でやめた復習セッションの再開を提案します。',
   'settings.group.scheduling': 'スケジュール',
+  'settings.group.reminders': 'リマインダー',
+  'settings.reminders.caption':
+    'サーバーから送信されます。このデバイスがオンラインでサインインしている間だけ届きます。',
+  'settings.dailyReminder': '毎日の復習リマインダー',
+  'settings.dailyReminderBody':
+    'この時刻に、今日の復習の件数をお知らせします。復習がない日は送信されません。',
+  'settings.streakReminder': '連続記録のリマインダー',
+  'settings.streakReminderBody': 'この時刻までに今日まだ復習していなければお知らせします。',
+  'settings.reminders.allow': '通知を許可',
+  'settings.reminders.needsPermission': 'Keiko が通知を表示するには許可が必要です。',
+  'settings.reminders.denied':
+    'Keiko の通知はブロックされています。ブラウザのサイト設定で許可してください。',
+  'settings.reminders.needsHomeScreen':
+    'iPhone と iPad では、先に Keiko をホーム画面に追加し（共有 › ホーム画面に追加）、そこからリマインダーをオンにしてください。',
+  'settings.reminders.unsupported': 'このブラウザは通知を表示できません。',
+  'settings.reminders.noServer': 'このサーバーではリマインダーを利用できません。',
+  'settings.reminders.noAccount': 'リマインダーを受け取るにはサインインしてください。',
   'settings.group.schedulingBody': '間隔の計算方法',
   'settings.schedulerBody': 'FSRSはあなたの記憶に合わせます。SM-2は従来のAnkiと同じです。',
   'settings.retentionBody': '高いほど復習が増え、忘れるカードが減ります。',

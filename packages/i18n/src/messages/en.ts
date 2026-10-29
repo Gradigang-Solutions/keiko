@@ -1103,6 +1103,23 @@ export const en = {
   'settings.resumeSession': 'Resume unfinished session',
   'settings.resumeSessionBody': 'Offer to continue a review session you left part-way today.',
   'settings.group.scheduling': 'Scheduling',
+  'settings.group.reminders': 'Reminders',
+  'settings.reminders.caption':
+    'Sent by the server: they reach this device only while it’s online and signed in.',
+  'settings.dailyReminder': 'Daily review reminder',
+  'settings.dailyReminderBody':
+    'At this time, how many reviews are waiting today. Nothing is sent when none are.',
+  'settings.streakReminder': 'Streak reminder',
+  'settings.streakReminderBody': 'At this time, a nudge if you haven’t reviewed yet today.',
+  'settings.reminders.allow': 'Allow notifications',
+  'settings.reminders.needsPermission': 'Keiko needs permission to show notifications.',
+  'settings.reminders.denied':
+    'Notifications are blocked for Keiko: allow them in your browser’s site settings.',
+  'settings.reminders.needsHomeScreen':
+    'On iPhone and iPad, add Keiko to your Home Screen first (Share › Add to Home Screen) and turn reminders on there.',
+  'settings.reminders.unsupported': 'This browser can’t show notifications.',
+  'settings.reminders.noServer': 'Reminders aren’t available on this server.',
+  'settings.reminders.noAccount': 'Sign in to get reminders.',
   'settings.group.schedulingBody': 'How intervals are calculated',
   'settings.schedulerBody': 'FSRS adapts to your memory. SM-2 matches classic Anki.',
   'settings.retentionBody': 'Higher means more reviews, and fewer cards forgotten.',

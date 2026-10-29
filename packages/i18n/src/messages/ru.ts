@@ -921,6 +921,23 @@ export const ru: Catalog = {
   'settings.resumeSession': 'Продолжать незаконченную сессию',
   'settings.resumeSessionBody': 'Предлагать продолжить сессию повторения, прерванную сегодня.',
   'settings.group.scheduling': 'Планирование',
+  'settings.group.reminders': 'Напоминания',
+  'settings.reminders.caption':
+    'Их отправляет сервер: они приходят на это устройство, только пока оно в сети и вход выполнен.',
+  'settings.dailyReminder': 'Ежедневное напоминание о повторении',
+  'settings.dailyReminderBody':
+    'В это время — сколько повторений ждёт сегодня. Если их нет, ничего не отправляется.',
+  'settings.streakReminder': 'Напоминание о серии',
+  'settings.streakReminderBody': 'В это время — напоминание, если вы ещё не повторяли сегодня.',
+  'settings.reminders.allow': 'Разрешить уведомления',
+  'settings.reminders.needsPermission': 'Keiko нужно разрешение, чтобы показывать уведомления.',
+  'settings.reminders.denied':
+    'Уведомления Keiko заблокированы: разрешите их в настройках сайта в браузере.',
+  'settings.reminders.needsHomeScreen':
+    'На iPhone и iPad сначала добавьте Keiko на экран «Домой» (Поделиться › На экран «Домой») и включите напоминания там.',
+  'settings.reminders.unsupported': 'Этот браузер не может показывать уведомления.',
+  'settings.reminders.noServer': 'Напоминания недоступны на этом сервере.',
+  'settings.reminders.noAccount': 'Войдите, чтобы получать напоминания.',
   'settings.group.schedulingBody': 'Как считаются интервалы',
   'settings.schedulerBody': 'FSRS подстраивается под вашу память. SM-2 - как в классическом Anki.',
   'settings.retentionBody': 'Выше - больше повторений и меньше забытых карточек.',
