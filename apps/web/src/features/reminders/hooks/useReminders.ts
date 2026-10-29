@@ -16,14 +16,28 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
-// Upkeep in the background: offline, the next start or sync tries again.
-async function refresh(device: WebDevice, language: InterfaceLanguage) {
-  try {
-    state = await keepReminders(device, language)
-    for (const listener of listeners) listener()
-  } catch (error) {
-    console.error(error)
-  }
+let running: Promise<void> | null = null
+let again = false
+
+/**
+ * One at a time, read again when asked meanwhile: an older run finishing last would hand the
+ * server settings that have changed since. Offline, the next start or sync tries again.
+ */
+function refresh(device: WebDevice, language: InterfaceLanguage): Promise<void> {
+  again = true
+  running ??= (async () => {
+    while (again) {
+      again = false
+      try {
+        state = await keepReminders(device, language)
+        for (const listener of listeners) listener()
+      } catch (error) {
+        console.error(error)
+      }
+    }
+    running = null
+  })()
+  return running
 }
 
 export function useKeepReminders(device: WebDevice, sync: SyncController) {

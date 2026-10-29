@@ -35,6 +35,8 @@ const bytesOf = (base64url: string) =>
 /** The browser's subscription, made if there's none; null when it can't push. */
 export async function pushSubscription(publicKey: string) {
   if (pushSupport() !== 'ready') return null
+  // No service worker in development: `ready` would never settle.
+  if (import.meta.env.DEV) return null
   const { pushManager } = await navigator.serviceWorker.ready
   const subscription =
     (await pushManager.getSubscription()) ??
