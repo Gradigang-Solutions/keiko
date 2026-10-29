@@ -23,6 +23,16 @@ describe('bus', () => {
     })
   })
 
+  test('a query runs in the time zone it is given', async () => {
+    const { bus } = createTestApp({ start: Date.UTC(2026, 9, 29, 20), timeZone: 'UTC' })
+
+    expect((await bus.query('review.today.get')).day).toBe('2026-10-29')
+    // 09:00 the next morning in Auckland (UTC+13).
+    expect(
+      (await bus.query('review.today.get', undefined, { timeZone: 'Pacific/Auckland' })).day,
+    ).toBe('2026-10-30')
+  })
+
   test('a run listener that throws fails neither the command nor its undo', async () => {
     const errors: unknown[] = []
     const app = createTestApp({ onListenerError: (error) => errors.push(error) })

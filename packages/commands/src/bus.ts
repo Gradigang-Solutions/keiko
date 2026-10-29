@@ -55,6 +55,8 @@ export interface ExecuteOptions {
 export interface QueryOptions {
   actor?: Actor
   reads?: ReadTables
+  /** The server reads one library for devices in several zones. */
+  timeZone?: string
 }
 
 export interface ConfirmationRequest {
@@ -738,7 +740,7 @@ export function createBus(options: BusOptions): Bus {
         actor,
         commands: commandList,
         now: now(),
-        timeZone: timeZone(),
+        timeZone: queryOptions?.timeZone ?? timeZone(),
         history: { steps: history.steps },
         dryRun: (proposal: ProposalRow) =>
           draftProposal(dryRunOf(newRun(proposal.source.actor, {})), proposal),
