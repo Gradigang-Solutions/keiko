@@ -871,6 +871,7 @@ export const en = {
   'command.account.signOut': 'Sign out',
   'command.account.delete': 'Delete account',
   'command.device.register': 'Register this device',
+  'command.device.reminders.set': 'Set this device’s reminders',
   'command.device.remove': 'Remove device',
   'command.connection.remove': 'Disconnect app',
   'command.export.run': 'Export',

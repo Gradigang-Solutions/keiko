@@ -1756,6 +1756,7 @@ export const ar: Catalog = {
   'command.account.signOut': 'تسجيل الخروج',
   'command.account.delete': 'حذف الحساب',
   'command.device.register': 'تسجيل هذا الجهاز',
+  'command.device.reminders.set': 'ضبط تذكيرات هذا الجهاز',
   'command.device.remove': 'إزالة الجهاز',
   'command.export.run': 'تصدير',
   'command.library.export': 'تصدير ملف مكتبة',

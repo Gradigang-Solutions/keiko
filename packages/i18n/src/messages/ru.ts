@@ -1807,6 +1807,7 @@ export const ru: Catalog = {
   'command.account.signOut': 'Выйти',
   'command.account.delete': 'Удалить аккаунт',
   'command.device.register': 'Зарегистрировать это устройство',
+  'command.device.reminders.set': 'Настроить напоминания этого устройства',
   'command.device.remove': 'Удалить устройство',
   'command.export.run': 'Экспорт',
   'command.library.export': 'Экспортировать файл библиотеки',

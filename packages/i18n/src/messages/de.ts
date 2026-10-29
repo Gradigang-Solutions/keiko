@@ -1775,6 +1775,7 @@ export const de: Catalog = {
   'command.account.signOut': 'Abmelden',
   'command.account.delete': 'Konto löschen',
   'command.device.register': 'Dieses Gerät registrieren',
+  'command.device.reminders.set': 'Erinnerungen dieses Geräts festlegen',
   'command.device.remove': 'Gerät entfernen',
   'command.export.run': 'Exportieren',
   'command.library.export': 'Bibliotheksdatei exportieren',

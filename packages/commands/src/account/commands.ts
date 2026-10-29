@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
 import type { AccountService, Services } from '../services.ts'
 import { CommandError } from '../errors.ts'
+import { deviceReminders } from './reminders.ts'
 
 async function account<T>(services: Services, call: (account: AccountService) => Promise<T>) {
   if (!services.account) throw new CommandError('failed', 'Sign in to an account first')
@@ -217,6 +218,24 @@ const deviceRegister = defineCommand({
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })
 
+const deviceRemindersSet = defineCommand({
+  id: 'device.reminders.set',
+  title: 'Set this device’s reminders',
+  schema: deviceReminders,
+  writes: false,
+  ai: 'never',
+  long: true,
+  execute: (reminders, ctx) => account(ctx.services, (a) => a.setReminders(reminders)),
+})
+
+/** The server's public push key; null when it sends no reminders. */
+const devicePushKeyGet = defineQuery({
+  id: 'device.pushKey.get',
+  title: 'Notification key',
+  ai: 'never',
+  run: (_params, ctx) => account(ctx.services, (a) => a.pushKey()),
+})
+
 const accountGet = defineQuery({
   id: 'account.get',
   title: 'This library’s account',
@@ -245,8 +264,9 @@ export const commands = [
   accountSignOut,
   accountDelete,
   deviceRegister,
+  deviceRemindersSet,
   deviceRemove,
   connectionRemove,
 ] as const
 
-export const queries = [deviceList, connectionList, accountGet] as const
+export const queries = [deviceList, devicePushKeyGet, connectionList, accountGet] as const

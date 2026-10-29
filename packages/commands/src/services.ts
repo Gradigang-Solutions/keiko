@@ -1,6 +1,7 @@
 import type { AgentTools, Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type { Chats, SyncRow } from '@keiko/core'
+import type { DeviceReminders } from './account/reminders.ts'
 import type { Answers } from './ai/answers.ts'
 import type { Progress, Signal } from './define.ts'
 import type { UiService } from './ui/types.ts'
@@ -97,6 +98,9 @@ export interface AccountService {
   }>
   removeConnection(clientId: string): Promise<void>
   registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
+  setReminders(reminders: DeviceReminders): Promise<void>
+  /** Null when the server sends no reminders. */
+  pushKey(): Promise<string | null>
   updateProfile(profile: { name?: string; image?: string | null }): Promise<void>
   /** A public, absolute URL: other devices and apps show it without a session. */
   pictureUrl(userId: string, hash: string): Promise<string>

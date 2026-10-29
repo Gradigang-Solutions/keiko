@@ -1659,6 +1659,7 @@ export const zh: Catalog = {
   'command.account.signOut': '退出登录',
   'command.account.delete': '删除账户',
   'command.device.register': '注册此设备',
+  'command.device.reminders.set': '设置此设备的提醒',
   'command.device.remove': '移除设备',
   'command.export.run': '导出',
   'command.library.export': '导出资料库文件',

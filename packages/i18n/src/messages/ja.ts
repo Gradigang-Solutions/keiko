@@ -1723,6 +1723,7 @@ export const ja: Catalog = {
   'command.account.signOut': 'サインアウト',
   'command.account.delete': 'アカウントを削除',
   'command.device.register': 'このデバイスを登録',
+  'command.device.reminders.set': 'このデバイスのリマインダーを設定',
   'command.device.remove': 'デバイスを削除',
   'command.export.run': 'エクスポート',
   'command.library.export': 'ライブラリファイルを書き出す',

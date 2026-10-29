@@ -1772,6 +1772,7 @@ export const it: Catalog = {
   'command.account.signOut': 'Esci',
   'command.account.delete': 'Elimina account',
   'command.device.register': 'Registra questo dispositivo',
+  'command.device.reminders.set': 'Imposta i promemoria di questo dispositivo',
   'command.device.remove': 'Rimuovi dispositivo',
   'command.export.run': 'Esporta',
   'command.library.export': 'Esporta un file della libreria',

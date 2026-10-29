@@ -1704,6 +1704,7 @@ export const ko: Catalog = {
   'command.account.signOut': '로그아웃',
   'command.account.delete': '계정 삭제',
   'command.device.register': '이 기기 등록',
+  'command.device.reminders.set': '이 기기의 알림 설정',
   'command.device.remove': '기기 제거',
   'command.export.run': '내보내기',
   'command.library.export': '라이브러리 파일 내보내기',

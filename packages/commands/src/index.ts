@@ -39,6 +39,7 @@ export {
   type ChatEntry,
   type ContextItem,
 } from './ai/conversation.ts'
+export { deviceReminders, type DeviceReminders } from './account/reminders.ts'
 export { isUnnamed, passkeyEmail, realEmail, UNNAMED_ACCOUNT } from './account/commands.ts'
 export { sortsDescending } from './content/search.ts'
 export { MAX_PAGE_ROWS, PAGE_ROWS, type Paging } from './paging.ts'
