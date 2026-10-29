@@ -919,16 +919,23 @@ export const fr: Catalog = {
     'À cette heure, un rappel si vous n’avez pas encore révisé aujourd’hui.',
   'settings.reminders.allow': 'Activer les notifications',
   'settings.reminders.off': 'Désactivé',
-  'settings.reminders.notifications': 'Notifications',
+  'settings.reminders.needsPermission.title': 'Les notifications sont désactivées pour Keiko',
   'settings.reminders.needsPermission':
-    'Keiko a besoin de votre autorisation pour afficher des notifications.',
+    'Autorisez-les pour que vos rappels arrivent sur cet appareil.',
+  'settings.reminders.denied.title': 'Les notifications sont bloquées',
   'settings.reminders.denied':
-    'Les notifications sont bloquées pour Keiko : autorisez-les dans les réglages du site de votre navigateur.',
+    'Votre navigateur bloque les notifications de Keiko. Autorisez-les dans les réglages du site, puis revenez ici.',
+  'settings.reminders.needsHomeScreen.title': 'Ajoutez Keiko à votre écran d’accueil',
   'settings.reminders.needsHomeScreen':
-    'Sur iPhone et iPad, ajoutez d’abord Keiko à votre écran d’accueil (Partager › Sur l’écran d’accueil), puis activez les rappels depuis celui-ci.',
-  'settings.reminders.unsupported': 'Ce navigateur ne peut pas afficher de notifications.',
-  'settings.reminders.noServer': 'Les rappels ne sont pas disponibles sur ce serveur.',
-  'settings.reminders.noAccount': 'Connectez-vous pour recevoir des rappels.',
+    'Sur iPhone et iPad, les rappels n’arrivent qu’à Keiko ouvert depuis l’écran d’accueil : Partager › Sur l’écran d’accueil.',
+  'settings.reminders.unsupported.title': 'Ce navigateur ne peut pas afficher de notifications',
+  'settings.reminders.unsupported':
+    'Utilisez un autre navigateur, ou Keiko sur un autre appareil, pour recevoir des rappels.',
+  'settings.reminders.noServer.title': 'Les rappels ne sont pas configurés ici',
+  'settings.reminders.noServer': 'Ce serveur Keiko n’envoie pas encore de rappels.',
+  'settings.reminders.noAccount.title': 'Les rappels nécessitent un compte',
+  'settings.reminders.noAccount':
+    'Ils sont envoyés par le serveur de Keiko : connectez-vous pour les recevoir.',
   'settings.group.scheduling': 'Planification',
   'settings.group.schedulingBody': 'Comment les intervalles sont calculés',
   'settings.schedulerBody': 'FSRS s’adapte à votre mémoire. SM-2 reprend l’Anki classique.',

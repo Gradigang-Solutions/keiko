@@ -7,7 +7,7 @@ import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 import type { WebDevice } from '@/shared/lib/device'
 import type { SyncController } from '@/shared/lib/sync/controller'
 import { keepReminders, type ReminderState } from '../lib/keepReminders'
-import { askPermission } from '../lib/push'
+import { askPermission, pushSupport } from '../lib/push'
 
 let state: ReminderState | null = null
 const listeners = new Set<() => void>()
@@ -33,6 +33,9 @@ function refresh(device: WebDevice, language: InterfaceLanguage): Promise<void> 
         for (const listener of listeners) listener()
       } catch (error) {
         console.error(error)
+        // What this browser can do doesn't wait on the server.
+        if (device.library.accountId) state = pushSupport()
+        for (const listener of listeners) listener()
       }
     }
     running = null

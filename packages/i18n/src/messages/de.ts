@@ -916,16 +916,23 @@ export const de: Catalog = {
     'Zu dieser Uhrzeit ein Hinweis, falls du heute noch nicht wiederholt hast.',
   'settings.reminders.allow': 'Mitteilungen aktivieren',
   'settings.reminders.off': 'Aus',
-  'settings.reminders.notifications': 'Mitteilungen',
+  'settings.reminders.needsPermission.title': 'Mitteilungen sind für Keiko aus',
   'settings.reminders.needsPermission':
-    'Keiko braucht deine Erlaubnis, um Mitteilungen anzuzeigen.',
+    'Erlaube sie, damit deine Erinnerungen dieses Gerät erreichen.',
+  'settings.reminders.denied.title': 'Mitteilungen sind blockiert',
   'settings.reminders.denied':
-    'Mitteilungen sind für Keiko blockiert: Erlaube sie in den Website-Einstellungen deines Browsers.',
+    'Dein Browser blockiert die Mitteilungen von Keiko. Erlaube sie in den Website-Einstellungen und komm dann hierher zurück.',
+  'settings.reminders.needsHomeScreen.title': 'Füge Keiko zum Home-Bildschirm hinzu',
   'settings.reminders.needsHomeScreen':
-    'Auf iPhone und iPad füge Keiko zuerst zum Home-Bildschirm hinzu (Teilen › Zum Home-Bildschirm) und schalte die Erinnerungen dort ein.',
-  'settings.reminders.unsupported': 'Dieser Browser kann keine Mitteilungen anzeigen.',
-  'settings.reminders.noServer': 'Erinnerungen sind auf diesem Server nicht verfügbar.',
-  'settings.reminders.noAccount': 'Melde dich an, um Erinnerungen zu erhalten.',
+    'Auf iPhone und iPad erreichen Erinnerungen Keiko nur, wenn es vom Home-Bildschirm geöffnet wird: Teilen › Zum Home-Bildschirm.',
+  'settings.reminders.unsupported.title': 'Dieser Browser kann keine Mitteilungen anzeigen',
+  'settings.reminders.unsupported':
+    'Nutze einen anderen Browser oder Keiko auf einem anderen Gerät, um Erinnerungen zu erhalten.',
+  'settings.reminders.noServer.title': 'Erinnerungen sind hier nicht eingerichtet',
+  'settings.reminders.noServer': 'Dieser Keiko-Server sendet noch keine Erinnerungen.',
+  'settings.reminders.noAccount.title': 'Erinnerungen brauchen ein Konto',
+  'settings.reminders.noAccount':
+    'Sie werden vom Server von Keiko gesendet: Melde dich an, um sie zu erhalten.',
   'settings.group.schedulingBody': 'Wie Intervalle berechnet werden',
   'settings.schedulerBody':
     'FSRS passt sich deinem Gedächtnis an. SM-2 entspricht dem klassischen Anki.',

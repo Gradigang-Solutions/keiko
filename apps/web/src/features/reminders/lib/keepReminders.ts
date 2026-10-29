@@ -1,5 +1,6 @@
 import type { SettingValue } from '@keiko/commands'
 import type { InterfaceLanguage } from '@keiko/core'
+import { deviceName } from '@/features/account'
 import type { WebDevice } from '@/shared/lib/device'
 import { pushSubscription, pushSupport, type PushSupport } from './push'
 
@@ -23,6 +24,12 @@ export async function keepReminders(
   const daily = general['general.dailyReminder'] as Reminder
   const streak = general['general.streakReminder'] as Reminder
   const subscription = daily.enabled || streak.enabled ? await pushSubscription(publicKey) : null
+  // Registered at sign-in, where a failure isn't tried again; registering again changes nothing.
+  await bus.execute('device.register', {
+    deviceId: device.deviceId,
+    name: deviceName(),
+    platform: 'web',
+  })
   await bus.execute('device.reminders.set', {
     deviceId: device.deviceId,
     subscription,

@@ -879,15 +879,23 @@ export const ja: Catalog = {
   'settings.streakReminderBody': 'この時刻までに今日まだ復習していなければお知らせします。',
   'settings.reminders.allow': '通知をオンにする',
   'settings.reminders.off': 'オフ',
-  'settings.reminders.notifications': '通知',
-  'settings.reminders.needsPermission': 'Keiko が通知を表示するには許可が必要です。',
+  'settings.reminders.needsPermission.title': 'Keiko の通知がオフです',
+  'settings.reminders.needsPermission':
+    'リマインダーをこのデバイスに届けるには、通知を許可してください。',
+  'settings.reminders.denied.title': '通知がブロックされています',
   'settings.reminders.denied':
-    'Keiko の通知はブロックされています。ブラウザのサイト設定で許可してください。',
+    'ブラウザが Keiko の通知をブロックしています。サイトの設定で許可してから、ここに戻ってください。',
+  'settings.reminders.needsHomeScreen.title': 'Keiko をホーム画面に追加してください',
   'settings.reminders.needsHomeScreen':
-    'iPhone と iPad では、先に Keiko をホーム画面に追加し（共有 › ホーム画面に追加）、そこからリマインダーをオンにしてください。',
-  'settings.reminders.unsupported': 'このブラウザは通知を表示できません。',
-  'settings.reminders.noServer': 'このサーバーではリマインダーを利用できません。',
-  'settings.reminders.noAccount': 'リマインダーを受け取るにはサインインしてください。',
+    'iPhone と iPad では、ホーム画面から開いた Keiko にだけリマインダーが届きます：共有 › ホーム画面に追加。',
+  'settings.reminders.unsupported.title': 'このブラウザは通知を表示できません',
+  'settings.reminders.unsupported':
+    'リマインダーを受け取るには、別のブラウザか別のデバイスの Keiko を使ってください。',
+  'settings.reminders.noServer.title': 'ここではリマインダーが設定されていません',
+  'settings.reminders.noServer': 'この Keiko サーバーはまだリマインダーを送信しません。',
+  'settings.reminders.noAccount.title': 'リマインダーにはアカウントが必要です',
+  'settings.reminders.noAccount':
+    'リマインダーは Keiko のサーバーから送信されます。受け取るにはサインインしてください。',
   'settings.group.schedulingBody': '間隔の計算方法',
   'settings.schedulerBody': 'FSRSはあなたの記憶に合わせます。SM-2は従来のAnkiと同じです。',
   'settings.retentionBody': '高いほど復習が増え、忘れるカードが減ります。',
