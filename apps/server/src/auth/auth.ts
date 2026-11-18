@@ -59,6 +59,29 @@ export const MCP_SCOPES = ['read', 'propose'] as const
 
 const MAXIMUM_SESSIONS = 20
 
+// Adding a way into the account needs a fresh sign-in, checked before the provider's page or the
+// passkey dialog: a passkey refused after its ceremony would stay in the password manager.
+const freshToAddSignIn = (): BetterAuthPlugin => ({
+  id: 'keiko-fresh-to-add-sign-in',
+  hooks: {
+    before: [
+      {
+        matcher: (context) =>
+          context.path === '/link-social' || context.path === '/passkey/generate-register-options',
+        handler: createAuthMiddleware(async (ctx) => {
+          const session = await getSessionFromCtx(ctx)
+          // Without a session, a passkey registers with a grant (sign-up, recovery).
+          if (!session || isFresh(session.session, ctx.context.sessionConfig.freshAge)) return
+          throw new APIError('FORBIDDEN', {
+            message: 'Sign in again to add a way to sign in',
+            code: 'SESSION_EXPIRED',
+          })
+        }),
+      },
+    ],
+  },
+})
+
 // The multi-session plugin writes an account's cookie once and never extends it: a refreshed
 // session's cookie gets its lifetime again, or the browser would drop it while the session lives
 // on. The listing clears the cookies of sessions that are gone, which would count towards the limit.
@@ -158,9 +181,12 @@ export function createAuth(config: AuthConfig) {
     },
     account: {
       // Our rule decides links: every provider email is verified (`validateUserInfo`), and a
-      // passkey-only account's placeholder matches no one.
-      accountLinking: { enabled: true, trustedProviders: [] },
+      // passkey-only account's placeholder matches no one. Linking from Settings takes any
+      // provider identity, whatever its email: the account keeps its own.
+      accountLinking: { enabled: true, trustedProviders: [], allowDifferentEmails: true },
     },
+    // Sign-in methods go through `/account/sign-in-methods`, which never removes the last one.
+    disabledPaths: ['/unlink-account', '/passkey/delete-passkey'],
     user: {
       // On the user, so it's used up in the transaction that stores the passkey it registers.
       additionalFields: {
@@ -224,6 +250,7 @@ export function createAuth(config: AuthConfig) {
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
       multiSession({ maximumSessions: MAXIMUM_SESSIONS }),
       multiSessionCookies(),
+      freshToAddSignIn(),
       passkey({
         rpID: new URL(config.appUrl).hostname,
         rpName: 'Keiko',

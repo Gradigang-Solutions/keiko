@@ -97,6 +97,10 @@ export interface AccountService {
     connections: { clientId: string; name: string; connectedAt: number }[]
   }>
   removeConnection(clientId: string): Promise<void>
+  /** Passkeys and providers; `kind` is `passkey` or the provider's name. */
+  listSignInMethods(): Promise<{ id: string; kind: string; name: string | null; addedAt: number }[]>
+  /** Needs a fresh sign-in; the account's last one is refused. */
+  removeSignInMethod(id: string): Promise<void>
   registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
   setReminders(reminders: DeviceReminders): Promise<void>
   /** Null when the server sends no reminders. */

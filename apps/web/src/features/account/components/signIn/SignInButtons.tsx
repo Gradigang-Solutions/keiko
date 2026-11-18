@@ -1,9 +1,9 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { KeyRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { hasPasskeys } from '@/shared/lib/account/auth/startSignIn'
-import { providers as loadProviders, type Provider } from '@/shared/lib/account/auth/authClient'
+import type { Provider } from '@/shared/lib/account/auth/authClient'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { useProviders } from '../../hooks/useProviders'
 import { providerNames, providerStyle } from './providers'
 
 export function SignInButtons({
@@ -51,14 +51,4 @@ export function SignInButtons({
       })}
     </>
   )
-}
-
-function useProviders() {
-  const [available, setAvailable] = useState<Provider[]>([])
-  useEffect(() => {
-    loadProviders()
-      .then(setAvailable)
-      .catch(() => {})
-  }, [])
-  return available
 }

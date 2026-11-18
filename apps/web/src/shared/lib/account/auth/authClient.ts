@@ -101,7 +101,7 @@ export function unwrap<T>(result: {
     if (/cancel|abort|not ?allowed/i.test(`${result.error.code} ${result.error.message}`)) {
       return null
     }
-    throw new SignInError(result.error.message ?? 'Sign-in failed')
+    throw new SignInError(result.error.message ?? 'Sign-in failed', refusalReason(result.error))
   }
   return result.data
 }

@@ -126,16 +126,28 @@ export interface ConnectionInfo {
   connectedAt: number
 }
 
+export interface SignInMethod {
+  id: string
+  /** `passkey`, or the provider's name. */
+  kind: string
+  /** A passkey's. */
+  name: string | null
+  addedAt: number
+}
+
 export function createHttpAccountService(options: HttpSyncServerOptions) {
-  const request = createApiClient(options, (status, message, reason) =>
-    // Better Auth's answer to an old session: deleting needs a fresh sign-in.
-    reason === FRESH_SIGN_IN
-      ? new AccountError(status, 'Sign in again to delete your account', FRESH_SIGN_IN)
-      : new AccountError(status, message, reason),
+  const request = createApiClient(
+    options,
+    (status, message, reason) => new AccountError(status, message, reason),
   )
   return {
     async deleteAccount(): Promise<void> {
-      await request('POST', '/auth/delete-user', {})
+      // Better Auth's answer to an old session: deleting needs a fresh sign-in.
+      await request('POST', '/auth/delete-user', {}).catch((error: unknown) => {
+        throw error instanceof AccountError && error.reason === FRESH_SIGN_IN
+          ? new AccountError(error.status, 'Sign in again to delete your account', FRESH_SIGN_IN)
+          : error
+      })
     },
     async listDevices(): Promise<DeviceInfo[]> {
       return (await request<{ devices: DeviceInfo[] }>('GET', '/devices')).devices
@@ -166,6 +178,12 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     },
     async removeConnection(clientId: string): Promise<void> {
       await request('DELETE', `/connections/${encodeURIComponent(clientId)}`)
+    },
+    async listSignInMethods(): Promise<SignInMethod[]> {
+      return (await request<{ methods: SignInMethod[] }>('GET', '/account/sign-in-methods')).methods
+    },
+    async removeSignInMethod(id: string): Promise<void> {
+      await request('DELETE', `/account/sign-in-methods/${encodeURIComponent(id)}`)
     },
   }
 }

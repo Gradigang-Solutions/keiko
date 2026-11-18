@@ -8,6 +8,7 @@ export { CONNECT_PATH, answerApp, connectingApp, signedIn, signedQuery } from '.
 export { AccountStatus } from './components/status/AccountStatus'
 export { AnotherAccountDialog } from './components/status/AnotherAccountDialog'
 export { AccountGroup } from './components/settings/AccountGroup'
+export { SignInMethodsGroup } from './components/settings/SignInMethodsGroup'
 export { SignedOutGroup } from './components/settings/SignedOutGroup'
 export { DeleteAccountGroup } from './components/settings/DeleteAccountGroup'
 export { Avatar } from './components/Avatar'

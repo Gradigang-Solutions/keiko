@@ -13,7 +13,7 @@ import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { metaLine } from '@/shared/lib/metaLine'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
-import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { useServiceQuery } from '@/shared/hooks/read/useServiceQuery'
 
 export function DevicesGroup() {
   const t = useT()

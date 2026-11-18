@@ -108,3 +108,55 @@ test('a recovery key comes only from a fresh sign-in, and exchanges for a grant'
   })
   expect((await post('/account/recover', {}, { recoveryKey: 'AAAA-BBBB' })).status).toBe(404)
 })
+
+test('a sign-in method is removed from a fresh sign-in only, and never the last', async () => {
+  const userId = await newUser()
+  const context = await server.auth.$context
+  const passkey = await context.adapter.create<Record<string, unknown>, { id: string }>({
+    model: 'passkey',
+    data: {
+      userId,
+      name: 'Mac',
+      publicKey: 'key',
+      credentialID: `credential-${userId}`,
+      counter: 0,
+      deviceType: 'multiDevice',
+      backedUp: true,
+      createdAt: new Date(),
+    },
+  })
+  const github = await context.internalAdapter.createAccount({
+    userId,
+    providerId: 'github',
+    accountId: `github-${userId}`,
+  })
+  const old = await signIn(userId, new Date(Date.now() - 60 * 60 * 1000))
+  const fresh = await signIn(userId)
+  expect(await old.account.listSignInMethods()).toMatchObject([
+    { id: passkey.id, kind: 'passkey', name: 'Mac' },
+    { id: github.id, kind: 'github' },
+  ])
+
+  await expect(old.account.removeSignInMethod(github.id)).rejects.toMatchObject({
+    status: 403,
+    reason: 'freshSignIn',
+  })
+  await fresh.account.removeSignInMethod(github.id)
+  await fresh.account.removeSignInMethod(github.id)
+  await expect(fresh.account.removeSignInMethod(passkey.id)).rejects.toMatchObject({
+    status: 409,
+  })
+  expect(await fresh.account.listSignInMethods()).toMatchObject([{ id: passkey.id }])
+})
+
+test('linking a provider needs a fresh sign-in', async () => {
+  const userId = await newUser()
+  const old = await signIn(userId, new Date(Date.now() - 60 * 60 * 1000))
+  const answer = await post(
+    '/auth/link-social',
+    { authorization: old.authorization },
+    { provider: 'github' },
+  )
+  expect(answer.status).toBe(403)
+  expect(await answer.json()).toMatchObject({ code: 'SESSION_EXPIRED' })
+})
