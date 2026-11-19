@@ -60,8 +60,11 @@ export const MCP_SCOPES = ['read', 'propose'] as const
 const MAXIMUM_SESSIONS = 20
 
 // Adding a way into the account needs a fresh sign-in, checked before the provider's page or the
-// passkey dialog: a passkey refused after its ceremony would stay in the password manager.
-const freshToAddSignIn = (): BetterAuthPlugin => ({
+// passkey dialog: a passkey refused after its ceremony would stay in the password manager. The
+// session is read through the API: a hook sees the request before the bearer plugin's cookie.
+type SessionOf = (headers: Headers) => Promise<{ session: Pick<Session, 'createdAt'> } | null>
+
+const freshToAddSignIn = (sessionOf: SessionOf): BetterAuthPlugin => ({
   id: 'keiko-fresh-to-add-sign-in',
   hooks: {
     before: [
@@ -69,7 +72,7 @@ const freshToAddSignIn = (): BetterAuthPlugin => ({
         matcher: (context) =>
           context.path === '/link-social' || context.path === '/passkey/generate-register-options',
         handler: createAuthMiddleware(async (ctx) => {
-          const session = await getSessionFromCtx(ctx)
+          const session = ctx.headers ? await sessionOf(ctx.headers) : null
           // Without a session, a passkey registers with a grant (sign-up, recovery).
           if (!session || isFresh(session.session, ctx.context.sessionConfig.freshAge)) return
           throw new APIError('FORBIDDEN', {
@@ -250,7 +253,9 @@ export function createAuth(config: AuthConfig) {
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
       multiSession({ maximumSessions: MAXIMUM_SESSIONS }),
       multiSessionCookies(),
-      freshToAddSignIn(),
+      freshToAddSignIn((headers): ReturnType<SessionOf> =>
+        auth.api.getSession({ headers, query: { disableRefresh: true } }),
+      ),
       passkey({
         rpID: new URL(config.appUrl).hostname,
         rpName: 'Keiko',
