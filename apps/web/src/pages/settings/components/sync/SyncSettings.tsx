@@ -1,4 +1,9 @@
-import { AccountGroup, DeleteAccountGroup, SignedOutGroup } from '@/features/account'
+import {
+  AccountGroup,
+  DeleteAccountGroup,
+  SignInMethodsGroup,
+  SignedOutGroup,
+} from '@/features/account'
 import { useAccount } from '@/features/account'
 import { DevicesGroup } from './DevicesGroup'
 import { SyncGroup } from './SyncGroup'
@@ -9,6 +14,7 @@ export function SyncSettings() {
   return (
     <>
       {known && (signedIn ? <AccountGroup /> : <SignedOutGroup />)}
+      {signedIn && <SignInMethodsGroup />}
       <SyncGroup signedIn={signedIn} />
       {signedIn && <DevicesGroup />}
       {signedIn && <TroubleshootingGroup />}

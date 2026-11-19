@@ -148,6 +148,7 @@ Notes:
 | `device.list` | Devices | ai: never |
 | `device.pushKey.get` | Notification key | ai: never |
 | `connection.list` | Connected apps, and the address an app connects to | ai: never |
+| `account.signInMethod.list` | Sign-in methods: the account's passkeys and linked providers | ai: never |
 | `library.version.list` | Earlier versions on this device | ai: never |
 | `sync.status.get` | Sync status | ai: never |
 | `onboarding.state.get` | Setup state: whether the first-run step is due | ai: never |

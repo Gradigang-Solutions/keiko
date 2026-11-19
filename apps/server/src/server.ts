@@ -5,6 +5,7 @@ import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
+import { signInMethodRoutes } from './auth/methods.ts'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
 import { createLiveChannel } from './sync/live.ts'
@@ -101,6 +102,7 @@ export function createServer(config: ServerConfig) {
       ),
     }),
   )
+  app.route('/', signInMethodRoutes(pool, auth))
   const { storage } = libraries
   app.route('/', deviceRoutes(pool, auth))
   app.route('/', reminderRoutes(pool, auth, config.push?.publicKey ?? null))

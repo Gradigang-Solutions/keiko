@@ -1840,6 +1840,7 @@ export const ru: Catalog = {
   'command.device.register': 'Зарегистрировать это устройство',
   'command.device.reminders.set': 'Настроить напоминания этого устройства',
   'command.device.remove': 'Удалить устройство',
+  'command.account.signInMethod.remove': 'Удалить способ входа',
   'command.export.run': 'Экспорт',
   'command.library.export': 'Экспортировать файл библиотеки',
   'command.library.import': 'Импортировать файл библиотеки',
@@ -1960,6 +1961,22 @@ export const ru: Catalog = {
   'connect.later':
     'Отключить его можно в любой момент в разделе «Настройки › Подключённые приложения».',
   'settings.connectedApps': 'Подключённые приложения',
+  'settings.group.signIn': 'Способы входа',
+  'settings.signInOffline': 'Способы входа нельзя показать без сети.',
+  'settings.passkey': 'Ключ доступа',
+  'settings.signInAdded': 'добавлен {when}',
+  'settings.removeSignInTitle': 'Удалить {method}?',
+  'settings.removeSignInBody':
+    'С ним больше нельзя войти в этот аккаунт. Устройства, где вход уже выполнен, остаются в аккаунте.',
+  'settings.addSignIn': 'Добавить способ входа',
+  'settings.addSignInBody':
+    'Любой из них открывает этот аккаунт на любом устройстве. Чтобы добавить новый, нужен недавний вход.',
+  'settings.addPasskey': 'Добавить ключ доступа',
+  'settings.linkProvider': 'Привязать {provider}',
+  'settings.passkeyAdded': 'Ключ доступа добавлен',
+  'settings.linkTaken': 'Этот аккаунт уже используется для входа в другой аккаунт Keiko.',
+  'settings.linkUnverified': 'Сначала подтвердите почту у этого провайдера.',
+  'settings.linkFailed': 'Не удалось привязать этот аккаунт. Попробуйте ещё раз.',
   'settings.group.connect': 'Подключить приложение',
   'settings.connectSignedOut':
     'Войдите, чтобы подключить приложение: оно получает доступ к библиотеке через ваш аккаунт.',

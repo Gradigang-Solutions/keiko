@@ -4,7 +4,7 @@ import { Panel } from '@/shared/ui/panel/Panel'
 import { useAccount } from '@/features/account'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useServiceQuery } from '../../hooks/useServiceQuery'
+import { useServiceQuery } from '@/shared/hooks/read/useServiceQuery'
 
 export function McpInstead() {
   const t = useT()

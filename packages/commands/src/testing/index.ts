@@ -71,6 +71,9 @@ function createFakeAccount(
     devices: new Set(devices),
     names: new Map<string, string>(),
     connections: new Map<string, { name: string; connectedAt: number }>(),
+    signInMethods: new Map<string, { kind: string; name: string | null; addedAt: number }>([
+      ['passkey-1', { kind: 'passkey', name: 'Keiko', addedAt: 0 }],
+    ]),
     name: null as string | null,
     signOuts: 0,
     image: null as string | null,
@@ -115,6 +118,17 @@ function createFakeAccount(
       async removeConnection(clientId: string) {
         if (state.deleted) throw refuse('Sign in first')
         state.connections.delete(clientId)
+      },
+      async listSignInMethods() {
+        return [...state.signInMethods].map(([id, method]) => ({ id, ...method }))
+      },
+      async removeSignInMethod(id: string) {
+        if (state.deleted) throw refuse('Sign in first')
+        if (!state.freshSignIn) throw refuse('Sign in again to remove it', 'freshSignIn')
+        if (state.signInMethods.has(id) && state.signInMethods.size === 1) {
+          throw refuse('It’s the only way to sign in to this account', 'lastSignInMethod')
+        }
+        state.signInMethods.delete(id)
       },
       async registerDevice(device: { deviceId: string; name: string; platform: string }) {
         if (state.deleted) throw refuse('Sign in first')

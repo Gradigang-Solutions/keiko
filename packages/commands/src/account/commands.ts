@@ -48,6 +48,16 @@ const connectionRemove = defineCommand({
   execute: ({ clientId }, ctx) => account(ctx.services, (a) => a.removeConnection(clientId)),
 })
 
+const accountSignInMethodRemove = defineCommand({
+  id: 'account.signInMethod.remove',
+  title: 'Remove sign-in method',
+  schema: z.object({ id: z.string().min(1).max(200) }),
+  writes: false,
+  confirm: true,
+  ai: 'never',
+  execute: ({ id }, ctx) => account(ctx.services, (a) => a.removeSignInMethod(id)),
+})
+
 const signedIn = z.object({
   userId: z.string().min(1).max(200),
   name: z.string().max(200),
@@ -250,6 +260,13 @@ const connectionList = defineQuery({
   run: (_params, ctx) => account(ctx.services, (a) => a.listConnections()),
 })
 
+const accountSignInMethodList = defineQuery({
+  id: 'account.signInMethod.list',
+  title: 'Sign-in methods',
+  ai: 'never',
+  run: (_params, ctx) => account(ctx.services, (a) => a.listSignInMethods()),
+})
+
 const deviceList = defineQuery({
   id: 'device.list',
   title: 'Devices',
@@ -263,10 +280,17 @@ export const commands = [
   accountUseOffline,
   accountSignOut,
   accountDelete,
+  accountSignInMethodRemove,
   deviceRegister,
   deviceRemindersSet,
   deviceRemove,
   connectionRemove,
 ] as const
 
-export const queries = [deviceList, devicePushKeyGet, connectionList, accountGet] as const
+export const queries = [
+  deviceList,
+  devicePushKeyGet,
+  connectionList,
+  accountGet,
+  accountSignInMethodList,
+] as const

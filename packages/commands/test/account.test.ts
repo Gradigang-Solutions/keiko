@@ -23,6 +23,18 @@ test('device.remove signs a device out; removing it again changes nothing', asyn
   expect([...app.account.state.devices]).toEqual(['device-test'])
 })
 
+test('account.signInMethod.remove removes one, never the last; removing it again changes nothing', async () => {
+  const app = createTestApp()
+  app.account.state.signInMethods.set('github-1', { kind: 'github', name: null, addedAt: 1 })
+  const remove = (id: string) =>
+    app.bus.execute('account.signInMethod.remove', { id }, { confirmed: true })
+
+  await remove('github-1')
+  await remove('github-1')
+  await expect(remove('passkey-1')).rejects.toMatchObject({ code: 'failed' })
+  expect(await app.bus.query('account.signInMethod.list')).toMatchObject([{ id: 'passkey-1' }])
+})
+
 const ada = { userId: 'user-ada', name: 'Ada', email: 'ada@example.org', image: null }
 const accountRow = (app: ReturnType<typeof createTestApp>) => app.store.get('account', 'device')
 const deckNames = async (app: ReturnType<typeof createTestApp>) =>
