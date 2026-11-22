@@ -60,27 +60,50 @@ function zonedOffset(ms: number, timeZone: string): number {
 }
 
 const SPAN_MS = 15 * 60 * 1000
+
+interface StudyDays {
+  start: { hour: number; minute: number }
+  bySpan: Map<number, string>
+  starts: Map<string, number>
+}
+// Offsets by time zone, study days by time zone then day start. A server reads for users in many
+// zones, so all of them together keep at most `KEPT` entries, then start again: a device's library
+// stays well under.
 const spans = new Map<string, Map<number, number | null>>()
+const studyDays = new Map<string, Map<string, StudyDays>>()
+const KEPT = 300_000
+let kept = 0
+
+/** Past `KEPT`, every cache starts again, and this entry isn't kept. */
+function remember<K, V>(cache: Map<K, V>, key: K, value: V): V {
+  if (kept >= KEPT) {
+    spans.clear()
+    studyDays.clear()
+    kept = 0
+  } else {
+    kept++
+    cache.set(key, value)
+  }
+  return value
+}
 
 // Cached per span: asking the time-zone data costs far more than the arithmetic, and a
 // library's reviews ask about the same spans again and again.
 function steadyOffset(ms: number, timeZone: string): number | null {
-  let known = spans.get(timeZone)
-  if (!known) spans.set(timeZone, (known = new Map()))
+  const known = spans.get(timeZone) ?? remember(spans, timeZone, new Map<number, number | null>())
   const span = Math.floor(ms / SPAN_MS)
-  let offset = known.get(span)
-  if (offset === undefined) {
-    const first = zonedOffset(span * SPAN_MS, timeZone)
-    const last = zonedOffset((span + 1) * SPAN_MS - 1000, timeZone)
-    offset = first === last ? first : null
-    if (known.size >= 100_000) known.clear()
-    known.set(span, offset)
-  }
-  return offset
+  const offset = known.get(span)
+  if (offset !== undefined) return offset
+  const first = zonedOffset(span * SPAN_MS, timeZone)
+  const last = zonedOffset((span + 1) * SPAN_MS - 1000, timeZone)
+  return remember(known, span, first === last ? first : null)
 }
 
-function localTime(ms: number, timeZone: string): LocalTime & { second: number } {
-  const offset = steadyOffset(ms, timeZone)
+function localTime(
+  ms: number,
+  timeZone: string,
+  offset: number | null,
+): LocalTime & { second: number } {
   if (offset === null) return zonedTime(ms, timeZone)
   const local = new Date(Math.floor(ms / 1000) * 1000 + offset)
   return {
@@ -130,17 +153,42 @@ function parseDayStart(dayStart: string): { hour: number; minute: number } {
   return { hour: hour ?? 0, minute: Math.floor((minute ?? 0) / 15) * 15 }
 }
 
+// A study day starts on a quarter hour, and an offset in whole quarter hours keeps it on one in
+// UTC: a 15-minute span lies within one study day. Every read asks about each card's due day, the
+// same times again and again, so days are cached per span, and their starts per day.
+function studyDaysOf(timeZone: string, dayStart: string): StudyDays {
+  const byStart =
+    studyDays.get(timeZone) ?? remember(studyDays, timeZone, new Map<string, StudyDays>())
+  return (
+    byStart.get(dayStart) ??
+    remember(byStart, dayStart, {
+      start: parseDayStart(dayStart),
+      bySpan: new Map(),
+      starts: new Map(),
+    })
+  )
+}
+
 export function studyDay(ms: number, timeZone: string, dayStart: string): string {
-  const start = parseDayStart(dayStart)
-  const t = localTime(ms, timeZone)
+  const { start, bySpan } = studyDaysOf(timeZone, dayStart)
+  const span = Math.floor(ms / SPAN_MS)
+  const known = bySpan.get(span)
+  if (known !== undefined) return known
+  const offset = steadyOffset(ms, timeZone)
+  const t = localTime(ms, timeZone, offset)
   const beforeStart = t.hour * 60 + t.minute < start.hour * 60 + start.minute
   const date = new Date(Date.UTC(t.year, t.month - 1, t.day - (beforeStart ? 1 : 0)))
-  return date.toISOString().slice(0, 10)
+  const day = date.toISOString().slice(0, 10)
+  // Not across a change of offset, nor on local mean time (offsets in seconds, before 1900s).
+  return offset !== null && offset % SPAN_MS === 0 ? remember(bySpan, span, day) : day
 }
 
 export function studyDayStart(day: string, timeZone: string, dayStart: string): number {
+  const { start, starts } = studyDaysOf(timeZone, dayStart)
+  const known = starts.get(day)
+  if (known !== undefined) return known
   const [year, month, date] = partsOf(day)
-  return instantOf({ year, month, day: date, ...parseDayStart(dayStart) }, timeZone)
+  return remember(starts, day, instantOf({ year, month, day: date, ...start }, timeZone))
 }
 
 export function nextStudyDayStart(ms: number, timeZone: string, dayStart: string): number {
