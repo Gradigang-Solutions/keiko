@@ -102,7 +102,7 @@ function steadyOffset(ms: number, timeZone: string): number | null {
 function localTime(
   ms: number,
   timeZone: string,
-  offset = steadyOffset(ms, timeZone),
+  offset: number | null,
 ): LocalTime & { second: number } {
   if (offset === null) return zonedTime(ms, timeZone)
   const local = new Date(Math.floor(ms / 1000) * 1000 + offset)
