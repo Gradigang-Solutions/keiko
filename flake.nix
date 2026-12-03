@@ -1,0 +1,97 @@
+{
+  description = "Keiko";
+
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+
+  outputs =
+    { nixpkgs, ... }:
+    let
+      inherit (nixpkgs) lib;
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+      version = "0.1.0";
+      src = lib.fileset.toSource {
+        root = ./.;
+        fileset = lib.fileset.unions [
+          ./package.json
+          ./pnpm-lock.yaml
+          ./pnpm-workspace.yaml
+          ./tsconfig.json
+          ./apps
+          ./packages
+          ./scripts
+        ];
+      };
+    in
+    {
+      packages = lib.genAttrs systems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          nodejs = pkgs.nodejs_24;
+          pnpm = pkgs.pnpm_12;
+
+          workspace =
+            attrs:
+            pkgs.stdenv.mkDerivation (
+              attrs
+              // {
+                inherit version src;
+                nativeBuildInputs = [
+                  nodejs
+                  pnpm
+                  pkgs.pnpmConfigHook
+                ]
+                ++ attrs.nativeBuildInputs or [ ];
+                pnpmDeps = pkgs.fetchPnpmDeps {
+                  pname = "keiko";
+                  inherit version src pnpm;
+                  fetcherVersion = 5;
+                  hash = "sha256-io/Mv8Lp2ZWM3MyaMddOHkpr6CFXKVMneeNdSM3qyzc=";
+                };
+              }
+            );
+        in
+        {
+          server = workspace {
+            pname = "keiko-server";
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            pnpmWorkspaces = [ "@keiko/server..." ];
+            pnpmInstallFlags = [ "--prod" ];
+            dontBuild = true;
+            dontStrip = true;
+            dontCheckForBrokenSymlinks = true;
+            installPhase = ''
+              runHook preInstall
+              mkdir -p $out/lib/keiko
+              cp -r package.json pnpm-workspace.yaml node_modules apps packages $out/lib/keiko/
+              makeWrapper ${lib.getExe nodejs} $out/bin/keiko-server \
+                --chdir $out/lib/keiko \
+                --add-flags --conditions=@keiko/source \
+                --add-flags apps/server/src/main.ts
+              runHook postInstall
+            '';
+            meta.mainProgram = "keiko-server";
+          };
+
+          web = workspace {
+            pname = "keiko-web";
+            pnpmWorkspaces = [ "@keiko/web..." ];
+            buildPhase = ''
+              runHook preBuild
+              pnpm --filter @keiko/web build
+              runHook postBuild
+            '';
+            installPhase = ''
+              runHook preInstall
+              cp -r apps/web/dist $out
+              runHook postInstall
+            '';
+          };
+        }
+      );
+    };
+}
