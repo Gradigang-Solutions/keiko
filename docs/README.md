@@ -1,6 +1,18 @@
-# Keiko docs
+# Keiko
+
+https://keiko.sn.ls
 
 Keiko is an offline-first spaced repetition app with a course layer built on tags (topics with reference material) and an AI assistant that proposes, never silently applies, changes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
+  <img alt="Keiko's home page: cards due today, the next seven days, the streak and the decks" src="images/home-light.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/stats-dark.png">
+  <img alt="Keiko's stats page: reviews, retention, time studied, a year of review history, retention by week and the forecast" src="images/stats-light.png">
+</picture>
 
 | Folder | What's in it |
 |---|---|
