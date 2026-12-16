@@ -36,7 +36,13 @@ function closeLibrary(library: Library) {
   library.db.close()
 }
 
+const SERVER_LAYOUT = 1
+
 function createTables(db: SqliteDriver) {
+  const layout = Number(db.prepare('PRAGMA user_version').get()!['user_version'])
+  if (layout > SERVER_LAYOUT) {
+    throw new Error(`This user's file has layout ${layout}; this server reads ${SERVER_LAYOUT}`)
+  }
   db.exec(
     'CREATE TABLE IF NOT EXISTS library (id INTEGER PRIMARY KEY CHECK (id = 1), generation TEXT NOT NULL, head INTEGER NOT NULL)',
   )
@@ -59,6 +65,7 @@ function createTables(db: SqliteDriver) {
   db.prepare('INSERT OR IGNORE INTO library (id, generation, head) VALUES (1, ?, 0)').run(
     randomUUID(),
   )
+  if (layout < SERVER_LAYOUT) db.exec(`PRAGMA user_version = ${SERVER_LAYOUT}`)
 }
 
 const parse = <T>(text: unknown) => JSON.parse(text as string) as T
