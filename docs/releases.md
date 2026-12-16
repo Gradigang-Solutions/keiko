@@ -19,17 +19,17 @@ A pull request that changes a package carries a changeset in `.changeset/`; CI f
 
 ## Releasing
 
-The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs on every push to `main` and `next`.
+Changesets wait on `main` and `next` until a release. The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs by hand: Actions → Release → Run workflow, on `main` or `next` (`gh workflow run release.yml --ref main`).
 
-- When changesets are waiting, it applies them (`changeset version`) and pushes the new versions and changelogs to that branch as a **Version packages** commit. Merging a pull request with a changeset into `main` or `next` is the release decision.
-- It creates the tags that don't exist yet and the GitHub Release for the app's version.
-- Running it again changes nothing; Actions → Release → Run workflow runs it by hand. A ruleset keeps `main` and `next` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
+- It applies the waiting changesets (`changeset version`) and pushes the new versions and changelogs to the branch as a **Version packages** commit, so one release gathers every change since the last.
+- It creates the tags that don't exist yet and the GitHub Release for the app's version. Running it with nothing waiting changes nothing.
+- A ruleset keeps `main` and `next` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
 
 ## Release candidates on `next`
 
 1. Bring `next` up to `main` (create it the first time), enter pre-release mode with `pnpm exec changeset pre enter rc`, and push.
-2. Changesets reaching `next` release as `v0.3.0-rc.0`, `-rc.1`…, each a GitHub pre-release. Fixes for the candidate are pull requests to `next`.
-3. To finish, run `pnpm exec changeset pre exit` on a branch from `next` and merge it into `main` with a merge commit: the Release workflow on `main` releases the final version, with every changeset from the candidates. On `next` itself, the exit would release the final version from there.
+2. The preview follows `next` itself. Running the Release workflow on `next` releases what is there as `v0.3.0-rc.0`, `-rc.1`…, each a GitHub pre-release. Fixes for the candidate are pull requests to `next`.
+3. To finish, run `pnpm exec changeset pre exit` on a branch from `next` and merge it into `main` with a merge commit, then run the Release workflow on `main`: it releases the final version, with every changeset from the candidates.
 4. Bring `next` up to `main` with a merge commit, which ends pre-release mode there too.
 
 ## Deploying
