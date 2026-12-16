@@ -1,5 +1,11 @@
 # @keiko/server
 
+## 0.1.3
+
+### Patch Changes
+
+- The images install and build on the build machine's platform and are published for amd64 and arm64; the web image's Caddy routes `/api` to the server and `/files` to Garage, and gets its own certificate given `KEIKO_DOMAIN`
+
 ## 0.1.2
 
 ### Patch Changes

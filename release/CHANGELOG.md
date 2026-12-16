@@ -1,5 +1,12 @@
 # @keiko/app
 
+## 0.3.0
+
+### Minor Changes
+
+- Keiko can be self-hosted with Docker: each release publishes server and web images, and `deploy/compose.yaml` runs them
+- Keiko can be hosted on NixOS with the module in its flake (`services.keiko`)
+
 ## 0.2.1
 
 ### Patch Changes
