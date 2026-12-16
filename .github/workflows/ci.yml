@@ -45,3 +45,11 @@ jobs:
           for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3900 && break; sleep 1; done
           sleep 2
       - run: pnpm test:server
+
+  nix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix build --print-build-logs .#server .#web
