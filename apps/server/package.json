@@ -22,7 +22,7 @@
     "@keiko/mcp": "workspace:*",
     "@keiko/store-sqlite": "workspace:*",
     "better-auth": "^1.7.10",
-    "hono": "^4.13.13",
+    "hono": "^4.13.16",
     "intl-messageformat": "^12.1.4",
     "pg": "^8.23.1",
     "web-push": "^3.6.7",
