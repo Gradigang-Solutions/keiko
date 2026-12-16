@@ -18,5 +18,8 @@
         "src/lib/utils.ts": ["exports"],
       },
     },
+    "release": {
+      "ignoreDependencies": ["@keiko/mcp", "@keiko/server", "@keiko/web"],
+    },
   },
 }
