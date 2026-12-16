@@ -15,6 +15,7 @@ export const ru: Catalog = {
   'shell.primaryNav': 'Основная навигация',
   'shell.collapseSidebar': 'Свернуть боковую панель',
   'shell.expandSidebar': 'Развернуть боковую панель',
+  'shell.releaseNotes': 'Примечания к выпуску Keiko {version}',
   'shell.pinnedTopics': 'Закреплённые темы',
   'shell.device': 'Это устройство',
   'shell.searchPlaceholder': 'Поиск карточек, колод, тем…',

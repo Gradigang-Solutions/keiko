@@ -24,9 +24,30 @@ export function SidebarHeader({ expanded }: { expanded: boolean }) {
   return (
     <div className="flex items-center gap-2.5 ps-2">
       {toggle}
-      <div className="flex-1 font-serif text-lg leading-none font-medium tracking-heading [text-box:trim-both_cap_alphabetic]">
-        Keiko
+      <div className="flex flex-1 items-end gap-2">
+        <div className="font-serif text-lg leading-none font-medium tracking-heading [text-box:trim-both_cap_alphabetic]">
+          Keiko
+        </div>
+        <Version />
       </div>
     </div>
+  )
+}
+
+const version = import.meta.env.KEIKO_VERSION
+
+function Version() {
+  const t = useT()
+  return (
+    <a
+      href={`https://github.com/Gradigang-Solutions/keiko/releases/tag/v${version}`}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={t('shell.releaseNotes', { version })}
+      title={t('shell.releaseNotes', { version })}
+      className="font-mono text-meta leading-none text-ink-4 [text-box:trim-both_cap_alphabetic] hover:text-ink-2"
+    >
+      {version}
+    </a>
   )
 }

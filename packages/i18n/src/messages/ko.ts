@@ -15,6 +15,7 @@ export const ko: Catalog = {
   'shell.primaryNav': '주 메뉴',
   'shell.collapseSidebar': '사이드바 접기',
   'shell.expandSidebar': '사이드바 펼치기',
+  'shell.releaseNotes': 'Keiko {version} 릴리스 노트',
   'shell.pinnedTopics': '고정된 주제',
   'shell.device': '이 기기',
   'shell.searchPlaceholder': '카드, 덱, 주제 검색…',

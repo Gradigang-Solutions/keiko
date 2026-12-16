@@ -15,6 +15,7 @@ export const ar: Catalog = {
   'shell.primaryNav': 'التنقل الرئيسي',
   'shell.collapseSidebar': 'اطوِ الشريط الجانبي',
   'shell.expandSidebar': 'وسّع الشريط الجانبي',
+  'shell.releaseNotes': 'ملاحظات إصدار Keiko {version}',
   'shell.pinnedTopics': 'المواضيع المثبّتة',
   'shell.device': 'هذا الجهاز',
   'shell.searchPlaceholder': 'ابحث في البطاقات والرزم والمواضيع…',
