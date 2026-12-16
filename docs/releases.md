@@ -23,7 +23,7 @@ The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) run
 
 - When changesets are waiting, it applies them (`changeset version`) and pushes the new versions and changelogs to that branch as a **Version packages** commit. Merging a pull request with a changeset into `main` or `next` is the release decision.
 - It creates the tags that don't exist yet and the GitHub Release for the app's version.
-- Running it again changes nothing; Actions → Release → Run workflow runs it by hand. A ruleset on `main` and `next` requires CI's `check` and `nix` jobs, which GitHub Actions bypasses to push the versions: the code in them has passed CI in its own pull request.
+- Running it again changes nothing; Actions → Release → Run workflow runs it by hand. A ruleset keeps `main` and `next` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
 
 ## Release candidates on `next`
 
