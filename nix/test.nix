@@ -18,7 +18,6 @@ pkgs.testers.runNixOSTest {
       garage.environmentFile = "/etc/keiko/garage.env";
       instances.keiko = {
         domain = "keiko.test";
-        url = "http://keiko.test";
         environmentFile = "/etc/keiko/keiko.env";
       };
     };
