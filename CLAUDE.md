@@ -51,7 +51,7 @@ Versions and changelogs come from changesets (`docs/releases.md`): every package
 - Every pull request that changes a package carries a changeset; CI fails one without. Write them with `pnpm exec changeset add -m "<note>" --<bump> <packages>`, never the prompt.
 - A change users notice: one changeset for `@keiko/app` saying what they notice, plus one for the packages it touches with the technical note. Internal work: `pnpm exec changeset add --empty`.
 - A change to stored data (layout, row shapes, Postgres tables) says so in the app's note; it can't be rolled back, so it ships through a release candidate on `next` first.
-- Merging a pull request with a changeset releases it: its Version packages pull request merges itself once CI passes. Never merge a pull request or move tags yourself: releasing is my call.
+- Merging a pull request with a changeset releases it: the Release workflow commits the versions to the branch and tags them. Never merge a pull request or move tags yourself: releasing is my call.
 
 ## Architecture: command bus
 
