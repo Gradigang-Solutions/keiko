@@ -8,12 +8,13 @@ concurrency:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
     if: github.ref_name == 'main' || startsWith(github.ref_name, 'release/')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -27,6 +28,50 @@ jobs:
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-      - run: node scripts/release.ts
+      - id: release
+        run: node scripts/release.ts
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: images
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          registry=ghcr.io/gradigang-solutions
+          if docker manifest inspect "$registry/keiko-server:$VERSION" >/dev/null 2>&1 &&
+            docker manifest inspect "$registry/keiko-web:$VERSION" >/dev/null 2>&1; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+          for image in server web; do
+            tags="$registry/keiko-$image:$VERSION"
+            case "$VERSION" in *-*) ;; *) tags="$tags,$registry/keiko-$image:latest" ;; esac
+            echo "$image=$tags" >> "$GITHUB_OUTPUT"
+          done
+      - if: steps.images.outputs.build == 'true'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1
+      - if: steps.images.outputs.build == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - if: steps.images.outputs.build == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.images.outputs.server }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+      - if: steps.images.outputs.build == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.images.outputs.web }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}

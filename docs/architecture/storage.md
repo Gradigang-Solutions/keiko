@@ -67,7 +67,7 @@ On a mid-range Android phone (the owner's), production build:
 - **Open files**: the server keeps the most recently used libraries open and closes the rest.
 - **Jobs across users** (snapshots, file clean-up) go through the files one by one.
 - **Account deletion**: the user's file, their prefix in Garage, then their rows in Postgres.
-- **Host backups**: a copy of a live SQLite file can be torn, so a job snapshots each file with `node:sqlite`'s `backup()` into a directory the host backs up ([Deployment on Coolify](server.md#11-deployment-on-coolify)). Postgres is backed up as is.
+- **Host backups**: a copy of a live SQLite file can be torn, so a job snapshots each file with `node:sqlite`'s `backup()` into a directory the host backs up ([Deployment](server.md#11-deployment)). Postgres is backed up as is.
 - **Deployment**: the server's container has a volume for the files (`libraries/`, the snapshots). `pnpm test:server` needs Postgres (auth, devices) and Garage.
 - **Scaling**: one host serves every user. More than one machine later means routing each user to the machine holding their file. Accepted: Keiko is self-hosted, and that's far off.
 
