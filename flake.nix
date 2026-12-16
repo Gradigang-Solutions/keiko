@@ -12,7 +12,7 @@
         "aarch64-linux"
         "aarch64-darwin"
       ];
-      version = "0.1.0";
+      version = (lib.importJSON ./release/package.json).version;
       src = lib.fileset.toSource {
         root = ./.;
         fileset = lib.fileset.unions [
@@ -22,6 +22,7 @@
           ./tsconfig.json
           ./apps
           ./packages
+          ./release
           ./scripts
         ];
       };
@@ -50,7 +51,7 @@
                   pname = "keiko";
                   inherit version src pnpm;
                   fetcherVersion = 5;
-                  hash = "sha256-io/Mv8Lp2ZWM3MyaMddOHkpr6CFXKVMneeNdSM3qyzc=";
+                  hash = "sha256-kcEEMLv8eHbo+wY625u1IMV69fGFoGelfIrK14bPC10=";
                 };
               }
             );
