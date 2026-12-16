@@ -91,6 +91,7 @@ function openVersionPr() {
   const number = open.split('\t')[0]
   if (number) run('gh', 'pr', 'edit', number, '--title', title, '--body', body)
   else run('gh', 'pr', 'create', '--head', head, '--base', branch, '--title', title, '--body', body)
+  run('gh', 'pr', 'merge', head, '--auto', '--squash')
 }
 
 function releaseExists(tag: string): boolean {
