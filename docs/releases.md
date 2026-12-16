@@ -19,22 +19,25 @@ A pull request that changes a package carries a changeset in `.changeset/`; CI f
 
 ## Releasing
 
-The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs on every push to `main` and `next`.
+Changesets wait on `main` until a release. The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs by hand: Actions → Release → Run workflow (`gh workflow run release.yml --ref main`).
 
-- When changesets are waiting, it applies them (`changeset version`) and pushes the new versions and changelogs to that branch as a **Version packages** commit. Merging a pull request with a changeset into `main` or `next` is the release decision.
-- It creates the tags that don't exist yet and the GitHub Release for the app's version.
-- Running it again changes nothing; Actions → Release → Run workflow runs it by hand. A ruleset keeps `main` and `next` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
+- It applies the waiting changesets (`changeset version`) and pushes the new versions and changelogs to `main` as a **Version packages** commit, so one release gathers every change since the last.
+- It creates the tags that don't exist yet and the GitHub Release for the app's version. Running it with nothing waiting changes nothing.
+- A ruleset keeps `main` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
 
-## Release candidates on `next`
+## Release candidates
 
-1. Bring `next` up to `main` (create it the first time), enter pre-release mode with `pnpm exec changeset pre enter rc`, and push.
-2. Changesets reaching `next` release as `v0.3.0-rc.0`, `-rc.1`…, each a GitHub pre-release. Fixes for the candidate are pull requests to `next`.
-3. To finish, run `pnpm exec changeset pre exit` on a branch from `next` and merge it into `main` with a merge commit: the Release workflow on `main` releases the final version, with every changeset from the candidates. On `next` itself, the exit would release the final version from there.
-4. Bring `next` up to `main` with a merge commit, which ends pre-release mode there too.
+A release that changes stored data is rehearsed as a candidate first:
+
+1. A pull request enters pre-release mode (`pnpm exec changeset pre enter rc`). From then on, releases from `main` are `v0.3.0-rc.0`, `-rc.1`…, each a GitHub pre-release, while production stays on its tag.
+2. Changes keep reaching `main` as usual, and the preview follows them.
+3. To finish, a pull request exits pre-release mode (`pnpm exec changeset pre exit`), and the next release is the final version, with every changeset from the candidates.
+
+A fix production needs during a candidate can't come from `main`. It goes on a branch named `release/<version>` from the production tag (`git switch -c release/0.2 v0.2.1`), with a changeset, and the Release workflow runs on that branch (`--ref release/0.2`) to release `v0.2.2` from there. A pull request then brings the fix to `main`, with the same changeset.
 
 ## Deploying
 
 The server, `ampere`, is configured in the `nix-conf` repository.
 
 - **Production** (keiko.sn.ls) pins an app tag: `?ref=refs/tags/v0.3.0` on the `keiko` input. Deploying a release means changing that ref and updating the lock; rolling back means pinning the previous tag, which isn't possible across a release that changed stored data.
-- **The preview** (preview.keiko.sn.ls, on Tailscale only) follows `next`, with its own database, files and accounts. A candidate is rehearsed there: the preview on the current release, a device that has used it, then the candidate and a reload, so the device's database upgrades the way users' will.
+- **The preview** (preview.keiko.sn.ls, on Tailscale only) follows `main`, with its own database, files and accounts. A candidate is rehearsed there: the preview on the current release, a device that has used it, then the candidate and a reload, so the device's database upgrades the way users' will.

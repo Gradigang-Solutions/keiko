@@ -38,7 +38,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Changesets
-        if: ${{ !startsWith(github.head_ref, 'changeset-release/') }}
         run: pnpm exec changeset status --since=origin/${{ github.base_ref }}
       - run: pnpm test
       # Garage needs its config file from the repo, so it starts here rather than as a service.
