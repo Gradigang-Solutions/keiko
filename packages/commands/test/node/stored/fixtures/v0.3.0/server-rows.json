@@ -1,0 +1,518 @@
+[
+  {
+    "table": "settings",
+    "id": "review.retention",
+    "hlc": "001767603600000:00010:frozen",
+    "row": {
+      "id": "review.retention",
+      "value": 0.92
+    }
+  },
+  {
+    "table": "decks",
+    "id": "5bf2e6a9-e852-864a-8a68-e9dc86a62737",
+    "hlc": "001767603600000:00002:frozen",
+    "row": {
+      "id": "5bf2e6a9-e852-864a-8a68-e9dc86a62737",
+      "deleted": false,
+      "name": "Chemistry",
+      "color": "amber",
+      "parentId": null,
+      "presetId": null,
+      "settings": {
+        "newPerDay": null,
+        "maxReviewsPerDay": null,
+        "scheduler": null,
+        "desiredRetention": null,
+        "order": null,
+        "learningSteps": null,
+        "relearningSteps": null,
+        "maxInterval": null,
+        "fsrsWeights": null,
+        "startingEase": null,
+        "easyBonus": null,
+        "hardMultiplier": null,
+        "intervalModifier": null,
+        "lapseMultiplier": null,
+        "minimumLapseInterval": null,
+        "graduatingInterval": null,
+        "easyInterval": null,
+        "inheritFromParent": false
+      },
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "decks",
+    "id": "9ce0a4f4-e937-8d0b-b874-d8a78f10b61e",
+    "hlc": "001767603600000:00001:frozen",
+    "row": {
+      "id": "9ce0a4f4-e937-8d0b-b874-d8a78f10b61e",
+      "deleted": false,
+      "name": "Molecular",
+      "color": "green",
+      "parentId": "b720a561-c7cd-8eb8-94e5-635d5953264d",
+      "presetId": null,
+      "settings": {
+        "newPerDay": null,
+        "maxReviewsPerDay": null,
+        "scheduler": null,
+        "desiredRetention": null,
+        "order": null,
+        "learningSteps": null,
+        "relearningSteps": null,
+        "maxInterval": null,
+        "fsrsWeights": null,
+        "startingEase": null,
+        "easyBonus": null,
+        "hardMultiplier": null,
+        "intervalModifier": null,
+        "lapseMultiplier": null,
+        "minimumLapseInterval": null,
+        "graduatingInterval": null,
+        "easyInterval": null,
+        "inheritFromParent": true
+      },
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "decks",
+    "id": "b720a561-c7cd-8eb8-94e5-635d5953264d",
+    "hlc": "001767603600000:00000:frozen",
+    "row": {
+      "id": "b720a561-c7cd-8eb8-94e5-635d5953264d",
+      "deleted": false,
+      "name": "Biology",
+      "color": "green",
+      "parentId": null,
+      "presetId": null,
+      "settings": {
+        "newPerDay": null,
+        "maxReviewsPerDay": null,
+        "scheduler": null,
+        "desiredRetention": null,
+        "order": null,
+        "learningSteps": null,
+        "relearningSteps": null,
+        "maxInterval": null,
+        "fsrsWeights": null,
+        "startingEase": null,
+        "easyBonus": null,
+        "hardMultiplier": null,
+        "intervalModifier": null,
+        "lapseMultiplier": null,
+        "minimumLapseInterval": null,
+        "graduatingInterval": null,
+        "easyInterval": null,
+        "inheritFromParent": false
+      },
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "decks",
+    "id": "e6a9ac50-eb33-854b-a6b6-00c97713cf6b",
+    "hlc": "001767603600000:00009:frozen",
+    "row": null
+  },
+  {
+    "table": "topics",
+    "id": "0cc3db89-826e-830d-8a34-16ffefdfa58c",
+    "hlc": "001767603600000:00004:frozen",
+    "row": {
+      "id": "0cc3db89-826e-830d-8a34-16ffefdfa58c",
+      "deleted": false,
+      "updatedAt": 1767603600000,
+      "path": "chemistry",
+      "title": null,
+      "description": null,
+      "summary": null,
+      "pinned": false,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "topics",
+    "id": "2d515b0b-2fe4-8094-b397-9c5cef291de8",
+    "hlc": "001767603600000:00005:frozen",
+    "row": {
+      "id": "2d515b0b-2fe4-8094-b397-9c5cef291de8",
+      "deleted": false,
+      "updatedAt": 1767603600000,
+      "path": "biology::cell",
+      "title": null,
+      "description": null,
+      "summary": null,
+      "pinned": false,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "topics",
+    "id": "77a72d9b-6f54-8c4d-ada1-c1f204e3cdeb",
+    "hlc": "001767603600000:00003:frozen",
+    "row": {
+      "id": "77a72d9b-6f54-8c4d-ada1-c1f204e3cdeb",
+      "deleted": false,
+      "updatedAt": 1767603600000,
+      "path": "biology",
+      "title": null,
+      "description": null,
+      "summary": null,
+      "pinned": false,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "topics",
+    "id": "8fa9f83b-8222-8645-b785-f4d6b859d595",
+    "hlc": "001767603600000:00003:frozen",
+    "row": {
+      "id": "8fa9f83b-8222-8645-b785-f4d6b859d595",
+      "deleted": false,
+      "updatedAt": 1767603600000,
+      "path": "biology::krebs-cycle",
+      "title": null,
+      "description": null,
+      "summary": null,
+      "pinned": false,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "topics",
+    "id": "e9352321-1a50-8b1d-8515-1eb232f0df7a",
+    "hlc": "001767603600000:00004:frozen",
+    "row": {
+      "id": "e9352321-1a50-8b1d-8515-1eb232f0df7a",
+      "deleted": false,
+      "updatedAt": 1767603600000,
+      "path": "chemistry::acids",
+      "title": null,
+      "description": null,
+      "summary": null,
+      "pinned": false,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "notes",
+    "id": "frozen-id-000001",
+    "hlc": "001767603600000:00003:frozen",
+    "row": {
+      "id": "frozen-id-000001",
+      "deleted": false,
+      "noteTypeId": "basic",
+      "fields": {
+        "front": "What does one turn of the Krebs cycle yield?",
+        "back": "3 NADH, 1 FADH2, 1 GTP"
+      },
+      "tags": [
+        "biology::krebs-cycle"
+      ],
+      "source": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "notes",
+    "id": "frozen-id-000002",
+    "hlc": "001767603600000:00004:frozen",
+    "row": {
+      "id": "frozen-id-000002",
+      "deleted": false,
+      "noteTypeId": "basicReverse",
+      "fields": {
+        "front": "pH of a neutral solution",
+        "back": "7"
+      },
+      "tags": [
+        "chemistry::acids"
+      ],
+      "source": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "notes",
+    "id": "frozen-id-000003",
+    "hlc": "001767603600000:00005:frozen",
+    "row": {
+      "id": "frozen-id-000003",
+      "deleted": false,
+      "noteTypeId": "cloze",
+      "fields": {
+        "text": "The {{c1::mitochondrion}} makes most of the cell’s {{c2::ATP}}.",
+        "extra": ""
+      },
+      "tags": [
+        "biology::cell"
+      ],
+      "source": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "notes",
+    "id": "frozen-id-000005",
+    "hlc": "001767603600000:00012:frozen",
+    "row": {
+      "id": "frozen-id-000005",
+      "deleted": true,
+      "noteTypeId": "basic",
+      "fields": {
+        "front": "Deleted before syncing",
+        "back": "Kept as a tombstone"
+      },
+      "tags": [],
+      "source": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "cards",
+    "id": "frozen-id-000001.card1",
+    "hlc": "001767603600000:00003:frozen",
+    "row": {
+      "id": "frozen-id-000001.card1",
+      "deleted": false,
+      "createdHlc": "001767603600000:00003:frozen",
+      "createdPosition": 0,
+      "tags": [
+        "biology::krebs-cycle"
+      ],
+      "noteId": "frozen-id-000001",
+      "deckId": "9ce0a4f4-e937-8d0b-b874-d8a78f10b61e",
+      "slot": "card1",
+      "flag": null,
+      "suspended": false,
+      "buriedUntil": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "cards",
+    "id": "frozen-id-000002.card1",
+    "hlc": "001767603600000:00004:frozen",
+    "row": {
+      "id": "frozen-id-000002.card1",
+      "deleted": false,
+      "createdHlc": "001767603600000:00004:frozen",
+      "createdPosition": 0,
+      "tags": [
+        "chemistry::acids"
+      ],
+      "noteId": "frozen-id-000002",
+      "deckId": "5bf2e6a9-e852-864a-8a68-e9dc86a62737",
+      "slot": "card1",
+      "flag": null,
+      "suspended": false,
+      "buriedUntil": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "cards",
+    "id": "frozen-id-000002.card2",
+    "hlc": "001767690180000:00002:frozen",
+    "row": {
+      "id": "frozen-id-000002.card2",
+      "deleted": false,
+      "createdHlc": "001767603600000:00004:frozen",
+      "createdPosition": 1,
+      "tags": [
+        "chemistry::acids"
+      ],
+      "noteId": "frozen-id-000002",
+      "deckId": "5bf2e6a9-e852-864a-8a68-e9dc86a62737",
+      "slot": "card2",
+      "flag": null,
+      "suspended": false,
+      "buriedUntil": 1767754800000,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "cards",
+    "id": "frozen-id-000003.c1",
+    "hlc": "001767603600000:00005:frozen",
+    "row": {
+      "id": "frozen-id-000003.c1",
+      "deleted": false,
+      "createdHlc": "001767603600000:00005:frozen",
+      "createdPosition": 0,
+      "tags": [
+        "biology::cell"
+      ],
+      "noteId": "frozen-id-000003",
+      "deckId": "9ce0a4f4-e937-8d0b-b874-d8a78f10b61e",
+      "slot": "c1",
+      "flag": null,
+      "suspended": false,
+      "buriedUntil": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "cards",
+    "id": "frozen-id-000003.c2",
+    "hlc": "001767603720000:00001:frozen",
+    "row": {
+      "id": "frozen-id-000003.c2",
+      "deleted": false,
+      "createdHlc": "001767603600000:00005:frozen",
+      "createdPosition": 1,
+      "tags": [
+        "biology::cell"
+      ],
+      "noteId": "frozen-id-000003",
+      "deckId": "9ce0a4f4-e937-8d0b-b874-d8a78f10b61e",
+      "slot": "c2",
+      "flag": null,
+      "suspended": false,
+      "buriedUntil": 1767668400000,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "cards",
+    "id": "frozen-id-000005.card1",
+    "hlc": "001767603600000:00012:frozen",
+    "row": {
+      "id": "frozen-id-000005.card1",
+      "deleted": true,
+      "createdHlc": "001767603600000:00011:frozen",
+      "createdPosition": 0,
+      "tags": [],
+      "noteId": "frozen-id-000005",
+      "deckId": "5bf2e6a9-e852-864a-8a68-e9dc86a62737",
+      "slot": "card1",
+      "flag": null,
+      "suspended": false,
+      "buriedUntil": null,
+      "createdAt": 1767603600000
+    }
+  },
+  {
+    "table": "reviews",
+    "id": "00000000-0000-7000-8000-000000000001",
+    "hlc": "001767603600000:00015:frozen",
+    "row": {
+      "id": "00000000-0000-7000-8000-000000000001",
+      "cardId": "frozen-id-000001.card1",
+      "hlc": "001767603600000:00015:frozen",
+      "index": 0,
+      "sessionId": "frozen-id-000006",
+      "rating": "good",
+      "at": 1767603600000,
+      "durationMs": 8000,
+      "revealMs": 4000,
+      "position": 1,
+      "panelsOpened": [],
+      "previousState": "new",
+      "utcOffset": 60,
+      "scheduled": true
+    }
+  },
+  {
+    "table": "reviews",
+    "id": "00000000-0000-7000-8000-000000000002",
+    "hlc": "001767603660000:00001:frozen",
+    "row": {
+      "id": "00000000-0000-7000-8000-000000000002",
+      "cardId": "frozen-id-000002.card1",
+      "hlc": "001767603660000:00001:frozen",
+      "index": 0,
+      "sessionId": "frozen-id-000006",
+      "rating": "again",
+      "at": 1767603660000,
+      "durationMs": 8000,
+      "revealMs": 4000,
+      "position": 2,
+      "panelsOpened": [],
+      "previousState": "new",
+      "utcOffset": 60,
+      "scheduled": true
+    }
+  },
+  {
+    "table": "reviews",
+    "id": "00000000-0000-7000-8000-000000000003",
+    "hlc": "001767603720000:00001:frozen",
+    "row": {
+      "id": "00000000-0000-7000-8000-000000000003",
+      "cardId": "frozen-id-000003.c1",
+      "hlc": "001767603720000:00001:frozen",
+      "index": 0,
+      "sessionId": "frozen-id-000006",
+      "rating": "easy",
+      "at": 1767603720000,
+      "durationMs": 8000,
+      "revealMs": 4000,
+      "position": 3,
+      "panelsOpened": [],
+      "previousState": "new",
+      "utcOffset": 60,
+      "scheduled": true
+    }
+  },
+  {
+    "table": "reviews",
+    "id": "00000000-0000-7000-8000-000000000004",
+    "hlc": "001767690180000:00002:frozen",
+    "row": {
+      "id": "00000000-0000-7000-8000-000000000004",
+      "cardId": "frozen-id-000002.card1",
+      "hlc": "001767690180000:00002:frozen",
+      "index": 0,
+      "sessionId": "frozen-id-000007",
+      "rating": "good",
+      "at": 1767690180000,
+      "durationMs": 8000,
+      "revealMs": 4000,
+      "position": 1,
+      "panelsOpened": [],
+      "previousState": "learning",
+      "utcOffset": 60,
+      "scheduled": true
+    }
+  },
+  {
+    "table": "reviews",
+    "id": "00000000-0000-7000-8000-000000000005",
+    "hlc": "001767690240000:00001:frozen",
+    "row": {
+      "id": "00000000-0000-7000-8000-000000000005",
+      "cardId": "frozen-id-000001.card1",
+      "hlc": "001767690240000:00001:frozen",
+      "index": 0,
+      "sessionId": "frozen-id-000007",
+      "rating": "good",
+      "at": 1767690240000,
+      "durationMs": 8000,
+      "revealMs": 4000,
+      "position": 2,
+      "panelsOpened": [],
+      "previousState": "learning",
+      "utcOffset": 60,
+      "scheduled": true
+    }
+  },
+  {
+    "table": "materials",
+    "id": "frozen-id-000004",
+    "hlc": "001767603600000:00006:frozen",
+    "row": {
+      "id": "frozen-id-000004",
+      "deleted": false,
+      "topicId": "8fa9f83b-8222-8645-b785-f4d6b859d595",
+      "kind": "note",
+      "title": "Note",
+      "blobId": null,
+      "url": null,
+      "markdown": "# Yield\n\n3 NADH, 1 FADH2, 1 GTP per turn.",
+      "createdAt": 1767603600000
+    }
+  }
+]
