@@ -1,0 +1,370 @@
+@property --paper {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --sidebar {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --surface {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --review-card {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --pane {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ink-1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ink-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ink-3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ink-4 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --accent-text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --on-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --accent-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --accent-soft-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --amber {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --green {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --red {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --on-red {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --brown {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --warn-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --ok-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-terracotta-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-terracotta-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-terracotta-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-amber-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-amber-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-amber-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-green-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-green-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-green-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-teal-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-teal-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-teal-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-blue-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-blue-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-blue-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-violet-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-violet-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-violet-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-purple-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-purple-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-purple-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-rose-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-rose-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-rose-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-grey-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-grey-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --deck-grey-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --line {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --line-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+:root {
+  transition:
+    --paper 150ms ease 100ms,
+    --sidebar 150ms ease 100ms,
+    --surface 150ms ease 100ms,
+    --review-card 150ms ease 100ms,
+    --pane 150ms ease 100ms,
+    --ink-1 150ms ease 100ms,
+    --ink-2 150ms ease 100ms,
+    --ink-3 150ms ease 100ms,
+    --ink-4 150ms ease 100ms,
+    --muted 150ms ease 100ms,
+    --accent 150ms ease 100ms,
+    --accent-text 150ms ease 100ms,
+    --on-accent 150ms ease 100ms,
+    --accent-soft 150ms ease 100ms,
+    --accent-soft-2 150ms ease 100ms,
+    --amber 150ms ease 100ms,
+    --green 150ms ease 100ms,
+    --red 150ms ease 100ms,
+    --on-red 150ms ease 100ms,
+    --brown 150ms ease 100ms,
+    --warn-tint 150ms ease 100ms,
+    --ok-tint 150ms ease 100ms,
+    --deck-terracotta-tint 150ms ease 100ms,
+    --deck-terracotta-ink 150ms ease 100ms,
+    --deck-terracotta-dot 150ms ease 100ms,
+    --deck-amber-tint 150ms ease 100ms,
+    --deck-amber-ink 150ms ease 100ms,
+    --deck-amber-dot 150ms ease 100ms,
+    --deck-green-tint 150ms ease 100ms,
+    --deck-green-ink 150ms ease 100ms,
+    --deck-green-dot 150ms ease 100ms,
+    --deck-teal-tint 150ms ease 100ms,
+    --deck-teal-ink 150ms ease 100ms,
+    --deck-teal-dot 150ms ease 100ms,
+    --deck-blue-tint 150ms ease 100ms,
+    --deck-blue-ink 150ms ease 100ms,
+    --deck-blue-dot 150ms ease 100ms,
+    --deck-violet-tint 150ms ease 100ms,
+    --deck-violet-ink 150ms ease 100ms,
+    --deck-violet-dot 150ms ease 100ms,
+    --deck-purple-tint 150ms ease 100ms,
+    --deck-purple-ink 150ms ease 100ms,
+    --deck-purple-dot 150ms ease 100ms,
+    --deck-rose-tint 150ms ease 100ms,
+    --deck-rose-ink 150ms ease 100ms,
+    --deck-rose-dot 150ms ease 100ms,
+    --deck-grey-tint 150ms ease 100ms,
+    --deck-grey-ink 150ms ease 100ms,
+    --deck-grey-dot 150ms ease 100ms,
+    --line 0s step-end 175ms,
+    --line-soft 0s step-end 175ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion] {
+  transition: none;
+}
