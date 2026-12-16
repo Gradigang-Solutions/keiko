@@ -29,7 +29,8 @@ The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) run
 
 1. Bring `next` up to `main` (create it the first time), enter pre-release mode with `pnpm exec changeset pre enter rc`, and push.
 2. Changesets reaching `next` release as `v0.3.0-rc.0`, `-rc.1`… through its own version pull request; each is a GitHub pre-release. Fixes for the candidate are pull requests to `next`.
-3. To finish, run `pnpm exec changeset pre exit` on `next` and merge `next` into `main`: the next version pull request on `main` releases the final version, with every changeset from the candidates.
+3. To finish, run `pnpm exec changeset pre exit` on a branch from `next` and merge it into `main` with a merge commit: the version pull request on `main` releases the final version, with every changeset from the candidates. On `next` itself, the exit would release the final version from there.
+4. Bring `next` up to `main` with a merge commit, which ends pre-release mode there too.
 
 ## Deploying
 
