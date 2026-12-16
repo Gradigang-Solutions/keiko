@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import type { SyncRow } from '@keiko/core'
 import { createTestSyncServer } from '@keiko/data'
-import { openSqliteStore } from '@keiko/store-sqlite'
+import { openSqliteStore, type SqliteDriver } from '@keiko/store-sqlite'
 import { openNodeSqlite } from '@keiko/store-sqlite/node'
 import { createSqliteLibraries, type SqliteLibraries } from '@keiko/store-sqlite/server'
 import { prepareStore } from '../../../src/device.ts'
@@ -13,16 +13,25 @@ import { DAY } from '../../study.ts'
 import { syncedRows } from './freeze.ts'
 
 const fixtures = join(import.meta.dirname, 'fixtures')
-const opened: { dir: string; libraries: SqliteLibraries }[] = []
+const releases = readdirSync(fixtures, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+const opened: { dir: string; libraries: SqliteLibraries; databases: SqliteDriver[] }[] = []
 
 function open(release: string) {
   const dir = mkdtempSync(join(tmpdir(), 'keiko-stored-'))
   cpSync(join(fixtures, release), dir, { recursive: true })
   const libraries = createSqliteLibraries({ dir: join(dir, 'server') })
-  opened.push({ dir, libraries })
+  const databases: SqliteDriver[] = []
+  opened.push({ dir, libraries, databases })
   const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8')) as SyncRow[]
   return {
     dir,
+    device() {
+      const db = openNodeSqlite(join(dir, 'device.sqlite'))
+      databases.push(db)
+      return openSqliteStore(db)
+    },
     server: createTestSyncServer(libraries.storage),
     libraries,
     deviceRows: read('device-rows.json'),
@@ -31,7 +40,8 @@ function open(release: string) {
 }
 
 afterEach(async () => {
-  for (const { dir, libraries } of opened.splice(0)) {
+  for (const { dir, libraries, databases } of opened.splice(0)) {
+    for (const db of databases) db.close()
     await libraries.close()
     rmSync(dir, { recursive: true, force: true })
   }
@@ -44,10 +54,10 @@ async function storedNotes(libraries: SqliteLibraries) {
   return rows.flatMap((row) => (row.table === 'notes' && row.row ? [row.row] : []))
 }
 
-describe.each(readdirSync(fixtures))('stored by %s', (release) => {
+describe.each(releases)('stored by %s', (release) => {
   test('the device’s library opens with its rows, studies, and pushes what it hadn’t', async () => {
     const frozen = open(release)
-    const store = openSqliteStore(openNodeSqlite(join(frozen.dir, 'device.sqlite')))
+    const store = frozen.device()
     const { lastHlc } = await prepareStore(store)
     const app = createTestApp({
       store,

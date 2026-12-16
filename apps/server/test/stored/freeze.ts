@@ -12,7 +12,7 @@ export const FROZEN = {
   secret: 'local-development-secret-not-for-production',
 }
 
-const base = process.env['KEIKO_TEST_DATABASE_URL'] ?? 'postgres://keiko:keiko@localhost:5432/keiko'
+const base = 'postgres://keiko:keiko@localhost:5432/keiko'
 
 async function freeze(file: string) {
   const database = 'keiko_freeze'

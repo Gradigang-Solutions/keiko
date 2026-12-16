@@ -12,16 +12,19 @@ const dumps = readdirSync(import.meta.dirname).filter((name) => name.endsWith('.
 
 async function withDatabase(dump: string, use: (url: string) => Promise<void>) {
   const name = `keiko_stored_${randomUUID().replaceAll('-', '')}`
-  const admin = new Client({ connectionString: base })
-  await admin.connect()
-  await admin.query(`CREATE DATABASE ${name}`)
   const url = new URL(base)
   url.pathname = `/${name}`
+  const admin = new Client({ connectionString: base })
+  await admin.connect()
   try {
+    await admin.query(`CREATE DATABASE ${name}`)
     const loader = new Client({ connectionString: url.toString() })
     await loader.connect()
-    await loader.query(readFileSync(join(import.meta.dirname, dump), 'utf8'))
-    await loader.end()
+    try {
+      await loader.query(readFileSync(join(import.meta.dirname, dump), 'utf8'))
+    } finally {
+      await loader.end()
+    }
     await use(url.toString())
   } finally {
     await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
