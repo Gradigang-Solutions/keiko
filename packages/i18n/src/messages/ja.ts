@@ -15,6 +15,7 @@ export const ja: Catalog = {
   'shell.primaryNav': 'メイン',
   'shell.collapseSidebar': 'サイドバーを折りたたむ',
   'shell.expandSidebar': 'サイドバーを展開',
+  'shell.releaseNotes': 'Keiko {version} のリリースノート',
   'shell.pinnedTopics': 'ピン留めしたトピック',
   'shell.device': 'このデバイス',
   'shell.searchPlaceholder': 'カード、デッキ、トピックを検索…',

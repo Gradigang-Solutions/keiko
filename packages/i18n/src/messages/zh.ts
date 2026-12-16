@@ -15,6 +15,7 @@ export const zh: Catalog = {
   'shell.primaryNav': '主导航',
   'shell.collapseSidebar': '收起侧边栏',
   'shell.expandSidebar': '展开侧边栏',
+  'shell.releaseNotes': 'Keiko {version} 的发布说明',
   'shell.pinnedTopics': '已固定的主题',
   'shell.device': '此设备',
   'shell.searchPlaceholder': '搜索卡片、卡组、主题…',

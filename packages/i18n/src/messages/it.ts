@@ -15,6 +15,7 @@ export const it: Catalog = {
   'shell.primaryNav': 'Principale',
   'shell.collapseSidebar': 'Comprimi la barra laterale',
   'shell.expandSidebar': 'Espandi la barra laterale',
+  'shell.releaseNotes': 'Note di rilascio di Keiko {version}',
   'shell.pinnedTopics': 'Argomenti fissati',
   'shell.device': 'Questo dispositivo',
   'shell.searchPlaceholder': 'Cerca schede, mazzi, argomenti…',

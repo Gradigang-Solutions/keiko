@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
@@ -18,7 +18,12 @@ const workerBuild = (name: string) =>
     'index.js',
   )
 
+const app = JSON.parse(
+  readFileSync(new URL('../../release/package.json', import.meta.url), 'utf8'),
+) as { version: string }
+
 export default defineConfig({
+  define: { 'import.meta.env.KEIKO_VERSION': JSON.stringify(app.version) },
   resolve: {
     conditions,
     alias: {

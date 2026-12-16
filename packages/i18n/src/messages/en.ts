@@ -12,6 +12,7 @@ export const en = {
   'shell.primaryNav': 'Primary',
   'shell.collapseSidebar': 'Collapse the sidebar',
   'shell.expandSidebar': 'Expand the sidebar',
+  'shell.releaseNotes': 'Release notes for Keiko {version}',
   'shell.pinnedTopics': 'Pinned topics',
   'shell.device': 'This device',
   'shell.searchPlaceholder': 'Search cards, decks, topics…',

@@ -15,6 +15,7 @@ export const de: Catalog = {
   'shell.primaryNav': 'Hauptnavigation',
   'shell.collapseSidebar': 'Seitenleiste einklappen',
   'shell.expandSidebar': 'Seitenleiste ausklappen',
+  'shell.releaseNotes': 'Versionshinweise zu Keiko {version}',
   'shell.pinnedTopics': 'Angeheftete Themen',
   'shell.device': 'Dieses Gerät',
   'shell.searchPlaceholder': 'Karten, Stapel, Themen suchen…',
