@@ -1,5 +1,11 @@
 # @keiko/app
 
+## 0.2.1
+
+### Patch Changes
+
+- Security updates to the server's and the web app's dependencies
+
 ## 0.2.0
 
 ### Minor Changes
