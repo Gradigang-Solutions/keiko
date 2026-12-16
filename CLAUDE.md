@@ -36,6 +36,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 - `pnpm typecheck` - `tsc -b` over the project references.
 - `pnpm lint` - oxlint + prettier check + knip (unused exports, files and dependencies); `pnpm format` to fix formatting.
 - `pnpm build` - tsdown builds each package to `dist/`.
+- `nix build .#server .#web` - the packages the server runs (`flake.nix`), which CI builds too. The flake pins the hash of the pnpm dependencies: a change to `pnpm-lock.yaml` needs the new one, which `nix build .#server.pnpmDeps` prints as `got:`.
 - `pnpm check:catalog` - fails if a registered command or query id is missing from `docs/commands/`.
 - `pnpm --filter @keiko/web dev` - the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`). In development, `keiko` in the browser's console is the running device (`keiko.bus.execute(…)`).
 
