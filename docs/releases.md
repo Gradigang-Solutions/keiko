@@ -21,9 +21,9 @@ A pull request that changes a package carries a changeset in `.changeset/`; CI f
 
 The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs on every push to `main` and `next`.
 
-- While changesets are waiting, it keeps a **Version packages** pull request open against that branch: the versions, changelogs and, in its description, the app's release notes. It merges itself once CI passes, so merging a pull request with a changeset into `main` or `next` is the release decision.
-- When none are waiting, it creates the tags that don't exist yet and the GitHub Release for the app's version. Running it again changes nothing.
-- The repository must allow GitHub Actions to create pull requests (Settings → Actions → General) and allow auto-merge, and a ruleset on `main` and `next` requires CI's `check` and `nix` jobs, which auto-merge waits for.
+- It creates the tags that don't exist yet for the current versions, and the GitHub Release for the app's version.
+- When changesets are waiting, it opens a **Version packages** pull request against that branch (the versions, changelogs and, in its description, the app's release notes), waits for CI on it, merges it and releases the new versions. Merging a pull request with a changeset into `main` or `next` is the release decision.
+- Running it again changes nothing; Actions → Release → Run workflow runs it by hand. The repository must allow GitHub Actions to create pull requests (Settings → Actions → General), and a ruleset on `main` and `next` requires CI's `check` and `nix` jobs.
 
 ## Release candidates on `next`
 
