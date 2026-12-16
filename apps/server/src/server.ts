@@ -70,7 +70,7 @@ export function createServer(config: ServerConfig) {
   const app = new Hono()
   app.use('*', sameAccount(auth))
 
-  // Coolify restarts what isn't up.
+  // The host restarts what isn't up.
   app.get('/health', async (c) => {
     try {
       await pool.query('SELECT 1')

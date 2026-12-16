@@ -1,6 +1,6 @@
 # `docker compose up` runs Postgres and Garage (what the tests need); `docker compose --profile
-# server up --build` adds the server. Local values only, no real secrets. Keep in step with
-# docker-compose.coolify.yml.
+# server up --build` adds the server. Local values only, no real secrets. Self-hosting uses
+# deploy/compose.yaml.
 
 name: keiko
 

@@ -1,9 +1,7 @@
-:80 {
+{$KEIKO_DOMAIN::80} {
 	root * /srv
 	encode zstd gzip
 
-	# Hashed assets never change. One that doesn't exist (an old build's, after a deploy) is a
-	# 404, never the app: a cached page under an asset's URL would stay for a year.
 	@hashed {
 		path /assets/*
 		file
@@ -13,14 +11,20 @@
 		file_server
 	}
 
-	# MCP clients look for the OAuth discovery documents at the domain's root (RFC 8414, RFC 9728):
-	# they're the server's.
+	handle_path /api/* {
+		reverse_proxy {$KEIKO_SERVER:server:3000} {
+			header_up X-Real-Ip {client_ip}
+		}
+	}
+
+	handle_path /files/* {
+		reverse_proxy {$KEIKO_FILES:garage:3900}
+	}
+
 	handle /.well-known/oauth-* {
 		reverse_proxy {$KEIKO_SERVER:server:3000}
 	}
 
-	# Everything else is checked on every load (the app's entry, the service worker), so an
-	# update reaches everyone. Screens are client routes (/decks/…): unknown paths get the app.
 	handle {
 		header Cache-Control "no-cache"
 		try_files {path} /index.html

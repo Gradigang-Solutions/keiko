@@ -9,8 +9,8 @@ It implements what `data.md` and `sync.md` describe on the server side (the user
 ## 1. Principles
 
 - **Don't build identity.** Sign-in, sessions, OAuth flows, passkeys and token handling come from a maintained auth system, not our code.
-- **Self-hosted, on Coolify.** Everything runs as containers on our own [Coolify](https://coolify.io) instance: the server, Postgres and object storage, deployed from Docker Compose ([Deployment on Coolify](#11-deployment-on-coolify)). No hosted service holds user data.
-- **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, on Coolify or plain Docker Compose, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
+- **Self-hosted.** Everything runs on our own server: the server, Postgres and object storage ([Deployment](#11-deployment)). No hosted service holds user data.
+- **Open source, so anyone can run it.** Keiko is meant to be open source: the same stack must run for anyone, with Docker or on NixOS, with nothing specific to our instance (domains, keys and providers come from configuration). AI features stay optional and switch off globally (`ai.enabled`), so a Keiko without any AI provider is complete.
 - **The server runs Keiko's own code.** Row shapes and the HLC come from `packages/core`, the sync rules from `packages/data`, as on devices: one implementation of the rules. The sync server keeps rows; it computes nothing from them. The MCP endpoint ([Sessions and devices](#33-sessions-and-devices)) is apart: a device of each user's, held by the server.
 - **The same tests as devices.** The HTTP sync server passes the same sync tests devices run against the service directly.
 - **Every request is one user's.** The user comes from the session, never from the request body; every query is scoped to that user.
@@ -24,7 +24,7 @@ It implements what `data.md` and `sync.md` describe on the server side (the user
 | Libraries | Each user's rows and generation | A SQLite file per user on the server's volume (`DATA_DIR/libraries/<id>.sqlite`, [The server on SQLite](storage.md#3-the-server-on-sqlite)) |
 | Database | Auth tables, devices: what spans users | Postgres 18, a container |
 | Files | Media, documents, profile pictures | [Garage](https://garagehq.deuxfleurs.fr) (S3-compatible, single node to start), a container |
-| Hosting | Containers, domains, TLS, deploys | Our Coolify instance: its proxy serves the server's and the files' domains with TLS |
+| Hosting | Domains, TLS, deploys | Docker Compose with the published images, or the NixOS module; keiko.sn.ls runs on NixOS |
 | Store | The users' files | `packages/store-sqlite` (`/node`: the users' rows) |
 | MCP | The endpoint MCP clients call, and a library per user they read and propose in | `apps/mcp` (the official MCP SDK), mounted by the server at `/mcp` |
 
@@ -74,7 +74,7 @@ Self-hosting rules out hosted identity services (Auth0, WorkOS, Clerk). Better A
 
 ### 3.5 Deleting an account
 
-`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their rows and backups) and its snapshot copy ([Deployment on Coolify](#11-deployment-on-coolify)), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out ([Disaster recovery (out of scope)](#72-disaster-recovery-out-of-scope)).
+`account.delete` (confirmed by a fresh sign-in: a session under 10 minutes old): Better Auth's deletion, whose `beforeDelete` hook first signs every device out (revoking the user's sessions), then removes the user's library file (their rows and backups) and its snapshot copy ([Deployment](#11-deployment)), files and devices (a request under way can't make the file again: the process refuses a user's file while it's deleted, and after that while the account is gone); then the auth records go, and `afterDelete` clears the server's records and the file again (one a request made between the hook and the auth records going). A request already under way, or an upload URL signed before, can still leave a stray file or row for the deleted user: accepted, as it needs a device busy during its own account's deletion (garbage collection of unreferenced files, later, removes stray files). If the auth deletion failed after the hook, the account would remain, empty, and deleting it again finishes. Files in object storage are deleted by prefix (`users/<id>/`). Copies in the host's own backups go when those age out ([Disaster recovery (out of scope)](#72-disaster-recovery-out-of-scope)).
 
 On the device that deletes it, the user chooses: keep the library there, without an account (`library.detach`: every row is pushed wherever it syncs next), or remove it from the browser.
 
@@ -113,7 +113,7 @@ The daily and streak reminders (`general.dailyReminder`, `general.streakReminder
 - **When it sends.** Every minute the server looks for reminders whose time has come on the device's wall clock (its zone, so the days clocks change keep the time). Each is sent at most once a local day, and only within the hour after its time: a server down at 9:00 sends it on its way back up, not hours late.
 - **What it says.** From the user's library on the server (the MCP library, [Sessions and devices](#33-sessions-and-devices)), synced first, read in the device's zone (queries take a zone: `QueryOptions.timeZone`): the daily reminder the number of reviews today's limits hold (`review.queue.get`), and nothing when there are none; the streak reminder only when no review was done that study day. A review on a device that hasn't synced yet doesn't count: a device that receives a push is online, and was probably online for the review too. Texts in the device's language (`packages/i18n`).
 - **On the device.** The service worker (`reminders-sw.js`, imported by the generated one) shows it, one per account and kind, a newer one replacing the one still showing; a tap opens `/?reminder=<account>`, which switches to that account's library if another is open and starts a review.
-- **Keys.** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` ([Deployment on Coolify](#11-deployment-on-coolify)); without them reminders are off (`device.pushKey.get` answers null) and Settings says so. On iPhone and iPad, push only reaches the web app added to the Home Screen (iOS 16.4+).
+- **Keys.** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` ([Deployment](#11-deployment)); without them reminders are off (`device.pushKey.get` answers null) and Settings says so. On iPhone and iPad, push only reaches the web app added to the Home Screen (iOS 16.4+).
 
 ## 5. Files
 
@@ -156,7 +156,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 - TLS everywhere; secure cookies; CSRF protection on cookie-authenticated endpoints (same-site plus an origin check).
 - **The app's origin is configuration** (`APP_URL`, more with `TRUSTED_ORIGINS`), apart from the API's own URL (`PUBLIC_URL`): it's what the browser runs, so it's the passkeys' relying party (its domain), Better Auth's trusted origins and the CSRF origin check.
 - **No CORS on the API**: the app reaches it on its own origin (`/api`, a path the proxy strips; Vite's proxy in development), and native apps aren't browsers. The API sends no CORS headers, so browsers keep other sites from reading it or sending it custom headers.
-- Rate limits, counted in memory (one server process): Better Auth's on `/auth`; sign-up and recovery grants per client address (10 a minute); sync requests per user (1200 a minute: a first sync pulls page after page). The client's address is the `X-Real-Ip` header the proxy in front sets (Coolify's Traefik), overwriting any a client sent.
+- Rate limits, counted in memory (one server process): Better Auth's on `/auth`; sign-up and recovery grants per client address (10 a minute); sync requests per user (1200 a minute: a first sync pulls page after page). The client's address is the `X-Real-Ip` header the proxy in front sets (Caddy in the web image, or nginx), overwriting any a client sent.
 - Secrets (database, object storage, OAuth client secrets) in the host's secret store; nothing in the repo.
 - Row checks ([Server rules](sync.md#5-server-rules)) mean one bad client can't store a row other devices can't read.
 - Logs carry user and device ids and request ids, never row content.
@@ -170,7 +170,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 
 | # | Decision | Chosen |
 |---|---|---|
-| D1 | Hosting | Self-hosted on Coolify, from `docker-compose.coolify.yml` |
+| D1 | Hosting | Self-hosted: published Docker images with Compose, or the NixOS module; keiko.sn.ls on a NixOS server |
 | D2 | Auth system | Better Auth, inside the server (hosted identity services are ruled out by self-hosting) |
 | D3 | Object storage | Garage, single node to start |
 | D4 | Disaster recovery | Out of scope: the host's daily backup ([Disaster recovery (out of scope)](#72-disaster-recovery-out-of-scope)) |
@@ -179,29 +179,30 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (an ordinary sync: the newest version of each row wins) |
 | D8 | User backups | None on the server: each device's earlier versions (the last three, kept before the library is replaced, restorable) and exports (revised 2026-10-17: server backups removed, as exports and the devices' copies cover them without the server's storage and code) |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
-| D10 | Environments | Production only for now; preview deployments (per pull request) to work out later |
+| D10 | Environments | Production, and a preview on Tailscale only that follows `main` ([Deploying](../releases.md#deploying)) |
 | D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |
 
 All taken with the owner on 2026-10-11.
 
-## 11. Deployment on Coolify
+## 11. Deployment
 
-Two independent Compose files describe the same stack, kept in step:
+Keiko runs in two supported ways, each checked in CI on every pull request:
 
-- **`docker-compose.yml`** runs it locally as is (`docker compose up`): Postgres and Garage with development values, ports on `127.0.0.1`; the server joins with `--profile server` once `apps/server` exists. It's also what anyone self-hosting starts from.
-- **`docker-compose.coolify.yml`** is the one Coolify deploys: Coolify's domains and generated secrets, nothing published on the host.
+- **Docker**: each release publishes `ghcr.io/gradigang-solutions/keiko-server` and `keiko-web` (amd64 and arm64), and [`deploy/compose.yaml`](../../deploy/compose.yaml) runs them with Postgres and Garage. The web image's Caddy serves the app and routes the domain: `/api` to the server and `/files` to Garage, their prefixes stripped, and the OAuth discovery documents to the server. Given a domain (`KEIKO_DOMAIN`), it gets its own TLS certificate. CI's `docker` job builds the images and checks the stack's routes. Guide: [Hosting with Docker](https://github.com/Gradigang-Solutions/keiko/wiki/Hosting-with-Docker).
+- **NixOS**: the flake's module, `services.keiko.instances.<name>` ([`nix/module.nix`](../../nix/module.nix)), runs the server as its own system user, with a local Postgres database, a bucket in a single-node Garage, and an nginx site routing the domain the same way; TLS and backups stay the host's. A NixOS VM test (`checks.<system>.nixos`) boots it in CI. Guide: [Hosting with Nix](https://github.com/Gradigang-Solutions/keiko/wiki/Hosting-with-Nix).
 
-| Service | Image | Exposed (Coolify) | Data |
-|---|---|---|---|
-| `web` | Built from `apps/web/Dockerfile`: the app's static files served by Caddy, which forwards `/.well-known/oauth-*` to the server ([Sessions and devices](#33-sessions-and-devices)) | The app's domain (`APP_URL`) | None |
-| `server` | Built from `apps/server/Dockerfile`: the workspace installed as is, `apps/server`'s TypeScript run by Node (type stripping), as in tests | `/api` on the app's domain, stripped (Coolify's proxy, TLS) | None: stateless |
-| `postgres` | `postgres:18` | Internal only | `postgres-data` volume |
-| `garage` | `dxflrs/garage:v2.4.1` | `/files` on the app's domain, stripped, for pre-signed URLs (S3 API, path-style) | `garage-meta`, `garage-data` volumes |
+keiko.sn.ls and its preview run on a NixOS server, configured in the `nix-conf` repository ([Deploying](../releases.md#deploying)).
 
-- **Secrets** come from Coolify: generated ones (`SERVICE_PASSWORD_*`) for the database and the auth secret, set ones for the OAuth clients, Garage's keys and the push keys for reminders (`VAPID_*`, made once and kept: [Reminders](#42-reminders)); none in the repo.
-- **Domains**: Coolify assigns them through `SERVICE_FQDN_*` (the app, and the API and files under it); the server reads its public URL from them for OAuth callbacks. The app's origin (`APP_URL`) is set too: passkeys belong to its domain.
-- **Migrations** (the server's and Better Auth's tables in Postgres) run when the server starts, before it accepts requests; a failed migration stops the deploy. A user's file brings itself up to date when it's opened.
-- **Host backups**: a live SQLite file copied as it is can be torn, so the server copies every user's file each hour into `SNAPSHOT_DIR` (`node:sqlite`'s online backup, while the files stay in use), and the host backs up that directory, with Postgres. A copy whose file is gone (a deleted account) goes at the next run. Litestream is the alternative if hourly copies aren't frequent enough.
-- **Health**: the server's `/health` checks the database and Garage; Coolify restarts what fails. A stop (redeploy) lets requests under way finish.
+| Piece | What | Data |
+|---|---|---|
+| Web app | The app's static files (`pnpm --filter @keiko/web build`), on the domain's root | None |
+| Server | `apps/server`'s TypeScript run by Node (type stripping), the workspace installed as is | `DATA_DIR`: the users' libraries |
+| Postgres | Version 18: accounts, sessions, devices | Its database |
+| Garage | S3-compatible object storage, single node, path-style URLs under `/files` | Its metadata and data directories |
+
+- **Secrets** come from the environment, never the repository: `BETTER_AUTH_SECRET`, Garage's keys, the OAuth clients and the push keys for reminders (`VAPID_*`, made once and kept: [Reminders](#42-reminders)).
+- **One origin**: the app at the domain's root, the API under `/api` and files under `/files`, so the app needs no CORS. The app's origin (`APP_URL`) is set too: passkeys belong to its domain.
+- **Migrations** (the server's and Better Auth's tables in Postgres) run when the server starts, before it accepts requests; a failed migration stops it. A user's file brings itself up to date when it's opened.
+- **Host backups**: a live SQLite file copied as it is can be torn, so the server copies every user's file each hour into `SNAPSHOT_DIR` (`node:sqlite`'s online backup, while the files stay in use), and the host backs up that directory, with Postgres and Garage. A copy whose file is gone (a deleted account) goes at the next run. Litestream is the alternative if hourly copies aren't frequent enough.
+- **Health**: the server's `/health` checks the database and Garage; Docker's restart policy or systemd restarts what fails. A stop (a deploy) lets requests under way finish.
 - **Scaling later**: one server process holds the users' files; more machines would route each user to the one holding their file ([Storage: a file per user](#6-storage-a-file-per-user)). Garage grows to several nodes; Postgres moves to a replicated setup when needed.
-

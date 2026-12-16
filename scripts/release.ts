@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
@@ -111,3 +111,6 @@ if (pendingChangesets().length > 0) {
   versionPackages()
   tagRelease()
 }
+
+const output = process.env['GITHUB_OUTPUT']
+if (output) appendFileSync(output, `version=${appVersion()}\n`)

@@ -1,6 +1,4 @@
-# Built from the repository root: docker build -f apps/web/Dockerfile .
-# The API isn't served here: the proxy in front sends `/api` to the server.
-FROM node:24-slim AS build
+FROM --platform=$BUILDPLATFORM node:24-slim AS build
 
 RUN npm install --global pnpm@12.6.0
 WORKDIR /app
@@ -11,4 +9,4 @@ RUN pnpm --filter @keiko/web build
 FROM caddy:2-alpine
 COPY apps/web/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/apps/web/dist /srv
-EXPOSE 80
+EXPOSE 80 443
