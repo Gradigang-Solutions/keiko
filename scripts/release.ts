@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 const root = join(import.meta.dirname, '..')
 const changesetDir = join(root, '.changeset')
@@ -66,7 +67,7 @@ function notes(version: string): string {
     .trim()
 }
 
-function openVersionPr() {
+async function releaseVersionPr() {
   const head = `changeset-release/${branch}`
   const title = branch === 'main' ? 'Version packages' : `Version packages (${branch})`
   const before = versions()
@@ -75,6 +76,7 @@ function openVersionPr() {
   git('add', '-A')
   git('commit', '-m', title)
   git('push', '--force', 'origin', head)
+  const commit = git('rev-parse', 'HEAD')
   const bumped = [...versions()]
     .filter(([name, version]) => before.get(name) !== version)
     .map(([name, version]) => `- \`${name}\` ${before.get(name)} → ${version}`)
@@ -91,7 +93,26 @@ function openVersionPr() {
   const number = open.split('\t')[0]
   if (number) run('gh', 'pr', 'edit', number, '--title', title, '--body', body)
   else run('gh', 'pr', 'create', '--head', head, '--base', branch, '--title', title, '--body', body)
-  run('gh', 'pr', 'merge', head, '--auto', '--squash')
+  await checksPass(head, commit)
+  run('gh', 'pr', 'merge', head, '--squash', '--match-head-commit', commit)
+  git('fetch', 'origin', branch)
+  git('switch', '--detach', 'FETCH_HEAD')
+  tagRelease()
+}
+
+async function checksPass(head: string, commit: string) {
+  for (let waited = 0; waited < 20 * 60; waited += 15) {
+    const pr = JSON.parse(run('gh', 'pr', 'view', head, '--json', 'headRefOid,statusCheckRollup'))
+    const checks = pr.statusCheckRollup as { name: string; status: string; conclusion: string }[]
+    const current = pr.headRefOid === commit
+    if (current && checks.length > 0 && checks.every((check) => check.status === 'COMPLETED')) {
+      const failed = checks.filter((check) => !['SUCCESS', 'SKIPPED'].includes(check.conclusion))
+      if (failed.length === 0) return
+      throw new Error(`CI failed on ${head}: ${failed.map((check) => check.name).join(', ')}`)
+    }
+    await sleep(15_000)
+  }
+  throw new Error(`CI didn't finish on ${head} within 20 minutes`)
 }
 
 function releaseExists(tag: string): boolean {
@@ -127,5 +148,5 @@ function tagRelease() {
   console.log(`Released ${tag}`)
 }
 
-if (pendingChangesets().length > 0) openVersionPr()
-else tagRelease()
+tagRelease()
+if (pendingChangesets().length > 0) await releaseVersionPr()
