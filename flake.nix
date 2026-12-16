@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =
-    { nixpkgs, ... }:
+    { self, nixpkgs, ... }:
     let
       inherit (nixpkgs) lib;
       systems = [
@@ -28,6 +28,12 @@
       };
     in
     {
+      nixosModules.default = import ./nix/module.nix self;
+
+      checks = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {
+        nixos = import ./nix/test.nix self nixpkgs.legacyPackages.${system};
+      });
+
       packages = lib.genAttrs systems (
         system:
         let
