@@ -23,7 +23,7 @@
     "@keiko/core": "workspace:*",
     "colord": "^2.10.0",
     "hast-util-sanitize": "^5.0.2",
-    "katex": "^0.16.47",
+    "katex": "^0.18.10",
     "rehype-katex": "^7.0.1",
     "rehype-parse": "^9.0.1",
     "rehype-sanitize": "^6.0.0",
