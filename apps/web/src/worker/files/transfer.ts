@@ -105,14 +105,16 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
         onProgress?.({ done: ++done, total })
       }
       rest = rest.filter((file) => file.size <= SMALL_FILE)
-      // What a batch leaves out (past its size, not uploaded yet) is asked again; once a batch brings
-      // nothing, fetched one at a time.
+      // A batch answers the files that fit, in order; one it had room for and left out isn't stored
+      // (yet) and waits for a later sync. A failed batch leaves the rest to the next one.
       while (rest.length > 0) {
         const asked = rest.slice(0, BATCH_FILES)
+        const found = await server.fetchBatch(asked).catch(() => null)
+        if (!found) return
         const askedHashes = new Set(asked.map((file) => file.hash))
         const received = new Set<string>()
         const keep: { hash: string; bytes: Uint8Array }[] = []
-        for (const file of await server.fetchBatch(asked).catch(() => [])) {
+        for (const file of found) {
           if (!askedHashes.has(file.hash) || received.has(file.hash)) continue
           const bytes = new Uint8Array(file.bytes)
           // Content-addressed: bytes that aren't the file asked for aren't kept.
@@ -121,16 +123,25 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
           received.add(file.hash)
         }
         await store.putMany(keep)
-        if (received.size === 0) {
-          for (const { hash } of asked) await fetchFile(hash)
-          rest = rest.slice(asked.length)
-          done += asked.length
-        } else {
-          rest = rest.filter((file) => !received.has(file.hash))
-          done += received.size
-        }
+        const answered = answeredCount(asked)
+        rest = [
+          ...asked.slice(answered).filter((file) => !received.has(file.hash)),
+          ...rest.slice(asked.length),
+        ]
+        done += answered
         onProgress?.({ done, total })
       }
     },
   }
+}
+
+function answeredCount(asked: readonly { size: number }[]): number {
+  let total = 0
+  let count = 0
+  for (const { size } of asked) {
+    if (total + size > BATCH_BYTES) break
+    total += size
+    count++
+  }
+  return Math.max(count, 1)
 }
