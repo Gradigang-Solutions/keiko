@@ -58,6 +58,15 @@ const accountSignInMethodRemove = defineCommand({
   execute: ({ id }, ctx) => account(ctx.services, (a) => a.removeSignInMethod(id)),
 })
 
+const accountPasskeyRename = defineCommand({
+  id: 'account.passkey.rename',
+  title: 'Rename passkey',
+  schema: z.object({ id: z.string().min(1).max(200), name: z.string().trim().min(1).max(100) }),
+  writes: false,
+  ai: 'never',
+  execute: ({ id, name }, ctx) => account(ctx.services, (a) => a.renamePasskey(id, name)),
+})
+
 const signedIn = z.object({
   userId: z.string().min(1).max(200),
   name: z.string().max(200),
@@ -281,6 +290,7 @@ export const commands = [
   accountSignOut,
   accountDelete,
   accountSignInMethodRemove,
+  accountPasskeyRename,
   deviceRegister,
   deviceRemindersSet,
   deviceRemove,

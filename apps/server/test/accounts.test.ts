@@ -109,14 +109,13 @@ test('a recovery key comes only from a fresh sign-in, and exchanges for a grant'
   expect((await post('/account/recover', {}, { recoveryKey: 'AAAA-BBBB' })).status).toBe(404)
 })
 
-test('a sign-in method is removed from a fresh sign-in only, and never the last', async () => {
-  const userId = await newUser()
+async function addPasskey(userId: string, name: string) {
   const context = await server.auth.$context
-  const passkey = await context.adapter.create<Record<string, unknown>, { id: string }>({
+  return context.adapter.create<Record<string, unknown>, { id: string }>({
     model: 'passkey',
     data: {
       userId,
-      name: 'Mac',
+      name,
       publicKey: 'key',
       credentialID: `credential-${userId}`,
       counter: 0,
@@ -125,6 +124,12 @@ test('a sign-in method is removed from a fresh sign-in only, and never the last'
       createdAt: new Date(),
     },
   })
+}
+
+test('a sign-in method is removed from a fresh sign-in only, and never the last', async () => {
+  const userId = await newUser()
+  const context = await server.auth.$context
+  const passkey = await addPasskey(userId, 'Mac')
   const github = await context.internalAdapter.createAccount({
     userId,
     providerId: 'github',
@@ -147,6 +152,21 @@ test('a sign-in method is removed from a fresh sign-in only, and never the last'
     status: 409,
   })
   expect(await fresh.account.listSignInMethods()).toMatchObject([{ id: passkey.id }])
+})
+
+test('a passkey is renamed by its own account only', async () => {
+  const userId = await newUser()
+  const passkey = await addPasskey(userId, 'Keiko')
+  const owner = await signIn(userId)
+  const other = await signIn(await newUser())
+
+  await owner.account.renamePasskey(passkey.id, 'Work laptop')
+  await expect(other.account.renamePasskey(passkey.id, 'Mine')).rejects.toMatchObject({
+    status: 401,
+  })
+  expect(await owner.account.listSignInMethods()).toMatchObject([
+    { id: passkey.id, name: 'Work laptop' },
+  ])
 })
 
 test('linking a provider needs a fresh sign-in', async () => {

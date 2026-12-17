@@ -1800,6 +1800,7 @@ export const it: Catalog = {
   'command.device.reminders.set': 'Imposta i promemoria di questo dispositivo',
   'command.device.remove': 'Rimuovi dispositivo',
   'command.account.signInMethod.remove': 'Rimuovi metodo di accesso',
+  'command.account.passkey.rename': 'Rinomina passkey',
   'command.export.run': 'Esporta',
   'command.library.export': 'Esporta un file della libreria',
   'command.library.import': 'Importa un file della libreria',
@@ -1921,6 +1922,10 @@ export const it: Catalog = {
   'settings.signInOffline': 'I metodi di accesso non si possono elencare offline.',
   'settings.passkey': 'Passkey',
   'settings.signInAdded': 'aggiunta {when}',
+  'settings.rename': 'Rinomina',
+  'settings.renamePasskey': 'Rinomina passkey',
+  'settings.passkeyName': 'Nome',
+  'settings.signInMenu': 'Altre azioni',
   'settings.removeSignInTitle': 'Rimuovere {method}?',
   'settings.removeSignInBody':
     'Non permette più di accedere a questo account. I dispositivi già collegati restano collegati.',

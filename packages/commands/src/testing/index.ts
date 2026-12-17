@@ -130,6 +130,12 @@ function createFakeAccount(
         }
         state.signInMethods.delete(id)
       },
+      async renamePasskey(id: string, name: string) {
+        if (state.deleted) throw refuse('Sign in first')
+        const method = state.signInMethods.get(id)
+        if (method?.kind !== 'passkey') throw refuse('Passkey not found')
+        state.signInMethods.set(id, { ...method, name })
+      },
       async registerDevice(device: { deviceId: string; name: string; platform: string }) {
         if (state.deleted) throw refuse('Sign in first')
         state.devices.add(device.deviceId)

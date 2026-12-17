@@ -35,6 +35,18 @@ test('account.signInMethod.remove removes one, never the last; removing it again
   expect(await app.bus.query('account.signInMethod.list')).toMatchObject([{ id: 'passkey-1' }])
 })
 
+test('account.passkey.rename renames a passkey; renaming it again changes nothing', async () => {
+  const app = createTestApp()
+  const rename = () =>
+    app.bus.execute('account.passkey.rename', { id: 'passkey-1', name: '  Work laptop ' })
+
+  await rename()
+  await rename()
+  expect(await app.bus.query('account.signInMethod.list')).toMatchObject([
+    { id: 'passkey-1', name: 'Work laptop' },
+  ])
+})
+
 const ada = { userId: 'user-ada', name: 'Ada', email: 'ada@example.org', image: null }
 const accountRow = (app: ReturnType<typeof createTestApp>) => app.store.get('account', 'device')
 const deckNames = async (app: ReturnType<typeof createTestApp>) =>

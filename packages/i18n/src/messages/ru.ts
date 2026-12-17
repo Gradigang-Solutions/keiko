@@ -1836,6 +1836,7 @@ export const ru: Catalog = {
   'command.device.reminders.set': 'Настроить напоминания этого устройства',
   'command.device.remove': 'Удалить устройство',
   'command.account.signInMethod.remove': 'Удалить способ входа',
+  'command.account.passkey.rename': 'Переименовать ключ доступа',
   'command.export.run': 'Экспорт',
   'command.library.export': 'Экспортировать файл библиотеки',
   'command.library.import': 'Импортировать файл библиотеки',
@@ -1960,6 +1961,10 @@ export const ru: Catalog = {
   'settings.signInOffline': 'Способы входа нельзя показать без сети.',
   'settings.passkey': 'Ключ доступа',
   'settings.signInAdded': 'добавлен {when}',
+  'settings.rename': 'Переименовать',
+  'settings.renamePasskey': 'Переименовать ключ доступа',
+  'settings.passkeyName': 'Название',
+  'settings.signInMenu': 'Другие действия',
   'settings.removeSignInTitle': 'Удалить {method}?',
   'settings.removeSignInBody':
     'С ним больше нельзя войти в этот аккаунт. Устройства, где вход уже выполнен, остаются в аккаунте.',

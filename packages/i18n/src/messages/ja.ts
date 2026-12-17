@@ -1752,6 +1752,7 @@ export const ja: Catalog = {
   'command.device.reminders.set': 'このデバイスのリマインダーを設定',
   'command.device.remove': 'デバイスを削除',
   'command.account.signInMethod.remove': 'サインイン方法を削除',
+  'command.account.passkey.rename': 'パスキー名を変更',
   'command.export.run': 'エクスポート',
   'command.library.export': 'ライブラリファイルを書き出す',
   'command.library.import': 'ライブラリファイルを読み込む',
@@ -1874,6 +1875,10 @@ export const ja: Catalog = {
   'settings.signInOffline': 'オフラインではサインイン方法を一覧表示できません。',
   'settings.passkey': 'パスキー',
   'settings.signInAdded': '{when}に追加',
+  'settings.rename': '名前を変更',
+  'settings.renamePasskey': 'パスキー名を変更',
+  'settings.passkeyName': '名前',
+  'settings.signInMenu': 'その他の操作',
   'settings.removeSignInTitle': '{method}を削除しますか?',
   'settings.removeSignInBody':
     'このアカウントへのサインインに使えなくなります。すでにサインインしているデバイスはそのままです。',

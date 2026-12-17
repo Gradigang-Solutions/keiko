@@ -875,6 +875,7 @@ export const en = {
   'command.device.reminders.set': 'Set this device’s reminders',
   'command.device.remove': 'Remove device',
   'command.account.signInMethod.remove': 'Remove sign-in method',
+  'command.account.passkey.rename': 'Rename passkey',
   'command.connection.remove': 'Disconnect app',
   'command.export.run': 'Export',
   'command.library.export': 'Export library file',
@@ -1205,6 +1206,10 @@ export const en = {
   'settings.signInOffline': 'The ways to sign in can’t be listed offline.',
   'settings.passkey': 'Passkey',
   'settings.signInAdded': 'added {when}',
+  'settings.rename': 'Rename',
+  'settings.renamePasskey': 'Rename passkey',
+  'settings.passkeyName': 'Name',
+  'settings.signInMenu': 'More actions',
   'settings.removeSignInTitle': 'Remove {method}?',
   'settings.removeSignInBody':
     'It no longer signs in to this account. Devices already signed in stay signed in.',

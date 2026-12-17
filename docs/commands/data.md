@@ -12,6 +12,7 @@ Data lifecycle and account. Most are `ai: never`: the AI and MCP don't sign out,
 | `account.signOut` | Sign out | writes, no undo, confirm, ai: never |
 | `account.delete` | Delete account | confirm, long, ai: never |
 | `account.signInMethod.remove` | Remove sign-in method | confirm, ai: never |
+| `account.passkey.rename` | Rename passkey | ai: never |
 | `library.detach` | Keep on this device only | writes, no undo, ai: never |
 | `device.register` | Register this device | long, ai: never |
 | `device.reminders.set` | Set this device’s reminders | long, ai: never |
@@ -21,6 +22,7 @@ Data lifecycle and account. Most are `ai: never`: the AI and MCP don't sign out,
 Notes:
 - `account.delete`, `device.register` and `device.remove` act on the server and write nothing on the device. Deleting needs a fresh sign-in (a session under 10 minutes old); removing a device signs it out for good, and removing it again changes nothing. A device registers itself after each sign-in, and registering again changes nothing.
 - `account.signInMethod.remove` removes a passkey or a linked provider from the account on the server, writing nothing on the device. It needs a fresh sign-in, the account's last way to sign in is refused, and removing one already gone changes nothing. Adding one (a passkey, or linking a provider from its own page) is the interface's ceremony, not a command; it needs a fresh sign-in too, and a linked provider keeps the account's email as it is.
+- `account.passkey.rename` renames one of the account's passkeys on the server, writing nothing on the device; renaming it again changes nothing. Only passkeys have names: a linked provider shows as the provider.
 - `device.reminders.set` gives the server what it needs to remind this device (its push subscription, its reminder times, time zone and language), or tells it the device takes none; the device sends it again at each start, sync and change of its reminder settings, and sending the same again changes nothing.
 - `connection.remove` disconnects an app (an MCP client the user allowed: [Sessions and devices](../architecture/server.md#33-sessions-and-devices)) on the server, writing nothing on the device: its consent and tokens go, so its next call is refused and connecting it again asks the user to allow it. What it proposed stays pending. Disconnecting it again changes nothing. Allowing an app is the connect page's ceremony, not a command.
 - Signing in is the interface's ceremony (a provider's page, a passkey, a recovery key): it can wait on the user for minutes, so no command runs it. `account.signIn` records the account it ended with in the open library: the library is that account's from then on ([Offline-first accounts](../architecture/server.md#34-offline-first-accounts)). The interface opens each account's own library first, so another account's is refused only as a safety net. `account.signOut` keeps the library and ends the open account's session only; other accounts stay signed in.
