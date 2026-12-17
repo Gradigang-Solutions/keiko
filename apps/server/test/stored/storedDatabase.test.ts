@@ -32,6 +32,19 @@ async function withDatabase(dump: string, use: (url: string) => Promise<void>) {
   }
 }
 
+async function endPool(pool: Pool) {
+  let open = pool.totalCount
+  const closed = new Promise<void>((resolve) => {
+    if (open === 0) resolve()
+    pool.on('remove', () => {
+      open -= 1
+      if (open === 0) resolve()
+    })
+  })
+  await pool.end()
+  await closed
+}
+
 test.each(dumps)('a database stored by %s upgrades and keeps its accounts', async (dump) => {
   await withDatabase(dump, async (url) => {
     const pool = new Pool({ connectionString: url })
@@ -67,7 +80,7 @@ test.each(dumps)('a database stored by %s upgrades and keeps its accounts', asyn
     } finally {
       await server.libraries.close()
       await server.mcpLibraries.close()
-      await pool.end()
+      await endPool(pool)
       rmSync(dataDir, { recursive: true, force: true })
     }
   })
