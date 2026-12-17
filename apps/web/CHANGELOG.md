@@ -1,5 +1,17 @@
 # @keiko/web
 
+## 0.2.5
+
+### Patch Changes
+
+- [#215](https://github.com/Gradigang-Solutions/keiko/pull/215) [`ebf00b4`](https://github.com/Gradigang-Solutions/keiko/commit/ebf00b48578ba323dc0335a32cb23b6d7ee0608f) Thanks [@sleiphir](https://github.com/sleiphir)! - `NewTopicForm` hides `PendingMaterials` on phone.
+
+- [#214](https://github.com/Gradigang-Solutions/keiko/pull/214) [`da590c1`](https://github.com/Gradigang-Solutions/keiko/commit/da590c188867474cc63f79de9c0dbd7bcbb661e5) Thanks [@sleiphir](https://github.com/sleiphir)! - The media download skips files a batch leaves out instead of fetching each by URL, and stops when a batch fails.
+
+- [#213](https://github.com/Gradigang-Solutions/keiko/pull/213) [`1f0bb88`](https://github.com/Gradigang-Solutions/keiko/commit/1f0bb88bd6df7ddc70d7fde52cbddd58eed3010f) Thanks [@sleiphir](https://github.com/sleiphir)! - On phone, `SyncScreens` skips the synced and offline toasts.
+- Updated dependencies [[`ebf00b4`](https://github.com/Gradigang-Solutions/keiko/commit/ebf00b48578ba323dc0335a32cb23b6d7ee0608f)]:
+  - @keiko/ui-web@0.1.2
+
 ## 0.2.4
 
 ### Patch Changes
