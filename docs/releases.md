@@ -14,6 +14,7 @@ A pull request that changes a package carries a changeset in `.changeset/`; CI f
 
 - Write them without the prompt: `pnpm exec changeset add -m "<note>" --minor @keiko/app` (`--major`, `--minor`, `--patch`, each taking a comma-separated list of packages).
 - A change users notice gets one changeset for `@keiko/app` with the user-facing note, and one for the packages it touches with the technical note. One changeset gives every package it names the same note, so the two audiences get two files.
+- The app's note starts with its kind, which picks its group in the release notes: `feature:` (something new), `enhancement:` (something that works better), `fix:` or `security:`. CI fails an app changeset without one (`pnpm run check:changesets`).
 - Internal work (refactors, tests, tooling) gets an empty one: `pnpm exec changeset add --empty`.
 - A change to stored data (the device layout, row shapes, the server's Postgres tables) says so in the app's note. Such a release can't be rolled back once devices have opened it, so it goes through a release candidate first.
 
@@ -24,6 +25,12 @@ Changesets wait on `main` until a release. The Release workflow (`.github/workfl
 - It applies the waiting changesets (`changeset version`) and pushes the new versions and changelogs to `main` as a **Version packages** commit, so one release gathers every change since the last.
 - It creates the tags that don't exist yet and the GitHub Release for the app's version. Running it with nothing waiting changes nothing.
 - A ruleset keeps `main` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
+
+## Release notes
+
+The app's changelog entry, which is also its GitHub Release, opens with the highlights, then lists the notes by kind (🔒 Security, 🚀 Features, 🌟 Enhancements, 🐛 Fixes), each ending `by @author in #pull`, and closes with a link comparing the release to the one before. GitHub shows everyone mentioned as the release's contributors.
+
+The highlights come from `release/HIGHLIGHTS.md`: a short introduction to the next release, which pull requests edit as features land. A release puts it at the top of its entry and removes the file; a candidate keeps it for the final version. Without the file, the release has no highlights.
 
 ## Release candidates
 

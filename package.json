@@ -15,13 +15,14 @@
     "test:watch": "vitest",
     "lint": "oxlint -c packages/config/oxlint.json && prettier --check . && node scripts/check-direction.ts && knip --no-progress --tsConfig tsconfig.knip.json",
     "format": "prettier --write .",
+    "check:changesets": "node scripts/check-changesets.ts",
     "check:catalog": "node --conditions=@keiko/source scripts/check-catalog.ts",
     "bench": "node --conditions=@keiko/source --max-old-space-size=12288 scripts/bench.ts"
   },
   "prettier": "@keiko/config/prettier",
   "devDependencies": {
-    "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
+    "@changesets/get-github-info": "^1.0.1",
     "@keiko/commands": "workspace:*",
     "@keiko/config": "workspace:*",
     "@keiko/core": "workspace:*",

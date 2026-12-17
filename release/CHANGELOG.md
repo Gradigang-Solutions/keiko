@@ -2,17 +2,17 @@
 
 ## 0.3.3
 
-### Patch Changes
+### 🌟 Enhancements
 
-- [#215](https://github.com/Gradigang-Solutions/keiko/pull/215) [`ebf00b4`](https://github.com/Gradigang-Solutions/keiko/commit/ebf00b48578ba323dc0335a32cb23b6d7ee0608f) Thanks [@sleiphir](https://github.com/sleiphir)! - On phones, a bottom sheet opened after the keyboard was shown sits at the bottom of the screen again instead of rising past the top.
+- On phones, the new topic sheet no longer asks for material; add it from the topic once it exists by @sleiphir in #215
+- Syncing no longer sends a request for each picture the server doesn't have by @sleiphir in #214
+- On phones, syncing no longer shows a toast when it goes well by @sleiphir in #213
 
-- [#215](https://github.com/Gradigang-Solutions/keiko/pull/215) [`ebf00b4`](https://github.com/Gradigang-Solutions/keiko/commit/ebf00b48578ba323dc0335a32cb23b6d7ee0608f) Thanks [@sleiphir](https://github.com/sleiphir)! - On phones, the new topic sheet no longer asks for material; add it from the topic once it exists.
+### 🐛 Fixes
 
-- [#214](https://github.com/Gradigang-Solutions/keiko/pull/214) [`da590c1`](https://github.com/Gradigang-Solutions/keiko/commit/da590c188867474cc63f79de9c0dbd7bcbb661e5) Thanks [@sleiphir](https://github.com/sleiphir)! - Syncing no longer sends a request for each picture the server doesn't have.
+- On phones, a bottom sheet opened after the keyboard was shown sits at the bottom of the screen again instead of rising past the top by @sleiphir in #215
 
-- [#213](https://github.com/Gradigang-Solutions/keiko/pull/213) [`1f0bb88`](https://github.com/Gradigang-Solutions/keiko/commit/1f0bb88bd6df7ddc70d7fde52cbddd58eed3010f) Thanks [@sleiphir](https://github.com/sleiphir)! - On phones, syncing no longer shows a toast when it goes well.
-- Updated dependencies [[`ebf00b4`](https://github.com/Gradigang-Solutions/keiko/commit/ebf00b48578ba323dc0335a32cb23b6d7ee0608f), [`da590c1`](https://github.com/Gradigang-Solutions/keiko/commit/da590c188867474cc63f79de9c0dbd7bcbb661e5), [`1f0bb88`](https://github.com/Gradigang-Solutions/keiko/commit/1f0bb88bd6df7ddc70d7fde52cbddd58eed3010f)]:
-  - @keiko/web@0.2.5
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.3.2...v0.3.3
 
 ## 0.3.2
 

@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
   "baseBranch": "main",
   "access": "restricted",
-  "changelog": ["@changesets/changelog-github", { "repo": "Gradigang-Solutions/keiko" }],
+  "changelog": ["../scripts/changelog/generator.ts", { "repo": "Gradigang-Solutions/keiko" }],
   "commit": false,
   "fixed": [],
   "linked": [],
