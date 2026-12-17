@@ -1,5 +1,11 @@
 # @keiko/i18n
 
+## 0.2.3
+
+### Patch Changes
+
+- Rename passkeys from the sign-in methods list, whose actions move to a menu and whose rows show a passkey's name as the title.
+
 ## 0.2.2
 
 ### Patch Changes

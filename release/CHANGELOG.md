@@ -1,5 +1,27 @@
 # @keiko/app
 
+## 0.4.0
+
+### Highlights
+
+You can now rename your passkeys, so you can tell them apart. In Settings → Sync & account, each way to sign in shows its name first, with Rename and Remove in its ⋯ menu.
+
+This release also fixes square roots, arrows and braces in maths on cards, which drew out of place, and updates dependencies with known vulnerabilities.
+
+### 🔒 Security
+
+- Update dependencies with known vulnerabilities (zod, KaTeX, Vite) by @sleiphir in #217
+
+### 🚀 Features
+
+- Rename your passkeys in Settings → Sync & account, so you can tell them apart. Each sign-in method now shows its name first, with its actions in a menu by @sleiphir in #219
+
+### 🐛 Fixes
+
+- Square roots, arrows and braces in maths on cards no longer draw out of place by @sleiphir in #218
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.3.3...v0.4.0
+
 ## 0.3.3
 
 ### 🌟 Enhancements

@@ -1,5 +1,13 @@
 # @keiko/web
 
+## 0.2.6
+
+### Patch Changes
+
+- Rename passkeys from the sign-in methods list, whose actions move to a menu and whose rows show a passkey's name as the title.
+- Update zod to 4.6.7, KaTeX to 0.18 and Vite to 8.4, and force patched zod, KaTeX and glob in dependencies, clearing pnpm audit.
+- Keep the card face's inline SVG sizing off KaTeX's SVGs, which drew radicals, stretchy accents and braces out of place.
+
 ## 0.2.5
 
 ### Patch Changes
