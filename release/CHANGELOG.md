@@ -1,5 +1,27 @@
 # @keiko/app
 
+## 0.3.2
+
+### Patch Changes
+
+- The account menu puts Add an account with your accounts, and ends with a Settings shortcut.
+- Add an account is shorter: a one-line note, no passkey recovery, and a centred offline option.
+- On wide screens, Topics, Stats and Settings no longer repeat their name above the page; Topics starts with its filters, which already count its topics.
+- On phones, editing a topic's title and description opens as a bottom sheet, like creating a topic or a deck.
+- Home says good morning from 5 a.m. instead of from midnight, and between midnight and 5 a.m. asks if you're burning the midnight oil.
+- On phones, Home's greeting is smaller.
+- On phones, Home's bar drops its search button.
+- On phones, More shows Keiko's version, linked to its release notes.
+- On phones, a screen inside a tab (a topic, a deck, a chat, a document) shows a back arrow and where it leads in the top bar, with its own buttons: a deck's new card button, a topic's tree and menu.
+- On phones, the back arrow returns to the screen you came from.
+- On phones, Browse puts its search field where the top bar was, with a button for filters beside it.
+- On phones, Stats and Settings take the whole screen, without the tabs, with a back arrow and their name in place of the large heading.
+- On phones, menus and pickers open as a sheet from the bottom of the screen, and a long press on a topic opens its menu there.
+- On phones, each tab has its own top bar: Keiko's mark, the tab's name, its own button and your avatar. Home has a sync button showing the sync state and search, Decks a new deck button, Topics a new topic button and AI a new chat button.
+- On phones, a topic's colour, name, pin and edit button share one line at the top of its page.
+- On phones, the Stats deck and topic pickers share the width of the page.
+- Stats no longer repeats its range and scope in a line under its title.
+
 ## 0.3.1
 
 ### Patch Changes

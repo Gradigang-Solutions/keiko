@@ -1,5 +1,16 @@
 # @keiko/i18n
 
+## 0.2.2
+
+### Patch Changes
+
+- `AccountMenu` regroups its actions and opens Settings; `switcher.manage` is gone.
+- `SignInDialog` hides recovery when adding and centres its offline link; shorter `switcher.addBody`.
+- `TopicsHeader` is gone; `StatsHeader` and `SettingsFrame` lose their titles (`SettingsFrame` its `section` prop); `topics.subtitle`, `topics.topicsLabel` and `topics.countWithMaterial` are gone from the catalogs.
+- `Greeting` uses the new `home.greetingNight` before 5 a.m.
+- The phone bar's back arrow goes back in history, falling back to the parent; new `shell.back`.
+- The Stats header drops its subtitle; `stats.subtitle` and `stats.everything` are gone from the catalogs.
+
 ## 0.2.1
 
 ### Patch Changes
