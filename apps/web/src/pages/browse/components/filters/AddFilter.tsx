@@ -8,12 +8,19 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { Plus } from 'lucide-react'
+import { Plus, SlidersHorizontal } from 'lucide-react'
+import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useDeckOptions } from '@/features/decks'
 
-export function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
+export function AddFilter({
+  onAdd,
+  icon = false,
+}: {
+  onAdd: (term: string) => void
+  icon?: boolean
+}) {
   const t = useT()
   const decks = useDeckOptions()
   const topics = useQuery('topic.list', { sort: 'name' })
@@ -21,15 +28,21 @@ export function AddFilter({ onAdd }: { onAdd: (term: string) => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-line px-2 text-ui text-ink-3 hover:bg-pane"
-        >
-          <Plus className="size-3.5" />
-          {t('browse.addFilter')}
-        </button>
+        {icon ? (
+          <IconButton label={t('browse.addFilter')} size="lg" shape="round" tone="normal">
+            <SlidersHorizontal className="size-5.5" />
+          </IconButton>
+        ) : (
+          <button
+            type="button"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-line px-2 text-ui text-ink-3 hover:bg-pane"
+          >
+            <Plus className="size-3.5" />
+            {t('browse.addFilter')}
+          </button>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align={icon ? 'end' : 'start'}>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>{t('browse.field.deck')}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="max-h-80 overflow-y-auto">

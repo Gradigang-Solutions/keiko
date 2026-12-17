@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react'
 
 const sizes = { sm: 'size-7', md: 'size-8', lg: 'size-9' }
 const shapes = { square: 'rounded-md', round: 'rounded-full' }
-const tones = { normal: 'text-ink-2', muted: 'text-ink-3' }
+const tones = { normal: 'text-ink-2', muted: 'text-ink-3', brand: 'text-brand-text' }
 
 export function IconButton({
   label,

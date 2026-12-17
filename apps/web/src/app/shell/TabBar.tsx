@@ -7,6 +7,7 @@ import { usePendingCount } from '@/features/ai'
 import { useDueToday } from '@/features/review'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
+import { usePhoneBar } from '@/shared/hooks/screen/usePhoneBar'
 import { isCurrentTab, tabScreens } from './screens'
 
 export function TabBar() {
@@ -19,6 +20,7 @@ export function TabBar() {
   const aiOn = useAiEnabled()
   const badges: Partial<Record<string, number>> = { '/': due, '/ai': pendingChanges }
   const tabs = tabScreens.filter((tab) => aiOn || tab.path !== '/ai')
+  if (usePhoneBar().fullscreen) return <div aria-hidden className="shrink-0 pb-safe-bar" />
   return (
     <nav
       aria-label={t('shell.primaryNav')}

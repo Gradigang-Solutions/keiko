@@ -10,6 +10,7 @@ import { FloatingBulkBar } from './components/bulk/FloatingBulkBar'
 import { NoResults } from './components/filters/NoResults'
 import { PhoneBulkBar } from './components/bulk/PhoneBulkBar'
 import { PhoneEditor } from './components/PhoneEditor'
+import { PhoneSearchBar } from './components/filters/PhoneSearchBar'
 import { QueryField } from './components/filters/QueryField'
 import { SelectButton } from './components/SelectButton'
 import { SelectionBar } from './components/SelectionBar'
@@ -31,12 +32,18 @@ function Browse() {
   return (
     <div className="flex min-h-0 flex-1">
       {!(editorOpen && maximized) && (
-        <Page width="workspace" gap="tight" top="tight" bottom="none" className="relative">
+        <Page
+          width="workspace"
+          gap="tight"
+          top={phone ? 'bar' : 'tight'}
+          bottom="none"
+          className="relative"
+        >
           {phone ? (
             <>
               <SelectionBar />
-              <QueryField />
-              <FilterBar end={<SelectButton />} />
+              <PhoneSearchBar />
+              <FilterBar end={<SelectButton />} adding={false} />
               {empty ? <NoResults /> : <CardList />}
               <PhoneBulkBar />
             </>

@@ -20,15 +20,15 @@ export function TopicsPage() {
   if (!counts) return null
   if (counts.all === 0) {
     return (
-      <Page>
-        <PageHeader title={t('screen.topics')} />
+      <Page top="bar">
+        {phone ? <PhoneTopicsHeader /> : <PageHeader title={t('screen.topics')} />}
         <NoTopics />
       </Page>
     )
   }
   if (phone) {
     return (
-      <Page layout="phone" gap="tight" top="tight">
+      <Page layout="phone" gap="tight" top="bar">
         <PhoneTopicsHeader />
         <PhoneTopicBrowser deckId={deckId} />
       </Page>

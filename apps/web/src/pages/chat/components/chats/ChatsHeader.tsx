@@ -1,6 +1,5 @@
-import { Button } from '@keiko/ui-web/components/button'
-import { Plus } from 'lucide-react'
-import { PageHeader } from '@/shared/ui/page/PageHeader'
+import { AddButton } from '@/shared/ui/buttons/AddButton'
+import { PhoneBar } from '@/shared/ui/PhoneBar'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
@@ -8,17 +7,13 @@ export function ChatsHeader() {
   const t = useT()
   const run = useRun()
   return (
-    <PageHeader
+    <PhoneBar
       title={t('screen.ai')}
       actions={
-        <Button
-          size="sm"
-          variant="outline"
+        <AddButton
+          label={t('ask.newChat')}
           onClick={() => run('nav.ai.open', { chatId: crypto.randomUUID() })}
-        >
-          <Plus />
-          {t('ask.newChat')}
-        </Button>
+        />
       }
     />
   )
