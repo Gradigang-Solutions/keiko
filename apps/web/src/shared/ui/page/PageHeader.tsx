@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 const titles = {
+  compact: 'font-serif text-figure leading-tight font-normal tracking-heading',
   page: 'font-serif text-page-title leading-tight font-normal tracking-heading',
   display: 'font-serif text-display leading-[1.05] font-normal tracking-display',
 }
@@ -14,7 +15,7 @@ export function PageHeader({
   actions,
   titleDir,
 }: {
-  title: ReactNode
+  title?: ReactNode
   size?: keyof typeof titles
   overline?: ReactNode
   lead?: ReactNode
@@ -28,9 +29,11 @@ export function PageHeader({
         {overline && (
           <div className="font-mono text-ui tracking-column text-ink-4 uppercase">{overline}</div>
         )}
-        <h1 dir={titleDir} className={titles[size]}>
-          {title}
-        </h1>
+        {title && (
+          <h1 dir={titleDir} className={titles[size]}>
+            {title}
+          </h1>
+        )}
         {lead && <p className="text-lead text-ink-3">{lead}</p>}
       </div>
       {aside && <div className="flex gap-6">{aside}</div>}

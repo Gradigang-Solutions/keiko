@@ -15,6 +15,7 @@ import { ResumeSession } from './components/review/ResumeSession'
 import { StartReviewShortcut } from './components/review/StartReviewShortcut'
 import { RecentRetention } from './components/stats/RecentRetention'
 import { Streak } from './components/stats/Streak'
+import { HomeBar } from './components/HomeBar'
 import { RecentTopicCards } from './components/RecentTopicCards'
 import { RecentTopics } from './components/RecentTopics'
 import { usePhone } from '@/shared/hooks/usePhone'
@@ -25,6 +26,7 @@ export function HomePage() {
   if (empty === undefined) return null
   return (
     <Page top="bar">
+      {phone && <HomeBar />}
       <StartReviewShortcut />
       <Greeting />
       <ResumeSession />

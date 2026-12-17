@@ -1,24 +1,30 @@
 import type { ComponentProps } from 'react'
 import { Page } from '@/shared/ui/page/Page'
-import { PageHeader } from '@/shared/ui/page/PageHeader'
+import { PhoneBar } from '@/shared/ui/PhoneBar'
 import { LinkRow, type CommandCall } from '@/shared/ui/rows/LinkRow'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
 import { SettingSwitch } from '../SettingSwitch'
 import { useSetting } from '../../hooks/useSetting'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { menuSections } from '../../lib/sections'
 
 export function SettingsIndex() {
   const t = useT()
   const format = useFormat()
+  const run = useRun()
   const [scheduler] = useSetting('review.scheduler')
   const [retention] = useSetting('review.retention')
   const [steps] = useSetting('review.learningSteps')
   const toReview: CommandCall = ['nav.settings.open', { section: 'review' }]
   return (
     <Page layout="phone" top="bar">
-      <PageHeader title={t('screen.settings')} />
+      <PhoneBar
+        fullscreen
+        title={t('screen.settings')}
+        back={{ label: t('shell.more'), onBack: () => run('nav.more.open') }}
+      />
       <SettingsGroup title={t('settings.group.scheduling')}>
         <LinkRow
           label={t('settings.scheduler')}

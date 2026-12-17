@@ -32,6 +32,7 @@ export function EditTopicDialog({
       }}
       title={t('topic.editDetails')}
       submitLabel={t('editor.save')}
+      phoneLayout="sheet"
       onSubmit={() => edits.update(topic.id, { title, description }, onClose)}
     >
       <FormField label={t('newTopic.displayTitle')} htmlFor={titleId}>

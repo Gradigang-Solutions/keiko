@@ -7,6 +7,7 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useQueryOrNull } from '@/shared/hooks/read/useQuery'
 import { useStartReview } from '@/features/review'
+import { AddButton } from '@/shared/ui/buttons/AddButton'
 import { PhoneBar } from '@/shared/ui/PhoneBar'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { Metric } from '@/shared/ui/figures/Metric'
@@ -47,7 +48,15 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
   const body = (
     <>
       {phone && (
-        <PhoneBar back={{ label: t('screen.decks'), onBack: () => run('nav.decks.open') }} />
+        <PhoneBar
+          back={{ label: t('screen.decks'), onBack: () => run('nav.decks.open') }}
+          actions={
+            <AddButton
+              label={t('shell.newCard')}
+              onClick={() => run('ui.newCard.open', { deckId })}
+            />
+          }
+        />
       )}
       <DeckHeader deck={deck} phone={phone} />
       <MetricStrip columns={4} padding="snug">

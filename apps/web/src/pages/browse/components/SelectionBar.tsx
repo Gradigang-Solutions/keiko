@@ -8,10 +8,10 @@ export function SelectionBar() {
   const t = useT()
   const run = useRun()
   const { selected, selecting, selectAll } = useBrowse()
-  if (!selecting && selected.size === 0) return null
+  if (!selecting && selected.size === 0) return <PhoneBar hidden />
   return (
     <PhoneBar
-      actions={
+      fill={
         <div className="flex flex-1 items-center justify-between text-lead">
           <PhoneTextButton onClick={() => void selectAll()}>
             {t('browse.selectAll')}

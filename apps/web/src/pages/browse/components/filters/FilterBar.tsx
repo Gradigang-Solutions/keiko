@@ -6,7 +6,7 @@ import { useBrowse } from '../../hooks/useBrowse'
 import { AddFilter } from './AddFilter'
 import { type Filter, filtersOf } from '../../lib/filters'
 
-export function FilterBar({ end }: { end?: ReactNode }) {
+export function FilterBar({ end, adding = true }: { end?: ReactNode; adding?: boolean }) {
   const t = useT()
   const { query, setQuery, results } = useBrowse()
   return (
@@ -18,7 +18,7 @@ export function FilterBar({ end }: { end?: ReactNode }) {
           onRemove={() => setQuery(withoutQueryTerm(query, term.text))}
         />
       ))}
-      <AddFilter onAdd={(term) => setQuery(withQueryTerm(query, term))} />
+      {adding && <AddFilter onAdd={(term) => setQuery(withQueryTerm(query, term))} />}
       <span className="ms-auto text-ui text-ink-4">
         {results?.error ? (
           <span className="text-red">{results.error}</span>

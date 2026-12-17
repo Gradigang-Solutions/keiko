@@ -41,7 +41,7 @@ export function StatusTrigger({
         className="relative rounded-full"
         {...props}
       >
-        <Avatar name={name} image={image} />
+        <Avatar name={name} image={image} size="bar" />
         {dot}
       </button>
     )

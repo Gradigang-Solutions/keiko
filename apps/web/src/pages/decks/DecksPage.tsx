@@ -1,11 +1,11 @@
 import { useParams } from '@tanstack/react-router'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { Page } from '@/shared/ui/page/Page'
-import { PageHeader } from '@/shared/ui/page/PageHeader'
 import { PanelColumn } from '@/shared/ui/panel/PanelColumn'
 import { PanelRow } from '@/shared/ui/panel/PanelRow'
 import { DeckDetail } from './components/detail/DeckDetail'
 import { DeckList } from './components/list/DeckList'
+import { DecksBar } from './components/list/DecksBar'
 import { useDeckSelection } from './hooks/useDeckSelection'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
@@ -21,8 +21,8 @@ export function DecksPage() {
   return (
     <>
       {deckOnly && <DeckDetail deckId={deckOnly} phone />}
-      <Page className={deckOnly ? 'hidden' : ''}>
-        {phone && <PageHeader title={t('screen.decks')} />}
+      {phone && !deckOnly && <DecksBar />}
+      <Page top="bar" className={deckOnly ? 'hidden' : ''}>
         <PanelRow align="start">
           <PanelColumn grow={2} basis={560}>
             <DeckList selected={selection.selected} />

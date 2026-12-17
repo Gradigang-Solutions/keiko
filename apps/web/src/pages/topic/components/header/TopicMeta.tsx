@@ -6,14 +6,14 @@ import { PinToggle } from '@/features/topics'
 import { TopicMenu } from '../TopicMenu'
 import type { Topic } from '../../hooks/useTopic'
 
-export function TopicMeta({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
+export function TopicMeta({ topic }: { topic: Topic }) {
   const t = useT()
   const format = useFormat()
   return (
     <>
       <TopicChip path={topic.path} surface />
       <PinToggle topic={topic} className="size-7 [&_svg]:size-3.5" />
-      {!phone && <TopicMenu topic={topic} />}
+      <TopicMenu topic={topic} />
       <span className="min-w-0 truncate text-ui text-ink-4">
         {metaLine([
           ...(topic.subtopics.length > 0

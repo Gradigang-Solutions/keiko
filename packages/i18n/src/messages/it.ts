@@ -154,6 +154,8 @@ export const it: Catalog = {
   'error.failed': 'Non ha funzionato. Riprova.',
   'home.greeting':
     '{time, select, morning {Buongiorno} afternoon {Buon pomeriggio} other {Buonasera}}{name, select, none {.} other {, {name}.}}',
+  'home.greetingNight':
+    '{name, select, none {Nottata di studio?} other {Nottata di studio, {name}?}}',
   'home.summary':
     '{reviews, plural, one {# scheda} other {# schede}} in {decks, plural, one {# mazzo} other {# mazzi}} oggi - circa {minutes, plural, one {# minuto} other {# minuti}}.',
   'home.summaryNothing': 'Oggi non c’è niente da ripassare.',
@@ -581,11 +583,7 @@ export const it: Catalog = {
   'noteTypeChange.change': 'Cambia tipo',
   'topics.placeholder': 'Aggiungi argomenti…',
   'topics.remove': 'Rimuovi {topic}',
-  'topics.subtitle':
-    'Ogni tag è un argomento. Qui vive il materiale di riferimento, condiviso da ogni mazzo che usa il tag.',
   'topics.countTopics': '{count, plural, one {# argomento} other {# argomenti}}',
-  'topics.topicsLabel': '{count, plural, one {argomento} other {argomenti}}',
-  'topics.countWithMaterial': 'con materiale',
   'topics.all': 'Tutti',
   'topics.withMaterial': 'Con materiale',
   'topics.noMaterial': 'Senza materiale',
@@ -1174,8 +1172,6 @@ export const it: Catalog = {
   'import.done': 'Fatto',
   'import.goToDecks': 'Vai ai mazzi',
   'import.close': 'Chiudi',
-  'stats.subtitle': '{range}, {what}.',
-  'stats.everything': 'tutti i mazzi',
   'stats.range.1m': 'Ultimi 30 giorni',
   'stats.range.3m': 'Ultimi 3 mesi',
   'stats.range.ytd': 'Da inizio anno',

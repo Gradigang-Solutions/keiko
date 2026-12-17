@@ -24,11 +24,8 @@ export function NoteTypeHeader() {
   const backToList = () => run('nav.settings.open', { section: 'noteTypes' })
   return (
     <div className="flex flex-col gap-2.5">
-      {phone ? (
-        <PhoneBar back={{ label: t('settings.noteTypes'), onBack: backToList }} />
-      ) : (
-        <BackLink tone="quiet" label={t('settings.noteTypes')} onBack={backToList} />
-      )}
+      {phone && <PhoneBar hidden />}
+      <BackLink tone="quiet" label={t('settings.noteTypes')} onBack={backToList} />
       <PageHeader
         title={type.name}
         titleDir="auto"
