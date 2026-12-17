@@ -1,5 +1,12 @@
 # @keiko/web
 
+## 0.2.3
+
+### Patch Changes
+
+- `TopicStats` on phone: mastery spans the width with `MasteryStates`, the other figures in a two-column grid of boxed metrics.
+- The phone Topics browser lists the top level only (`LibraryTopics`, replacing `TopicLevel` and its trail); `topics.openTopic` is gone from the catalogs.
+
 ## 0.2.2
 
 ### Patch Changes

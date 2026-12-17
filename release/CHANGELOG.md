@@ -1,5 +1,12 @@
 # @keiko/app
 
+## 0.3.1
+
+### Patch Changes
+
+- On phones, the topic page shows mastery with its Mature / Young / Learning / New bar, and the other figures in a grid instead of a sideways scroll.
+- On phones, tapping a topic in the Topics list opens its page, which lists its subtopics, instead of a list of them with an "Open" link.
+
 ## 0.3.0
 
 ### Minor Changes
