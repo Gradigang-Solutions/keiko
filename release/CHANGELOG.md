@@ -16,63 +16,83 @@
 
 ## 0.3.2
 
-### Patch Changes
+### 🚀 Features
 
-- The account menu puts Add an account with your accounts, and ends with a Settings shortcut.
-- Add an account is shorter: a one-line note, no passkey recovery, and a centred offline option.
-- On wide screens, Topics, Stats and Settings no longer repeat their name above the page; Topics starts with its filters, which already count its topics.
-- On phones, editing a topic's title and description opens as a bottom sheet, like creating a topic or a deck.
-- Home says good morning from 5 a.m. instead of from midnight, and between midnight and 5 a.m. asks if you're burning the midnight oil.
-- On phones, Home's greeting is smaller.
-- On phones, Home's bar drops its search button.
-- On phones, More shows Keiko's version, linked to its release notes.
-- On phones, a screen inside a tab (a topic, a deck, a chat, a document) shows a back arrow and where it leads in the top bar, with its own buttons: a deck's new card button, a topic's tree and menu.
-- On phones, the back arrow returns to the screen you came from.
-- On phones, Browse puts its search field where the top bar was, with a button for filters beside it.
-- On phones, Stats and Settings take the whole screen, without the tabs, with a back arrow and their name in place of the large heading.
-- On phones, menus and pickers open as a sheet from the bottom of the screen, and a long press on a topic opens its menu there.
-- On phones, each tab has its own top bar: Keiko's mark, the tab's name, its own button and your avatar. Home has a sync button showing the sync state and search, Decks a new deck button, Topics a new topic button and AI a new chat button.
-- On phones, a topic's colour, name, pin and edit button share one line at the top of its page.
-- On phones, the Stats deck and topic pickers share the width of the page.
-- Stats no longer repeats its range and scope in a line under its title.
+- On phones, More shows Keiko's version, linked to its release notes by @sleiphir in #211
+- On phones, a screen inside a tab (a topic, a deck, a chat, a document) shows a back arrow and where it leads in the top bar, with its own buttons: a deck's new card button, a topic's tree and menu by @sleiphir in #210
+- On phones, each tab has its own top bar: Keiko's mark, the tab's name, its own button and your avatar. Home has a sync button showing the sync state and search, Decks a new deck button, Topics a new topic button and AI a new chat button by @sleiphir in #210
+
+### 🌟 Enhancements
+
+- The account menu puts Add an account with your accounts, and ends with a Settings shortcut by @sleiphir in #211
+- Add an account is shorter: a one-line note, no passkey recovery, and a centred offline option by @sleiphir in #211
+- On wide screens, Topics, Stats and Settings no longer repeat their name above the page; Topics starts with its filters, which already count its topics by @sleiphir in #210
+- On phones, editing a topic's title and description opens as a bottom sheet, like creating a topic or a deck by @sleiphir in #210
+- Home says good morning from 5 a.m. instead of from midnight, and between midnight and 5 a.m. asks if you're burning the midnight oil by @sleiphir in #210
+- On phones, Home's greeting is smaller by @sleiphir in #210
+- On phones, Home's bar drops its search button by @sleiphir in #211
+- On phones, Browse puts its search field where the top bar was, with a button for filters beside it by @sleiphir in #210
+- On phones, Stats and Settings take the whole screen, without the tabs, with a back arrow and their name in place of the large heading by @sleiphir in #210
+- On phones, menus and pickers open as a sheet from the bottom of the screen, and a long press on a topic opens its menu there by @sleiphir in #211
+- On phones, a topic's colour, name, pin and edit button share one line at the top of its page by @sleiphir in #210
+- On phones, the Stats deck and topic pickers share the width of the page by @sleiphir in #210
+- Stats no longer repeats its range and scope in a line under its title by @sleiphir in #210
+
+### 🐛 Fixes
+
+- On phones, the back arrow returns to the screen you came from by @sleiphir in #211
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.3.1...v0.3.2
 
 ## 0.3.1
 
-### Patch Changes
+### 🌟 Enhancements
 
-- On phones, the topic page shows mastery with its Mature / Young / Learning / New bar, and the other figures in a grid instead of a sideways scroll.
-- On phones, tapping a topic in the Topics list opens its page, which lists its subtopics, instead of a list of them with an "Open" link.
+- On phones, the topic page shows mastery with its Mature / Young / Learning / New bar, and the other figures in a grid instead of a sideways scroll by @sleiphir in #208
+- On phones, tapping a topic in the Topics list opens its page, which lists its subtopics, instead of a list of them with an "Open" link by @sleiphir in #208
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.3.0...v0.3.1
 
 ## 0.3.0
 
-### Minor Changes
+### 🚀 Features
 
-- Keiko can be self-hosted with Docker: each release publishes server and web images, and `deploy/compose.yaml` runs them
-- Keiko can be hosted on NixOS with the module in its flake (`services.keiko`)
+- Keiko can be self-hosted with Docker: each release publishes server and web images, and `deploy/compose.yaml` runs them by @sleiphir in #205
+- Keiko can be hosted on NixOS with the module in its flake (`services.keiko`) by @sleiphir in #204
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.2.1...v0.3.0
 
 ## 0.2.1
 
-### Patch Changes
+### 🔒 Security
 
-- Security updates to the server's and the web app's dependencies
+- Security updates to the server's and the web app's dependencies by @sleiphir in #197
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.2.0...v0.2.1
 
 ## 0.2.0
 
-### Minor Changes
+### 🚀 Features
 
-- The sidebar shows which version of Keiko you're running, next to the logo, with a link to its release notes
+- The sidebar shows which version of Keiko you're running, next to the logo, with a link to its release notes by @sleiphir in #183
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.2.0-rc.0...v0.2.0
 
 ## 0.2.0-rc.0
 
-### Minor Changes
+### 🚀 Features
 
-- The sidebar shows which version of Keiko you're running, next to the logo, with a link to its release notes
+- The sidebar shows which version of Keiko you're running, next to the logo, with a link to its release notes by @sleiphir in #183
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.1.1...v0.2.0-rc.0
 
 ## 0.1.1
 
-### Patch Changes
+### 🐛 Fixes
 
-- Keiko builds with Nix again, so this release can be deployed
+- Keiko builds with Nix again, so this release can be deployed by @sleiphir in #180
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.1.0...v0.1.1
 
 ## 0.1.0
 
