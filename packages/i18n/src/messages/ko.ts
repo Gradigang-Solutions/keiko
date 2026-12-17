@@ -603,7 +603,6 @@ export const ko: Catalog = {
   'topics.tagInBrowse': '탐색에서 카드에 태그 달기',
   'topics.continue': '이어서',
   'topics.library': '라이브러리',
-  'topics.openTopic': '{topic} 열기',
   'topics.withMaterialCount': '자료 있음 {count}개',
   'topics.noneWithMaterial': '자료 있는 주제 없음',
   'topic.actions': '주제 작업',

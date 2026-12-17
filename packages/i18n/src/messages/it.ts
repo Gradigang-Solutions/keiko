@@ -627,7 +627,6 @@ export const it: Catalog = {
   'topics.tagInBrowse': 'Tagga le schede in Sfoglia',
   'topics.continue': 'Continua',
   'topics.library': 'Libreria',
-  'topics.openTopic': 'Apri {topic}',
   'topics.withMaterialCount': '{count} con materiale',
   'topics.noneWithMaterial': 'nessuno con materiale',
   'topic.actions': 'Azioni dell’argomento',

@@ -629,7 +629,6 @@ export const ar: Catalog = {
   'topics.tagInBrowse': 'ضع وسومًا للبطاقات في التصفح',
   'topics.continue': 'تابع',
   'topics.library': 'المكتبة',
-  'topics.openTopic': 'افتح {topic}',
   'topics.withMaterialCount': 'بمادة: {count}',
   'topics.noneWithMaterial': 'لا شيء بمادة',
   'topic.actions': 'إجراءات الموضوع',

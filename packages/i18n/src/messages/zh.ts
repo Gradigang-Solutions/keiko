@@ -591,7 +591,6 @@ export const zh: Catalog = {
   'topics.tagInBrowse': '在浏览中给卡片加标签',
   'topics.continue': '继续',
   'topics.library': '资料库',
-  'topics.openTopic': '打开 {topic}',
   'topics.withMaterialCount': '{count} 个有资料',
   'topics.noneWithMaterial': '都没有资料',
   'topic.actions': '主题操作',

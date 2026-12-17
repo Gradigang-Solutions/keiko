@@ -604,7 +604,6 @@ export const ja: Catalog = {
   'topics.tagInBrowse': 'ブラウズでカードにタグを付ける',
   'topics.continue': '続きから',
   'topics.library': 'ライブラリ',
-  'topics.openTopic': '{topic}を開く',
   'topics.withMaterialCount': '資料あり {count}',
   'topics.noneWithMaterial': '資料のあるトピックなし',
   'topic.actions': 'トピックの操作',

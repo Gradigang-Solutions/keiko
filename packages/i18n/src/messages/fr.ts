@@ -633,7 +633,6 @@ export const fr: Catalog = {
   'topics.tagInBrowse': 'Étiqueter des cartes dans Parcourir',
   'topics.continue': 'Reprendre',
   'topics.library': 'Bibliothèque',
-  'topics.openTopic': 'Ouvrir {topic}',
   'topics.withMaterialCount': '{count} avec ressources',
   'topics.noneWithMaterial': 'aucun avec ressources',
   'topic.actions': 'Actions du sujet',
