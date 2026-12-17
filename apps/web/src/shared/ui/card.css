@@ -44,7 +44,7 @@
   max-width: 100%;
   height: auto;
 }
-.card-face svg {
+.card-face svg:not(.katex svg) {
   display: inline-block;
   max-width: 100%;
 }
