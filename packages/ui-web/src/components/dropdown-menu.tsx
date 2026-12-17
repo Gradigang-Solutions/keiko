@@ -2,28 +2,62 @@ import * as React from 'react'
 import { cn } from '../lib/utils'
 import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
+import { usePhone } from '../lib/phone'
+import {
+  MenuSheet,
+  MenuSheetCheckboxItem,
+  MenuSheetContent,
+  MenuSheetItem,
+  MenuSheetLabel,
+  MenuSheetRadioGroup,
+  MenuSheetRadioItem,
+  MenuSheetSeparator,
+  MenuSheetSub,
+  MenuSheetSubContent,
+  MenuSheetSubTrigger,
+  MenuSheetTrigger,
+  useMenuSheet,
+} from './dropdown-menu-sheet'
 
 function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  const phone = usePhone()
+  if (phone) {
+    const { open, defaultOpen, onOpenChange, children } = props
+    return (
+      <MenuSheet open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+        {children}
+      </MenuSheet>
+    )
+  }
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
 function DropdownMenuPortal({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
+  if (useMenuSheet()) return props.children
   return <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
 }
 
 function DropdownMenuTrigger({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  if (useMenuSheet()) return <MenuSheetTrigger {...props} />
   return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
 
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  title,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & { title?: string }) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetContent title={title} onCloseAutoFocus={props.onCloseAutoFocus}>
+        {props.children}
+      </MenuSheetContent>
+    )
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -40,6 +74,7 @@ function DropdownMenuContent({
 }
 
 function DropdownMenuGroup({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Group>) {
+  if (useMenuSheet()) return <div role="group">{props.children}</div>
   return <DropdownMenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />
 }
 
@@ -52,6 +87,18 @@ function DropdownMenuItem({
   inset?: boolean
   variant?: 'default' | 'destructive'
 }) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetItem
+        className={className}
+        disabled={props.disabled}
+        variant={variant}
+        onSelect={props.onSelect}
+        onClick={props.onClick as React.MouseEventHandler<HTMLElement> | undefined}
+      >
+        {props.children}
+      </MenuSheetItem>
+    )
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
@@ -72,6 +119,18 @@ function DropdownMenuCheckboxItem({
   checked,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem>) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetCheckboxItem
+        className={className}
+        checked={checked}
+        disabled={props.disabled}
+        onCheckedChange={props.onCheckedChange}
+        onSelect={props.onSelect}
+      >
+        {children}
+      </MenuSheetCheckboxItem>
+    )
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
@@ -95,6 +154,12 @@ function DropdownMenuCheckboxItem({
 function DropdownMenuRadioGroup({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetRadioGroup value={props.value} onValueChange={props.onValueChange}>
+        {props.children}
+      </MenuSheetRadioGroup>
+    )
   return <DropdownMenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />
 }
 
@@ -103,6 +168,17 @@ function DropdownMenuRadioItem({
   children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetRadioItem
+        className={className}
+        value={props.value}
+        disabled={props.disabled}
+        onSelect={props.onSelect}
+      >
+        {children}
+      </MenuSheetRadioItem>
+    )
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
@@ -129,6 +205,7 @@ function DropdownMenuLabel({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Label> & {
   inset?: boolean
 }) {
+  if (useMenuSheet()) return <MenuSheetLabel className={className}>{props.children}</MenuSheetLabel>
   return (
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
@@ -143,6 +220,7 @@ function DropdownMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
+  if (useMenuSheet()) return <MenuSheetSeparator />
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
@@ -153,6 +231,7 @@ function DropdownMenuSeparator({
 }
 
 function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<'span'>) {
+  if (useMenuSheet()) return null
   return (
     <span
       data-slot="dropdown-menu-shortcut"
@@ -163,6 +242,7 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<'spa
 }
 
 function DropdownMenuSub({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Sub>) {
+  if (useMenuSheet()) return <MenuSheetSub>{props.children}</MenuSheetSub>
   return <DropdownMenuPrimitive.Sub data-slot="dropdown-menu-sub" {...props} />
 }
 
@@ -174,6 +254,8 @@ function DropdownMenuSubTrigger({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
   inset?: boolean
 }) {
+  if (useMenuSheet())
+    return <MenuSheetSubTrigger className={className}>{children}</MenuSheetSubTrigger>
   return (
     <DropdownMenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
@@ -194,6 +276,7 @@ function DropdownMenuSubContent({
   className,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  if (useMenuSheet()) return <MenuSheetSubContent>{props.children}</MenuSheetSubContent>
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"

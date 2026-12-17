@@ -16,6 +16,7 @@ export function TopicBackBar({ topic, actions }: { topic: { path: string }; acti
   return (
     <PhoneBar
       actions={actions}
+      title={t('screen.topics')}
       back={{
         label: parent ? topicName(parent.path) : t('screen.topics'),
         onBack: () =>

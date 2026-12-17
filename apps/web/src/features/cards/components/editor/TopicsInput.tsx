@@ -41,7 +41,7 @@ export function TopicsInput({
 
   return (
     <FormField label={label} htmlFor={`${listId}-input`}>
-      <Popover open={open && suggestions.length > 0} onOpenChange={setOpen}>
+      <Popover sheet={false} open={open && suggestions.length > 0} onOpenChange={setOpen}>
         <PopoverAnchor asChild>
           <div
             className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 focus-within:border-brand/60"
@@ -116,7 +116,7 @@ export function TopicsInput({
                 aria-selected={i === active}
                 dir="auto"
                 className={cn(
-                  'cursor-pointer rounded-sm px-2 py-1.5 font-mono text-ui',
+                  'cursor-pointer rounded-sm px-2 py-1.5 font-mono text-ui max-sm:py-3 max-sm:text-body',
                   i === active && 'bg-pane',
                 )}
                 onMouseDown={(event) => {

@@ -1,12 +1,36 @@
 import * as React from 'react'
 import { cn } from '../lib/utils'
 import { Popover as PopoverPrimitive } from 'radix-ui'
+import { usePhone } from '../lib/phone'
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from './drawer'
 
-function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+const SheetContext = React.createContext(false)
+
+/** On phone a bottom sheet, unless `sheet` is false (a popover anchored to a field being typed in). */
+function Popover({
+  sheet = true,
+  ...props
+}: React.ComponentProps<typeof PopoverPrimitive.Root> & { sheet?: boolean }) {
+  const phone = usePhone()
+  if (phone && sheet) {
+    const { open, defaultOpen, onOpenChange, children } = props
+    return (
+      <SheetContext value>
+        <Drawer
+          {...(open === undefined ? {} : { open })}
+          {...(defaultOpen === undefined ? {} : { defaultOpen })}
+          {...(onOpenChange === undefined ? {} : { onOpenChange })}
+        >
+          {children}
+        </Drawer>
+      </SheetContext>
+    )
+  }
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
 }
 
 function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
+  if (React.useContext(SheetContext)) return <DrawerTrigger {...props} />
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
@@ -16,6 +40,15 @@ function PopoverContent({
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  if (React.useContext(SheetContext))
+    return (
+      <DrawerContent aria-describedby={undefined} onOpenAutoFocus={props.onOpenAutoFocus}>
+        <DrawerTitle className="sr-only" />
+        <div className="flex min-h-0 flex-col overflow-y-auto px-4 pb-2 text-body text-ink-2">
+          {props.children}
+        </div>
+      </DrawerContent>
+    )
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -33,6 +66,7 @@ function PopoverContent({
 }
 
 function PopoverAnchor({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
+  if (React.useContext(SheetContext)) return props.children
   return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />
 }
 

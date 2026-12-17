@@ -15,6 +15,7 @@ export const it: Catalog = {
   'shell.primaryNav': 'Principale',
   'shell.collapseSidebar': 'Comprimi la barra laterale',
   'shell.expandSidebar': 'Espandi la barra laterale',
+  'shell.back': 'Indietro',
   'shell.releaseNotes': 'Note di rilascio di Keiko {version}',
   'shell.pinnedTopics': 'Argomenti fissati',
   'shell.device': 'Questo dispositivo',
@@ -60,11 +61,9 @@ export const it: Catalog = {
   'switcher.accounts': 'Su questo dispositivo',
   'library.unnamed': 'La mia libreria',
   'library.numbered': 'Libreria {n}',
-  'switcher.manage': 'Gestisci account',
   'switcher.addAccount': 'Aggiungi un account',
   'switcher.addTitle': 'Aggiungi un account',
-  'switcher.addBody':
-    'Accedi con un altro account, creane uno o usa una nuova libreria senza account. Si apre al posto di questa, che resta su questo dispositivo.',
+  'switcher.addBody': 'La tua libreria attuale resta su questo dispositivo.',
   'recover.title': 'Recupera il tuo account',
   'recover.body':
     'Inserisci la tua chiave di recupero. Salverai una nuova passkey e riceverai una nuova chiave di recupero.',

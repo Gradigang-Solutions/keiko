@@ -15,6 +15,7 @@ export const ja: Catalog = {
   'shell.primaryNav': 'メイン',
   'shell.collapseSidebar': 'サイドバーを折りたたむ',
   'shell.expandSidebar': 'サイドバーを展開',
+  'shell.back': '戻る',
   'shell.releaseNotes': 'Keiko {version} のリリースノート',
   'shell.pinnedTopics': 'ピン留めしたトピック',
   'shell.device': 'このデバイス',
@@ -60,11 +61,9 @@ export const ja: Catalog = {
   'switcher.accounts': 'このデバイス',
   'library.unnamed': 'マイライブラリ',
   'library.numbered': 'ライブラリ {n}',
-  'switcher.manage': 'アカウントを管理',
   'switcher.addAccount': 'アカウントを追加',
   'switcher.addTitle': 'アカウントを追加',
-  'switcher.addBody':
-    '別のアカウントでサインインするか、アカウントを作成するか、アカウントなしの新しいライブラリを使います。このライブラリの代わりに開き、このライブラリはこのデバイスに残ります。',
+  'switcher.addBody': '今のライブラリはこのデバイスに残ります。',
   'recover.title': 'アカウントを復旧',
   'recover.body':
     '復旧キーを入力してください。新しいパスキーを保存し、新しい復旧キーを受け取ります。',

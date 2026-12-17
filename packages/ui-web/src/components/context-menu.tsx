@@ -2,32 +2,83 @@ import * as React from 'react'
 import { cn } from '../lib/utils'
 import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui'
+import { usePhone } from '../lib/phone'
+import {
+  MenuSheet,
+  MenuSheetCheckboxItem,
+  MenuSheetContent,
+  MenuSheetItem,
+  MenuSheetLabel,
+  MenuSheetRadioGroup,
+  MenuSheetRadioItem,
+  MenuSheetSeparator,
+  MenuSheetSub,
+  MenuSheetSubContent,
+  MenuSheetSubTrigger,
+  useMenuSheet,
+} from './dropdown-menu-sheet'
+import { LongPress } from './long-press'
 
+const PressContext = React.createContext<(() => void) | null>(null)
+
+/** On phone a long press opens the menu as a bottom sheet. */
 function ContextMenu({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
+  const phone = usePhone()
+  const [open, setOpen] = React.useState(false)
+  if (phone)
+    return (
+      <PressContext value={() => setOpen(true)}>
+        <MenuSheet
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next)
+            props.onOpenChange?.(next)
+          }}
+        >
+          {props.children}
+        </MenuSheet>
+      </PressContext>
+    )
   return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
 }
 
 function ContextMenuTrigger({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>) {
+  const press = React.useContext(PressContext)
+  if (press)
+    return (
+      <LongPress onLongPress={press}>
+        {props.asChild ? props.children : <span>{props.children}</span>}
+      </LongPress>
+    )
   return <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />
 }
 
 function ContextMenuGroup({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Group>) {
+  if (useMenuSheet()) return <div role="group">{props.children}</div>
   return <ContextMenuPrimitive.Group data-slot="context-menu-group" {...props} />
 }
 
 function ContextMenuPortal({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Portal>) {
+  if (useMenuSheet()) return props.children
   return <ContextMenuPrimitive.Portal data-slot="context-menu-portal" {...props} />
 }
 
 function ContextMenuSub({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Sub>) {
+  if (useMenuSheet()) return <MenuSheetSub>{props.children}</MenuSheetSub>
   return <ContextMenuPrimitive.Sub data-slot="context-menu-sub" {...props} />
 }
 
 function ContextMenuRadioGroup({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.RadioGroup>) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetRadioGroup value={props.value} onValueChange={props.onValueChange}>
+        {props.children}
+      </MenuSheetRadioGroup>
+    )
   return <ContextMenuPrimitive.RadioGroup data-slot="context-menu-radio-group" {...props} />
 }
 
@@ -39,6 +90,8 @@ function ContextMenuSubTrigger({
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubTrigger> & {
   inset?: boolean
 }) {
+  if (useMenuSheet())
+    return <MenuSheetSubTrigger className={className}>{children}</MenuSheetSubTrigger>
   return (
     <ContextMenuPrimitive.SubTrigger
       data-slot="context-menu-sub-trigger"
@@ -59,6 +112,7 @@ function ContextMenuSubContent({
   className,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubContent>) {
+  if (useMenuSheet()) return <MenuSheetSubContent>{props.children}</MenuSheetSubContent>
   return (
     <ContextMenuPrimitive.SubContent
       data-slot="context-menu-sub-content"
@@ -73,8 +127,10 @@ function ContextMenuSubContent({
 
 function ContextMenuContent({
   className,
+  title,
   ...props
-}: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
+}: React.ComponentProps<typeof ContextMenuPrimitive.Content> & { title?: string }) {
+  if (useMenuSheet()) return <MenuSheetContent title={title}>{props.children}</MenuSheetContent>
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Content
@@ -98,6 +154,18 @@ function ContextMenuItem({
   inset?: boolean
   variant?: 'default' | 'destructive'
 }) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetItem
+        className={className}
+        disabled={props.disabled}
+        variant={variant}
+        onSelect={props.onSelect}
+        onClick={props.onClick as React.MouseEventHandler<HTMLElement> | undefined}
+      >
+        {props.children}
+      </MenuSheetItem>
+    )
   return (
     <ContextMenuPrimitive.Item
       data-slot="context-menu-item"
@@ -118,6 +186,18 @@ function ContextMenuCheckboxItem({
   checked,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.CheckboxItem>) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetCheckboxItem
+        className={className}
+        checked={checked}
+        disabled={props.disabled}
+        onCheckedChange={props.onCheckedChange}
+        onSelect={props.onSelect}
+      >
+        {children}
+      </MenuSheetCheckboxItem>
+    )
   return (
     <ContextMenuPrimitive.CheckboxItem
       data-slot="context-menu-checkbox-item"
@@ -143,6 +223,17 @@ function ContextMenuRadioItem({
   children,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.RadioItem>) {
+  if (useMenuSheet())
+    return (
+      <MenuSheetRadioItem
+        className={className}
+        value={props.value}
+        disabled={props.disabled}
+        onSelect={props.onSelect}
+      >
+        {children}
+      </MenuSheetRadioItem>
+    )
   return (
     <ContextMenuPrimitive.RadioItem
       data-slot="context-menu-radio-item"
@@ -169,6 +260,7 @@ function ContextMenuLabel({
 }: React.ComponentProps<typeof ContextMenuPrimitive.Label> & {
   inset?: boolean
 }) {
+  if (useMenuSheet()) return <MenuSheetLabel className={className}>{props.children}</MenuSheetLabel>
   return (
     <ContextMenuPrimitive.Label
       data-slot="context-menu-label"
@@ -183,6 +275,7 @@ function ContextMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Separator>) {
+  if (useMenuSheet()) return <MenuSheetSeparator />
   return (
     <ContextMenuPrimitive.Separator
       data-slot="context-menu-separator"
@@ -193,6 +286,7 @@ function ContextMenuSeparator({
 }
 
 function ContextMenuShortcut({ className, ...props }: React.ComponentProps<'span'>) {
+  if (useMenuSheet()) return null
   return (
     <span
       data-slot="context-menu-shortcut"

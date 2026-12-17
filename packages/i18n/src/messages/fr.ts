@@ -15,6 +15,7 @@ export const fr: Catalog = {
   'shell.primaryNav': 'Principale',
   'shell.collapseSidebar': 'Replier la barre latérale',
   'shell.expandSidebar': 'Déplier la barre latérale',
+  'shell.back': 'Retour',
   'shell.releaseNotes': 'Notes de version de Keiko {version}',
   'shell.pinnedTopics': 'Sujets épinglés',
   'shell.device': 'Cet appareil',
@@ -60,11 +61,9 @@ export const fr: Catalog = {
   'switcher.accounts': 'Sur cet appareil',
   'library.unnamed': 'Ma bibliothèque',
   'library.numbered': 'Bibliothèque {n}',
-  'switcher.manage': 'Gérer le compte',
   'switcher.addAccount': 'Ajouter un compte',
   'switcher.addTitle': 'Ajouter un compte',
-  'switcher.addBody':
-    'Connectez-vous avec un autre compte, créez-en un, ou utilisez une nouvelle bibliothèque sans compte. Elle s’ouvre à la place de celle-ci, qui reste sur cet appareil.',
+  'switcher.addBody': 'Votre bibliothèque actuelle reste sur cet appareil.',
   'recover.title': 'Récupérer votre compte',
   'recover.body':
     'Saisissez votre clé de récupération. Vous enregistrerez une nouvelle clé d’accès et recevrez une nouvelle clé de récupération.',

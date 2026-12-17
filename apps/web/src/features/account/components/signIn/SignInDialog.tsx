@@ -39,11 +39,13 @@ export function SignInDialog({
             {t(mode === 'add' ? 'switcher.addBody' : 'signIn.body')}
           </DialogDescription>
         </DialogHeader>
-        {mode !== null && <SignInPanel onDone={onClose} onState={onSignInState} />}
+        {mode !== null && (
+          <SignInPanel onDone={onClose} onState={onSignInState} recovery={mode !== 'add'} />
+        )}
         {mode === 'add' && state.view === 'main' && !ceremony && (
           <TextLink
             tone="muted"
-            className="self-center"
+            className="justify-self-center"
             onClick={() => void offline().catch((error: unknown) => reportFailure(t, error))}
           >
             {t('signIn.offline')}
