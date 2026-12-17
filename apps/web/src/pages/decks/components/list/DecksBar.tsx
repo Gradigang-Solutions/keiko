@@ -9,7 +9,7 @@ export function DecksBar() {
   return (
     <PhoneBar
       title={t('screen.decks')}
-      actions={<AddButton label={t('shell.newCard')} onClick={() => run('ui.newCard.open')} />}
+      actions={<AddButton label={t('newDeck.title')} onClick={() => run('ui.newDeck.open')} />}
     />
   )
 }

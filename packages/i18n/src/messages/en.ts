@@ -163,6 +163,8 @@ export const en = {
 
   'home.greeting':
     '{time, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}{name, select, none {.} other {, {name}.}}',
+  'home.greetingNight':
+    '{name, select, none {Burning the midnight oil?} other {Burning the midnight oil, {name}?}}',
   'home.summary':
     '{reviews, plural, one {# card} other {# cards}} across {decks, plural, one {# deck} other {# decks}} today - about {minutes, plural, one {# minute} other {# minutes}}.',
   'home.summaryNothing': 'Nothing is due today.',
@@ -533,11 +535,7 @@ export const en = {
   'noteTypeChange.change': 'Change type',
   'topics.placeholder': 'Add topics…',
   'topics.remove': 'Remove {topic}',
-  'topics.subtitle':
-    'Every tag is a topic. Reference material lives here, so any deck using the tag shares it.',
   'topics.countTopics': '{count, plural, one {# topic} other {# topics}}',
-  'topics.topicsLabel': '{count, plural, one {topic} other {topics}}',
-  'topics.countWithMaterial': 'with material',
   'topics.all': 'All',
   'topics.withMaterial': 'With material',
   'topics.noMaterial': 'No material',
@@ -1404,8 +1402,6 @@ export const en = {
   'import.done': 'Done',
   'import.goToDecks': 'Go to decks',
   'import.close': 'Close',
-  'stats.subtitle': '{range}, {what}.',
-  'stats.everything': 'every deck',
   'stats.range.1m': 'Last 30 days',
   'stats.range.3m': 'Last 3 months',
   'stats.range.ytd': 'Year to date',

@@ -46,10 +46,6 @@ export function SettingsPage() {
     return <PhoneSettingsSection section={current}>{bodies[current]()}</PhoneSettingsSection>
   }
   const shown = current ?? 'general'
-  if (shown === 'aiLog') return <SettingsFrame section="aiLog">{bodies.aiLog()}</SettingsFrame>
-  return (
-    <SettingsFrame section={shown} menu={<SettingsMenu current={shown} />}>
-      {bodies[shown]()}
-    </SettingsFrame>
-  )
+  if (shown === 'aiLog') return <SettingsFrame>{bodies.aiLog()}</SettingsFrame>
+  return <SettingsFrame menu={<SettingsMenu current={shown} />}>{bodies[shown]()}</SettingsFrame>
 }

@@ -155,6 +155,8 @@ export const ru: Catalog = {
   'error.failed': 'Не получилось. Попробуйте снова.',
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
+  'home.greetingNight':
+    '{name, select, none {Учёба до рассвета?} other {Учёба до рассвета, {name}?}}',
   'home.summary':
     'Сегодня {reviews, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}} в {decks, plural, one {# колоде} few {# колодах} many {# колодах} other {# колодах}} - около {minutes, plural, one {# минуты} few {# минут} many {# минут} other {# минуты}}.',
   'home.summaryNothing': 'Сегодня повторять нечего.',
@@ -593,11 +595,7 @@ export const ru: Catalog = {
   'noteTypeChange.change': 'Изменить тип',
   'topics.placeholder': 'Добавить темы…',
   'topics.remove': 'Убрать {topic}',
-  'topics.subtitle':
-    'Каждый тег - это тема. Здесь хранятся материалы, общие для всех колод с этим тегом.',
   'topics.countTopics': '{count, plural, one {# тема} few {# темы} many {# тем} other {# темы}}',
-  'topics.topicsLabel': '{count, plural, one {тема} few {темы} many {тем} other {темы}}',
-  'topics.countWithMaterial': 'с материалами',
   'topics.all': 'Все',
   'topics.withMaterial': 'С материалами',
   'topics.noMaterial': 'Без материалов',
@@ -1196,8 +1194,6 @@ export const ru: Catalog = {
   'import.done': 'Готово',
   'import.goToDecks': 'К колодам',
   'import.close': 'Закрыть',
-  'stats.subtitle': '{range}, {what}.',
-  'stats.everything': 'все колоды',
   'stats.range.1m': 'Последние 30 дней',
   'stats.range.3m': 'Последние 3 месяца',
   'stats.range.ytd': 'С начала года',

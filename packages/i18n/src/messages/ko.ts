@@ -147,6 +147,8 @@ export const ko: Catalog = {
   'error.failed': '잘 되지 않았어요. 다시 시도하세요.',
   'home.greeting':
     '{time, select, morning {좋은 아침이에요} afternoon {좋은 오후예요} other {좋은 저녁이에요}}{name, select, none {.} other {, {name}님.}}',
+  'home.greetingNight':
+    '{name, select, none {늦은 밤까지 공부 중이네요.} other {{name}님, 늦은 밤까지 공부 중이네요.}}',
   'home.summary': '오늘 덱 {decks}개에 카드 {reviews}장 - 약 {minutes}분.',
   'home.summaryNothing': '오늘은 복습할 카드가 없어요.',
   'home.dueToday': '오늘 복습',
@@ -557,11 +559,7 @@ export const ko: Catalog = {
   'noteTypeChange.change': '유형 바꾸기',
   'topics.placeholder': '주제 추가…',
   'topics.remove': '{topic} 제거',
-  'topics.subtitle':
-    '모든 태그는 주제예요. 참고 자료가 여기 있고, 이 태그를 쓰는 모든 덱이 함께 써요.',
   'topics.countTopics': '주제 {count}개',
-  'topics.topicsLabel': '{count, plural, other {주제}}',
-  'topics.countWithMaterial': '자료 있음',
   'topics.all': '전체',
   'topics.withMaterial': '자료 있음',
   'topics.noMaterial': '자료 없음',
@@ -1120,8 +1118,6 @@ export const ko: Catalog = {
   'import.done': '완료',
   'import.goToDecks': '덱으로 가기',
   'import.close': '닫기',
-  'stats.subtitle': '{range}, {what}.',
-  'stats.everything': '모든 덱',
   'stats.range.1m': '최근 30일',
   'stats.range.3m': '최근 3개월',
   'stats.range.ytd': '올해',

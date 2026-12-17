@@ -37,8 +37,8 @@ export function TopicPage() {
     )
     return (
       <Page layout="phone" top="bar">
-        <TopicBackBar topic={topic} />
-        <TopicHeader topic={topic} phone actions={actions} />
+        <TopicBackBar topic={topic} actions={actions} />
+        <TopicHeader topic={topic} phone />
         <TopicStats topic={topic} phone />
         <Subtopics topic={topic} />
         <TopicSummary topic={topic} phone />

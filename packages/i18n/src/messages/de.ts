@@ -154,6 +154,8 @@ export const de: Catalog = {
   'error.failed': 'Das hat nicht geklappt. Versuche es erneut.',
   'home.greeting':
     '{time, select, morning {Guten Morgen} afternoon {Guten Tag} other {Guten Abend}}{name, select, none {.} other {, {name}.}}',
+  'home.greetingNight':
+    '{name, select, none {Noch wach und am Lernen?} other {Noch wach und am Lernen, {name}?}}',
   'home.summary':
     '{reviews, plural, one {# Karte} other {# Karten}} in {decks, plural, one {# Stapel} other {# Stapeln}} heute - etwa {minutes, plural, one {# Minute} other {# Minuten}}.',
   'home.summaryNothing': 'Heute ist nichts fällig.',
@@ -583,11 +585,7 @@ export const de: Catalog = {
   'noteTypeChange.change': 'Typ ändern',
   'topics.placeholder': 'Themen hinzufügen…',
   'topics.remove': '{topic} entfernen',
-  'topics.subtitle':
-    'Jeder Tag ist ein Thema. Hier liegt das Material, das jeder Stapel mit diesem Tag teilt.',
   'topics.countTopics': '{count, plural, one {# Thema} other {# Themen}}',
-  'topics.topicsLabel': '{count, plural, one {Thema} other {Themen}}',
-  'topics.countWithMaterial': 'mit Material',
   'topics.all': 'Alle',
   'topics.withMaterial': 'Mit Material',
   'topics.noMaterial': 'Ohne Material',
@@ -1179,8 +1177,6 @@ export const de: Catalog = {
   'import.done': 'Fertig',
   'import.goToDecks': 'Zu den Stapeln',
   'import.close': 'Schließen',
-  'stats.subtitle': '{range}, {what}.',
-  'stats.everything': 'alle Stapel',
   'stats.range.1m': 'Letzte 30 Tage',
   'stats.range.3m': 'Letzte 3 Monate',
   'stats.range.ytd': 'Seit Jahresbeginn',

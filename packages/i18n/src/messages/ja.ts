@@ -149,6 +149,8 @@ export const ja: Catalog = {
   'error.failed': 'うまくいきませんでした。もう一度お試しください。',
   'home.greeting':
     '{time, select, morning {おはようございます} afternoon {こんにちは} other {こんばんは}}{name, select, none {。} other {、{name}さん。}}',
+  'home.greetingNight':
+    '{name, select, none {夜更かしして勉強中ですね。} other {{name}さん、夜更かしして勉強中ですね。}}',
   'home.summary': '今日は{decks}個のデッキで{reviews}枚 - 約{minutes}分。',
   'home.summaryNothing': '今日の復習はありません。',
   'home.dueToday': '今日の復習',
@@ -558,11 +560,7 @@ export const ja: Catalog = {
   'noteTypeChange.change': 'タイプを変更',
   'topics.placeholder': 'トピックを追加…',
   'topics.remove': '{topic}を外す',
-  'topics.subtitle':
-    'タグはすべてトピックです。参考資料はここに置かれ、そのタグを使うどのデッキでも共有されます。',
   'topics.countTopics': '{count}件のトピック',
-  'topics.topicsLabel': '{count, plural, other {トピック}}',
-  'topics.countWithMaterial': '資料あり',
   'topics.all': 'すべて',
   'topics.withMaterial': '資料あり',
   'topics.noMaterial': '資料なし',
@@ -1136,8 +1134,6 @@ export const ja: Catalog = {
   'import.done': '完了',
   'import.goToDecks': 'デッキへ',
   'import.close': '閉じる',
-  'stats.subtitle': '{range}、{what}。',
-  'stats.everything': 'すべてのデッキ',
   'stats.range.1m': '過去30日',
   'stats.range.3m': '過去3か月',
   'stats.range.ytd': '今年',

@@ -7,15 +7,13 @@ import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { saveFile } from '@/shared/lib/saveFile'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
-import { useQuery } from '@/shared/hooks/read/useQuery'
-import { flatDecks } from '@/features/decks'
 import { saveView } from '@/shared/lib/screen/views'
 import { AskAiButton } from '@/features/ai'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { PageHeader } from '@/shared/ui/page/PageHeader'
 import { PhoneBar } from '@/shared/ui/PhoneBar'
 import { ScopeSelects } from './ScopeSelects'
-import { useStatsFilter, type StatsScope } from '@/features/stats'
+import { useStatsFilter } from '@/features/stats'
 
 export function StatsHeader() {
   const t = useT()
@@ -24,14 +22,6 @@ export function StatsHeader() {
   const askAi = useAskAi()
   const run = useRun()
   const { range, scope } = useStatsFilter()
-  const what = useScopeName(scope)
-  const rangeLabels: Record<StatsRange, string> = {
-    '1m': t('stats.range.1m'),
-    '3m': t('stats.range.3m'),
-    ytd: t('stats.range.ytd'),
-    '1y': t('stats.range.1y'),
-    all: t('stats.range.all'),
-  }
   const params = {
     range,
     scope: {
@@ -56,8 +46,6 @@ export function StatsHeader() {
         />
       )}
       <PageHeader
-        title={phone ? undefined : t('screen.stats')}
-        lead={<span dir="auto">{t('stats.subtitle', { range: rangeLabels[range], what })}</span>}
         actions={
           <>
             <ScopeSelects />
@@ -111,13 +99,4 @@ function RangeControl({ range }: { range: StatsRange }) {
       ))}
     </div>
   )
-}
-
-function useScopeName(scope: StatsScope): string {
-  const t = useT()
-  const decks = useQuery('deck.list', undefined)
-  const topics = useQuery('topic.list', { sort: 'name' })
-  const deck = decks && scope.deckId ? flatDecks(decks).find((d) => d.id === scope.deckId) : null
-  const topic = topics && scope.topicId ? topics.find((x) => x.id === scope.topicId) : null
-  return deck ? deck.path : topic ? topic.path : t('stats.everything')
 }

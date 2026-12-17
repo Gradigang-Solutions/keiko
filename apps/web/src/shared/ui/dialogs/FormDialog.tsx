@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -6,8 +6,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from '@keiko/ui-web/components/drawer'
 import { cn } from '@keiko/ui-web/lib/utils'
+import { usePhone } from '@/shared/hooks/usePhone'
 import { DialogActions } from './DialogActions'
+import { SheetBar } from './modal/SheetBar'
 
 const gaps = { '3': 'gap-3', '4': 'gap-4' }
 
@@ -23,6 +31,7 @@ export function FormDialog({
   submitDisabled = false,
   onSubmit,
   gap = '3',
+  phoneLayout = 'dialog',
   children,
 }: {
   open?: boolean
@@ -35,10 +44,41 @@ export function FormDialog({
   submitDisabled?: boolean
   onSubmit: () => void
   gap?: keyof typeof gaps
+  phoneLayout?: 'dialog' | 'sheet'
   children: ReactNode
 }) {
+  const formId = useId()
+  const phone = usePhone()
+  const onOpenChange = (next: boolean) => !next && onClose()
+  const submit = (event: { preventDefault: () => void }) => {
+    event.preventDefault()
+    if (!submitDisabled) onSubmit()
+  }
+  if (phone && phoneLayout === 'sheet')
+    return (
+      <Drawer open={open} onOpenChange={onOpenChange}>
+        <DrawerContent onOpenAutoFocus={onOpen}>
+          <SheetBar
+            title={title}
+            titleAs={DrawerTitle}
+            onCancel={onClose}
+            action={submitLabel}
+            form={formId}
+            canSubmit={!submitDisabled}
+          />
+          <DrawerDescription className="sr-only">{description ?? title}</DrawerDescription>
+          <form
+            id={formId}
+            className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto p-4', gaps[gap])}
+            onSubmit={submit}
+          >
+            {children}
+          </form>
+        </DrawerContent>
+      </Drawer>
+    )
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-prompt" onOpenAutoFocus={onOpen}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -46,13 +86,7 @@ export function FormDialog({
             {description ?? title}
           </DialogDescription>
         </DialogHeader>
-        <form
-          className={cn('flex flex-col', gaps[gap])}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!submitDisabled) onSubmit()
-          }}
-        >
+        <form className={cn('flex flex-col', gaps[gap])} onSubmit={submit}>
           {children}
           <DialogActions onCancel={onClose} action={submitLabel} disabled={submitDisabled} submit />
         </form>

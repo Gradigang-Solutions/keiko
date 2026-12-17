@@ -12,14 +12,14 @@ export function ScopeSelects() {
   const decks = useQuery('deck.list', undefined)
   const topics = useQuery('topic.list', { sort: 'name' })
   return (
-    <>
+    <div className="flex gap-2 max-sm:w-full">
       <NullableSelect
         value={scope.deckId ?? null}
         onChange={(id) => setScope(id === null ? {} : { deckId: id })}
         none={t('stats.allDecks')}
         label={t('stats.deckScope')}
         size="sm"
-        className="w-auto min-w-32"
+        className="w-auto min-w-32 max-sm:min-w-0 max-sm:flex-1"
       >
         {flatDecks(decks ?? []).map((d) => (
           <SelectItem key={d.id} value={d.id}>
@@ -33,7 +33,7 @@ export function ScopeSelects() {
         none={t('stats.allTopics')}
         label={t('stats.topicScope')}
         size="sm"
-        className="w-auto min-w-32"
+        className="w-auto min-w-32 max-sm:min-w-0 max-sm:flex-1"
       >
         {(topics ?? []).map((x) => (
           <SelectItem key={x.id} value={x.id}>
@@ -43,7 +43,7 @@ export function ScopeSelects() {
           </SelectItem>
         ))}
       </NullableSelect>
-    </>
+    </div>
   )
 }
 

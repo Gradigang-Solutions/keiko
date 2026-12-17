@@ -155,6 +155,7 @@ export const fr: Catalog = {
   'error.failed': 'Ça n’a pas marché. Réessayez.',
   'home.greeting':
     '{time, select, morning {Bonjour} afternoon {Bon après-midi} other {Bonsoir}}{name, select, none {.} other {, {name}.}}',
+  'home.greetingNight': '{name, select, none {Nuit studieuse ?} other {Nuit studieuse, {name} ?}}',
   'home.summary':
     '{reviews, plural, one {# carte} other {# cartes}} dans {decks, plural, one {# deck} other {# decks}} aujourd’hui - environ {minutes, plural, one {# minute} other {# minutes}}.',
   'home.summaryNothing': 'Rien à réviser aujourd’hui.',
@@ -587,11 +588,7 @@ export const fr: Catalog = {
   'noteTypeChange.change': 'Changer le type',
   'topics.placeholder': 'Ajouter des sujets…',
   'topics.remove': 'Retirer {topic}',
-  'topics.subtitle':
-    'Chaque étiquette est un sujet. Les ressources vivent ici : tout deck qui utilise l’étiquette les partage.',
   'topics.countTopics': '{count, plural, one {# sujet} other {# sujets}}',
-  'topics.topicsLabel': '{count, plural, one {sujet} other {sujets}}',
-  'topics.countWithMaterial': 'avec ressources',
   'topics.all': 'Tous',
   'topics.withMaterial': 'Avec ressources',
   'topics.noMaterial': 'Sans ressources',
@@ -1182,8 +1179,6 @@ export const fr: Catalog = {
   'import.done': 'Terminé',
   'import.goToDecks': 'Aller aux decks',
   'import.close': 'Fermer',
-  'stats.subtitle': '{range}, {what}.',
-  'stats.everything': 'tous les decks',
   'stats.range.1m': '30 derniers jours',
   'stats.range.3m': '3 derniers mois',
   'stats.range.ytd': "Depuis le début de l'année",

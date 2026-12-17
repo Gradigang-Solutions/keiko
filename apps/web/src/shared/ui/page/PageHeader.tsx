@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 const titles = {
+  compact: 'font-serif text-figure leading-tight font-normal tracking-heading',
   page: 'font-serif text-page-title leading-tight font-normal tracking-heading',
   display: 'font-serif text-display leading-[1.05] font-normal tracking-display',
 }

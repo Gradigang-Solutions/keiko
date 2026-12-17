@@ -150,6 +150,8 @@ export const ar: Catalog = {
   'error.failed': 'لم ينجح ذلك. حاول مرة أخرى.',
   'home.greeting':
     '{time, select, morning {صباح الخير} afternoon {مساء الخير} other {مساء الخير}}{name, select, none {.} other {، {name}.}}',
+  'home.greetingNight':
+    '{name, select, none {سهرة مع الدراسة؟} other {سهرة مع الدراسة يا {name}؟}}',
   'home.summary':
     '{reviews, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} في {decks, plural, zero {لا رزم} one {رزمة واحدة} two {رزمتين} few {# رزم} many {# رزمة} other {# رزمة}} اليوم - نحو {minutes, plural, zero {# دقيقة} one {دقيقة واحدة} two {دقيقتين} few {# دقائق} many {# دقيقة} other {# دقيقة}}.',
   'home.summaryNothing': 'لا شيء مستحق اليوم.',
@@ -577,12 +579,8 @@ export const ar: Catalog = {
   'noteTypeChange.change': 'غيّر النوع',
   'topics.placeholder': 'أضف مواضيع…',
   'topics.remove': 'أزل {topic}',
-  'topics.subtitle': 'كل وسم موضوع. هنا تعيش المادة المرجعية، وتتشاركها كل رزمة تستخدم الوسم.',
   'topics.countTopics':
     '{count, plural, zero {لا مواضيع} one {موضوع واحد} two {موضوعان} few {# مواضيع} many {# موضوعًا} other {# موضوع}}',
-  'topics.topicsLabel':
-    '{count, plural, zero {موضوع} one {موضوع} two {موضوعان} few {مواضيع} many {موضوعًا} other {موضوع}}',
-  'topics.countWithMaterial': 'بمادة',
   'topics.all': 'الكل',
   'topics.withMaterial': 'بمادة',
   'topics.noMaterial': 'دون مادة',
@@ -1153,8 +1151,6 @@ export const ar: Catalog = {
   'import.done': 'تم',
   'import.goToDecks': 'اذهب إلى الرزم',
   'import.close': 'أغلق',
-  'stats.subtitle': '{range}، {what}.',
-  'stats.everything': 'كل الرزم',
   'stats.range.1m': 'آخر 30 يومًا',
   'stats.range.3m': 'آخر 3 أشهر',
   'stats.range.ytd': 'منذ بداية السنة',
