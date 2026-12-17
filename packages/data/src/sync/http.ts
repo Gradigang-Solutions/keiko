@@ -185,6 +185,9 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
     async removeSignInMethod(id: string): Promise<void> {
       await request('DELETE', `/account/sign-in-methods/${encodeURIComponent(id)}`)
     },
+    async renamePasskey(id: string, name: string): Promise<void> {
+      await request('POST', '/auth/passkey/update-passkey', { id, name })
+    },
   }
 }
 

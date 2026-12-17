@@ -1806,6 +1806,7 @@ export const de: Catalog = {
   'command.device.reminders.set': 'Erinnerungen dieses Geräts festlegen',
   'command.device.remove': 'Gerät entfernen',
   'command.account.signInMethod.remove': 'Anmeldemethode entfernen',
+  'command.account.passkey.rename': 'Passkey umbenennen',
   'command.export.run': 'Exportieren',
   'command.library.export': 'Bibliotheksdatei exportieren',
   'command.library.import': 'Bibliotheksdatei importieren',
@@ -1928,6 +1929,10 @@ export const de: Catalog = {
   'settings.signInOffline': 'Die Anmeldemethoden können offline nicht angezeigt werden.',
   'settings.passkey': 'Passkey',
   'settings.signInAdded': 'hinzugefügt {when}',
+  'settings.rename': 'Umbenennen',
+  'settings.renamePasskey': 'Passkey umbenennen',
+  'settings.passkeyName': 'Name',
+  'settings.signInMenu': 'Weitere Aktionen',
   'settings.removeSignInTitle': '{method} entfernen?',
   'settings.removeSignInBody':
     'Damit kann man sich nicht mehr bei diesem Konto anmelden. Bereits angemeldete Geräte bleiben angemeldet.',

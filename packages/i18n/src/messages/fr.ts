@@ -1816,6 +1816,7 @@ export const fr: Catalog = {
   'command.device.reminders.set': 'Définir les rappels de cet appareil',
   'command.device.remove': 'Retirer l’appareil',
   'command.account.signInMethod.remove': 'Retirer un moyen de connexion',
+  'command.account.passkey.rename': 'Renommer la clé d’accès',
   'command.export.run': 'Exporter',
   'command.library.export': 'Exporter un fichier de bibliothèque',
   'command.library.import': 'Importer un fichier de bibliothèque',
@@ -1938,6 +1939,10 @@ export const fr: Catalog = {
   'settings.signInOffline': 'Les moyens de connexion ne peuvent pas être listés hors ligne.',
   'settings.passkey': 'Clé d’accès',
   'settings.signInAdded': 'ajouté {when}',
+  'settings.rename': 'Renommer',
+  'settings.renamePasskey': 'Renommer la clé d’accès',
+  'settings.passkeyName': 'Nom',
+  'settings.signInMenu': 'Plus d’actions',
   'settings.removeSignInTitle': 'Retirer {method} ?',
   'settings.removeSignInBody':
     'Il ne permet plus de se connecter à ce compte. Les appareils déjà connectés le restent.',

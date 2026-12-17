@@ -1,8 +1,8 @@
-import { Button } from '@keiko/ui-web/components/button'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { KeyRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Confirm } from '@/shared/ui/dialogs/Confirm'
+import { NameDialog } from '@/shared/ui/dialogs/NameDialog'
 import { IconTile } from '@/shared/ui/controls/IconTile'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { ItemRow } from '@/shared/ui/rows/ItemRow'
@@ -19,6 +19,7 @@ import { useFreshSignIn } from '../../hooks/useFreshSignIn'
 import { linkFailure } from '../../lib/signInMethods'
 import { providerNames, providerStyle } from '../signIn/providers'
 import { AddSignInRow } from './AddSignInRow'
+import { SignInMethodMenu } from './SignInMethodMenu'
 
 /** What a passkey made at sign-up is called: it says nothing, so it isn't shown. */
 const UNNAMED_PASSKEY = 'Keiko'
@@ -31,6 +32,7 @@ export function SignInMethodsGroup() {
   const fresh = useFreshSignIn()
   const { data: methods, failed, reload } = useServiceQuery('account.signInMethod.list', undefined)
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null)
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   useLinkFailure()
   const remove = (id: string) =>
     fresh
@@ -48,30 +50,47 @@ export function SignInMethodsGroup() {
         const provider = method.kind in providerStyle ? (method.kind as Provider) : null
         const Icon = provider ? providerStyle[provider].icon : KeyRound
         const label = provider ? providerNames[provider] : t('settings.passkey')
+        const name = method.name === UNNAMED_PASSKEY ? null : method.name
         return (
           <ItemRow
             key={method.id}
             icon={<IconTile icon={<Icon />} />}
-            title={label}
+            title={name ?? label}
             meta={metaLine([
-              method.name !== UNNAMED_PASSKEY && method.name,
+              name && label,
               t('settings.signInAdded', { when: format.ago(method.addedAt, minute * 60_000) }),
             ])}
             end={
-              methods.length > 1 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setRemoving({ id: method.id, label })}
-                >
-                  {t('settings.remove')}
-                </Button>
-              )
+              <SignInMethodMenu
+                onRename={
+                  method.kind === 'passkey'
+                    ? () => setRenaming({ id: method.id, name: name ?? '' })
+                    : undefined
+                }
+                onRemove={
+                  methods.length > 1
+                    ? () => setRemoving({ id: method.id, label: name ?? label })
+                    : undefined
+                }
+              />
             }
           />
         )
       })}
       {methods && <AddSignInRow linked={methods.map((method) => method.kind)} onAdded={reload} />}
+      <NameDialog
+        open={renaming !== null}
+        title={t('settings.renamePasskey')}
+        label={t('settings.passkeyName')}
+        initial={renaming?.name ?? ''}
+        submitLabel={t('settings.rename')}
+        onClose={() => setRenaming(null)}
+        onSubmit={(newName) =>
+          device.bus
+            .execute('account.passkey.rename', { id: renaming?.id ?? '', name: newName })
+            .then(reload)
+        }
+      />
       <Confirm
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}

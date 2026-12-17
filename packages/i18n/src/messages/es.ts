@@ -1796,6 +1796,7 @@ export const es: Catalog = {
   'command.device.reminders.set': 'Configurar los recordatorios de este dispositivo',
   'command.device.remove': 'Quitar dispositivo',
   'command.account.signInMethod.remove': 'Quitar método de inicio de sesión',
+  'command.account.passkey.rename': 'Renombrar llave de acceso',
   'command.export.run': 'Exportar',
   'command.library.export': 'Exportar un archivo de biblioteca',
   'command.library.import': 'Importar un archivo de biblioteca',
@@ -1917,6 +1918,10 @@ export const es: Catalog = {
   'settings.signInOffline': 'Las formas de iniciar sesión no se pueden mostrar sin conexión.',
   'settings.passkey': 'Llave de acceso',
   'settings.signInAdded': 'añadida {when}',
+  'settings.rename': 'Renombrar',
+  'settings.renamePasskey': 'Renombrar llave de acceso',
+  'settings.passkeyName': 'Nombre',
+  'settings.signInMenu': 'Más acciones',
   'settings.removeSignInTitle': '¿Quitar {method}?',
   'settings.removeSignInBody':
     'Ya no sirve para iniciar sesión en esta cuenta. Los dispositivos que ya tienen la sesión iniciada la mantienen.',

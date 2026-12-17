@@ -1731,6 +1731,7 @@ export const ko: Catalog = {
   'command.device.reminders.set': '이 기기의 알림 설정',
   'command.device.remove': '기기 제거',
   'command.account.signInMethod.remove': '로그인 방법 제거',
+  'command.account.passkey.rename': '패스키 이름 바꾸기',
   'command.export.run': '내보내기',
   'command.library.export': '라이브러리 파일 내보내기',
   'command.library.import': '라이브러리 파일 가져오기',
@@ -1850,6 +1851,10 @@ export const ko: Catalog = {
   'settings.signInOffline': '오프라인에서는 로그인 방법을 표시할 수 없습니다.',
   'settings.passkey': '패스키',
   'settings.signInAdded': '{when} 추가됨',
+  'settings.rename': '이름 바꾸기',
+  'settings.renamePasskey': '패스키 이름 바꾸기',
+  'settings.passkeyName': '이름',
+  'settings.signInMenu': '더 보기',
   'settings.removeSignInTitle': '{method}을(를) 제거할까요?',
   'settings.removeSignInBody':
     '더 이상 이 계정에 로그인할 수 없습니다. 이미 로그인된 기기는 그대로 유지됩니다.',

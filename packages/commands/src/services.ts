@@ -101,6 +101,7 @@ export interface AccountService {
   listSignInMethods(): Promise<{ id: string; kind: string; name: string | null; addedAt: number }[]>
   /** Needs a fresh sign-in; the account's last one is refused. */
   removeSignInMethod(id: string): Promise<void>
+  renamePasskey(id: string, name: string): Promise<void>
   registerDevice(device: { deviceId: string; name: string; platform: string }): Promise<void>
   setReminders(reminders: DeviceReminders): Promise<void>
   /** Null when the server sends no reminders. */

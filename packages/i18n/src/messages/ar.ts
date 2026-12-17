@@ -1783,6 +1783,7 @@ export const ar: Catalog = {
   'command.device.reminders.set': 'ضبط تذكيرات هذا الجهاز',
   'command.device.remove': 'إزالة الجهاز',
   'command.account.signInMethod.remove': 'إزالة طريقة تسجيل الدخول',
+  'command.account.passkey.rename': 'أعد تسمية مفتاح المرور',
   'command.export.run': 'تصدير',
   'command.library.export': 'تصدير ملف مكتبة',
   'command.library.import': 'استيراد ملف مكتبة',
@@ -1904,6 +1905,10 @@ export const ar: Catalog = {
   'settings.signInOffline': 'لا يمكن عرض طرق تسجيل الدخول دون اتصال.',
   'settings.passkey': 'مفتاح المرور',
   'settings.signInAdded': 'أُضيف {when}',
+  'settings.rename': 'أعد التسمية',
+  'settings.renamePasskey': 'أعد تسمية مفتاح المرور',
+  'settings.passkeyName': 'الاسم',
+  'settings.signInMenu': 'إجراءات أخرى',
   'settings.removeSignInTitle': 'إزالة {method}؟',
   'settings.removeSignInBody':
     'لن يعود يسجّل الدخول إلى هذا الحساب. تبقى الأجهزة المسجَّل دخولها كما هي.',
