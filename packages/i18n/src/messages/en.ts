@@ -579,7 +579,6 @@ export const en = {
   'topics.tagInBrowse': 'Tag cards in Browse',
   'topics.continue': 'Continue',
   'topics.library': 'Library',
-  'topics.openTopic': 'Open {topic}',
   'topics.withMaterialCount': '{count} with material',
   'topics.noneWithMaterial': 'none with material',
   'topic.actions': 'Topic actions',

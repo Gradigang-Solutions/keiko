@@ -2,29 +2,33 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import type { ReactNode } from 'react'
 import { Metric } from '@/shared/ui/figures/Metric'
 import { MetricStrip } from '@/shared/ui/figures/MetricStrip'
+import { PanelGrid } from '@/shared/ui/panel/PanelGrid'
 import { masteryTone } from '@/features/topics'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery, useQueryOrNull } from '@/shared/hooks/read/useQuery'
 import type { Topic } from '../../hooks/useTopic'
 import { MasteryStates } from './MasteryStates'
-import { Panel } from '@/shared/ui/panel/Panel'
 
 type Cell = { label: string; value: ReactNode; detail: ReactNode; wide?: boolean }
 
 export function TopicStats({ topic, phone = false }: { topic: Topic; phone?: boolean }) {
-  const cells = useCells(topic, phone)
+  const cells = useCells(topic)
   if (phone) {
     return (
-      <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1">
+      <PanelGrid cols={2} gap={3}>
         {cells.map((cell) => (
-          <Panel key={cell.label} pad="compact" className="w-[132px] shrink-0 snap-start gap-1">
-            <span className="text-meta text-ink-3">{cell.label}</span>
-            <span className="text-title font-semibold">{cell.value}</span>
-            <span className="truncate text-caption text-ink-4">{cell.detail}</span>
-          </Panel>
+          <Metric
+            key={cell.label}
+            look="boxed"
+            size="title"
+            label={cell.label}
+            value={cell.value}
+            detail={cell.detail}
+            className={cn(cell.wide && 'col-span-2')}
+          />
         ))}
-      </div>
+      </PanelGrid>
     )
   }
   return (
@@ -42,7 +46,7 @@ export function TopicStats({ topic, phone = false }: { topic: Topic; phone?: boo
   )
 }
 
-function useCells(topic: Topic, phone: boolean): Cell[] {
+function useCells(topic: Topic): Cell[] {
   const t = useT()
   const format = useFormat()
   const scope = { topicId: topic.id }
@@ -68,7 +72,7 @@ function useCells(topic: Topic, phone: boolean): Cell[] {
             )}
           </span>
         ),
-      detail: phone ? null : <MasteryStates states={topic.states} />,
+      detail: <MasteryStates states={topic.states} />,
       wide: true,
     },
     {

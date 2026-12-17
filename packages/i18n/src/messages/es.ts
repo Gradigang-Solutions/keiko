@@ -626,7 +626,6 @@ export const es: Catalog = {
   'topics.tagInBrowse': 'Etiquetar tarjetas en Explorar',
   'topics.continue': 'Continuar',
   'topics.library': 'Biblioteca',
-  'topics.openTopic': 'Abrir {topic}',
   'topics.withMaterialCount': '{count} con material',
   'topics.noneWithMaterial': 'ninguno con material',
   'topic.actions': 'Acciones del tema',

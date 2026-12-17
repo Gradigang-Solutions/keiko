@@ -10,8 +10,7 @@ import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useView } from '@/shared/hooks/screen/useView'
 import { TopicFilterTabs } from '../list/TopicFilterTabs'
 import { useRecentTopics } from '@/features/topics'
-import type { TreeNode } from '@/features/topics'
-import { TopicLevel } from './TopicLevel'
+import { LibraryTopics } from './LibraryTopics'
 import { TopicRows } from './TopicRows'
 import { Panel } from '@/shared/ui/panel/Panel'
 
@@ -20,7 +19,6 @@ export function PhoneTopicBrowser({ deckId }: { deckId?: string | undefined }) {
   const run = useRun()
   const filter = useView('topics.filter')
   const [text, setText] = useState('')
-  const [trail, setTrail] = useState<TreeNode[]>([])
   const needle = text.trim()
   const matches = useQuery('topic.list', needle ? { filter, query: needle } : null) ?? []
   return (
@@ -46,8 +44,8 @@ export function PhoneTopicBrowser({ deckId }: { deckId?: string | undefined }) {
         />
       ) : (
         <>
-          {trail.length === 0 && <ContinueTopics />}
-          <TopicLevel filter={filter} trail={trail} onTrail={setTrail} />
+          <ContinueTopics />
+          <LibraryTopics filter={filter} />
         </>
       )}
     </>

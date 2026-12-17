@@ -641,7 +641,6 @@ export const ru: Catalog = {
   'topics.tagInBrowse': 'Добавить теги в Обзоре',
   'topics.continue': 'Продолжить',
   'topics.library': 'Библиотека',
-  'topics.openTopic': 'Открыть {topic}',
   'topics.withMaterialCount': 'с материалами: {count}',
   'topics.noneWithMaterial': 'без материалов',
   'topic.actions': 'Действия с темой',

@@ -629,7 +629,6 @@ export const de: Catalog = {
   'topics.tagInBrowse': 'Karten in Durchsuchen taggen',
   'topics.continue': 'Weitermachen',
   'topics.library': 'Bibliothek',
-  'topics.openTopic': '{topic} öffnen',
   'topics.withMaterialCount': '{count} mit Material',
   'topics.noneWithMaterial': 'keins mit Material',
   'topic.actions': 'Themenaktionen',
