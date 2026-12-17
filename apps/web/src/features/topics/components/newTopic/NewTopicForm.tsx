@@ -10,6 +10,7 @@ import { MarkdownField } from '@/shared/ui/markdownField/MarkdownField'
 import { useAddMaterial } from '@/features/material'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useBusy } from '@/shared/hooks/device/useRun'
+import { usePhone } from '@/shared/hooks/usePhone'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { PendingMaterials } from './PendingMaterials'
@@ -23,6 +24,7 @@ export function NewTopicForm({
   onClose: () => void
 }) {
   const t = useT()
+  const phone = usePhone()
   const { bus } = useDevice()
   const topics = useQuery('topic.list', { sort: 'name' })
   const [parentId, setParentId] = useState<string | null>(initial)
@@ -100,7 +102,9 @@ export function NewTopicForm({
         onChange={setSummary}
         defaultMode="split"
       />
-      <PendingMaterials files={files} links={links} onFiles={setFiles} onLinks={setLinks} />
+      {!phone && (
+        <PendingMaterials files={files} links={links} onFiles={setFiles} onLinks={setLinks} />
+      )}
       <ModalFooter note={t('newTopic.byTagging')} onCancel={onClose}>
         <Button type="submit" disabled={!path || busy}>
           {t('newTopic.create')}
