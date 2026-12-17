@@ -57,7 +57,7 @@
                   pname = "keiko";
                   inherit version src pnpm;
                   fetcherVersion = 5;
-                  hash = "sha256-zT4FAZ7nj8GL+kTxC28EHlAfmAkNjQjS8BtRXJI+kWw=";
+                  hash = "sha256-NdN4LgYG5RNJrll0OXRyc4OVCzUQHXMPisI+/eFl5UU=";
                 };
               }
             );
