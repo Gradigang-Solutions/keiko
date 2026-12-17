@@ -1,6 +1,14 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
+import { rewriteSection } from './changelog/section.ts'
 
 const root = join(import.meta.dirname, '..')
 const changesetDir = join(root, '.changeset')
@@ -66,8 +74,22 @@ function notes(version: string): string {
     .trim()
 }
 
+function groupAppChangelog() {
+  const version = appVersion()
+  const changelog = join(app, 'CHANGELOG.md')
+  const highlights = join(app, 'HIGHLIGHTS.md')
+  const config = JSON.parse(readFileSync(join(changesetDir, 'config.json'), 'utf8'))
+  const text = existsSync(highlights) ? readFileSync(highlights, 'utf8') : undefined
+  writeFileSync(
+    changelog,
+    rewriteSection(readFileSync(changelog, 'utf8'), version, text, config.changelog[1].repo),
+  )
+  if (!version.includes('-')) rmSync(highlights, { force: true })
+}
+
 function versionPackages() {
   run('pnpm', 'exec', 'changeset', 'version')
+  groupAppChangelog()
   git('add', '-A')
   git('commit', '-m', branch === 'main' ? 'Version packages' : `Version packages (${branch})`)
   git('push', 'origin', `HEAD:${branch}`)
