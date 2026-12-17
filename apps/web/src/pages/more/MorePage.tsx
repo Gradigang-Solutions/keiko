@@ -6,6 +6,7 @@ import { LinkRow } from '@/shared/ui/rows/LinkRow'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { PendingChangesRow } from './components/PendingChangesRow'
 import { BrowseNavRow } from './components/BrowseNavRow'
+import { VersionLink } from './components/VersionLink'
 import { AccountStatus } from '@/features/account'
 
 export function MorePage() {
@@ -21,6 +22,7 @@ export function MorePage() {
         <PendingChangesRow />
       </Panel>
       <AccountStatus variant="row" />
+      <VersionLink />
     </Page>
   )
 }

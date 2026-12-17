@@ -15,6 +15,7 @@ export const ru: Catalog = {
   'shell.primaryNav': 'Основная навигация',
   'shell.collapseSidebar': 'Свернуть боковую панель',
   'shell.expandSidebar': 'Развернуть боковую панель',
+  'shell.back': 'Назад',
   'shell.releaseNotes': 'Примечания к выпуску Keiko {version}',
   'shell.pinnedTopics': 'Закреплённые темы',
   'shell.device': 'Это устройство',
@@ -60,11 +61,9 @@ export const ru: Catalog = {
   'switcher.accounts': 'На этом устройстве',
   'library.unnamed': 'Моя библиотека',
   'library.numbered': 'Библиотека {n}',
-  'switcher.manage': 'Управление аккаунтом',
   'switcher.addAccount': 'Добавить аккаунт',
   'switcher.addTitle': 'Добавить аккаунт',
-  'switcher.addBody':
-    'Войдите в другой аккаунт, создайте его или используйте новую библиотеку без аккаунта. Она откроется вместо этой, а эта останется на устройстве.',
+  'switcher.addBody': 'Текущая библиотека останется на этом устройстве.',
   'recover.title': 'Восстановление аккаунта',
   'recover.body':
     'Введите ключ восстановления. Вы сохраните новый ключ доступа и получите новый ключ восстановления.',

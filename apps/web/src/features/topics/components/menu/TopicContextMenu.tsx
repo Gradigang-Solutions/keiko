@@ -15,7 +15,7 @@ export function TopicContextMenu({ topic, children }: { topic: MenuTopic; childr
     <>
       <ContextMenu>
         <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-        <ContextMenuContent>
+        <ContextMenuContent title={topic.path}>
           <TopicMenuItems
             topic={topic}
             Item={ContextMenuItem}

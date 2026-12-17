@@ -16,9 +16,11 @@ export interface SignInState {
 export function SignInPanel({
   onDone,
   onState,
+  recovery = true,
 }: {
   onDone?: () => void
   onState?: (state: SignInState) => void
+  recovery?: boolean
 }) {
   const t = useT()
   const [view, setView] = useState<SignInState['view']>('main')
@@ -58,7 +60,7 @@ export function SignInPanel({
         </>
       )}
       {error && <FormError>{error}</FormError>}
-      {passkeys && (
+      {passkeys && recovery && (
         <button
           type="button"
           className="mt-1.5 self-center text-ui text-brand-text underline-offset-4 hover:underline"

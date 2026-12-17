@@ -2,16 +2,45 @@ import * as React from 'react'
 import { cn } from '../lib/utils'
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
+import { usePhone } from '../lib/phone'
+import {
+  SelectSheet,
+  SelectSheetContent,
+  SelectSheetItem,
+  SelectSheetLabel,
+  SelectSheetSeparator,
+  SelectSheetTrigger,
+  SelectSheetValue,
+  useSelectSheet,
+} from './select-sheet'
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const phone = usePhone()
+  if (phone) {
+    const { value, defaultValue, onValueChange, open, defaultOpen, onOpenChange, children } = props
+    return (
+      <SelectSheet
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={onValueChange}
+        open={open}
+        defaultOpen={defaultOpen}
+        onOpenChange={onOpenChange}
+      >
+        {children}
+      </SelectSheet>
+    )
+  }
   return <SelectPrimitive.Root data-slot="select" {...props} />
 }
 
 function SelectGroup({ ...props }: React.ComponentProps<typeof SelectPrimitive.Group>) {
+  if (useSelectSheet()) return <div role="group">{props.children}</div>
   return <SelectPrimitive.Group data-slot="select-group" {...props} />
 }
 
 function SelectValue({ ...props }: React.ComponentProps<typeof SelectPrimitive.Value>) {
+  if (useSelectSheet()) return <SelectSheetValue placeholder={props.placeholder} />
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
@@ -23,21 +52,28 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: 'sm' | 'default'
 }) {
+  const sheet = useSelectSheet()
+  const Trigger = sheet ? SelectSheetTrigger : SelectPrimitive.Trigger
+  const { asChild: _asChild, ...rest } = props
   return (
-    <SelectPrimitive.Trigger
+    <Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
         "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
         className,
       )}
-      {...props}
+      {...(sheet ? rest : props)}
     >
       {children}
-      <SelectPrimitive.Icon asChild>
+      {sheet ? (
         <ChevronDownIcon className="size-4 opacity-50" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
+      ) : (
+        <SelectPrimitive.Icon asChild>
+          <ChevronDownIcon className="size-4 opacity-50" />
+        </SelectPrimitive.Icon>
+      )}
+    </Trigger>
   )
 }
 
@@ -48,6 +84,7 @@ function SelectContent({
   align = 'center',
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  if (useSelectSheet()) return <SelectSheetContent>{children}</SelectSheetContent>
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -79,6 +116,8 @@ function SelectContent({
 }
 
 function SelectLabel({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Label>) {
+  if (useSelectSheet())
+    return <SelectSheetLabel className={className}>{props.children}</SelectSheetLabel>
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
@@ -93,6 +132,12 @@ function SelectItem({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+  if (useSelectSheet())
+    return (
+      <SelectSheetItem value={props.value} disabled={props.disabled} className={className}>
+        {children}
+      </SelectSheetItem>
+    )
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -119,6 +164,7 @@ function SelectSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
+  if (useSelectSheet()) return <SelectSheetSeparator />
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"

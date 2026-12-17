@@ -4,7 +4,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@keiko/ui-web/components/dropdown-menu'
-import { UserCog, UserPlus, type LucideIcon } from 'lucide-react'
+import { Settings, UserPlus, type LucideIcon } from 'lucide-react'
 import { switchAccount } from '@/shared/lib/account/switchAccount'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
@@ -82,14 +82,15 @@ export function AccountMenu({
           })}
         </>
       )}
-      <DropdownMenuSeparator />
+      {others.length === 0 && <DropdownMenuSeparator />}
       <DropdownMenuItem onSelect={onAdd}>
         <MenuIcon icon={UserPlus} />
         {t('switcher.addAccount')}
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => run('nav.settings.open', { section: 'sync' })}>
-        <MenuIcon icon={UserCog} />
-        {t('switcher.manage')}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={() => run('nav.settings.open')}>
+        <MenuIcon icon={Settings} />
+        {t('screen.settings')}
       </DropdownMenuItem>
     </DropdownMenuContent>
   )
