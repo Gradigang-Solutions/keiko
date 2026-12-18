@@ -36,7 +36,7 @@ export const settingsSections = [
 ] as const
 export type SettingsSection = (typeof settingsSections)[number]
 
-export const adminTabs = ['overview', 'accounts', 'registration'] as const
+export const adminTabs = ['overview', 'accounts', 'registration', 'server'] as const
 export type AdminTab = (typeof adminTabs)[number]
 
 export const searchFilters = ['all', 'cards', 'topics', 'decks'] as const

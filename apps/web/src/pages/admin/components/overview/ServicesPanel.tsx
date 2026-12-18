@@ -8,7 +8,13 @@ import { AdminCard } from '../AdminCard'
 
 const tones = { up: 'ok', down: 'warn', off: 'neutral' } as const
 
-export function ServicesPanel({ services }: { services: AdminOverview['services'] }) {
+export function ServicesPanel({
+  services,
+  version,
+}: {
+  services: AdminOverview['services']
+  version: string | null
+}) {
   const t = useT()
   const format = useFormat()
   const minute = useMinute()
@@ -34,6 +40,11 @@ export function ServicesPanel({ services }: { services: AdminOverview['services'
                 : format.ago(services.lastCollect, minute * 60_000)}
             </span>
           }
+        />
+        <ItemRow
+          density="compact"
+          title={t('admin.version')}
+          end={<span className="font-mono text-meta text-ink-3">{version ?? '–'}</span>}
         />
       </div>
     </AdminCard>

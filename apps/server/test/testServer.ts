@@ -26,6 +26,8 @@ const garage = {
   secretAccessKey: '0'.repeat(64),
 }
 
+export const METRICS_TOKEN = 'test-metrics-token'
+
 const stubGoogle: NonNullable<ServerConfig['providers']['google']> = {
   clientId: 'test',
   clientSecret: 'test',
@@ -56,6 +58,7 @@ export function testServer({
     appUrl: 'http://app.keiko.test',
     trustedOrigins: [],
     providers: google ? { google: stubGoogle } : {},
+    metricsToken: METRICS_TOKEN,
     rateLimit: false,
     ...(files ? { files: garage } : {}),
     ...(push ? { push } : {}),

@@ -272,10 +272,24 @@ export interface AdminOverview {
   syncedToday: number
   devices: number
   storage: { files: number | null; libraries: number; mcpCache: number }
-  disk: { total: number; free: number }
+  disk: { total: number; free: number; low: boolean }
   newAccounts: number[]
   top: AdminAccount[]
+  overLimit: number
   services: { files: 'up' | 'down' | 'off'; lastCollect: number | null }
+  version: string | null
+}
+
+export interface ServerNotice {
+  text: string
+}
+
+export interface ServerSettings {
+  notice: ServerNotice | null
+  cacheDays: number | null
+  diskWarning: number
+  metrics: boolean
+  version: string | null
 }
 
 export interface Invite {
@@ -356,6 +370,18 @@ export function createHttpAdminService(options: HttpSyncServerOptions) {
     storage: () => request<StorageSettings>('GET', '/admin/storage'),
     async setStorage(settings: Partial<StorageSettings>): Promise<void> {
       await request('PUT', '/admin/storage', settings)
+    },
+    async alerts(): Promise<number> {
+      return (await request<{ alerts: number }>('GET', '/admin/alerts')).alerts
+    },
+    server: () => request<ServerSettings>('GET', '/admin/server'),
+    async setServer(
+      settings: Partial<{ notice: string | null; cacheDays: number | null; diskWarning: number }>,
+    ): Promise<void> {
+      await request('PUT', '/admin/server', settings)
+    },
+    async notice(): Promise<ServerNotice | null> {
+      return (await request<{ notice: ServerNotice | null }>('GET', '/notice')).notice
     },
     async deleteInvite(id: string): Promise<void> {
       await request('DELETE', `/admin/invites/${encodeURIComponent(id)}`)

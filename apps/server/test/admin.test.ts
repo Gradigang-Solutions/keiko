@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, utimesSync } from 'node:fs'
 import { createTestApp } from '@keiko/commands/testing'
 import { utf8 } from '@keiko/core'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { collectFiles } from '../src/files/collect.ts'
 import { pool } from './syncBackend.ts'
-import { testServer, URL } from './testServer.ts'
+import { METRICS_TOKEN, testServer, URL } from './testServer.ts'
 
 const server = testServer({ google: true, files: true })
 const { fetch, newUser, signIn, signUp } = server
@@ -19,6 +19,8 @@ const SETTINGS = [
   'accountCap',
   'storageQuota',
   'sharedFiles',
+  'notice',
+  'cacheDays',
 ]
 
 beforeAll(async () => {
@@ -97,6 +99,9 @@ test('an account that isn’t an admin is refused every admin route', async () =
     ['PUT', '/admin/registration', { mode: 'open' }],
     ['POST', '/admin/invites', { id: randomUUID(), label: 'x', maxUses: 1, expiresAt: null }],
     ['DELETE', `/admin/invites/${randomUUID()}`],
+    ['GET', '/admin/alerts'],
+    ['GET', '/admin/server'],
+    ['PUT', '/admin/server', { notice: 'Hello' }],
   ] as const
 
   for (const [method, path, body] of routes) {
@@ -260,4 +265,51 @@ test('sign-ups follow the allowed methods, email domains and account cap', async
       accountCap: null,
     })
   }
+})
+
+test('connected apps copies unused past the retention go; recent ones stay', async () => {
+  const admin = await newAdmin()
+  const idle = await newUser()
+  const recent = await newUser()
+  for (const userId of [idle, recent]) {
+    await server.mcpLibraries.use(userId, (library) => library.sync())
+  }
+  const long = new Date(Date.now() - 40 * 86_400_000)
+  const path = (userId: string) => server.mcpLibraries.pathOf(userId)
+  for (const suffix of ['', '-wal']) {
+    if (existsSync(`${path(idle)}${suffix}`)) utimesSync(`${path(idle)}${suffix}`, long, long)
+  }
+  await call(admin, 'PUT', '/admin/server', { cacheDays: 30 })
+
+  await server.removeUnusedCopies()
+
+  expect(existsSync(path(idle))).toBe(false)
+  expect(existsSync(path(recent))).toBe(true)
+  await server.mcpLibraries.use(idle, (library) => library.sync())
+  expect(existsSync(path(idle))).toBe(true)
+})
+
+test('metrics answer only with the token, in Prometheus’ format', async () => {
+  expect((await fetch(`${URL}/metrics`, { method: 'GET', headers: {} })).status).toBe(401)
+  const response = await server.app.fetch(
+    new Request(`${URL}/metrics`, { headers: { authorization: `Bearer ${METRICS_TOKEN}` } }),
+  )
+  expect(response.status).toBe(200)
+  const text = await response.text()
+  const { rows } = await pool.query<{ count: number }>(
+    'SELECT count(*)::integer AS count FROM "user"',
+  )
+  expect(text).toContain(`keiko_accounts ${rows[0]!.count}\n`)
+  expect(text).toMatch(/keiko_disk_bytes\{state="free"\} \d+/)
+})
+
+const readNotice = async () =>
+  (await (await fetch(`${URL}/notice`, { method: 'GET', headers: {} })).json()) as unknown
+
+test('an admin’s notice reaches everyone until it’s cleared', async () => {
+  const admin = await newAdmin()
+  await call(admin, 'PUT', '/admin/server', { notice: 'Maintenance on Sunday, 9:00 UTC' })
+  expect(await readNotice()).toEqual({ notice: { text: 'Maintenance on Sunday, 9:00 UTC' } })
+  await call(admin, 'PUT', '/admin/server', { notice: null })
+  expect(await readNotice()).toEqual({ notice: null })
 })

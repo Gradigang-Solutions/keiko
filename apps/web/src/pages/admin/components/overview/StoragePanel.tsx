@@ -44,10 +44,7 @@ export function StoragePanel({
               {t('admin.diskUsed', { used: format.bytes(used), total: format.bytes(disk.total) })}
             </span>
           </div>
-          <Meter
-            value={used / disk.total}
-            fill={used / disk.total > 0.9 ? 'bg-amber' : 'bg-ink-3'}
-          />
+          <Meter value={used / disk.total} fill={disk.low ? 'bg-amber' : 'bg-ink-3'} />
         </div>
       )}
     </AdminCard>

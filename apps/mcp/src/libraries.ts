@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, rmSync, statSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { createSettingsReader, type SignedInAccount } from '@keiko/commands'
 import { createDevice, prepareStore, type Device } from '@keiko/commands/device'
@@ -29,6 +29,7 @@ interface Open {
 }
 
 const DEVICE_META = 'mcpDevice'
+const SUFFIX = '.sqlite'
 
 export function createMcpLibraries(options: McpLibrariesOptions) {
   const now = options.now ?? (() => Date.now())
@@ -36,7 +37,7 @@ export function createMcpLibraries(options: McpLibrariesOptions) {
   if (options.dir) mkdirSync(options.dir, { recursive: true })
 
   const pathOf = (userId: string) =>
-    options.dir ? join(options.dir, `${encodeURIComponent(userId)}.sqlite`) : ':memory:'
+    options.dir ? join(options.dir, `${encodeURIComponent(userId)}${SUFFIX}`) : ':memory:'
 
   function removeFiles(userId: string) {
     if (!options.dir) return
@@ -124,6 +125,34 @@ export function createMcpLibraries(options: McpLibrariesOptions) {
           total + (statSync(`${pathOf(userId)}${suffix}`, { throwIfNoEntry: false })?.size ?? 0),
         0,
       )
+    },
+
+    pathOf,
+
+    async removeUnused(unusedMs: number): Promise<number> {
+      if (!options.dir) return 0
+      const before = now() - unusedMs
+      let removed = 0
+      for (const name of readdirSync(options.dir)) {
+        if (!name.endsWith(SUFFIX)) continue
+        const userId = decodeURIComponent(name.slice(0, -SUFFIX.length))
+        const used = Math.max(
+          ...['', '-wal'].map(
+            (suffix) =>
+              statSync(`${pathOf(userId)}${suffix}`, { throwIfNoEntry: false })?.mtimeMs ?? 0,
+          ),
+        )
+        if (used >= before) continue
+        try {
+          await pool.use(userId, (entry) => entry.library.sync())
+        } catch (error) {
+          console.error(`Keeping the connected apps copy of ${userId}: it didn't sync`, error)
+          continue
+        }
+        await pool.delete(userId, () => removeFiles(userId))
+        removed += 1
+      }
+      return removed
     },
 
     close: pool.close,

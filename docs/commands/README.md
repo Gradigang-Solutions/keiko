@@ -16,10 +16,10 @@ Every action that changes state in Keiko is a command on the command bus. UI, ke
 | [proposal.md](proposal.md) | `proposal` | 5 |
 | [settings.md](settings.md) | `settings`, `shortcut` | 31 |
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `library`, `stats`, `onboarding` | 21 |
-| [admin.md](admin.md) | `admin` | 12 |
-| [queries.md](queries.md) | read-only queries | 63 |
+| [admin.md](admin.md) | `admin` | 15 |
+| [queries.md](queries.md) | read-only queries | 66 |
 
-**Total: 222 commands + 63 queries.**
+**Total: 225 commands + 66 queries.**
 
 ## Naming
 

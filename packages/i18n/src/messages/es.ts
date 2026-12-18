@@ -2130,4 +2130,28 @@ export const es: Catalog = {
   'command.admin.registration.domains.set':
     'Definir los dominios de correo que pueden crear una cuenta',
   'command.admin.registration.accountCap.set': 'Definir el máximo de cuentas',
+  'admin.tab.server': 'Servidor',
+  'admin.version': 'Versión',
+  'admin.notice': 'Aviso',
+  'admin.noticeInfo': 'Un mensaje que muestra cada dispositivo.',
+  'admin.noticeText': 'Mensaje',
+  'admin.noticePublish': 'Publicar',
+  'admin.noticeClear': 'Quitar',
+  'admin.maintenance': 'Mantenimiento',
+  'admin.cacheDays': 'Copias sin usar de apps conectadas',
+  'admin.cacheDaysInfo':
+    'Se eliminan tras estos días sin uso; la siguiente petición las reconstruye.',
+  'admin.days': 'días',
+  'admin.diskWarning': 'Aviso de disco bajo',
+  'admin.diskWarningInfo': 'Por debajo de este espacio libre, Administración muestra una alerta.',
+  'admin.about': 'Acerca de',
+  'admin.metrics': 'Métricas',
+  'admin.metricsInfo': 'Métricas de Prometheus en /metrics, con METRICS_TOKEN.',
+  'admin.metricsOn': 'Activadas',
+  'admin.metricsOff': 'Desactivadas',
+  'notice.dismiss': 'Descartar',
+  'command.admin.notice.set': 'Definir el aviso que muestra cada dispositivo',
+  'command.admin.server.cacheDays.set':
+    'Definir cuánto duran las copias sin usar de apps conectadas',
+  'command.admin.server.diskWarning.set': 'Definir cuándo el disco está bajo',
 }

@@ -150,11 +150,14 @@ Notes:
 | `connection.list` | Connected apps, and the address an app connects to | ai: never |
 | `account.signInMethod.list` | Sign-in methods: the account's passkeys and linked providers | ai: never |
 | `admin.access.get` | Whether this account is one of the server's admins | ai: never |
-| `admin.overview.get` | The server's accounts, devices, storage, disk and services | ai: never |
+| `admin.overview.get` | The server's accounts, devices, storage, disk, services and version | ai: never |
 | `admin.account.list` | The server's accounts, largest storage first, found by name, email or id | ai: never |
 | `admin.account.get` | One account: its storage, library counts, devices and sign-in | ai: never |
 | `admin.registration.get` | Who can create an account and how: the mode, whether the configuration sets it, the invite links, methods, domains and account cap | ai: never |
 | `admin.storage.get` | The storage limit per account, and how shared files count | ai: never |
+| `admin.alerts.get` | How many of the server's alerts are on: a low disk, the file store down | ai: never |
+| `admin.server.get` | The server's notice, upkeep settings, metrics and version | ai: never |
+| `server.notice.get` | The notice the server's admins set for everyone | ai: never |
 | `library.version.list` | Earlier versions on this device | ai: never |
 | `sync.status.get` | Sync status | ai: never |
 | `onboarding.state.get` | Setup state: whether the first-run step is due | ai: never |

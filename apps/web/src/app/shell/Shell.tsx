@@ -4,6 +4,7 @@ import { Outlet, useLocation, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { FullScreen } from '@/shared/ui/page/FullScreen'
 import { PhoneBarProvider } from './PhoneBarProvider'
+import { ServerNotice } from '../notices/ServerNotice'
 import { Palette } from '@/features/palette'
 import { ReminderLauncher } from '@/features/reminders'
 import { useDevice } from '@/shared/hooks/device/useDevice'
@@ -30,6 +31,7 @@ export function Shell() {
         {!phone && <Sidebar />}
         {phone && <PhoneTopBar />}
         <main className={cn('flex flex-1 flex-col overflow-y-auto', phone ? 'min-h-0' : wide)}>
+          <ServerNotice />
           <Outlet />
         </main>
         {phone && <TabBar />}

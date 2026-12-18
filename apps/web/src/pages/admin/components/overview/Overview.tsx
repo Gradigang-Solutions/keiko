@@ -31,7 +31,7 @@ export function Overview() {
         <StoragePanel storage={storage} disk={overview.disk} />
         <NewAccountsPanel weeks={overview.newAccounts} />
         <TopAccountsPanel top={overview.top} />
-        <ServicesPanel services={overview.services} />
+        <ServicesPanel services={overview.services} version={overview.version} />
       </PanelGrid>
     </>
   )

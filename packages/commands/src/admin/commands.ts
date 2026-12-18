@@ -191,6 +191,55 @@ const adminRegistrationAccountCapSet = defineCommand({
   execute: ({ accountCap }, ctx) => admin(ctx.services, (a) => a.setRules({ accountCap })),
 })
 
+const adminAlertsGet = defineQuery({
+  id: 'admin.alerts.get',
+  title: 'Server alerts',
+  ai: 'never',
+  run: (_params, ctx) => admin(ctx.services, (a) => a.alerts()),
+})
+
+const adminServerGet = defineQuery({
+  id: 'admin.server.get',
+  title: 'Server settings',
+  ai: 'never',
+  run: (_params, ctx) => admin(ctx.services, (a) => a.server()),
+})
+
+const serverNoticeGet = defineQuery({
+  id: 'server.notice.get',
+  title: 'The server’s notice',
+  ai: 'never',
+  run: (_params, ctx) => admin(ctx.services, (a) => a.notice()),
+})
+
+const adminNoticeSet = defineCommand({
+  id: 'admin.notice.set',
+  title: 'Set the notice every device shows',
+  schema: z.object({ text: z.string().trim().max(500).nullable() }),
+  writes: false,
+  ai: 'never',
+  execute: ({ text }, ctx) =>
+    admin(ctx.services, (a) => a.setServer({ notice: text === '' ? null : text })),
+})
+
+const adminServerCacheDaysSet = defineCommand({
+  id: 'admin.server.cacheDays.set',
+  title: 'Set how long unused connected apps copies stay',
+  schema: z.object({ days: z.number().int().min(1).max(3650).nullable() }),
+  writes: false,
+  ai: 'never',
+  execute: ({ days }, ctx) => admin(ctx.services, (a) => a.setServer({ cacheDays: days })),
+})
+
+const adminServerDiskWarningSet = defineCommand({
+  id: 'admin.server.diskWarning.set',
+  title: 'Set when the disk counts as low',
+  schema: z.object({ percent: z.number().int().min(1).max(50) }),
+  writes: false,
+  ai: 'never',
+  execute: ({ percent }, ctx) => admin(ctx.services, (a) => a.setServer({ diskWarning: percent })),
+})
+
 const adminInviteDelete = defineCommand({
   id: 'admin.invite.delete',
   title: 'Delete an invite link',
@@ -213,6 +262,9 @@ export const commands = [
   adminRegistrationMethodsSet,
   adminRegistrationDomainsSet,
   adminRegistrationAccountCapSet,
+  adminNoticeSet,
+  adminServerCacheDaysSet,
+  adminServerDiskWarningSet,
 ] as const
 
 export const queries = [
@@ -222,4 +274,7 @@ export const queries = [
   adminAccountGet,
   adminRegistrationGet,
   adminStorageGet,
+  adminAlertsGet,
+  adminServerGet,
+  serverNoticeGet,
 ] as const

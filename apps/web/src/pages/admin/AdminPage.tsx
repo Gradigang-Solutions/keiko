@@ -10,6 +10,7 @@ import { AccountsTable } from './components/AccountsTable'
 import { AdminTabs } from './components/AdminTabs'
 import { Overview } from './components/overview/Overview'
 import { SignUpTab } from './components/registration/SignUpTab'
+import { ServerTab } from './components/server/ServerTab'
 
 export function AdminPage() {
   const t = useT()
@@ -29,6 +30,8 @@ export function AdminPage() {
             <AccountsTable />
           ) : tab === 'registration' ? (
             <SignUpTab />
+          ) : tab === 'server' ? (
+            <ServerTab />
           ) : (
             <Overview />
           )}

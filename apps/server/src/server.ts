@@ -8,6 +8,7 @@ import type { Pool } from 'pg'
 import { adminRoutes } from './admin/routes.ts'
 import { createRegistration, type RegistrationMode } from './admin/registration.ts'
 import { createLimits } from './admin/limits.ts'
+import { createOperations } from './admin/operations.ts'
 import { createSettings } from './admin/settings.ts'
 import { signInMethodRoutes } from './auth/methods.ts'
 import { accountRoutes } from './auth/routes.ts'
@@ -41,7 +42,12 @@ export interface ServerConfig extends Omit<
   publicPerMinute?: number
   /** Without it, no reminders are sent. */
   push?: PushSender
+  version?: string
+  /** Without it, `/metrics` is off. */
+  metricsToken?: string
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 // Set by the proxy in front, overwriting what the client sent; without one, every client shares one limit.
 const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'direct'
@@ -67,6 +73,7 @@ export function createServer(config: ServerConfig) {
   const registration = createRegistration(pool, settings, config.registration ?? null)
   const limits = createLimits(pool, settings, (userId) => libraries.sizeOf(userId))
   const full = (userId: string) => limits.full(userId)
+  const operations = createOperations(settings)
   const providers = (['google', 'github', 'discord'] as const).filter(
     (name) => config.providers[name],
   )
@@ -126,7 +133,10 @@ export function createServer(config: ServerConfig) {
       pool,
       registration,
       limits,
+      operations,
       providers,
+      version: config.version ?? null,
+      metricsToken: config.metricsToken ?? null,
       dataDir: config.dataDir,
       files,
       mcpSize: (userId) => mcpLibraries.sizeOf(userId),
@@ -187,7 +197,21 @@ export function createServer(config: ServerConfig) {
       return session !== null && session.expiresAt > new Date()
     },
   })
-  return { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles: collect }
+  async function removeUnusedCopies(): Promise<number> {
+    const days = await operations.cacheDays()
+    return days === null ? 0 : mcpLibraries.removeUnused(days * DAY_MS)
+  }
+  return {
+    app,
+    auth,
+    files,
+    libraries,
+    mcpLibraries,
+    live,
+    reminders,
+    collectFiles: collect,
+    removeUnusedCopies,
+  }
 }
 
 /**

@@ -47,6 +47,7 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${KEIKO_URL:-https://${KEIKO_DOMAIN}}
       REGISTRATION: ${REGISTRATION:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
     volumes:
       - server-data:/data
     depends_on:

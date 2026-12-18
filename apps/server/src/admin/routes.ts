@@ -7,6 +7,8 @@ import { deleteAccount, type Auth, type AuthConfig } from '../auth/auth.ts'
 import { sessionOf } from '../auth/signedIn.ts'
 import type { Files } from '../files/files.ts'
 import { SHARED_FILES, type Limits, type Usage } from './limits.ts'
+import { prometheus } from './metrics.ts'
+import type { Operations } from './operations.ts'
 import { REGISTRATION_MODES, SIGN_UP_METHODS, type Registration } from './registration.ts'
 
 export interface AdminRoutesOptions {
@@ -14,7 +16,10 @@ export interface AdminRoutesOptions {
   pool: Pool
   registration: Registration
   limits: Limits
+  operations: Operations
   providers: readonly string[]
+  version: string | null
+  metricsToken: string | null
   dataDir: string
   files: Files | null
   mcpSize(userId: string): number
@@ -68,6 +73,11 @@ const domain = z
   .trim()
   .toLowerCase()
   .regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/)
+const server = z.object({
+  notice: z.string().trim().max(500).nullable().optional(),
+  cacheDays: z.number().int().min(1).max(3650).nullable().optional(),
+  diskWarning: z.number().int().min(1).max(50).optional(),
+})
 const rules = z.object({
   methods: z.array(z.enum(SIGN_UP_METHODS)).max(SIGN_UP_METHODS.length).optional(),
   domains: z.array(domain).max(100).optional(),
@@ -93,13 +103,27 @@ function summaryOf(row: AccountRow, usage: Usage) {
 }
 
 export function adminRoutes(options: AdminRoutesOptions) {
-  const { auth, pool, registration, limits } = options
+  const { auth, pool, registration, limits, operations } = options
   const app = new Hono<{ Variables: { userId: string } }>()
 
   app.get('/admin/access', async (c) => {
     const session = await sessionOf(auth, c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
     return c.json({ admin: await registration.isAdmin(session.user.id) })
+  })
+
+  app.get('/notice', async (c) => c.json({ notice: await operations.notice() }))
+
+  app.get('/metrics', async (c) => {
+    const token = options.metricsToken
+    if (!token) return c.json({ error: 'Metrics are off' }, 404)
+    if (c.req.header('authorization') !== `Bearer ${token}`) {
+      return c.json({ error: 'Wrong metrics token' }, 401)
+    }
+    const figures = await overview()
+    return c.text(prometheus(figures), 200, {
+      'content-type': 'text/plain; version=0.0.4; charset=utf-8',
+    })
   })
 
   app.use('/admin/*', async (c, next) => {
@@ -126,6 +150,17 @@ export function adminRoutes(options: AdminRoutesOptions) {
     return (await summaries(rows)).toSorted((a, b) => b.usedBytes - a.usedBytes)
   }
 
+  async function alerts(): Promise<number> {
+    const [warning, disk, files] = await Promise.all([
+      operations.diskWarning(),
+      statfs(options.dataDir),
+      filesState(),
+    ])
+    const total = disk.blocks * disk.bsize
+    const low = total > 0 && ((disk.bavail * disk.bsize) / total) * 100 < warning
+    return (low ? 1 : 0) + (files === 'down' ? 1 : 0)
+  }
+
   async function filesState(): Promise<'up' | 'down' | 'off'> {
     if (!options.files) return 'off'
     return options.files.check().then(
@@ -134,8 +169,9 @@ export function adminRoutes(options: AdminRoutesOptions) {
     )
   }
 
-  app.get('/admin/overview', async (c) => {
+  async function overview() {
     const all = await accounts(null)
+    const warning = await operations.diskWarning()
     const totals = await pool.query<{ synced: number; devices: number }>(
       `SELECT
         (SELECT count(DISTINCT user_id)::integer FROM keiko_devices
@@ -154,11 +190,13 @@ export function adminRoutes(options: AdminRoutesOptions) {
       `SELECT value #>> '{}' AS value FROM keiko_settings WHERE key = 'lastCollect'`,
     )
     const disk = await statfs(options.dataDir)
+    const total = disk.blocks * disk.bsize
+    const free = disk.bavail * disk.bsize
     const stored = await pool.query<{ bytes: string | null }>(
       'SELECT sum(coalesce(file_share_bytes, file_bytes)) AS bytes FROM keiko_usage',
     )
     const fileBytes = stored.rows[0]!.bytes
-    return c.json({
+    return {
       accounts: all.length,
       syncedToday: totals.rows[0]!.synced,
       devices: totals.rows[0]!.devices,
@@ -167,14 +205,42 @@ export function adminRoutes(options: AdminRoutesOptions) {
         libraries: all.reduce((sum, account) => sum + account.libraryBytes, 0),
         mcpCache: all.reduce((sum, account) => sum + options.mcpSize(account.userId), 0),
       },
-      disk: { total: disk.blocks * disk.bsize, free: disk.bavail * disk.bsize },
+      disk: { total, free, low: total > 0 && (free / total) * 100 < warning },
       newAccounts,
       top: all.slice(0, TOP),
+      overLimit: all.filter(
+        (account) => account.limit !== null && account.usedBytes > account.limit,
+      ).length,
       services: {
         files: await filesState(),
         lastCollect: collected.rows[0] ? Date.parse(collected.rows[0].value) : null,
       },
-    })
+      version: options.version,
+    }
+  }
+
+  app.get('/admin/overview', async (c) => c.json(await overview()))
+
+  app.get('/admin/alerts', async (c) => c.json({ alerts: await alerts() }))
+
+  app.get('/admin/server', async (c) =>
+    c.json({
+      notice: await operations.notice(),
+      cacheDays: await operations.cacheDays(),
+      diskWarning: await operations.diskWarning(),
+      metrics: options.metricsToken !== null,
+      version: options.version,
+    }),
+  )
+
+  app.put('/admin/server', async (c) => {
+    const body = server.safeParse(await c.req.json().catch(() => null))
+    if (!body.success) return c.json({ error: 'Invalid server settings' }, 400)
+    const { notice, cacheDays, diskWarning } = body.data
+    if (notice !== undefined) await operations.setNotice(notice === '' ? null : notice)
+    if (cacheDays !== undefined) await operations.setCacheDays(cacheDays)
+    if (diskWarning !== undefined) await operations.setDiskWarning(diskWarning)
+    return c.json({ ok: true })
   })
 
   app.get('/admin/accounts', async (c) => {

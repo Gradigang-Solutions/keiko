@@ -7,6 +7,7 @@ const labels = {
   overview: 'admin.tab.overview',
   accounts: 'admin.tab.accounts',
   registration: 'admin.tab.registration',
+  server: 'admin.tab.server',
 } as const
 
 export function AdminTabs({ tab }: { tab: string | undefined }) {

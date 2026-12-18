@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { serve } from '@hono/node-server'
 import { Pool } from 'pg'
 import { z } from 'zod'
@@ -58,6 +59,7 @@ const environment = z
     VAPID_PRIVATE_KEY: optional,
     VAPID_SUBJECT: optional,
     REGISTRATION: z.preprocess(unsetIfEmpty, z.enum(REGISTRATION_MODES).optional()),
+    METRICS_TOKEN: optional,
   })
   .transform((env, ctx) => {
     const providers: ServerConfig['providers'] = {}
@@ -95,7 +97,27 @@ function every(ms: number, task: () => Promise<void>) {
 
 const pool = new Pool({ connectionString: env.DATABASE_URL })
 
-const { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles } = createServer({
+function releaseVersion(): string | undefined {
+  try {
+    const release = new URL('../../../release/package.json', import.meta.url)
+    return (JSON.parse(readFileSync(release, 'utf8')) as { version?: string }).version
+  } catch {
+    return undefined
+  }
+}
+const version = releaseVersion()
+
+const {
+  app,
+  auth,
+  files,
+  libraries,
+  mcpLibraries,
+  live,
+  reminders,
+  collectFiles,
+  removeUnusedCopies,
+} = createServer({
   pool,
   dataDir: env.DATA_DIR,
   ...(env.SNAPSHOT_DIR ? { snapshotDir: env.SNAPSHOT_DIR } : {}),
@@ -105,6 +127,8 @@ const { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles
   trustedOrigins: env.TRUSTED_ORIGINS,
   providers: env.providers,
   ...(env.REGISTRATION ? { registration: env.REGISTRATION } : {}),
+  ...(env.METRICS_TOKEN ? { metricsToken: env.METRICS_TOKEN } : {}),
+  ...(version ? { version } : {}),
   files: {
     endpoint: env.S3_ENDPOINT,
     publicEndpoint: env.S3_PUBLIC_ENDPOINT,
@@ -156,6 +180,14 @@ const collecting = collectFiles
     )
   : undefined
 
+const pruning = every(24 * 60 * 60 * 1000, () =>
+  removeUnusedCopies()
+    .then((count) => {
+      if (count > 0) console.log(`Removed ${count} unused connected apps copies`)
+    })
+    .catch((error: unknown) => console.error('Removing unused copies failed', error)),
+)
+
 const reminding = every(60 * 1000, () =>
   reminders.tick(Date.now()).catch((error: unknown) => console.error('Reminders failed', error)),
 )
@@ -171,6 +203,7 @@ stop = () => {
     clearInterval(snapshotting)
     clearInterval(collecting)
     clearInterval(reminding)
+    clearInterval(pruning)
     void Promise.all([libraries.close(), mcpLibraries.close()])
       .then(() => pool.end())
       .then(() => process.exit(0))
