@@ -3,6 +3,7 @@ import { FRESH_SIGN_IN } from '@keiko/data'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { hashRecoveryKey, isFresh, newUserId, type Auth } from './auth.ts'
+import { refusalMessages, type Registration } from '../admin/registration.ts'
 import type { RateLimit } from '../rateLimit.ts'
 import { sessionOf } from './signedIn.ts'
 import type { Tokens } from './tokens.ts'
@@ -29,12 +30,15 @@ function newRecoveryKey(): string {
   return key.match(/.{4}/g)!.join('-')
 }
 
+const signup = z.object({ invite: z.string().min(1).max(100).optional() })
+
 export interface AccountRoutesOptions {
   auth: Auth
   tokens: Tokens
   publicLimit: RateLimit
   clientOf(request: Request): string
   providers: readonly string[]
+  registration: Registration
 }
 
 export function accountRoutes({
@@ -43,6 +47,7 @@ export function accountRoutes({
   publicLimit,
   clientOf,
   providers,
+  registration,
 }: AccountRoutesOptions) {
   const app = new Hono()
   const sessionFor = (request: Request) => sessionOf(auth, request)
@@ -50,10 +55,17 @@ export function accountRoutes({
 
   app.get('/account/providers', (c) => c.json({ providers }))
 
-  app.post('/account/passkey-signup', (c) => {
+  app.get('/account/registration', async (c) => c.json({ mode: await registration.modeForNew() }))
+
+  app.post('/account/passkey-signup', async (c) => {
     if (limited(c.req.raw)) return c.json({ error: 'Too many requests: try again soon' }, 429)
+    const body = signup.safeParse(await c.req.json().catch(() => ({})))
+    if (!body.success) return c.json({ error: 'Invalid sign-up' }, 400)
+    const invite = body.data.invite ?? null
+    const refusal = await registration.check(invite)
+    if (refusal) return c.json({ error: refusalMessages[refusal], reason: refusal }, 403)
     return c.json({
-      context: tokens.issue({ purpose: 'signup', userId: newUserId() }, GRANT_TTL_MS),
+      context: tokens.issue({ purpose: 'signup', userId: newUserId(), invite }, GRANT_TTL_MS),
     })
   })
 

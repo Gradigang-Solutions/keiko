@@ -229,3 +229,106 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
     },
   }
 }
+
+export type RegistrationMode = 'open' | 'invite' | 'closed'
+
+export interface AdminAccount {
+  userId: string
+  name: string
+  email: string | null
+  image: string | null
+  createdAt: number
+  lastSyncAt: number | null
+  deviceCount: number
+  signIn: string[]
+  admin: boolean
+  libraryBytes: number
+  fileBytes: number | null
+}
+
+export interface AdminAccountDetail extends AdminAccount {
+  fileCount: number | null
+  mcpBytes: number
+  sessions: number
+  passkeys: number
+  devices: {
+    deviceId: string
+    name: string
+    platform: string
+    createdAt: number
+    lastSyncAt: number | null
+  }[]
+  library: { cards: number; notes: number; reviews: number; media: number } | null
+}
+
+export interface AdminOverview {
+  accounts: number
+  syncedToday: number
+  devices: number
+  storage: { files: number | null; libraries: number; mcpCache: number }
+  disk: { total: number; free: number }
+  newAccounts: number[]
+  top: AdminAccount[]
+  services: { files: 'up' | 'down' | 'off'; lastCollect: number | null }
+}
+
+export interface Invite {
+  id: string
+  code: string
+  label: string
+  maxUses: number
+  uses: number
+  expiresAt: number | null
+  createdAt: number
+}
+
+export interface Registration {
+  mode: RegistrationMode
+  locked: boolean
+  invites: Invite[]
+}
+
+const adminAccount = (userId: string) => `/admin/accounts/${encodeURIComponent(userId)}`
+
+export function createHttpAdminService(options: HttpSyncServerOptions) {
+  const request = createApiClient(
+    options,
+    (status, message, reason) => new AccountError(status, message, reason),
+  )
+  return {
+    async access(): Promise<boolean> {
+      return (await request<{ admin: boolean }>('GET', '/admin/access')).admin
+    },
+    overview: () => request<AdminOverview>('GET', '/admin/overview'),
+    async listAccounts(search: string | null): Promise<AdminAccount[]> {
+      const query = search ? `?search=${encodeURIComponent(search)}` : ''
+      return (await request<{ accounts: AdminAccount[] }>('GET', `/admin/accounts${query}`))
+        .accounts
+    },
+    getAccount: (userId: string) => request<AdminAccountDetail>('GET', adminAccount(userId)),
+    async signOutAccount(userId: string): Promise<void> {
+      await request('POST', `${adminAccount(userId)}/sign-out`, {})
+    },
+    async setRole(userId: string, admin: boolean): Promise<void> {
+      await request('PUT', `${adminAccount(userId)}/role`, { admin })
+    },
+    async deleteAccount(userId: string): Promise<void> {
+      await request('DELETE', adminAccount(userId))
+    },
+    registration: () => request<Registration>('GET', '/admin/registration'),
+    async setRegistration(mode: RegistrationMode): Promise<void> {
+      await request('PUT', '/admin/registration', { mode })
+    },
+    createInvite: (invite: {
+      id: string
+      label: string
+      maxUses: number
+      expiresAt: number | null
+    }) => request<Invite>('POST', '/admin/invites', invite),
+    async deleteInvite(id: string): Promise<void> {
+      await request('DELETE', `/admin/invites/${encodeURIComponent(id)}`)
+    },
+  }
+}
+
+export type AdminService = ReturnType<typeof createHttpAdminService>

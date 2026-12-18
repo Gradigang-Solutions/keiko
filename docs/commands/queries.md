@@ -149,6 +149,11 @@ Notes:
 | `device.pushKey.get` | Notification key | ai: never |
 | `connection.list` | Connected apps, and the address an app connects to | ai: never |
 | `account.signInMethod.list` | Sign-in methods: the account's passkeys and linked providers | ai: never |
+| `admin.access.get` | Whether this account is one of the server's admins | ai: never |
+| `admin.overview.get` | The server's accounts, devices, storage, disk and services | ai: never |
+| `admin.account.list` | The server's accounts, largest storage first, found by name, email or id | ai: never |
+| `admin.account.get` | One account: its storage, library counts, devices and sign-in | ai: never |
+| `admin.registration.get` | Who can create an account, whether the configuration sets it, and the invite links | ai: never |
 | `library.version.list` | Earlier versions on this device | ai: never |
 | `sync.status.get` | Sync status | ai: never |
 | `onboarding.state.get` | Setup state: whether the first-run step is due | ai: never |

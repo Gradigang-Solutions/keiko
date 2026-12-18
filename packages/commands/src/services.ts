@@ -1,6 +1,7 @@
 import type { AgentTools, Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type { Chats, SyncRow } from '@keiko/core'
+import type { AdminService } from '@keiko/data'
 import type { DeviceReminders } from './account/reminders.ts'
 import type { Answers } from './ai/answers.ts'
 import type { Progress, Signal } from './define.ts'
@@ -20,6 +21,7 @@ export interface Services {
   ui?: UiService
   auth?: AuthService
   account?: AccountService
+  admin?: AdminService
   exports?: ExportService
   blobs?: BlobService
   documents?: DocumentService

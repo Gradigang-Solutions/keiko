@@ -8,6 +8,7 @@ import { PendingChangesRow } from './components/PendingChangesRow'
 import { BrowseNavRow } from './components/BrowseNavRow'
 import { VersionLink } from './components/VersionLink'
 import { AccountStatus } from '@/features/account'
+import { AdminNavRow } from '@/features/admin'
 
 export function MorePage() {
   const t = useT()
@@ -19,6 +20,7 @@ export function MorePage() {
         <LinkRow icon={<BarChart3 />} label={t('screen.stats')} command={['nav.stats.open']} />
         <LinkRow icon={<Settings />} label={t('screen.settings')} command={['nav.settings.open']} />
         <LinkRow icon={<Upload />} label={t('more.import')} command={['ui.import.open']} />
+        <AdminNavRow />
         <PendingChangesRow />
       </Panel>
       <AccountStatus variant="row" />

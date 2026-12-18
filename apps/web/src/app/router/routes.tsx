@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, Outlet, useParams } from '@tanstack/react-router'
 import { useKeyboard } from '../shell/useKeyboard'
+import { AdminPage } from '@/pages/admin/AdminPage'
 import { BrowsePage } from '@/pages/browse/BrowsePage'
 import { CaughtUpPage } from '@/pages/caughtUp/CaughtUpPage'
 import { ChatPage } from '@/pages/chat/ChatPage'
@@ -70,6 +71,9 @@ const settingsSection = createRoute({
   component: () => null,
 })
 
+const admin = createRoute({ getParentRoute: () => shell, path: '/admin', component: AdminPage })
+const adminTab = createRoute({ getParentRoute: () => admin, path: '$tab', component: () => null })
+
 export const routeTree = root.addChildren([
   shell.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/', component: HomePage }),
@@ -107,6 +111,12 @@ export const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => shell, path: '/ai', component: ChatPage }),
     createRoute({ getParentRoute: () => shell, path: '/ai/$chatId', component: ChatPage }),
     settings.addChildren([settingsSection]),
+    admin.addChildren([adminTab]),
+    createRoute({
+      getParentRoute: () => shell,
+      path: '/admin/accounts/$userId',
+      component: AdminPage,
+    }),
     createRoute({
       getParentRoute: () => shell,
       path: '/settings/noteTypes/$noteTypeId',

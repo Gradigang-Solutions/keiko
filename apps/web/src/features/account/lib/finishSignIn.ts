@@ -1,6 +1,7 @@
 import { CommandError, type SignedInAccount } from '@keiko/commands'
 import type { WebDevice } from '@/shared/lib/device'
 import { currentAccount } from '@/shared/lib/account/auth/sessions'
+import { dropInvite } from '@/shared/lib/account/auth/invite'
 import { signInSettled } from '@/shared/lib/account/auth/startSignIn'
 import { reloadLibrary } from './openLibrary'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
@@ -14,6 +15,7 @@ export async function finishSignIn(device: WebDevice, account: SignedInAccount):
   const { bus } = device
   await bus.execute('account.signIn', { account })
   signInSettled()
+  dropInvite()
   await device.registry.setProfile(account.userId, {
     name: account.name,
     email: account.email,

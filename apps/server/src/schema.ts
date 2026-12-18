@@ -46,6 +46,41 @@ const migrations: readonly (readonly string[])[] = [
       PRIMARY KEY (user_id, device_id)
     )`,
   ],
+  [
+    `CREATE TABLE IF NOT EXISTS keiko_settings (
+      key text PRIMARY KEY,
+      value jsonb NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS keiko_admins (
+      user_id text PRIMARY KEY,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`,
+    `CREATE TABLE IF NOT EXISTS keiko_invites (
+      id text PRIMARY KEY,
+      code text NOT NULL UNIQUE,
+      label text NOT NULL,
+      max_uses integer NOT NULL,
+      uses integer NOT NULL DEFAULT 0,
+      expires_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`,
+    `CREATE TABLE IF NOT EXISTS keiko_usage (
+      user_id text PRIMARY KEY,
+      file_bytes bigint NOT NULL,
+      file_count integer NOT NULL,
+      measured_at timestamptz NOT NULL DEFAULT now()
+    )`,
+    `DO $$ BEGIN
+      IF to_regclass('"user"') IS NOT NULL THEN
+        INSERT INTO keiko_settings (key, value)
+          SELECT 'firstAdmin', to_jsonb(id) FROM "user" ORDER BY "createdAt", id LIMIT 1
+          ON CONFLICT DO NOTHING;
+        INSERT INTO keiko_admins (user_id)
+          SELECT value #>> '{}' FROM keiko_settings WHERE key = 'firstAdmin'
+          ON CONFLICT DO NOTHING;
+      END IF;
+    END $$`,
+  ],
 ]
 
 async function createTables(pool: PoolClient): Promise<void> {
@@ -72,4 +107,6 @@ async function createTables(pool: PoolClient): Promise<void> {
 export async function deleteServerData(pool: Pool, userId: string): Promise<void> {
   await pool.query('DELETE FROM keiko_reminders WHERE user_id = $1', [userId])
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
+  await pool.query('DELETE FROM keiko_admins WHERE user_id = $1', [userId])
+  await pool.query('DELETE FROM keiko_usage WHERE user_id = $1', [userId])
 }

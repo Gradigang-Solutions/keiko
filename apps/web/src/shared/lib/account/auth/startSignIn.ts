@@ -1,5 +1,6 @@
 import type { SignedInAccount } from '@keiko/commands'
 import { accountOf, asNewSignIn, client, SignInError, unwrap, type Provider } from './authClient'
+import { heldInvite } from './invite'
 import { currentAccount, deviceSessions, type DeviceSession } from './sessions'
 import { settleSignOut, signOutUnresolved } from './signOut'
 
@@ -43,7 +44,14 @@ export async function signInWithProvider(
   await beginSignIn()
   // Back on a page of its own (connecting an app), the sign-in isn't the app's to route.
   if (!returnTo) await noteSignIn()
-  const result = await client.signIn.social({ provider, callbackURL: returnTo ?? location.origin })
+  const back = returnTo ?? location.origin
+  const invite = heldInvite()
+  const result = await client.signIn.social({
+    provider,
+    callbackURL: back,
+    errorCallbackURL: back,
+    ...(invite ? { additionalData: { invite } } : {}),
+  })
   if (result.error && !returnTo) signInSettled()
   unwrap(result)
 }

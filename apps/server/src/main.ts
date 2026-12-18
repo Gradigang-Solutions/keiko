@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server'
 import { Pool } from 'pg'
 import { z } from 'zod'
+import { REGISTRATION_MODES } from './admin/registration.ts'
 import { webPushSender } from './reminders/push.ts'
 import { createServer, migrateAll, type ServerConfig } from './server.ts'
 
@@ -56,6 +57,7 @@ const environment = z
     VAPID_PUBLIC_KEY: optional,
     VAPID_PRIVATE_KEY: optional,
     VAPID_SUBJECT: optional,
+    REGISTRATION: z.preprocess(unsetIfEmpty, z.enum(REGISTRATION_MODES).optional()),
   })
   .transform((env, ctx) => {
     const providers: ServerConfig['providers'] = {}
@@ -102,6 +104,7 @@ const { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles
   appUrl: env.APP_URL,
   trustedOrigins: env.TRUSTED_ORIGINS,
   providers: env.providers,
+  ...(env.REGISTRATION ? { registration: env.REGISTRATION } : {}),
   files: {
     endpoint: env.S3_ENDPOINT,
     publicEndpoint: env.S3_PUBLIC_ENDPOINT,

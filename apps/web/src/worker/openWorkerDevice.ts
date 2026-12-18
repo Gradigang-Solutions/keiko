@@ -1,7 +1,7 @@
 import { createAnswers } from '@keiko/commands'
 import { createDevice, prepareStore } from '@keiko/commands/device'
 import { createUuidV7Ids, picturePath } from '@keiko/core'
-import { createHttpAccountService, createHttpSyncServer } from '@keiko/data'
+import { createHttpAccountService, createHttpAdminService, createHttpSyncServer } from '@keiko/data'
 import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite } from '@keiko/store-sqlite/web'
 import { authService } from '@/shared/lib/account/auth/signOut'
@@ -62,6 +62,7 @@ export async function openWorkerDevice() {
           return new URL(`${api.url}${picturePath(userId, hash)}`, location.origin).href
         },
       },
+      admin: createHttpAdminService(api),
       blobs: {
         ...files.blobs,
         async bytes(hash) {

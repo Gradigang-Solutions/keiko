@@ -5,6 +5,8 @@ import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
+import { adminRoutes } from './admin/routes.ts'
+import { createRegistration, type RegistrationMode } from './admin/registration.ts'
 import { signInMethodRoutes } from './auth/methods.ts'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
@@ -25,8 +27,10 @@ import { createReminders } from './reminders/send.ts'
 
 export interface ServerConfig extends Omit<
   AuthConfig,
-  'tokens' | 'deleteFiles' | 'deleteLibrary' | 'mcpResource'
+  'tokens' | 'deleteFiles' | 'deleteLibrary' | 'mcpResource' | 'registration'
 > {
+  /** Set by the host: the admin page shows it and can't change it. */
+  registration?: RegistrationMode
   dataDir: string
   snapshotDir?: string
   /** Without it, file routes are off and pushes aren't checked for files. */
@@ -57,15 +61,21 @@ export function createServer(config: ServerConfig) {
     server: createSyncService(libraries.storage, { onChanged: live.changed }),
   })
   const apiUrl = config.publicUrl.replace(/\/$/, '')
-  const auth = createAuth({
-    ...config,
-    tokens,
-    mcpResource: `${apiUrl}/mcp`,
-    deleteLibrary: async (userId) => {
+  const registration = createRegistration(pool, config.registration ?? null)
+  const removal = {
+    pool,
+    deleteLibrary: async (userId: string) => {
       await libraries.deleteUser(userId)
       await mcpLibraries.deleteUser(userId)
     },
     ...(files ? { deleteFiles: (userId: string) => files.deleteUser(userId) } : {}),
+  }
+  const auth = createAuth({
+    ...config,
+    ...removal,
+    tokens,
+    registration,
+    mcpResource: `${apiUrl}/mcp`,
   })
   const app = new Hono()
   app.use('*', sameAccount(auth))
@@ -100,6 +110,21 @@ export function createServer(config: ServerConfig) {
       providers: (['google', 'github', 'discord'] as const).filter(
         (name) => config.providers[name],
       ),
+      registration,
+    }),
+  )
+  app.route(
+    '/',
+    adminRoutes({
+      auth,
+      pool,
+      registration,
+      dataDir: config.dataDir,
+      files,
+      librarySize: (userId) => libraries.sizeOf(userId),
+      mcpSize: (userId) => mcpLibraries.sizeOf(userId),
+      rowCounts: (userId) => libraries.rowCounts(userId),
+      removal,
     }),
   )
   app.route('/', signInMethodRoutes(pool, auth))

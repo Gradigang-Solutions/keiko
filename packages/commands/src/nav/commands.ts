@@ -2,7 +2,7 @@ import { builtInNoteTypeIds } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type PaletteInfo } from '../define.ts'
 import type { Services } from '../services.ts'
-import { settingsSections, type Route, type UiService } from '../ui/types.ts'
+import { adminTabs, settingsSections, type Route, type UiService } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
 import { requireTopic } from '../content/lookup.ts'
 
@@ -67,6 +67,24 @@ const navSettingsOpen = defineCommand({
   async execute(params, ctx) {
     const section = params?.section
     ui(ctx.services).navigate({ screen: 'settings', ...(section ? { section } : {}) })
+  },
+})
+
+const navAdminOpen = defineCommand({
+  id: 'nav.admin.open',
+  title: 'Open the server’s admin',
+  schema: z.object({ tab: z.enum(adminTabs).optional(), userId: id.optional() }).optional(),
+  writes: false,
+  ai: 'never',
+  palette: { account: true },
+  async execute(params, ctx) {
+    const tab = params?.tab
+    const userId = params?.userId
+    ui(ctx.services).navigate({
+      screen: 'admin',
+      ...(tab ? { tab } : {}),
+      ...(userId ? { userId } : {}),
+    })
   },
 })
 
@@ -190,5 +208,6 @@ export const commands = [
   navAiLogOpen,
   navAiOpen,
   navSettingsOpen,
+  navAdminOpen,
   navBack,
 ] as const

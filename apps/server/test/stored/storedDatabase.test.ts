@@ -77,6 +77,12 @@ test.each(dumps)('a database stored by %s upgrades and keeps its accounts', asyn
       expect(reminders.rows).toEqual([
         { device_id: FROZEN.deviceId, daily_time: '09:00', streak_time: '21:00' },
       ])
+      const access = await server.app.fetch(
+        new Request('http://localhost:4100/admin/access', {
+          headers: { authorization: `Bearer ${FROZEN.token}` },
+        }),
+      )
+      expect(await access.json()).toEqual({ admin: true })
     } finally {
       await server.libraries.close()
       await server.mcpLibraries.close()

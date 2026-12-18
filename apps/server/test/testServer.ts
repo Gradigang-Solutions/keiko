@@ -26,11 +26,26 @@ const garage = {
   secretAccessKey: '0'.repeat(64),
 }
 
+const stubGoogle: NonNullable<ServerConfig['providers']['google']> = {
+  clientId: 'test',
+  clientSecret: 'test',
+  verifyIdToken: async () => true,
+  getUserInfo: async (tokens) => ({
+    user: {
+      email: `${tokens.idToken}@example.com`,
+      emailVerified: true,
+      name: 'Test',
+    },
+    data: { sub: tokens.idToken } as never,
+  }),
+}
+
 /** Registers its set-up and clean-up hooks. */
 export function testServer({
   files = false,
+  google = false,
   push,
-}: { files?: boolean; push?: ServerConfig['push'] } = {}) {
+}: { files?: boolean; google?: boolean; push?: ServerConfig['push'] } = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'keiko-server-'))
   const server = createServer({
     pool,
@@ -40,7 +55,7 @@ export function testServer({
     publicUrl: URL,
     appUrl: 'http://app.keiko.test',
     trustedOrigins: [],
-    providers: {},
+    providers: google ? { google: stubGoogle } : {},
     rateLimit: false,
     ...(files ? { files: garage } : {}),
     ...(push ? { push } : {}),
@@ -104,5 +119,22 @@ export function testServer({
     }
   }
 
-  return { ...server, fetch, newUser, signIn }
+  async function signUp(subject: string, invite?: string) {
+    const response = await app.fetch(
+      new Request(`${URL}/auth/sign-in/social`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://app.keiko.test' },
+        body: JSON.stringify({
+          provider: 'google',
+          idToken: { token: subject },
+          ...(invite ? { additionalData: { invite } } : {}),
+        }),
+      }),
+    )
+    const body = (await response.json()) as { user?: { id: string }; code?: string }
+    if (body.user && !users.includes(body.user.id)) users.push(body.user.id)
+    return { status: response.status, userId: body.user?.id ?? null, code: body.code ?? null }
+  }
+
+  return { ...server, fetch, newUser, signIn, signUp }
 }

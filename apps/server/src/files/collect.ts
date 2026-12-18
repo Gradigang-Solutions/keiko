@@ -33,10 +33,25 @@ export async function collectFiles({
       const keep = (await referencedFiles(id)) ?? new Set<string>()
       const picture = pictureFileOf(image)
       if (picture) keep.add(picture)
-      deleted += await files.deleteUnreferenced(id, keep, before)
+      const collected = await files.deleteUnreferenced(id, keep, before)
+      deleted += collected.deleted
+      await pool.query(
+        `INSERT INTO keiko_usage (user_id, file_bytes, file_count, measured_at)
+         SELECT $1, $2, $3, now() WHERE EXISTS (SELECT 1 FROM "user" WHERE id = $1)
+         ON CONFLICT (user_id) DO UPDATE
+         SET file_bytes = EXCLUDED.file_bytes, file_count = EXCLUDED.file_count,
+             measured_at = EXCLUDED.measured_at`,
+        [id, collected.stored.bytes, collected.stored.count],
+      )
     } catch (error) {
       console.error(`Collecting files of ${id} failed`, error)
     }
+  }
+  if (!userIds) {
+    await pool.query(
+      `INSERT INTO keiko_settings (key, value) VALUES ('lastCollect', to_jsonb(now()))
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    )
   }
   return deleted
 }
