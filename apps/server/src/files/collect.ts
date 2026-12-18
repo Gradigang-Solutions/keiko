@@ -37,7 +37,7 @@ export async function collectFiles({
       deleted += collected.deleted
       await pool.query(
         `INSERT INTO keiko_usage (user_id, file_bytes, file_count, measured_at)
-         SELECT $1, $2, $3, now() WHERE EXISTS (SELECT 1 FROM "user" WHERE id = $1)
+         SELECT $1::text, $2, $3, now() WHERE EXISTS (SELECT 1 FROM "user" WHERE id::text = $1::text)
          ON CONFLICT (user_id) DO UPDATE
          SET file_bytes = EXCLUDED.file_bytes, file_count = EXCLUDED.file_count,
              measured_at = EXCLUDED.measured_at`,

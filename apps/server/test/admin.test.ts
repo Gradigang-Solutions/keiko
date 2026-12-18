@@ -149,6 +149,15 @@ test('an admin deletes an account with its library, files and devices', async ()
     (await server.files!.deleteUnreferenced(userId, new Set(), 0)).stored.count
   expect(await stored()).toBe(1)
 
+  expect((await call(admin, 'GET', `/admin/accounts/${userId}`)).body).toMatchObject({
+    userId,
+    deviceCount: 1,
+  })
+  expect((await call(admin, 'GET', `/admin/accounts?search=${userId}`)).body).toMatchObject({
+    accounts: [{ userId }],
+  })
+  expect((await call(admin, 'GET', '/admin/overview')).status).toBe(200)
+
   expect((await call(admin, 'DELETE', `/admin/accounts/${userId}`)).status).toBe(200)
 
   expect(existsSync(server.libraries.pathOf(userId))).toBe(false)

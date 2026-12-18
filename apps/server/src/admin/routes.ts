@@ -37,13 +37,13 @@ interface AccountRow {
 
 const ACCOUNTS = `
   SELECT u.id, u.name, u.email, u.image, u."createdAt" AS created_at,
-    (SELECT max(last_sync_at) FROM keiko_devices d WHERE d.user_id = u.id) AS last_sync_at,
-    (SELECT count(*)::integer FROM keiko_devices d WHERE d.user_id = u.id) AS devices,
+    (SELECT max(last_sync_at) FROM keiko_devices d WHERE d.user_id = u.id::text) AS last_sync_at,
+    (SELECT count(*)::integer FROM keiko_devices d WHERE d.user_id = u.id::text) AS devices,
     ARRAY(SELECT DISTINCT a."providerId" FROM account a WHERE a."userId" = u.id) AS providers,
     EXISTS (SELECT 1 FROM passkey p WHERE p."userId" = u.id) AS passkey,
-    EXISTS (SELECT 1 FROM keiko_admins k WHERE k.user_id = u.id) AS admin,
+    EXISTS (SELECT 1 FROM keiko_admins k WHERE k.user_id = u.id::text) AS admin,
     us.file_bytes, us.file_count
-  FROM "user" u LEFT JOIN keiko_usage us ON us.user_id = u.id`
+  FROM "user" u LEFT JOIN keiko_usage us ON us.user_id = u.id::text`
 
 const WEEKS = 12
 const TOP = 6
@@ -99,7 +99,7 @@ export function adminRoutes(options: AdminRoutesOptions) {
   async function accounts(search: string | null) {
     const pattern = search ? `%${search.replaceAll(/[\\%_]/g, '\\$&')}%` : null
     const { rows } = await pool.query<AccountRow>(
-      `${ACCOUNTS} WHERE $1::text IS NULL OR u.name ILIKE $1 OR u.email ILIKE $1 OR u.id = $2`,
+      `${ACCOUNTS} WHERE $1::text IS NULL OR u.name ILIKE $1 OR u.email ILIKE $1 OR u.id::text = $2`,
       [pattern, search],
     )
     return rows.map(summaryOf).toSorted((a, b) => storageOf(b) - storageOf(a))
@@ -160,7 +160,7 @@ export function adminRoutes(options: AdminRoutesOptions) {
 
   app.get('/admin/accounts/:userId', async (c) => {
     const userId = c.req.param('userId')
-    const { rows } = await pool.query<AccountRow>(`${ACCOUNTS} WHERE u.id = $1`, [userId])
+    const { rows } = await pool.query<AccountRow>(`${ACCOUNTS} WHERE u.id::text = $1`, [userId])
     const row = rows[0]
     if (!row) return c.json({ error: 'No such account', reason: 'notFound' }, 404)
     const devices = await pool.query<{
@@ -176,8 +176,8 @@ export function adminRoutes(options: AdminRoutesOptions) {
     )
     const counts = await pool.query<{ sessions: number; passkeys: number }>(
       `SELECT
-        (SELECT count(*)::integer FROM session WHERE "userId" = $1 AND "expiresAt" > now()) AS sessions,
-        (SELECT count(*)::integer FROM passkey WHERE "userId" = $1) AS passkeys`,
+        (SELECT count(*)::integer FROM session WHERE "userId"::text = $1 AND "expiresAt" > now()) AS sessions,
+        (SELECT count(*)::integer FROM passkey WHERE "userId"::text = $1) AS passkeys`,
       [userId],
     )
     const library = await options.rowCounts(userId)
@@ -216,7 +216,7 @@ export function adminRoutes(options: AdminRoutesOptions) {
     if (userId === c.get('userId') && !body.data.admin) {
       return c.json({ error: 'Another admin has to do this', reason: 'yourself' }, 400)
     }
-    const found = await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])
+    const found = await pool.query('SELECT 1 FROM "user" WHERE id::text = $1', [userId])
     if (found.rowCount === 0) return c.json({ error: 'No such account', reason: 'notFound' }, 404)
     await registration.setAdmin(userId, body.data.admin)
     return c.json({ ok: true })
@@ -227,7 +227,7 @@ export function adminRoutes(options: AdminRoutesOptions) {
     if (userId === c.get('userId')) {
       return c.json({ error: 'Delete your own account from Settings', reason: 'yourself' }, 400)
     }
-    const found = await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])
+    const found = await pool.query('SELECT 1 FROM "user" WHERE id::text = $1', [userId])
     if (found.rowCount !== 0) await deleteAccount(auth, options.removal, userId)
     return c.json({ ok: true })
   })
