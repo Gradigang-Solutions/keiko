@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
-import {
-  heldInvite,
-  registrationMode,
-  type RegistrationMode,
-} from '@/shared/lib/account/auth/invite'
+import { heldInvite, signUpState, type SignUpState } from '@/shared/lib/account/auth/invite'
 
 export function useSignUps() {
-  const [mode, setMode] = useState<RegistrationMode | null>(null)
+  const [state, setState] = useState<SignUpState | null>(null)
   useEffect(() => {
     let live = true
-    void registrationMode().then((answer) => live && setMode(answer))
+    void signUpState().then((answer) => live && setState(answer))
     return () => {
       live = false
     }
   }, [])
   const invited = heldInvite() !== null
+  const mode = state?.mode ?? null
   const shut = mode === 'closed' ? 'closed' : mode === 'invite' && !invited ? 'invite' : null
-  return { shut, invited: invited && mode !== 'closed' } as const
+  return {
+    shut,
+    passkey: state?.passkey !== false,
+    invited: invited && mode !== 'closed',
+  } as const
 }

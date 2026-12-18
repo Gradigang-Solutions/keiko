@@ -12,7 +12,6 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useServiceQuery } from '@/shared/hooks/read/useServiceQuery'
 import { Avatar } from '@/features/account'
-import { accountBytes } from './accountBytes'
 
 export function AccountsTable() {
   const t = useT()
@@ -65,7 +64,9 @@ export function AccountsTable() {
                   </span>
                 </span>
               </td>
-              <NumberCell nowrap>{format.bytes(accountBytes(account))}</NumberCell>
+              <NumberCell nowrap warn={account.limit !== null && account.usedBytes > account.limit}>
+                {format.bytes(account.usedBytes)}
+              </NumberCell>
               <NumberCell>{format.number(account.deviceCount)}</NumberCell>
               <NumberCell nowrap>
                 {account.lastSyncAt === null ? '–' : format.ago(account.lastSyncAt, now)}

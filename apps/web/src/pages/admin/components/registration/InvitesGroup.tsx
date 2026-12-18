@@ -11,18 +11,16 @@ import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
-import { useServiceQuery } from '@/shared/hooks/read/useServiceQuery'
 import { metaLine } from '@/shared/lib/metaLine'
 import { InviteDialog } from './InviteDialog'
 
-export function InvitesGroup() {
+export function InvitesGroup({ invites, onChange }: { invites: Invite[]; onChange: () => void }) {
   const t = useT()
   const format = useFormat()
   const { bus } = useDevice()
   const now = useMinute() * 60_000
   const [creating, setCreating] = useState(false)
-  const { data, reload } = useServiceQuery('admin.registration.get', undefined)
-  const invites = data?.invites ?? []
+  const reload = onChange
   const remove = (invite: Invite) =>
     bus
       .execute('admin.invite.delete', { id: invite.id })

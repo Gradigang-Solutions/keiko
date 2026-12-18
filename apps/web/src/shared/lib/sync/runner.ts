@@ -91,7 +91,7 @@ export function createSyncRunner(
     set({ state: 'syncing', reason: null })
     try {
       const result = await bus.execute('sync.run')
-      set({ state: 'idle', expired: false })
+      set({ state: 'idle', expired: false, full: false })
       if (result.status === 'synced') finished = { incoming: result.incoming }
       // Once the library is attached (it has a generation), the choice has done its work.
       if (
@@ -153,7 +153,14 @@ export function createSyncRunner(
       if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
     } else if (view.state === 'failed') {
       if (byUser || !failing) {
-        set({ notice: { at, kind: 'failed', ...(view.reason ? { reason: view.reason } : {}) } })
+        set({
+          notice: {
+            at,
+            kind: 'failed',
+            ...(view.reason ? { reason: view.reason } : {}),
+            ...(view.full ? { full: true } : {}),
+          },
+        })
       }
       failing = true
     } else if (view.state === 'offline' && byUser) {

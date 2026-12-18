@@ -39,7 +39,14 @@ export function AccountFigures({ account }: { account: AdminAccountDetail }) {
       <AdminCard
         title={t('admin.storage')}
         description={t('admin.accountStorageInfo')}
-        detail={format.bytes(account.libraryBytes + (account.fileBytes ?? 0))}
+        detail={
+          account.limit === null
+            ? format.bytes(account.usedBytes)
+            : t('admin.usedOfLimit', {
+                used: format.bytes(account.usedBytes),
+                limit: format.bytes(account.limit),
+              })
+        }
       >
         <StackedMeter
           segments={parts.map(({ key, value, swatch }) => ({ key, value, className: swatch }))}

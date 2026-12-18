@@ -111,6 +111,86 @@ const adminInviteCreate = defineCommand({
     admin(ctx.services, (a) => a.createInvite({ id: id ?? ctx.ids.next(), ...invite })),
 })
 
+const adminStorageGet = defineQuery({
+  id: 'admin.storage.get',
+  title: 'Storage limits',
+  ai: 'never',
+  run: (_params, ctx) => admin(ctx.services, (a) => a.storage()),
+})
+
+const bytes = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
+
+const adminAccountQuotaSet = defineCommand({
+  id: 'admin.account.quota.set',
+  title: 'Set an account’s storage limit',
+  schema: z.object({
+    userId: accountRef,
+    quota: z.union([z.literal('default'), z.literal('unlimited'), bytes]),
+  }),
+  writes: false,
+  ai: 'never',
+  execute: ({ userId, quota }, ctx) => admin(ctx.services, (a) => a.setQuota(userId, quota)),
+})
+
+const adminStorageQuotaSet = defineCommand({
+  id: 'admin.storage.quota.set',
+  title: 'Set the storage limit per account',
+  schema: z.object({ quota: bytes.nullable() }),
+  writes: false,
+  ai: 'never',
+  execute: ({ quota }, ctx) => admin(ctx.services, (a) => a.setStorage({ quota })),
+})
+
+const adminStorageSharedFilesSet = defineCommand({
+  id: 'admin.storage.sharedFiles.set',
+  title: 'Set how shared files count',
+  schema: z.object({ sharedFiles: z.enum(['full', 'split']) }),
+  writes: false,
+  ai: 'never',
+  execute: ({ sharedFiles }, ctx) => admin(ctx.services, (a) => a.setStorage({ sharedFiles })),
+})
+
+const signUpMethod = z.enum(['google', 'github', 'discord', 'passkey'])
+
+const adminRegistrationMethodsSet = defineCommand({
+  id: 'admin.registration.methods.set',
+  title: 'Set the ways to create an account',
+  schema: z.object({ methods: z.array(signUpMethod).max(4) }),
+  writes: false,
+  ai: 'never',
+  execute: ({ methods }, ctx) =>
+    admin(ctx.services, (a) => a.setRules({ methods: [...new Set(methods)] })),
+})
+
+const adminRegistrationDomainsSet = defineCommand({
+  id: 'admin.registration.domains.set',
+  title: 'Set the email domains that can create an account',
+  schema: z.object({
+    domains: z
+      .array(
+        z
+          .string()
+          .trim()
+          .toLowerCase()
+          .regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/),
+      )
+      .max(100),
+  }),
+  writes: false,
+  ai: 'never',
+  execute: ({ domains }, ctx) =>
+    admin(ctx.services, (a) => a.setRules({ domains: [...new Set(domains)] })),
+})
+
+const adminRegistrationAccountCapSet = defineCommand({
+  id: 'admin.registration.accountCap.set',
+  title: 'Set the most accounts the server takes',
+  schema: z.object({ accountCap: z.number().int().min(1).max(1_000_000).nullable() }),
+  writes: false,
+  ai: 'never',
+  execute: ({ accountCap }, ctx) => admin(ctx.services, (a) => a.setRules({ accountCap })),
+})
+
 const adminInviteDelete = defineCommand({
   id: 'admin.invite.delete',
   title: 'Delete an invite link',
@@ -127,6 +207,12 @@ export const commands = [
   adminRegistrationModeSet,
   adminInviteCreate,
   adminInviteDelete,
+  adminAccountQuotaSet,
+  adminStorageQuotaSet,
+  adminStorageSharedFilesSet,
+  adminRegistrationMethodsSet,
+  adminRegistrationDomainsSet,
+  adminRegistrationAccountCapSet,
 ] as const
 
 export const queries = [
@@ -135,4 +221,5 @@ export const queries = [
   adminAccountList,
   adminAccountGet,
   adminRegistrationGet,
+  adminStorageGet,
 ] as const

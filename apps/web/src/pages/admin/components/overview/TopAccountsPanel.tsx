@@ -5,7 +5,6 @@ import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { Avatar } from '@/features/account'
 import { AdminCard } from '../AdminCard'
-import { accountBytes } from '../accounts/accountBytes'
 
 export function TopAccountsPanel({ top }: { top: readonly AdminAccount[] }) {
   const t = useT()
@@ -23,7 +22,7 @@ export function TopAccountsPanel({ top }: { top: readonly AdminAccount[] }) {
             meta={account.email ?? undefined}
             end={
               <span className="font-mono text-meta text-ink-3">
-                {format.bytes(accountBytes(account))}
+                {format.bytes(account.usedBytes)}
               </span>
             }
             onClick={() => run('nav.admin.open', { userId: account.userId })}

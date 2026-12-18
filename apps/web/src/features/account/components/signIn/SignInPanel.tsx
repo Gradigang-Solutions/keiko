@@ -47,7 +47,7 @@ export function SignInPanel({
   return (
     <div className="flex flex-col gap-2.5">
       <SignInButtons busy={busy} onPasskey={signIn.passkey} onProvider={signIn.provider} />
-      {passkeys && !signInUnderway() && !signUps.shut && (
+      {passkeys && !signInUnderway() && !signUps.shut && signUps.passkey && (
         <>
           <LabeledDivider className="my-1.5">{t('signIn.or')}</LabeledDivider>
           <Button

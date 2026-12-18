@@ -1,15 +1,34 @@
 import { randomBytes } from 'node:crypto'
 import type { Pool } from 'pg'
+import type { Settings } from './settings.ts'
 
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number]
 
-export type Refusal = 'registrationClosed' | 'inviteInvalid'
+export type Refusal = 'registrationClosed' | 'inviteInvalid' | 'domainRefused'
+
+export const SIGN_UP_METHODS = ['google', 'github', 'discord', 'passkey'] as const
+type SignUpMethod = (typeof SIGN_UP_METHODS)[number]
+
+export interface SignUp {
+  method: string
+  email: string | null
+  invite: string | null
+}
+
+export interface SignUpRules {
+  methods: SignUpMethod[]
+  domains: string[]
+  accountCap: number | null
+}
 
 export const refusalMessages: Record<Refusal, string> = {
   registrationClosed: 'This server doesn’t take new accounts',
   inviteInvalid: 'This server takes new accounts by invite: this invite is used up or expired',
+  domainRefused: 'This server takes new accounts from some email domains only',
 }
+
+const domainOf = (email: string | null) => email?.split('@').pop()?.toLowerCase() ?? null
 
 export interface Invite {
   id: string
@@ -52,14 +71,42 @@ const usable = '(expires_at IS NULL OR expires_at > now()) AND uses < max_uses'
 
 const FIRST_ADMIN = 'firstAdmin'
 const MODE = 'registration'
+const METHODS = 'signUpMethods'
+const DOMAINS = 'signUpDomains'
+const CAP = 'accountCap'
 
-export function createRegistration(pool: Pool, fixed: RegistrationMode | null) {
-  async function setting(key: string): Promise<unknown> {
-    const { rows } = await pool.query<{ value: unknown }>(
-      'SELECT value FROM keiko_settings WHERE key = $1',
-      [key],
-    )
-    return rows[0]?.value
+export function createRegistration(pool: Pool, settings: Settings, fixed: RegistrationMode | null) {
+  const setting = settings.get
+
+  async function rules(): Promise<SignUpRules> {
+    const [methods, domains, cap] = await Promise.all([
+      setting(METHODS),
+      setting(DOMAINS),
+      setting(CAP),
+    ])
+    return {
+      methods: Array.isArray(methods)
+        ? SIGN_UP_METHODS.filter((method) => methods.includes(method))
+        : [...SIGN_UP_METHODS],
+      domains: Array.isArray(domains) ? domains.filter((d) => typeof d === 'string') : [],
+      accountCap: typeof cap === 'number' && Number.isSafeInteger(cap) && cap > 0 ? cap : null,
+    }
+  }
+
+  async function ruled({ method, email }: SignUp): Promise<Refusal | null> {
+    const { methods, domains, accountCap } = await rules()
+    if (!methods.some((allowed) => allowed === method)) return 'registrationClosed'
+    if (method !== 'passkey' && domains.length > 0) {
+      const domain = domainOf(email)
+      if (!domain || !domains.includes(domain)) return 'domainRefused'
+    }
+    if (accountCap !== null) {
+      const { rows } = await pool.query<{ count: number }>(
+        'SELECT count(*)::integer AS count FROM "user"',
+      )
+      if (rows[0]!.count >= accountCap) return 'registrationClosed'
+    }
+    return null
   }
 
   async function mode(): Promise<RegistrationMode> {
@@ -70,14 +117,19 @@ export function createRegistration(pool: Pool, fixed: RegistrationMode | null) {
 
   const hasFirstAdmin = async () => (await setting(FIRST_ADMIN)) !== undefined
 
-  async function modeForNew(): Promise<RegistrationMode> {
-    return (await hasFirstAdmin()) ? mode() : 'open'
-  }
-
   return {
     mode,
-    modeForNew,
     locked: fixed !== null,
+
+    async signUpState(): Promise<{ mode: RegistrationMode; passkey: boolean }> {
+      if (!(await hasFirstAdmin())) return { mode: 'open', passkey: true }
+      const { methods, accountCap } = await rules()
+      const capped =
+        accountCap !== null &&
+        (await pool.query<{ count: number }>('SELECT count(*)::integer AS count FROM "user"'))
+          .rows[0]!.count >= accountCap
+      return { mode: capped ? 'closed' : await mode(), passkey: methods.includes('passkey') }
+    },
 
     async setMode(next: RegistrationMode): Promise<void> {
       await pool.query(
@@ -87,8 +139,22 @@ export function createRegistration(pool: Pool, fixed: RegistrationMode | null) {
       )
     },
 
-    async check(invite: string | null): Promise<Refusal | null> {
-      const current = await modeForNew()
+    rules,
+
+    async setRules(next: Partial<SignUpRules>): Promise<void> {
+      if (next.methods) await settings.set(METHODS, next.methods)
+      if (next.domains) {
+        await settings.set(DOMAINS, [...new Set(next.domains.map((d) => d.toLowerCase()))])
+      }
+      if (next.accountCap !== undefined) await settings.set(CAP, next.accountCap)
+    },
+
+    async check(signUp: SignUp): Promise<Refusal | null> {
+      if (!(await hasFirstAdmin())) return null
+      const refusal = await ruled(signUp)
+      if (refusal) return refusal
+      const { invite } = signUp
+      const current = await mode()
       if (current === 'open') return null
       if (current === 'closed') return 'registrationClosed'
       if (!invite) return 'inviteInvalid'
@@ -98,8 +164,12 @@ export function createRegistration(pool: Pool, fixed: RegistrationMode | null) {
       return found.rowCount === 0 ? 'inviteInvalid' : null
     },
 
-    async admit(invite: string | null): Promise<Refusal | null> {
-      const current = await modeForNew()
+    async admit(signUp: SignUp): Promise<Refusal | null> {
+      if (!(await hasFirstAdmin())) return null
+      const refusal = await ruled(signUp)
+      if (refusal) return refusal
+      const { invite } = signUp
+      const current = await mode()
       if (current === 'open') return null
       if (current === 'closed') return 'registrationClosed'
       if (!invite) return 'inviteInvalid'

@@ -81,6 +81,13 @@ const migrations: readonly (readonly string[])[] = [
       END IF;
     END $$`,
   ],
+  [
+    `CREATE TABLE IF NOT EXISTS keiko_quotas (
+      user_id text PRIMARY KEY,
+      bytes bigint
+    )`,
+    'ALTER TABLE keiko_usage ADD COLUMN IF NOT EXISTS file_share_bytes bigint',
+  ],
 ]
 
 async function createTables(pool: PoolClient): Promise<void> {
@@ -109,4 +116,5 @@ export async function deleteServerData(pool: Pool, userId: string): Promise<void
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
   await pool.query('DELETE FROM keiko_admins WHERE user_id = $1', [userId])
   await pool.query('DELETE FROM keiko_usage WHERE user_id = $1', [userId])
+  await pool.query('DELETE FROM keiko_quotas WHERE user_id = $1', [userId])
 }

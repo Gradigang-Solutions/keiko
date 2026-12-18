@@ -33,6 +33,8 @@ export function SyncScreens() {
     } else if (notice.kind === 'offline') {
       if (!phone) toast(t('sync.offlineNow'))
     } else if (notice.kind === 'reviewing') toast(t('sync.afterReview'))
+    else if (notice.full)
+      toast.error(t('sync.storageFull'), { description: t('sync.storageFullBody') })
     else toast.error(t('sync.failed'), notice.reason ? { description: notice.reason } : {})
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per notice
   }, [notice])

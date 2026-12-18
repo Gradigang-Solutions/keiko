@@ -6,11 +6,10 @@ import { usePhone } from '@/shared/hooks/usePhone'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useIsAdmin } from '@/features/admin'
 import { AccountView } from './components/account/AccountView'
-import { AccountsTable } from './components/accounts/AccountsTable'
+import { AccountsTable } from './components/AccountsTable'
 import { AdminTabs } from './components/AdminTabs'
 import { Overview } from './components/overview/Overview'
-import { InvitesGroup } from './components/registration/InvitesGroup'
-import { RegistrationGroup } from './components/registration/RegistrationGroup'
+import { SignUpTab } from './components/registration/SignUpTab'
 
 export function AdminPage() {
   const t = useT()
@@ -29,10 +28,7 @@ export function AdminPage() {
           {tab === 'accounts' ? (
             <AccountsTable />
           ) : tab === 'registration' ? (
-            <>
-              <RegistrationGroup />
-              <InvitesGroup />
-            </>
+            <SignUpTab />
           ) : (
             <Overview />
           )}

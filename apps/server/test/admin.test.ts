@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { createTestApp } from '@keiko/commands/testing'
 import { utf8 } from '@keiko/core'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { collectFiles } from '../src/files/collect.ts'
 import { pool } from './syncBackend.ts'
 import { testServer, URL } from './testServer.ts'
 
@@ -10,16 +11,26 @@ const server = testServer({ google: true, files: true })
 const { fetch, newUser, signIn, signUp } = server
 
 const kept = new Map<string, unknown>()
+const SETTINGS = [
+  'firstAdmin',
+  'registration',
+  'signUpMethods',
+  'signUpDomains',
+  'accountCap',
+  'storageQuota',
+  'sharedFiles',
+]
 
 beforeAll(async () => {
   const { rows } = await pool.query<{ key: string; value: unknown }>(
-    `SELECT key, value FROM keiko_settings WHERE key IN ('firstAdmin', 'registration')`,
+    'SELECT key, value FROM keiko_settings WHERE key = ANY($1)',
+    [SETTINGS],
   )
   for (const row of rows) kept.set(row.key, row.value)
 })
 
 afterAll(async () => {
-  for (const key of ['firstAdmin', 'registration']) {
+  for (const key of SETTINGS) {
     await pool.query('DELETE FROM keiko_settings WHERE key = $1', [key])
     if (kept.has(key)) {
       await pool.query('INSERT INTO keiko_settings (key, value) VALUES ($1, $2)', [
@@ -166,4 +177,87 @@ test('an admin deletes an account with its library, files and devices', async ()
     expect((await pool.query(`SELECT 1 FROM ${table} = $1`, [userId])).rowCount).toBe(0)
   }
   await expect(session.sync.pull(0, null)).rejects.toMatchObject({ status: 401 })
+})
+
+test('an account over its storage limit can’t sync or upload until an admin raises it', async () => {
+  const admin = await newAdmin()
+  const userId = await newUser()
+  const { authorization, files } = await signIn(userId)
+  const pull = async () =>
+    fetch(`${URL}/sync/pull?after=0`, { method: 'GET', headers: { authorization } })
+  expect((await pull()).status).toBe(200)
+
+  await call(admin, 'PUT', '/admin/storage', { quota: 0 })
+  await files.upload(utf8('a page of notes')).catch(() => {})
+  try {
+    const refused = await pull()
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toMatchObject({ reason: 'storageFull' })
+    await expect(files.upload(utf8('a map of the Nile'))).rejects.toMatchObject({ status: 403 })
+
+    await call(admin, 'PUT', `/admin/accounts/${userId}/quota`, { quota: 'unlimited' })
+    expect((await pull()).status).toBe(200)
+    await files.upload(utf8('a map of the Nile'))
+  } finally {
+    await call(admin, 'PUT', '/admin/storage', { quota: null })
+  }
+})
+
+test('a file several accounts hold counts whole for each, or split between them', async () => {
+  const admin = await newAdmin()
+  const shared = utf8('the periodic table, in colour')
+  const own = utf8('a photo of the lab bench')
+  const first = await newUser()
+  const second = await newUser()
+  await (await signIn(first)).files.upload(shared)
+  await (await signIn(first)).files.upload(own)
+  await (await signIn(second)).files.upload(shared)
+  await collectFiles({
+    pool,
+    files: server.files!,
+    referencedFiles: (userId) => server.libraries.referencedFiles(userId),
+  })
+  const charged = async (userId: string) =>
+    (await call(admin, 'GET', `/admin/accounts/${userId}`)).body['fileBytes']
+
+  try {
+    expect([await charged(first), await charged(second)]).toEqual([
+      shared.length + own.length,
+      shared.length,
+    ])
+    await call(admin, 'PUT', '/admin/storage', { sharedFiles: 'split' })
+    expect([await charged(first), await charged(second)]).toEqual([
+      Math.round(shared.length / 2 + own.length),
+      Math.round(shared.length / 2),
+    ])
+  } finally {
+    await call(admin, 'PUT', '/admin/storage', { sharedFiles: 'full' })
+  }
+})
+
+test('sign-ups follow the allowed methods, email domains and account cap', async () => {
+  const admin = await newAdmin()
+  await call(admin, 'PUT', '/admin/registration', { mode: 'open' })
+  const rules = (body: unknown) => call(admin, 'PUT', '/admin/registration/rules', body)
+  try {
+    await rules({ methods: ['google'] })
+    expect(await passkeySignUp()).toBe(403)
+
+    await rules({ domains: ['school.test'] })
+    expect(await signUp(randomUUID())).toMatchObject({ status: 403, code: 'domain_not_allowed' })
+    await rules({ domains: ['Example.com'] })
+    expect((await signUp(randomUUID())).status).toBe(200)
+
+    const { rows } = await pool.query<{ count: number }>(
+      'SELECT count(*)::integer AS count FROM "user"',
+    )
+    await rules({ accountCap: rows[0]!.count })
+    expect(await signUp(randomUUID())).toMatchObject({ status: 403, code: 'registration_closed' })
+  } finally {
+    await rules({
+      methods: ['google', 'github', 'discord', 'passkey'],
+      domains: [],
+      accountCap: null,
+    })
+  }
 })

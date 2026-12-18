@@ -224,7 +224,7 @@ export function createFiles(config: FilesConfig) {
     // be used. One deleted while still wanted comes back with the next push that needs it.
     async deleteUnreferenced(userId: string, keep: ReadonlySet<string>, before: number) {
       const prefix = `${prefixOf(userId)}blobs/`
-      const stored = { bytes: 0, count: 0 }
+      const stored = { bytes: 0, count: 0, sizes: new Map<string, number>() }
       const deleted = await deleteListed(
         prefix,
         (object) =>
@@ -233,6 +233,7 @@ export function createFiles(config: FilesConfig) {
         (object) => {
           stored.bytes += object.Size ?? 0
           stored.count += 1
+          stored.sizes.set(object.Key!.slice(prefix.length), object.Size ?? 0)
         },
       )
       return { deleted, stored }

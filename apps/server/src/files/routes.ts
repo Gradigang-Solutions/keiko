@@ -8,20 +8,33 @@ import {
 } from '@keiko/core'
 import { bodyLimit } from 'hono/body-limit'
 import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import type { Auth } from '../auth/auth.ts'
 import type { Files } from './files.ts'
 import { signedIn } from '../auth/signedIn.ts'
+import { STORAGE_FULL, STORAGE_FULL_MESSAGE } from '../sync/routes.ts'
 
 const hash = z.string().refine(isFileHash, 'Expected a SHA-256 in lowercase hex')
 
-export function fileRoutes(auth: Auth, files: Files, pool: Pool) {
+export function fileRoutes(
+  auth: Auth,
+  files: Files,
+  pool: Pool,
+  full: (userId: string) => Promise<boolean>,
+) {
   const app = new Hono<{ Variables: { userId: string } }>()
 
   const user = signedIn(auth)
+  const room = createMiddleware<{ Variables: { userId: string } }>(async (c, next) => {
+    if (await full(c.get('userId'))) {
+      return c.json({ error: STORAGE_FULL_MESSAGE, reason: STORAGE_FULL }, 403)
+    }
+    await next()
+  })
 
-  app.post('/files', user, async (c) => {
+  app.post('/files', user, room, async (c) => {
     const body = z
       .object({ hash, size: z.number().int().min(0).max(files.maxSize) })
       .safeParse(await c.req.json().catch(() => null))
@@ -32,6 +45,7 @@ export function fileRoutes(auth: Auth, files: Files, pool: Pool) {
   app.post(
     '/files/batch',
     user,
+    room,
     bodyLimit({
       // Headroom for the header.
       maxSize: BATCH_BYTES + 64 * 1024,

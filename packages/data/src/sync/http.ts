@@ -231,6 +231,9 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
 }
 
 export type RegistrationMode = 'open' | 'invite' | 'closed'
+export type SignUpMethod = 'google' | 'github' | 'discord' | 'passkey'
+export type SharedFiles = 'full' | 'split'
+export type OwnQuota = 'default' | 'unlimited' | number
 
 export interface AdminAccount {
   userId: string
@@ -244,9 +247,12 @@ export interface AdminAccount {
   admin: boolean
   libraryBytes: number
   fileBytes: number | null
+  usedBytes: number
+  limit: number | null
 }
 
 export interface AdminAccountDetail extends AdminAccount {
+  quota: OwnQuota
   fileCount: number | null
   mcpBytes: number
   sessions: number
@@ -286,6 +292,22 @@ export interface Registration {
   mode: RegistrationMode
   locked: boolean
   invites: Invite[]
+  methods: SignUpMethod[]
+  domains: string[]
+  accountCap: number | null
+  available: SignUpMethod[]
+  accounts: number
+}
+
+export interface SignUpRules {
+  methods?: SignUpMethod[]
+  domains?: string[]
+  accountCap?: number | null
+}
+
+export interface StorageSettings {
+  quota: number | null
+  sharedFiles: SharedFiles
 }
 
 const adminAccount = (userId: string) => `/admin/accounts/${encodeURIComponent(userId)}`
@@ -325,6 +347,16 @@ export function createHttpAdminService(options: HttpSyncServerOptions) {
       maxUses: number
       expiresAt: number | null
     }) => request<Invite>('POST', '/admin/invites', invite),
+    async setQuota(userId: string, quota: OwnQuota): Promise<void> {
+      await request('PUT', `${adminAccount(userId)}/quota`, { quota })
+    },
+    async setRules(rules: SignUpRules): Promise<void> {
+      await request('PUT', '/admin/registration/rules', rules)
+    },
+    storage: () => request<StorageSettings>('GET', '/admin/storage'),
+    async setStorage(settings: Partial<StorageSettings>): Promise<void> {
+      await request('PUT', '/admin/storage', settings)
+    },
     async deleteInvite(id: string): Promise<void> {
       await request('DELETE', `/admin/invites/${encodeURIComponent(id)}`)
     },

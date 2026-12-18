@@ -6,15 +6,17 @@ import { z } from 'zod'
 import { deleteAccount, type Auth, type AuthConfig } from '../auth/auth.ts'
 import { sessionOf } from '../auth/signedIn.ts'
 import type { Files } from '../files/files.ts'
-import { REGISTRATION_MODES, type Registration } from './registration.ts'
+import { SHARED_FILES, type Limits, type Usage } from './limits.ts'
+import { REGISTRATION_MODES, SIGN_UP_METHODS, type Registration } from './registration.ts'
 
 export interface AdminRoutesOptions {
   auth: Auth
   pool: Pool
   registration: Registration
+  limits: Limits
+  providers: readonly string[]
   dataDir: string
   files: Files | null
-  librarySize(userId: string): number
   mcpSize(userId: string): number
   rowCounts(userId: string): Promise<Record<string, number> | null>
   removal: Pick<AuthConfig, 'pool' | 'deleteLibrary' | 'deleteFiles'>
@@ -31,7 +33,6 @@ interface AccountRow {
   providers: string[]
   passkey: boolean
   admin: boolean
-  file_bytes: string | null
   file_count: number | null
 }
 
@@ -42,7 +43,7 @@ const ACCOUNTS = `
     ARRAY(SELECT DISTINCT a."providerId" FROM account a WHERE a."userId" = u.id) AS providers,
     EXISTS (SELECT 1 FROM passkey p WHERE p."userId" = u.id) AS passkey,
     EXISTS (SELECT 1 FROM keiko_admins k WHERE k.user_id = u.id::text) AS admin,
-    us.file_bytes, us.file_count
+    us.file_count
   FROM "user" u LEFT JOIN keiko_usage us ON us.user_id = u.id::text`
 
 const WEEKS = 12
@@ -56,9 +57,43 @@ const invite = z.object({
   maxUses: z.number().int().min(1).max(10_000),
   expiresAt: z.number().int().positive().nullable(),
 })
+const bytes = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
+const quota = z.object({ quota: z.union([z.literal('default'), z.literal('unlimited'), bytes]) })
+const storage = z.object({
+  quota: bytes.nullable().optional(),
+  sharedFiles: z.enum(SHARED_FILES).optional(),
+})
+const domain = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/)
+const rules = z.object({
+  methods: z.array(z.enum(SIGN_UP_METHODS)).max(SIGN_UP_METHODS.length).optional(),
+  domains: z.array(domain).max(100).optional(),
+  accountCap: z.number().int().min(1).max(1_000_000).nullable().optional(),
+})
+
+function summaryOf(row: AccountRow, usage: Usage) {
+  return {
+    userId: row.id,
+    name: row.name,
+    email: realEmail(row.email),
+    image: row.image,
+    createdAt: row.created_at.getTime(),
+    lastSyncAt: row.last_sync_at?.getTime() ?? null,
+    deviceCount: row.devices,
+    signIn: [...row.providers.toSorted(), ...(row.passkey ? ['passkey'] : [])],
+    admin: row.admin,
+    libraryBytes: usage.libraryBytes,
+    fileBytes: usage.fileBytes,
+    usedBytes: usage.usedBytes,
+    limit: usage.limit,
+  }
+}
 
 export function adminRoutes(options: AdminRoutesOptions) {
-  const { auth, pool, registration } = options
+  const { auth, pool, registration, limits } = options
   const app = new Hono<{ Variables: { userId: string } }>()
 
   app.get('/admin/access', async (c) => {
@@ -77,24 +112,10 @@ export function adminRoutes(options: AdminRoutesOptions) {
     await next()
   })
 
-  function summaryOf(row: AccountRow) {
-    return {
-      userId: row.id,
-      name: row.name,
-      email: realEmail(row.email),
-      image: row.image,
-      createdAt: row.created_at.getTime(),
-      lastSyncAt: row.last_sync_at?.getTime() ?? null,
-      deviceCount: row.devices,
-      signIn: [...row.providers.toSorted(), ...(row.passkey ? ['passkey'] : [])],
-      admin: row.admin,
-      libraryBytes: options.librarySize(row.id),
-      fileBytes: row.file_bytes === null ? null : Number(row.file_bytes),
-    }
+  async function summaries(rows: AccountRow[]) {
+    const usages = await limits.usages(rows.map((row) => row.id))
+    return rows.map((row) => summaryOf(row, usages.get(row.id)!))
   }
-
-  const storageOf = (account: ReturnType<typeof summaryOf>) =>
-    account.libraryBytes + (account.fileBytes ?? 0)
 
   async function accounts(search: string | null) {
     const pattern = search ? `%${search.replaceAll(/[\\%_]/g, '\\$&')}%` : null
@@ -102,7 +123,7 @@ export function adminRoutes(options: AdminRoutesOptions) {
       `${ACCOUNTS} WHERE $1::text IS NULL OR u.name ILIKE $1 OR u.email ILIKE $1 OR u.id::text = $2`,
       [pattern, search],
     )
-    return rows.map(summaryOf).toSorted((a, b) => storageOf(b) - storageOf(a))
+    return (await summaries(rows)).toSorted((a, b) => b.usedBytes - a.usedBytes)
   }
 
   async function filesState(): Promise<'up' | 'down' | 'off'> {
@@ -133,13 +154,16 @@ export function adminRoutes(options: AdminRoutesOptions) {
       `SELECT value #>> '{}' AS value FROM keiko_settings WHERE key = 'lastCollect'`,
     )
     const disk = await statfs(options.dataDir)
-    const measured = all.some((account) => account.fileBytes !== null)
+    const stored = await pool.query<{ bytes: string | null }>(
+      'SELECT sum(coalesce(file_share_bytes, file_bytes)) AS bytes FROM keiko_usage',
+    )
+    const fileBytes = stored.rows[0]!.bytes
     return c.json({
       accounts: all.length,
       syncedToday: totals.rows[0]!.synced,
       devices: totals.rows[0]!.devices,
       storage: {
-        files: measured ? all.reduce((sum, account) => sum + (account.fileBytes ?? 0), 0) : null,
+        files: fileBytes === null ? null : Number(fileBytes),
         libraries: all.reduce((sum, account) => sum + account.libraryBytes, 0),
         mcpCache: all.reduce((sum, account) => sum + options.mcpSize(account.userId), 0),
       },
@@ -181,8 +205,10 @@ export function adminRoutes(options: AdminRoutesOptions) {
       [userId],
     )
     const library = await options.rowCounts(userId)
+    const usage = await limits.usage(userId)
     return c.json({
-      ...summaryOf(row),
+      ...summaryOf(row, usage),
+      quota: usage.own,
       fileCount: row.file_count,
       mcpBytes: options.mcpSize(userId),
       sessions: counts.rows[0]!.sessions,
@@ -232,13 +258,53 @@ export function adminRoutes(options: AdminRoutesOptions) {
     return c.json({ ok: true })
   })
 
-  app.get('/admin/registration', async (c) =>
-    c.json({
+  app.put('/admin/accounts/:userId/quota', async (c) => {
+    const body = quota.safeParse(await c.req.json().catch(() => null))
+    if (!body.success) return c.json({ error: 'Invalid limit' }, 400)
+    const userId = c.req.param('userId')
+    const found = await pool.query('SELECT 1 FROM "user" WHERE id::text = $1', [userId])
+    if (found.rowCount === 0) return c.json({ error: 'No such account', reason: 'notFound' }, 404)
+    await limits.setQuota(userId, body.data.quota)
+    return c.json({ ok: true })
+  })
+
+  app.get('/admin/registration', async (c) => {
+    const count = await pool.query<{ count: number }>(
+      'SELECT count(*)::integer AS count FROM "user"',
+    )
+    return c.json({
       mode: await registration.mode(),
       locked: registration.locked,
       invites: await registration.invites(),
-    }),
+      ...(await registration.rules()),
+      available: [...options.providers, 'passkey'],
+      accounts: count.rows[0]!.count,
+    })
+  })
+
+  app.put('/admin/registration/rules', async (c) => {
+    const body = rules.safeParse(await c.req.json().catch(() => null))
+    if (!body.success) return c.json({ error: 'Invalid sign-up rules' }, 400)
+    const { methods, domains, accountCap } = body.data
+    await registration.setRules({
+      ...(methods ? { methods } : {}),
+      ...(domains ? { domains } : {}),
+      ...(accountCap !== undefined ? { accountCap } : {}),
+    })
+    return c.json({ ok: true })
+  })
+
+  app.get('/admin/storage', async (c) =>
+    c.json({ quota: await limits.defaultQuota(), sharedFiles: await limits.sharedFiles() }),
   )
+
+  app.put('/admin/storage', async (c) => {
+    const body = storage.safeParse(await c.req.json().catch(() => null))
+    if (!body.success) return c.json({ error: 'Invalid storage settings' }, 400)
+    if (body.data.quota !== undefined) await limits.setDefaultQuota(body.data.quota)
+    if (body.data.sharedFiles) await limits.setSharedFiles(body.data.sharedFiles)
+    return c.json({ ok: true })
+  })
 
   app.put('/admin/registration', async (c) => {
     const body = mode.safeParse(await c.req.json().catch(() => null))

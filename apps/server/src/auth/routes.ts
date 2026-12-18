@@ -55,14 +55,14 @@ export function accountRoutes({
 
   app.get('/account/providers', (c) => c.json({ providers }))
 
-  app.get('/account/registration', async (c) => c.json({ mode: await registration.modeForNew() }))
+  app.get('/account/registration', async (c) => c.json(await registration.signUpState()))
 
   app.post('/account/passkey-signup', async (c) => {
     if (limited(c.req.raw)) return c.json({ error: 'Too many requests: try again soon' }, 429)
     const body = signup.safeParse(await c.req.json().catch(() => ({})))
     if (!body.success) return c.json({ error: 'Invalid sign-up' }, 400)
     const invite = body.data.invite ?? null
-    const refusal = await registration.check(invite)
+    const refusal = await registration.check({ method: 'passkey', email: null, invite })
     if (refusal) return c.json({ error: refusalMessages[refusal], reason: refusal }, 403)
     return c.json({
       context: tokens.issue({ purpose: 'signup', userId: newUserId(), invite }, GRANT_TTL_MS),

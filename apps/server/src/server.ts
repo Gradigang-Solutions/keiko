@@ -7,6 +7,8 @@ import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { adminRoutes } from './admin/routes.ts'
 import { createRegistration, type RegistrationMode } from './admin/registration.ts'
+import { createLimits } from './admin/limits.ts'
+import { createSettings } from './admin/settings.ts'
 import { signInMethodRoutes } from './auth/methods.ts'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
@@ -61,7 +63,13 @@ export function createServer(config: ServerConfig) {
     server: createSyncService(libraries.storage, { onChanged: live.changed }),
   })
   const apiUrl = config.publicUrl.replace(/\/$/, '')
-  const registration = createRegistration(pool, config.registration ?? null)
+  const settings = createSettings(pool)
+  const registration = createRegistration(pool, settings, config.registration ?? null)
+  const limits = createLimits(pool, settings, (userId) => libraries.sizeOf(userId))
+  const full = (userId: string) => limits.full(userId)
+  const providers = (['google', 'github', 'discord'] as const).filter(
+    (name) => config.providers[name],
+  )
   const removal = {
     pool,
     deleteLibrary: async (userId: string) => {
@@ -107,9 +115,7 @@ export function createServer(config: ServerConfig) {
       tokens,
       publicLimit: createRateLimit({ max: config.publicPerMinute ?? 10, windowMs: 60_000 }),
       clientOf,
-      providers: (['google', 'github', 'discord'] as const).filter(
-        (name) => config.providers[name],
-      ),
+      providers,
       registration,
     }),
   )
@@ -119,9 +125,10 @@ export function createServer(config: ServerConfig) {
       auth,
       pool,
       registration,
+      limits,
+      providers,
       dataDir: config.dataDir,
       files,
-      librarySize: (userId) => libraries.sizeOf(userId),
       mcpSize: (userId) => mcpLibraries.sizeOf(userId),
       rowCounts: (userId) => libraries.rowCounts(userId),
       removal,
@@ -141,12 +148,13 @@ export function createServer(config: ServerConfig) {
       issuer: `${apiUrl}/auth`,
     }),
   )
-  if (files) app.route('/', fileRoutes(auth, files, pool))
+  if (files) app.route('/', fileRoutes(auth, files, pool, full))
   app.route(
     '/',
     syncRoutes({
       storage,
       live,
+      full,
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       async userOf(request) {
         const session = await sessionOf(auth, request)

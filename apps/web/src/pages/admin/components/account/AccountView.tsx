@@ -10,6 +10,7 @@ import { Avatar } from '@/features/account'
 import { AccountActions } from './AccountActions'
 import { AccountDevices } from './AccountDevices'
 import { AccountFigures } from './AccountFigures'
+import { AccountQuota } from './AccountQuota'
 
 export function AccountView({ userId }: { userId: string }) {
   const t = useT()
@@ -44,6 +45,7 @@ export function AccountView({ userId }: { userId: string }) {
         />
       </div>
       <AccountFigures account={account} />
+      <AccountQuota account={account} onChange={reload} />
       <AccountDevices devices={account.devices} />
       <AccountActions account={account} onChange={reload} />
     </>

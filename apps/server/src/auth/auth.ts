@@ -49,6 +49,7 @@ export type RegistrationGrant =
 const refusalCodes: Record<Refusal, string> = {
   registrationClosed: 'registration_closed',
   inviteInvalid: 'invite_invalid',
+  domainRefused: 'domain_not_allowed',
 }
 
 const refusalError = (refusal: Refusal) =>
@@ -263,7 +264,11 @@ export function createAuth(config: AuthConfig) {
           }
         }
         if (source.action !== 'create-user') return
-        const refusal = await config.registration.admit(await oauthInvite(ctx?.body))
+        const refusal = await config.registration.admit({
+          method: source.oauth?.providerId ?? '',
+          email: user.email ?? null,
+          invite: await oauthInvite(ctx?.body),
+        })
         if (!refusal) return
         return { error: refusalCodes[refusal], errorDescription: refusalMessages[refusal] }
       },
@@ -351,7 +356,11 @@ export function createAuth(config: AuthConfig) {
               throw new APIError('BAD_REQUEST', { message: 'Register with createSession' })
             }
             if (grant.purpose === 'signup') {
-              const refusal = await config.registration.admit(grant.invite)
+              const refusal = await config.registration.admit({
+                method: 'passkey',
+                email: null,
+                invite: grant.invite,
+              })
               if (refusal) throw refusalError(refusal)
               // The account is made once the passkey is verified: no email, nothing that
               // identifies the person; a placeholder no sign-in can ever match.

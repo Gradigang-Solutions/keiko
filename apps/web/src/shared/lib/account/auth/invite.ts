@@ -3,14 +3,16 @@ import { api } from './authClient'
 const KEY = 'keiko:invite'
 const JOIN = /^\/join\/([A-Za-z0-9-]{1,100})\/?$/
 
-export type RegistrationMode = 'open' | 'invite' | 'closed'
-export type SignUpRefusal = 'registrationClosed' | 'inviteInvalid'
+type RegistrationMode = 'open' | 'invite' | 'closed'
+export type SignUpRefusal = 'registrationClosed' | 'inviteInvalid' | 'domainRefused'
 
 const refusals: Record<string, SignUpRefusal> = {
   registration_closed: 'registrationClosed',
   invite_invalid: 'inviteInvalid',
+  domain_not_allowed: 'domainRefused',
   registrationClosed: 'registrationClosed',
   inviteInvalid: 'inviteInvalid',
+  domainRefused: 'domainRefused',
 }
 
 export function keepInvite(): void {
@@ -37,8 +39,13 @@ export function takeSignUpRefusal(): SignUpRefusal | null {
   return refusal
 }
 
-export async function registrationMode(): Promise<RegistrationMode | null> {
+export interface SignUpState {
+  mode: RegistrationMode
+  passkey: boolean
+}
+
+export async function signUpState(): Promise<SignUpState | null> {
   const response = await fetch(`${api}/account/registration`).catch(() => null)
   if (!response?.ok) return null
-  return ((await response.json()) as { mode: RegistrationMode }).mode
+  return (await response.json()) as SignUpState
 }

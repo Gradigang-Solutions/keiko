@@ -11,6 +11,8 @@ export interface SyncView {
   lastSyncedAt: number | null
   tried: boolean
   reason: string | null
+  /** Refused: the account is over its storage limit. */
+  full: boolean
   dialog:
     | null
     | { kind: 'replaced'; count: number }
@@ -22,6 +24,7 @@ export interface SyncView {
     at: number
     kind: 'synced' | 'failed' | 'offline' | 'reviewing'
     reason?: string
+    full?: true
   }
 }
 
@@ -36,6 +39,7 @@ export function createViewStore() {
     lastSyncedAt: null,
     tried: false,
     reason: null,
+    full: false,
     dialog: null,
     watching: false,
     synced: null,

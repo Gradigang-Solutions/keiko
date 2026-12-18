@@ -48,7 +48,7 @@ export function statusLine(
     case 'blocked':
       return t('sync.blocked')
     case 'failed':
-      return t('sync.failed')
+      return t(view.full ? 'sync.storageFull' : 'sync.failed')
     case 'signedOut':
       return t(view.expired ? 'sync.signInAgain' : 'sync.signedOut')
   }
