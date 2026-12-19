@@ -65,9 +65,9 @@ export function syncRoutes(options: SyncRoutesOptions) {
     await next()
   })
 
-  const countFiles = (userId: string, tables: ReadonlySet<string> | 'all') =>
+  const afterPush = (userId: string, tables: ReadonlySet<string> | 'all') =>
     pushed(userId, tables).catch((error: unknown) => {
-      console.error('Counting the files a push changed failed', error)
+      console.error('After a push, counting files or compacting the library failed', error)
     })
 
   const forCaller = (c: Context<{ Variables: SyncCaller }>) =>
@@ -84,8 +84,7 @@ export function syncRoutes(options: SyncRoutesOptions) {
     const body = pushRequest.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid push' }, 400)
     const result = await forCaller(c).push(body.data)
-    if (result.ok)
-      await countFiles(c.get('userId'), new Set(body.data.rows.map((row) => row.table)))
+    if (result.ok) await afterPush(c.get('userId'), new Set(body.data.rows.map((row) => row.table)))
     return c.json(result)
   })
 
@@ -93,7 +92,7 @@ export function syncRoutes(options: SyncRoutesOptions) {
     const body = uploadRequest.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid upload' }, 400)
     const result = await forCaller(c).upload(body.data)
-    if (result.ok && result.done) await countFiles(c.get('userId'), 'all')
+    if (result.ok && result.done) await afterPush(c.get('userId'), 'all')
     return c.json(result)
   })
 

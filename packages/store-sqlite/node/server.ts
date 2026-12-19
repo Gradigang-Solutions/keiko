@@ -46,6 +46,8 @@ function closeLibrary(library: Library) {
 
 const SERVER_LAYOUT = 1
 
+const COMPACT_FREE_BYTES = 8 * 1024 * 1024
+
 function createTables(db: SqliteDriver) {
   const layout = Number(db.prepare('PRAGMA user_version').get()!['user_version'])
   if (layout > SERVER_LAYOUT) {
@@ -117,6 +119,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       const path = memory ? ':memory:' : pathOf(userId)
       const db = openNodeSqlite(path)
       try {
+        db.exec(`PRAGMA journal_size_limit = ${COMPACT_FREE_BYTES}`)
         createTables(db)
         return { path, db, queue: Promise.resolve(), reader: null }
       } catch (error) {
@@ -273,6 +276,26 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
           }
         }
         deleted.add(userId)
+      })
+    },
+
+    async compact(userId: string): Promise<boolean> {
+      if (memory || !existsSync(pathOf(userId))) return false
+      return use(userId, (library) => {
+        const run = library.queue.then(() => {
+          const pragma = (name: string) =>
+            Number(library.db.prepare(`PRAGMA ${name}`).get()?.[name] ?? 0)
+          const page = pragma('page_size')
+          const free = pragma('freelist_count') * page
+          if (free < COMPACT_FREE_BYTES || free * 4 < pragma('page_count') * page) return false
+          library.reader?.close()
+          library.reader = null
+          library.db.exec('VACUUM')
+          library.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+          return true
+        })
+        library.queue = run.catch(() => undefined)
+        return run
       })
     },
 

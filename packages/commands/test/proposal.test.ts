@@ -1,4 +1,4 @@
-import { queryTerm } from '@keiko/core'
+import { formatHlc, queryTerm } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 import { mcpTools } from '../src/index.ts'
 import { seededApp } from './fixture.ts'
@@ -743,6 +743,39 @@ describe('proposal', () => {
       items.find((item) => item.itemId === itemId)!.preview.filter((c) => c.table === 'notes')
     expect(notes(first.itemId)).toHaveLength(3)
     expect(notes(second.itemId)).toHaveLength(2)
+  })
+
+  test('a closed proposal keeps only its cards’ and schedules’ rows; library.compact trims one closed before', async () => {
+    const app = await seededApp()
+    const { bus, store } = app
+    const retag = await bus.call('ai', 'note.tags.update', { query: '', add: ['a'] })
+    const open = await bus.call('ai', 'note.tags.update', { query: '', add: ['b'] })
+    if (retag.status !== 'proposed' || open.status !== 'proposed') {
+      throw new Error('expected proposals')
+    }
+    const tables = async (proposalId: string) => [
+      ...new Set(
+        (await store.get('proposals', proposalId))!.items.flatMap((item) =>
+          item.preview.map((change) => change.table),
+        ),
+      ),
+    ]
+    const whole = (await store.get('proposals', retag.proposalId))!
+    await bus.execute('proposal.discard', { proposalId: retag.proposalId })
+    expect(await tables(retag.proposalId)).toEqual([])
+
+    await store.transaction(
+      (tx) => tx.put('proposals', { ...whole, status: 'discarded', closedAt: app.clock.now() }),
+      { hlc: formatHlc({ ms: app.clock.now(), counter: 0, node: 'older' }) },
+    )
+    expect(await bus.execute('library.compact', undefined, { confirmed: true })).toEqual({
+      proposals: 1,
+    })
+    expect(await tables(retag.proposalId)).toEqual([])
+    expect(await tables(open.proposalId)).toContain('notes')
+    expect(await bus.execute('library.compact', undefined, { confirmed: true })).toEqual({
+      proposals: 0,
+    })
   })
 
   test('proposal: finds the cards a proposal changes, or one of its items, pending or applied', async () => {

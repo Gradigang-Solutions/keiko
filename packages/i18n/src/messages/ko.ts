@@ -2041,5 +2041,14 @@ export const ko: Catalog = {
   'app.updateAvailable': 'Keiko 새 버전이 있습니다',
   'app.reload': '새로고침',
   'settings.storage': '저장 공간',
-  'settings.storageLimitInfo': '한도를 넘으면 공간이 생길 때까지 동기화가 멈춥니다.',
+  'settings.storageLimitInfo': '한도를 넘으면 미디어는 공간이 생길 때까지 이 기기에 남습니다.',
+  'settings.compact': '라이브러리 압축',
+  'settings.compactInfo': '이미 적용하거나 거절한 AI 및 연결된 앱 제안이 차지하는 공간을 비웁니다.',
+  'settings.compactButton': '압축',
+  'settings.compactConfirm': '라이브러리를 압축할까요?',
+  'settings.compactConfirmBody':
+    '적용하거나 거절한 제안에는 제안 내용과 수락한 내용이 남지만, 바뀐 모든 노트의 사본은 더 이상 남지 않습니다. 대기 중인 제안은 그대로입니다. 되돌릴 수 없습니다.',
+  'settings.compacted': '라이브러리를 압축했습니다',
+  'settings.compactNothing': '압축할 것이 없습니다',
+  'command.library.compact': '라이브러리 압축',
 }

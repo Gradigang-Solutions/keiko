@@ -2097,5 +2097,15 @@ export const ar: Catalog = {
   'app.updateAvailable': 'يتوفر إصدار جديد من Keiko',
   'app.reload': 'إعادة التحميل',
   'settings.storage': 'التخزين',
-  'settings.storageLimitInfo': 'بعد تجاوز الحد، تتوقف المزامنة حتى تتوفر مساحة.',
+  'settings.storageLimitInfo': 'بعد تجاوز الحد، تبقى الوسائط على هذا الجهاز حتى تتوفر مساحة.',
+  'settings.compact': 'ضغط المكتبة',
+  'settings.compactInfo':
+    'يحرّر المساحة التي تشغلها اقتراحات الذكاء الاصطناعي والتطبيقات المتصلة التي طبّقتها أو رفضتها.',
+  'settings.compactButton': 'ضغط',
+  'settings.compactConfirm': 'ضغط مكتبتك؟',
+  'settings.compactConfirmBody':
+    'تحتفظ الاقتراحات المطبّقة أو المرفوضة بما اقتُرح وما قبلته، لكن ليس بنسخ كل ملاحظة غيّرتها. تبقى الاقتراحات المعلّقة كما هي. لا يمكن التراجع عن ذلك.',
+  'settings.compacted': 'تم ضغط المكتبة',
+  'settings.compactNothing': 'لا شيء لضغطه',
+  'command.library.compact': 'ضغط المكتبة',
 }

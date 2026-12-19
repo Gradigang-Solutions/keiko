@@ -2113,5 +2113,15 @@ export const es: Catalog = {
   'app.reload': 'Recargar',
   'settings.storage': 'Almacenamiento',
   'settings.storageLimitInfo':
-    'Por encima del límite, la sincronización se detiene hasta que haya espacio.',
+    'Por encima del límite, los archivos multimedia esperan en este dispositivo hasta que haya espacio.',
+  'settings.compact': 'Compactar biblioteca',
+  'settings.compactInfo':
+    'Libera el espacio que ocupan las propuestas de la IA y de las apps conectadas que ya aplicaste o rechazaste.',
+  'settings.compactButton': 'Compactar',
+  'settings.compactConfirm': '¿Compactar tu biblioteca?',
+  'settings.compactConfirmBody':
+    'Las propuestas aplicadas o rechazadas conservan lo que se propuso y lo que aceptaste, pero ya no las copias de cada nota que cambiaron. Las propuestas pendientes se quedan como están. No se puede deshacer.',
+  'settings.compacted': 'Biblioteca compactada',
+  'settings.compactNothing': 'Nada que compactar',
+  'command.library.compact': 'Compactar la biblioteca',
 }
