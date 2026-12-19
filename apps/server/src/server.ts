@@ -69,7 +69,8 @@ export function createServer(config: ServerConfig) {
   const settings = createSettings(pool)
   const registration = createRegistration(pool, settings, config.registration ?? null)
   const limits = createLimits(pool, settings, (userId) => libraries.sizeOf(userId))
-  const countUsed = async (userId: string, tables: ReadonlySet<string> | 'all') => {
+  const afterPush = async (userId: string, tables: ReadonlySet<string> | 'all') => {
+    await libraries.compact(userId)
     if (tables !== 'all' && !USE_TABLES.some((table) => tables.has(table))) return
     await limits.markUsed(userId, (await libraries.filesInUse(userId)) ?? new Set())
   }
@@ -183,7 +184,7 @@ export function createServer(config: ServerConfig) {
     syncRoutes({
       storage,
       live,
-      pushed: countUsed,
+      pushed: afterPush,
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       async userOf(request) {
         const session = await sessionOf(auth, request)

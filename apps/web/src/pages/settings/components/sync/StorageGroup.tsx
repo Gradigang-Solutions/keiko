@@ -3,11 +3,12 @@ import { StorageBar } from '@/shared/ui/figures/StorageBar'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useServiceQuery } from '@/shared/hooks/read/useServiceQuery'
+import { CompactRow } from './CompactRow'
 
 export function StorageGroup() {
   const t = useT()
   const format = useFormat()
-  const { data: use } = useServiceQuery('account.storage.get', undefined)
+  const { data: use, reload } = useServiceQuery('account.storage.get', undefined)
   if (!use) return null
   return (
     <SettingsGroup
@@ -27,6 +28,7 @@ export function StorageGroup() {
       <div className="flex flex-col gap-3 p-4">
         <StorageBar use={use} />
       </div>
+      <CompactRow onDone={reload} />
     </SettingsGroup>
   )
 }

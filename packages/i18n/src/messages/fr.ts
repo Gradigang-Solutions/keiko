@@ -2133,5 +2133,15 @@ export const fr: Catalog = {
   'app.reload': 'Recharger',
   'settings.storage': 'Stockage',
   'settings.storageLimitInfo':
-    'Au-delà de la limite, la synchronisation s’arrête jusqu’à ce qu’il y ait de la place.',
+    'Au-delà de la limite, les médias attendent sur cet appareil qu’il y ait de la place.',
+  'settings.compact': 'Compacter la bibliothèque',
+  'settings.compactInfo':
+    'Libère la place prise par les propositions de l’IA et des applications connectées que vous avez déjà appliquées ou refusées.',
+  'settings.compactButton': 'Compacter',
+  'settings.compactConfirm': 'Compacter votre bibliothèque ?',
+  'settings.compactConfirmBody':
+    'Les propositions appliquées ou refusées gardent ce qui a été proposé et ce que vous avez accepté, mais plus les copies de chaque note modifiée. Les propositions en attente restent telles quelles. C’est irréversible.',
+  'settings.compacted': 'Bibliothèque compactée',
+  'settings.compactNothing': 'Rien à compacter',
+  'command.library.compact': 'Compacter la bibliothèque',
 }

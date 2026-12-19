@@ -2115,5 +2115,15 @@ export const it: Catalog = {
   'app.reload': 'Ricarica',
   'settings.storage': 'Spazio',
   'settings.storageLimitInfo':
-    'Oltre il limite, la sincronizzazione si ferma finché non c’è spazio.',
+    'Oltre il limite, i media restano su questo dispositivo finché non c’è spazio.',
+  'settings.compact': 'Compatta libreria',
+  'settings.compactInfo':
+    'Libera lo spazio occupato dalle proposte dell’IA e delle app collegate che hai già applicato o rifiutato.',
+  'settings.compactButton': 'Compatta',
+  'settings.compactConfirm': 'Compattare la libreria?',
+  'settings.compactConfirmBody':
+    'Le proposte applicate o rifiutate conservano ciò che è stato proposto e ciò che hai accettato, ma non più le copie di ogni nota modificata. Le proposte in attesa restano come sono. Non si può annullare.',
+  'settings.compacted': 'Libreria compattata',
+  'settings.compactNothing': 'Niente da compattare',
+  'command.library.compact': 'Compatta la libreria',
 }

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createTestApp } from '@keiko/commands/testing'
-import { hex, sha256, utf8 } from '@keiko/core'
+import { formatHlc, hex, sha256, utf8, type ProposalRow } from '@keiko/core'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { pool } from './syncBackend.ts'
 import { testServer, URL } from './testServer.ts'
@@ -239,6 +239,42 @@ test('an account keeps syncing over its storage limit; its files wait on the dev
   await call(admin, 'PUT', `/admin/accounts/${userId}/quota`, { quota: 'default' })
   expect((await mac.bus.execute('sync.run')).filesWaiting).toBeUndefined()
   expect(await stored()).toBe(true)
+})
+
+test('a push that frees much of a library compacts its file', async () => {
+  const userId = await newUser()
+  const session = await signIn(userId)
+  const mac = createTestApp({ server: { forUser: () => session.sync }, deviceId: 'mac' })
+  const proposal = (text: string): ProposalRow => ({
+    id: randomUUID(),
+    status: 'discarded',
+    source: { actor: 'ai', chatId: null },
+    items: [
+      {
+        itemId: randomUUID(),
+        commandId: 'note.update',
+        params: {},
+        status: 'accepted',
+        preview: [{ table: 'notes', id: randomUUID(), before: null, after: { text } }],
+      },
+    ],
+    createdAt: 1,
+    closedAt: 1,
+  })
+  const write = async (row: ProposalRow) => {
+    mac.clock.advance(1000)
+    await mac.store.transaction((tx) => tx.put('proposals', row), {
+      hlc: formatHlc({ ms: mac.clock.now(), counter: 0, node: 'mac' }),
+    })
+    await mac.bus.execute('sync.run')
+  }
+  const big = proposal('x'.repeat(12 * 1024 * 1024))
+  await write(big)
+  const grown = server.libraries.sizeOf(userId)
+  expect(grown).toBeGreaterThan(12 * 1024 * 1024)
+
+  await write({ ...big, items: proposal('').items })
+  expect(server.libraries.sizeOf(userId)).toBeLessThan(grown / 4)
 })
 
 test('an account reads its own storage and limit', async () => {

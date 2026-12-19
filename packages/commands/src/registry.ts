@@ -32,6 +32,7 @@ import * as exportCommands from './export/commands.ts'
 import * as importCommands from './import/commands.ts'
 import * as importQueries from './import/queries.ts'
 import * as library from './library/commands.ts'
+import * as libraryCompact from './library/compact.ts'
 import * as libraryDeleted from './library/deleted.ts'
 import * as nav from './nav/commands.ts'
 import * as onboarding from './onboarding/commands.ts'
@@ -75,6 +76,7 @@ const definedCommands = [
   ...aiAnalyses.commands,
   ...exportCommands.commands,
   ...library.commands,
+  ...libraryCompact.commands,
   ...libraryDeleted.commands,
 ] as const
 

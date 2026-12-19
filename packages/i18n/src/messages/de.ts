@@ -2122,5 +2122,16 @@ export const de: Catalog = {
   'app.updateAvailable': 'Eine neue Version von Keiko ist verfügbar',
   'app.reload': 'Neu laden',
   'settings.storage': 'Speicher',
-  'settings.storageLimitInfo': 'Über dem Limit stoppt die Synchronisierung, bis wieder Platz ist.',
+  'settings.storageLimitInfo':
+    'Über dem Limit warten Medien auf diesem Gerät, bis wieder Platz ist.',
+  'settings.compact': 'Bibliothek verdichten',
+  'settings.compactInfo':
+    'Gibt den Platz frei, den bereits übernommene oder abgelehnte Vorschläge der KI und verbundener Apps belegen.',
+  'settings.compactButton': 'Verdichten',
+  'settings.compactConfirm': 'Bibliothek verdichten?',
+  'settings.compactConfirmBody':
+    'Übernommene oder abgelehnte Vorschläge behalten, was vorgeschlagen und was angenommen wurde, aber nicht mehr die Kopien jeder geänderten Notiz. Offene Vorschläge bleiben unverändert. Das lässt sich nicht rückgängig machen.',
+  'settings.compacted': 'Bibliothek verdichtet',
+  'settings.compactNothing': 'Nichts zu verdichten',
+  'command.library.compact': 'Bibliothek verdichten',
 }

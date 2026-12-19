@@ -2067,5 +2067,16 @@ export const ja: Catalog = {
   'app.updateAvailable': 'Keiko の新しいバージョンがあります',
   'app.reload': '再読み込み',
   'settings.storage': 'ストレージ',
-  'settings.storageLimitInfo': '上限を超えると、空きができるまで同期が止まります。',
+  'settings.storageLimitInfo':
+    '上限を超えると、メディアは空きができるまでこのデバイスで待機します。',
+  'settings.compact': 'ライブラリを圧縮',
+  'settings.compactInfo':
+    '適用済みまたは却下済みの AI と接続アプリの提案が使っている領域を解放します。',
+  'settings.compactButton': '圧縮',
+  'settings.compactConfirm': 'ライブラリを圧縮しますか？',
+  'settings.compactConfirmBody':
+    '適用・却下済みの提案には、提案内容と承認した内容が残りますが、変更した各ノートのコピーは残りません。保留中の提案はそのままです。元に戻せません。',
+  'settings.compacted': 'ライブラリを圧縮しました',
+  'settings.compactNothing': '圧縮するものはありません',
+  'command.library.compact': 'ライブラリを圧縮',
 }

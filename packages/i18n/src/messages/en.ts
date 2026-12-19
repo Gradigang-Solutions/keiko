@@ -2087,5 +2087,15 @@ export const en = {
   'app.updateAvailable': 'A new version of Keiko is available',
   'app.reload': 'Reload',
   'settings.storage': 'Storage',
-  'settings.storageLimitInfo': 'Past the limit, sync stops until there’s room.',
+  'settings.storageLimitInfo': 'Past the limit, media wait on this device until there’s room.',
+  'settings.compact': 'Compact library',
+  'settings.compactInfo':
+    'Frees the space taken by AI and connected app proposals you’ve already applied or rejected.',
+  'settings.compactButton': 'Compact',
+  'settings.compactConfirm': 'Compact your library?',
+  'settings.compactConfirmBody':
+    'Proposals you’ve applied or rejected keep what was proposed and what you accepted, but no longer the copies of every note they changed. Pending proposals stay as they are. This can’t be undone.',
+  'settings.compacted': 'Library compacted',
+  'settings.compactNothing': 'Nothing to compact',
+  'command.library.compact': 'Compact the library',
 } as const

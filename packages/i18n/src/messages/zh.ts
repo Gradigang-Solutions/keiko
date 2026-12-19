@@ -1986,5 +1986,14 @@ export const zh: Catalog = {
   'app.updateAvailable': 'Keiko 有新版本',
   'app.reload': '重新加载',
   'settings.storage': '存储',
-  'settings.storageLimitInfo': '超出限额后，同步会暂停，直到有空间为止。',
+  'settings.storageLimitInfo': '超过上限后，媒体文件留在此设备上，有空间后再上传。',
+  'settings.compact': '压缩资料库',
+  'settings.compactInfo': '释放已应用或已拒绝的 AI 和已连接应用提议所占的空间。',
+  'settings.compactButton': '压缩',
+  'settings.compactConfirm': '压缩你的资料库？',
+  'settings.compactConfirmBody':
+    '已应用或已拒绝的提议会保留提议内容和你接受的部分，但不再保留其更改的每条笔记的副本。待处理的提议保持不变。此操作无法撤销。',
+  'settings.compacted': '资料库已压缩',
+  'settings.compactNothing': '没有可压缩的内容',
+  'command.library.compact': '压缩资料库',
 }

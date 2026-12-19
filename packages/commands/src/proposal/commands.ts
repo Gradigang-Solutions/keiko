@@ -169,6 +169,22 @@ const withItem = (
 const makesOf = (item: ProposalItem): readonly string[] =>
   item.makes ?? item.preview.filter((change) => change.before === null).map((change) => change.id)
 
+const KEPT_CLOSED = new Set(['cards', 'scheduleChanges'])
+
+export const closing = (proposal: ProposalRow): ProposalRow => ({
+  ...proposal,
+  items: proposal.items.map((item) => ({
+    ...item,
+    preview: item.preview.filter((change) => KEPT_CLOSED.has(change.table)),
+    makes: [...makesOf(item)],
+  })),
+})
+
+export const closedAlready = (proposal: ProposalRow) =>
+  proposal.items.every(
+    (item) => item.makes && item.preview.every((change) => KEPT_CLOSED.has(change.table)),
+  )
+
 /** As a whole value, never as part of a text. */
 function names(value: unknown, ids: ReadonlySet<string>): boolean {
   if (typeof value === 'string') return ids.has(value)
@@ -420,7 +436,11 @@ const proposalApply = defineCommand({
       results.push({ itemId: item.itemId, commandId: item.commandId, result: result ?? null })
     }
     const applied = await requireProposal(ctx, proposalId)
-    await ctx.store.put('proposals', { ...applied, status: 'applied', closedAt: ctx.clock.now() })
+    await ctx.store.put('proposals', {
+      ...closing(applied),
+      status: 'applied',
+      closedAt: ctx.clock.now(),
+    })
     return { applied: results.length, results }
   },
 })
@@ -440,7 +460,7 @@ const proposalDiscard = defineCommand({
       throw new CommandError('failed', `Proposal ${proposalId} was already applied`)
     }
     await ctx.store.put('proposals', {
-      ...proposal,
+      ...closing(proposal),
       status: 'discarded',
       closedAt: ctx.clock.now(),
     })
@@ -467,7 +487,7 @@ const proposalWithdraw = defineCommand({
       throw new CommandError('failed', `Proposal ${proposalId} was already applied`)
     }
     await ctx.store.put('proposals', {
-      ...proposal,
+      ...closing(proposal),
       status: 'discarded',
       closedAt: ctx.clock.now(),
       withdrawn: true,
