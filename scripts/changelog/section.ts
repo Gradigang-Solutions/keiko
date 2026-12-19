@@ -59,7 +59,12 @@ export function rewriteSection(
   const end = next === -1 ? lines.length : next
   const changes = grouped(lines.slice(start + 1, end))
   const intro = highlights?.trim() ? [`### Highlights\n\n${demoteHeadings(highlights.trim())}`] : []
-  const previous = next === -1 ? undefined : lines[next]?.slice(3).trim()
+  const final = !version.includes('-')
+  const previous = lines
+    .slice(end)
+    .filter((line) => line.startsWith('## '))
+    .map((line) => line.slice(3).trim())
+    .find((earlier) => !final || !earlier.includes('-'))
   const compare = previous
     ? [`**Full Changelog**: https://github.com/${repo}/compare/v${previous}...v${version}`]
     : []
