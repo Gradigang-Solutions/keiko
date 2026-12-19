@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { createTestApp } from '@keiko/commands/testing'
 import { formatHlc, hex, sha256, utf8, type ProposalRow } from '@keiko/core'
 import { afterAll, beforeAll, expect, test } from 'vitest'
@@ -275,6 +276,39 @@ test('a push that frees much of a library compacts its file', async () => {
 
   await write({ ...big, items: proposal('').items })
   expect(server.libraries.sizeOf(userId)).toBeLessThan(grown / 4)
+})
+
+async function syncADeck(userId: string) {
+  const session = await signIn(userId)
+  const mac = createTestApp({ server: { forUser: () => session.sync }, deviceId: 'mac' })
+  await mac.bus.execute('deck.create', { name: 'Mine', color: 'blue' })
+  await mac.bus.execute('sync.run')
+}
+
+test('a library file uses 16 KB pages, an older one from its next push', async () => {
+  const pageSize = (userId: string) => {
+    const db = new DatabaseSync(server.libraries.pathOf(userId), { readOnly: true })
+    try {
+      return db.prepare('PRAGMA page_size').get()!['page_size']
+    } finally {
+      db.close()
+    }
+  }
+  const fresh = await newUser()
+  await syncADeck(fresh)
+  expect(pageSize(fresh)).toBe(16 * 1024)
+
+  const older = await newUser()
+  const made = new DatabaseSync(server.libraries.pathOf(older))
+  made.exec('PRAGMA page_size = 4096')
+  made.exec('PRAGMA journal_mode = WAL')
+  made.exec(
+    'CREATE TABLE upload_parts (upload_id TEXT NOT NULL, part INTEGER NOT NULL, rows TEXT NOT NULL, PRIMARY KEY (upload_id, part))',
+  )
+  made.close()
+  expect(pageSize(older)).toBe(4096)
+  await syncADeck(older)
+  expect(pageSize(older)).toBe(16 * 1024)
 })
 
 test('an account reads its own storage and limit', async () => {

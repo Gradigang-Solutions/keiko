@@ -48,6 +48,8 @@ const SERVER_LAYOUT = 1
 
 const COMPACT_FREE_BYTES = 8 * 1024 * 1024
 
+const PAGE_SIZE = 16 * 1024
+
 function createTables(db: SqliteDriver) {
   const layout = Number(db.prepare('PRAGMA user_version').get()!['user_version'])
   if (layout > SERVER_LAYOUT) {
@@ -117,7 +119,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     close: closeLibrary,
     async open(userId) {
       const path = memory ? ':memory:' : pathOf(userId)
-      const db = openNodeSqlite(path)
+      const db = openNodeSqlite(path, { pageSize: PAGE_SIZE })
       try {
         db.exec(`PRAGMA journal_size_limit = ${COMPACT_FREE_BYTES}`)
         createTables(db)
@@ -287,11 +289,24 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
             Number(library.db.prepare(`PRAGMA ${name}`).get()?.[name] ?? 0)
           const page = pragma('page_size')
           const free = pragma('freelist_count') * page
-          if (free < COMPACT_FREE_BYTES || free * 4 < pragma('page_count') * page) return false
+          const resize = page !== PAGE_SIZE
+          if (!resize && (free < COMPACT_FREE_BYTES || free * 4 < pragma('page_count') * page)) {
+            return false
+          }
           library.reader?.close()
           library.reader = null
-          library.db.exec('VACUUM')
-          library.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+          if (resize) {
+            library.db.exec('PRAGMA journal_mode = DELETE')
+            try {
+              library.db.exec(`PRAGMA page_size = ${PAGE_SIZE}`)
+              library.db.exec('VACUUM')
+            } finally {
+              library.db.exec('PRAGMA journal_mode = WAL')
+            }
+          } else {
+            library.db.exec('VACUUM')
+            library.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+          }
           return true
         })
         library.queue = run.catch(() => undefined)
