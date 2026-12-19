@@ -1,5 +1,11 @@
 # @keiko/store-sqlite
 
+## 0.2.0-rc.1
+
+### Patch Changes
+
+- Server library files use 16 KB pages, an older one moving to them at its next compaction.
+
 ## 0.2.0-rc.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # @keiko/app
 
+## 0.5.0-rc.1
+
+### 🌟 Enhancements
+
+- a library takes up to a third less of the account's storage on the server by @sleiphir in #225
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.5.0-rc.0...v0.5.0-rc.1
+
 ## 0.5.0-rc.0
 
 ### 🚀 Features
