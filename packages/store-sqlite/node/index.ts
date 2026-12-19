@@ -16,8 +16,12 @@ import {
 
 export { createFilePool } from './pool.ts'
 
-export function openNodeSqlite(path: string, options: { readOnly?: boolean } = {}): SqliteDriver {
+export function openNodeSqlite(
+  path: string,
+  options: { readOnly?: boolean; pageSize?: number } = {},
+): SqliteDriver {
   const db = new DatabaseSync(path, { readOnly: options.readOnly ?? false })
+  if (options.pageSize) db.exec(`PRAGMA page_size = ${options.pageSize}`)
   // WAL lets a backup or a reader in another process see committed data while the store writes.
   if (path !== ':memory:' && !options.readOnly) db.exec('PRAGMA journal_mode = WAL')
   return {
