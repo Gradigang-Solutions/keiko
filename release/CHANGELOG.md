@@ -1,5 +1,13 @@
 # @keiko/app
 
+## 0.5.1
+
+### 🐛 Fixes
+
+- Anki 2.0 decks import their notes instead of none by @sleiphir in #227
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.5.0...v0.5.1
+
 ## 0.5.0
 
 ### Highlights
