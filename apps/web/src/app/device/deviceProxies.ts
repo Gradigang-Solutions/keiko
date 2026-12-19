@@ -22,7 +22,14 @@ export function deviceProxies(
   events: WorkerEvents,
 ): Pick<
   WebDevice,
-  'files' | 'exports' | 'libraryFiles' | 'registry' | 'serverStatus' | 'meta' | 'setMeta'
+  | 'files'
+  | 'exports'
+  | 'libraryFiles'
+  | 'registry'
+  | 'serverStatus'
+  | 'serverVersion'
+  | 'meta'
+  | 'setMeta'
 > {
   const files: PageFiles = {
     put: (file) => call(['files', 'put'], [file]) as Promise<string>,
@@ -47,6 +54,7 @@ export function deviceProxies(
     },
     registry,
     serverStatus: () => call(['serverStatus'], []) as Promise<ServerStatus>,
+    serverVersion: () => call(['serverVersion'], []) as Promise<string | null>,
     meta: (key) => call(['meta'], [key]),
     setMeta: (key, value) => call(['setMeta'], [key, value]) as Promise<void>,
   }

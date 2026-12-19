@@ -84,13 +84,19 @@ export function createFiles(config: FilesConfig) {
     }
   }
 
-  async function deleteListed(prefix: string, goes: (object: _Object) => boolean) {
+  async function deleteListed(
+    prefix: string,
+    goes: (object: _Object) => boolean,
+    kept: (object: _Object) => void = () => {},
+  ) {
     let count = 0
     const pages = paginateListObjectsV2({ client: internal }, { Bucket: bucket, Prefix: prefix })
     for await (const page of pages) {
-      const keys = (page.Contents ?? []).flatMap((object) =>
-        object.Key && goes(object) ? [{ Key: object.Key }] : [],
-      )
+      const keys = (page.Contents ?? []).flatMap((object) => {
+        if (object.Key && goes(object)) return [{ Key: object.Key }]
+        kept(object)
+        return []
+      })
       if (keys.length === 0) continue
       const deleted = await internal.send(
         new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys, Quiet: true } }),
@@ -132,7 +138,8 @@ export function createFiles(config: FilesConfig) {
 
     // The URL signs the size and the hash, so the store refuses other bytes.
     async upload(userId: string, hash: string, size: number) {
-      if ((await stat(userId, hash)) !== null) return { exists: true as const }
+      const stored = await stat(userId, hash)
+      if (stored !== null) return { exists: true as const, size: stored }
       const checksum = Buffer.from(hash, 'hex').toString('base64')
       const url = await sign(
         signer,
@@ -218,12 +225,19 @@ export function createFiles(config: FilesConfig) {
     // be used. One deleted while still wanted comes back with the next push that needs it.
     async deleteUnreferenced(userId: string, keep: ReadonlySet<string>, before: number) {
       const prefix = `${prefixOf(userId)}blobs/`
-      return deleteListed(
+      const stored = { bytes: 0, count: 0, sizes: new Map<string, number>() }
+      const deleted = await deleteListed(
         prefix,
         (object) =>
           !keep.has(object.Key!.slice(prefix.length)) &&
           (object.LastModified?.getTime() ?? Infinity) < before,
+        (object) => {
+          stored.bytes += object.Size ?? 0
+          stored.count += 1
+          stored.sizes.set(object.Key!.slice(prefix.length), object.Size ?? 0)
+        },
       )
+      return { deleted, stored }
     },
 
     async deleteUser(userId: string) {

@@ -13,6 +13,7 @@ export type Route =
   | { screen: 'noteType'; noteTypeId: string }
   | { screen: 'more' }
   | { screen: 'ai'; chatId?: string }
+  | { screen: 'admin'; tab?: AdminTab; userId?: string }
 
 export interface UiService {
   navigate(route: Route): void
@@ -34,6 +35,9 @@ export const settingsSections = [
   'data',
 ] as const
 export type SettingsSection = (typeof settingsSections)[number]
+
+export const adminTabs = ['overview', 'accounts', 'registration'] as const
+export type AdminTab = (typeof adminTabs)[number]
 
 export const searchFilters = ['all', 'cards', 'topics', 'decks'] as const
 export type SearchFilter = (typeof searchFilters)[number]

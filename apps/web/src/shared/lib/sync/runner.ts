@@ -5,6 +5,7 @@ import { settleOfflineSwitch } from '../account/switchAccount'
 import { signInUnderway } from '../account/auth/startSignIn'
 import { failure, heldBack, refusedAccount } from './failure'
 import type { ViewStore } from './view'
+import { APP_VERSION, compareVersions } from './versions'
 
 const MERGE_CHOSEN = 'attachMerge'
 
@@ -20,6 +21,7 @@ export function createSyncRunner(
   let asked = false
   /** A failure was shown and no sync worked since: the next ones fail quietly. */
   let failing = false
+  let wasFull = false
   let finished: { incoming: number } | null = null
   let quiet = false
   let held = false
@@ -91,7 +93,9 @@ export function createSyncRunner(
     set({ state: 'syncing', reason: null })
     try {
       const result = await bus.execute('sync.run')
-      set({ state: 'idle', expired: false })
+      set({ state: 'idle', expired: false, full: (result.filesWaiting ?? 0) > 0, behind: null })
+      const server = await device.serverVersion()
+      set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 })
       if (result.status === 'synced') finished = { incoming: result.incoming }
       // Once the library is attached (it has a generation), the choice has done its work.
       if (
@@ -150,10 +154,20 @@ export function createSyncRunner(
       if (byUser) set({ notice: { at, kind: 'reviewing' } })
     } else if (done) {
       failing = false
-      if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
+      if (view.full) {
+        if (byUser || !wasFull) set({ notice: { at, kind: 'synced', full: true } })
+      } else if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
+      wasFull = view.full
     } else if (view.state === 'failed') {
       if (byUser || !failing) {
-        set({ notice: { at, kind: 'failed', ...(view.reason ? { reason: view.reason } : {}) } })
+        set({
+          notice: {
+            at,
+            kind: 'failed',
+            ...(view.reason ? { reason: view.reason } : {}),
+            ...(view.behind ? { behind: view.behind } : {}),
+          },
+        })
       }
       failing = true
     } else if (view.state === 'offline' && byUser) {

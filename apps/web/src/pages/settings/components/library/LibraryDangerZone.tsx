@@ -2,7 +2,6 @@ import { SettingsGroup } from '@/shared/ui/SettingsGroup'
 import { useAccount } from '@/features/account'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useOpenLibrary } from '@/features/account'
-import { CleanUpRow } from './CleanUpRow'
 import { RemoveLibraryRow } from './RemoveLibraryRow'
 import { ReplaceLibraryRow } from './ReplaceLibraryRow'
 import { VersionsRow } from './VersionsRow'
@@ -16,7 +15,6 @@ export function LibraryDangerZone() {
     <SettingsGroup title={t('settings.group.danger')} tone="danger">
       <ReplaceLibraryRow signedIn={signedIn} />
       <VersionsRow signedIn={signedIn} />
-      <CleanUpRow />
       {!signedIn && library.accountId === null && <RemoveLibraryRow />}
     </SettingsGroup>
   )

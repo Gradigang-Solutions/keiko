@@ -119,6 +119,9 @@ function createFakeAccount(
         if (state.deleted) throw refuse('Sign in first')
         state.connections.delete(clientId)
       },
+      async storage() {
+        return { libraryBytes: 0, fileBytes: 0, usedBytes: 0, limit: null }
+      },
       async listSignInMethods() {
         return [...state.signInMethods].map(([id, method]) => ({ id, ...method }))
       },

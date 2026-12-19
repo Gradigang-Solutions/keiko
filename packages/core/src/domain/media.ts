@@ -46,6 +46,10 @@ export function renameMedia(text: string, rename: (name: string) => string | und
   return out + text.slice(last)
 }
 
+/** Anki keeps names with a leading `_` for templates and styling to use however they like. */
+export const mediaInUse = (name: string, named: ReadonlySet<string>) =>
+  name.startsWith('_') || named.has(name)
+
 export function mediaReferences(
   noteType: Pick<NoteTypeSnapshot, 'templates' | 'css'> | null,
   values: Readonly<Record<string, string>>,

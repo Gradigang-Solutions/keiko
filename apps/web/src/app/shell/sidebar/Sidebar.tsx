@@ -5,6 +5,7 @@ import { AccountStatus } from '@/features/account'
 import { NavGroup } from '@/shared/ui/nav/NavGroup'
 import { PinnedTopicsNav } from '@/features/topics'
 import { PendingNavItem } from '@/features/ai'
+import { AdminNavItem } from '@/features/admin'
 import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { saveView } from '@/shared/lib/screen/views'
 import { useView } from '@/shared/hooks/screen/useView'
@@ -42,6 +43,7 @@ export function Sidebar() {
       <PinnedTopicsNav rail={rail} />
       <NavGroup rail={rail} end>
         <PendingNavItem rail={rail} />
+        <AdminNavItem rail={rail} />
         <ScreenLink screen={settingsScreen} rail={rail} />
         <AccountStatus variant={rail ? 'rail' : 'sidebar'} />
       </NavGroup>

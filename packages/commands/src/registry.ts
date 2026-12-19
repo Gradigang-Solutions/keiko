@@ -1,4 +1,5 @@
 import * as account from './account/commands.ts'
+import * as admin from './admin/commands.ts'
 import * as aiAnalyses from './ai/analyses.ts'
 import * as aiChat from './ai/chat.ts'
 import * as ai from './ai/commands.ts'
@@ -66,6 +67,7 @@ const definedCommands = [
   ...sync.commands,
   ...importCommands.commands,
   ...account.commands,
+  ...admin.commands,
   ...ai.commands,
   ...aiChat.commands,
   ...aiExplain.commands,
@@ -106,6 +108,7 @@ const definedQueries = [
   ...onboarding.queries,
   ...commandQueries.queries,
   ...account.queries,
+  ...admin.queries,
   ...ai.queries,
   ...aiChat.queries,
   ...settingsQueries.queries,

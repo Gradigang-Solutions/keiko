@@ -11,6 +11,12 @@ export interface SyncView {
   lastSyncedAt: number | null
   tried: boolean
   reason: string | null
+  /** Files the account has no room for wait on this device. */
+  full: boolean
+  /** Refused: the server runs an older Keiko than this app (its version, when it says). */
+  behind: { version: string | null } | null
+  /** The server runs a newer Keiko: reloading brings it. */
+  newer: boolean
   dialog:
     | null
     | { kind: 'replaced'; count: number }
@@ -22,6 +28,8 @@ export interface SyncView {
     at: number
     kind: 'synced' | 'failed' | 'offline' | 'reviewing'
     reason?: string
+    full?: true
+    behind?: { version: string | null }
   }
 }
 
@@ -36,6 +44,9 @@ export function createViewStore() {
     lastSyncedAt: null,
     tried: false,
     reason: null,
+    full: false,
+    behind: null,
+    newer: false,
     dialog: null,
     watching: false,
     synced: null,

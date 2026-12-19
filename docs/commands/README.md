@@ -6,7 +6,7 @@ Every action that changes state in Keiko is a command on the command bus. UI, ke
 
 | File | Namespaces | Commands |
 |---|---|---|
-| [app.md](app.md) | `app`, `nav`, `ui` | 69 |
+| [app.md](app.md) | `app`, `nav`, `ui` | 70 |
 | [review.md](review.md) | `review` | 5 |
 | [note.md](note.md) | `note`, `noteType` | 15 |
 | [card.md](card.md) | `card` | 9 |
@@ -16,9 +16,10 @@ Every action that changes state in Keiko is a command on the command bus. UI, ke
 | [proposal.md](proposal.md) | `proposal` | 5 |
 | [settings.md](settings.md) | `settings`, `shortcut` | 31 |
 | [data.md](data.md) | `account`, `device`, `sync`, `import`, `export`, `library`, `stats`, `onboarding` | 21 |
-| [queries.md](queries.md) | read-only queries | 57 |
+| [admin.md](admin.md) | `admin` | 12 |
+| [queries.md](queries.md) | read-only queries | 64 |
 
-**Total: 209 commands + 57 queries.**
+**Total: 222 commands + 64 queries.**
 
 ## Naming
 

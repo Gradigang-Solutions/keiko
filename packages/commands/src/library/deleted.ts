@@ -1,8 +1,5 @@
-import { mediaReferences, type CardRow } from '@keiko/core'
+import { mediaInUse, mediaReferences, type CardRow } from '@keiko/core'
 import { defineCommand } from '../define.ts'
-
-/** Anki keeps names with a leading `_` for templates and styling to use however they like. */
-const inUse = (name: string, named: ReadonlySet<string>) => name.startsWith('_') || named.has(name)
 
 /** Can't be undone, and empties the undo history, which could otherwise bring some of it back. */
 const libraryDeletedPurge = defineCommand({
@@ -57,7 +54,7 @@ const libraryDeletedPurge = defineCommand({
       for (const name of mediaReferences(type, {})) named.add(name)
     }
     const media = await ctx.store.all('media')
-    const goneMedia = media.filter((file) => file.deleted || !inUse(file.name, named))
+    const goneMedia = media.filter((file) => file.deleted || !mediaInUse(file.name, named))
     await ctx.store.removeAll(
       'media',
       'id',

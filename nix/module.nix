@@ -69,6 +69,7 @@ let
           default = { };
           example = {
             FILES_MAX_SIZE = "104857600";
+            REGISTRATION = "invite";
           };
           description = "More environment for the server, added to and overriding what the module sets.";
         };

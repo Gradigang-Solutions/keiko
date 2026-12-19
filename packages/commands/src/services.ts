@@ -1,6 +1,7 @@
 import type { AgentTools, Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type { Chats, SyncRow } from '@keiko/core'
+import type { AdminService } from '@keiko/data'
 import type { DeviceReminders } from './account/reminders.ts'
 import type { Answers } from './ai/answers.ts'
 import type { Progress, Signal } from './define.ts'
@@ -20,6 +21,7 @@ export interface Services {
   ui?: UiService
   auth?: AuthService
   account?: AccountService
+  admin?: AdminService
   exports?: ExportService
   blobs?: BlobService
   documents?: DocumentService
@@ -41,7 +43,12 @@ export interface DocumentService {
 
 export interface SyncService {
   /** `replaced`: the server's library was replaced while this device has changes. */
-  run(): Promise<{ status: 'synced' | 'replaced'; incoming: number; pushed: number }>
+  run(): Promise<{
+    status: 'synced' | 'replaced'
+    incoming: number
+    pushed: number
+    filesWaiting?: number
+  }>
   /** The replaced library is kept on this device as an earlier version. */
   download(): Promise<{ backupId: string }>
   /** A new generation, which other devices download; the server keeps the old one as a backup. */
@@ -99,6 +106,12 @@ export interface AccountService {
   removeConnection(clientId: string): Promise<void>
   /** Passkeys and providers; `kind` is `passkey` or the provider's name. */
   listSignInMethods(): Promise<{ id: string; kind: string; name: string | null; addedAt: number }[]>
+  storage(): Promise<{
+    libraryBytes: number
+    fileBytes: number
+    usedBytes: number
+    limit: number | null
+  }>
   /** Needs a fresh sign-in; the account's last one is refused. */
   removeSignInMethod(id: string): Promise<void>
   renamePasskey(id: string, name: string): Promise<void>

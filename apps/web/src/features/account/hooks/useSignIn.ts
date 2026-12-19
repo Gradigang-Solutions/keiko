@@ -7,6 +7,8 @@ import { signInWithPasskey, signInWithProvider } from '@/shared/lib/account/auth
 import type { Provider } from '@/shared/lib/account/auth/authClient'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { messageOf } from '@/shared/lib/errors'
+import { signUpRefusal } from '@/shared/lib/account/auth/invite'
+import { SignInError } from '@/shared/lib/account/auth/authClient'
 import { useBusy } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
@@ -65,7 +67,10 @@ export function useSignIn(onDone?: () => void) {
         const result = await ceremony()
         if (result !== null) await then(result)
       },
-      (failure) => setError(messageOf(failure)),
+      (failure) => {
+        const refusal = failure instanceof SignInError ? signUpRefusal(failure.reason) : null
+        setError(refusal ? t(`signIn.${refusal}`) : messageOf(failure))
+      },
     )
   }
 

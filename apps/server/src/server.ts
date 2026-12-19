@@ -5,6 +5,10 @@ import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import { getMigrations } from 'better-auth/db/migration'
 import { Hono } from 'hono'
 import type { Pool } from 'pg'
+import { adminRoutes } from './admin/routes.ts'
+import { createRegistration, type RegistrationMode } from './admin/registration.ts'
+import { createLimits } from './admin/limits.ts'
+import { createSettings } from './admin/settings.ts'
 import { signInMethodRoutes } from './auth/methods.ts'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
@@ -25,8 +29,10 @@ import { createReminders } from './reminders/send.ts'
 
 export interface ServerConfig extends Omit<
   AuthConfig,
-  'tokens' | 'deleteFiles' | 'deleteLibrary' | 'mcpResource'
+  'tokens' | 'deleteFiles' | 'deleteLibrary' | 'mcpResource' | 'registration'
 > {
+  /** Set by the host: the admin page shows it and can't change it. */
+  registration?: RegistrationMode
   dataDir: string
   snapshotDir?: string
   /** Without it, file routes are off and pushes aren't checked for files. */
@@ -35,10 +41,13 @@ export interface ServerConfig extends Omit<
   publicPerMinute?: number
   /** Without it, no reminders are sent. */
   push?: PushSender
+  version?: string
 }
 
 // Set by the proxy in front, overwriting what the client sent; without one, every client shares one limit.
 const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'direct'
+
+const USE_TABLES = ['cards', 'notes', 'noteTypes', 'media', 'materials']
 
 export function createServer(config: ServerConfig) {
   const { pool } = config
@@ -57,17 +66,36 @@ export function createServer(config: ServerConfig) {
     server: createSyncService(libraries.storage, { onChanged: live.changed }),
   })
   const apiUrl = config.publicUrl.replace(/\/$/, '')
-  const auth = createAuth({
-    ...config,
-    tokens,
-    mcpResource: `${apiUrl}/mcp`,
-    deleteLibrary: async (userId) => {
+  const settings = createSettings(pool)
+  const registration = createRegistration(pool, settings, config.registration ?? null)
+  const limits = createLimits(pool, settings, (userId) => libraries.sizeOf(userId))
+  const countUsed = async (userId: string, tables: ReadonlySet<string> | 'all') => {
+    if (tables !== 'all' && !USE_TABLES.some((table) => tables.has(table))) return
+    await limits.markUsed(userId, (await libraries.filesInUse(userId)) ?? new Set())
+  }
+  const providers = (['google', 'github', 'discord'] as const).filter(
+    (name) => config.providers[name],
+  )
+  const removal = {
+    pool,
+    deleteLibrary: async (userId: string) => {
       await libraries.deleteUser(userId)
       await mcpLibraries.deleteUser(userId)
     },
     ...(files ? { deleteFiles: (userId: string) => files.deleteUser(userId) } : {}),
+  }
+  const auth = createAuth({
+    ...config,
+    ...removal,
+    tokens,
+    registration,
+    mcpResource: `${apiUrl}/mcp`,
   })
   const app = new Hono()
+  app.use('*', async (c, next) => {
+    await next()
+    if (config.version) c.res.headers.set('Keiko-Version', config.version)
+  })
   app.use('*', sameAccount(auth))
 
   // The host restarts what isn't up.
@@ -80,6 +108,7 @@ export function createServer(config: ServerConfig) {
       return c.json({ ok: false }, 503)
     }
   })
+  app.get('/version', (c) => c.json({ version: config.version ?? null }))
   // Better Auth matches requests on its public path: a proxy serving the API under a path strips
   // it, so it's put back.
   const publicPath = new URL(config.publicUrl).pathname.replace(/\/$/, '')
@@ -97,12 +126,44 @@ export function createServer(config: ServerConfig) {
       tokens,
       publicLimit: createRateLimit({ max: config.publicPerMinute ?? 10, windowMs: 60_000 }),
       clientOf,
-      providers: (['google', 'github', 'discord'] as const).filter(
-        (name) => config.providers[name],
-      ),
+      providers,
+      registration,
+    }),
+  )
+  let collecting: Promise<number> | null = null
+  const collect = files
+    ? () =>
+        (collecting ??= collectFiles({
+          pool,
+          files,
+          limits,
+          referencedFiles: (userId) => libraries.referencedFiles(userId),
+          filesInUse: (userId) => libraries.filesInUse(userId),
+        }).finally(() => (collecting = null)))
+    : null
+  app.route(
+    '/',
+    adminRoutes({
+      auth,
+      pool,
+      registration,
+      limits,
+      providers,
+      dataDir: config.dataDir,
+      files,
+      mcpSize: (userId) => mcpLibraries.sizeOf(userId),
+      rowCounts: (userId) => libraries.rowCounts(userId),
+      removal,
     }),
   )
   app.route('/', signInMethodRoutes(pool, auth))
+  app.get('/account/storage', async (c) => {
+    const session = await sessionOf(auth, c.req.raw)
+    if (!session) return c.json({ error: 'Sign in first' }, 401)
+    const usage = (await limits.usages([session.user.id])).get(session.user.id)!
+    const { libraryBytes, fileBytes, usedBytes, limit } = usage
+    return c.json({ libraryBytes, fileBytes, usedBytes, limit })
+  })
   const { storage } = libraries
   app.route('/', deviceRoutes(pool, auth))
   app.route('/', reminderRoutes(pool, auth, config.push?.publicKey ?? null))
@@ -116,12 +177,13 @@ export function createServer(config: ServerConfig) {
       issuer: `${apiUrl}/auth`,
     }),
   )
-  if (files) app.route('/', fileRoutes(auth, files, pool))
+  if (files) app.route('/', fileRoutes(auth, files, pool, limits))
   app.route(
     '/',
     syncRoutes({
       storage,
       live,
+      pushed: countUsed,
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       async userOf(request) {
         const session = await sessionOf(auth, request)
@@ -133,14 +195,6 @@ export function createServer(config: ServerConfig) {
       },
     }),
   )
-  const collect = files
-    ? () =>
-        collectFiles({
-          pool,
-          files,
-          referencedFiles: (userId) => libraries.referencedFiles(userId),
-        })
-    : null
   const reminders = createReminders({
     pool,
     libraries: mcpLibraries,
@@ -154,7 +208,17 @@ export function createServer(config: ServerConfig) {
       return session !== null && session.expiresAt > new Date()
     },
   })
-  return { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles: collect }
+  return {
+    app,
+    auth,
+    files,
+    libraries,
+    limits,
+    mcpLibraries,
+    live,
+    reminders,
+    collectFiles: collect,
+  }
 }
 
 /**

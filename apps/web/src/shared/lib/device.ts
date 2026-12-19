@@ -57,6 +57,7 @@ export interface WebDevice {
   library: Library
   registry: PageRegistry
   serverStatus(): Promise<ServerStatus>
+  serverVersion(): Promise<string | null>
   meta(key: string): Promise<unknown>
   setMeta(key: string, value: unknown): Promise<void>
 }

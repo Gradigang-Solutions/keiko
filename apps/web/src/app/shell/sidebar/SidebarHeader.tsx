@@ -1,4 +1,5 @@
 import { PanelLeft } from 'lucide-react'
+import { AppVersion } from '@/shared/ui/page/AppVersion'
 import { LogoMark } from '@/shared/ui/page/LogoMark'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -28,26 +29,8 @@ export function SidebarHeader({ expanded }: { expanded: boolean }) {
         <div className="font-serif text-lg leading-none font-medium tracking-heading [text-box:trim-both_cap_alphabetic]">
           Keiko
         </div>
-        <Version />
+        <AppVersion className="leading-none [text-box:trim-both_cap_alphabetic]" />
       </div>
     </div>
-  )
-}
-
-const version = import.meta.env.KEIKO_VERSION
-
-function Version() {
-  const t = useT()
-  return (
-    <a
-      href={`https://github.com/Gradigang-Solutions/keiko/releases/tag/v${version}`}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={t('shell.releaseNotes', { version })}
-      title={t('shell.releaseNotes', { version })}
-      className="font-mono text-meta leading-none text-ink-4 [text-box:trim-both_cap_alphabetic] hover:text-ink-2"
-    >
-      {version}
-    </a>
   )
 }

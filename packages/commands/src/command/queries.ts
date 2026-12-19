@@ -34,6 +34,7 @@ export interface CommandListItem {
     listed: boolean
     picks?: PickerKind
     account?: true
+    admin?: true
   }
 }
 
@@ -109,6 +110,7 @@ const commandList = defineQuery({
           listed: listedOf(command, item),
           ...(command.palette?.picks ? { picks: command.palette.picks } : {}),
           ...(command.palette?.account ? { account: true as const } : {}),
+          ...(command.palette?.admin ? { admin: true as const } : {}),
         },
       })
     }

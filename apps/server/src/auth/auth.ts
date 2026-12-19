@@ -5,13 +5,14 @@ import { mcp } from '@better-auth/mcp'
 import { passkey } from '@better-auth/passkey'
 // oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- lets TypeScript name the passkey plugin's types in the inferred `Auth`
 import type {} from '@simplewebauthn/server'
-import { betterAuth, type Session } from 'better-auth'
-import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
+import { betterAuth, type GoogleOptions, type Session } from 'better-auth'
+import { APIError, createAuthMiddleware, getOAuthState, getSessionFromCtx } from 'better-auth/api'
 import { getCurrentAdapter, type BetterAuthPlugin } from 'better-auth'
 import { parseCookies } from 'better-auth/cookies'
 import { bearer, jwt, multiSession } from 'better-auth/plugins'
 import type { Pool } from 'pg'
 import { passkeyEmail, UNNAMED_ACCOUNT } from '@keiko/commands'
+import { refusalMessages, type Refusal, type Registration } from '../admin/registration.ts'
 import { deleteServerData } from '../schema.ts'
 import type { Tokens } from './tokens.ts'
 
@@ -20,6 +21,8 @@ export interface OAuthClient {
   clientId: string
   clientSecret: string
 }
+
+type GoogleClient = OAuthClient & Pick<GoogleOptions, 'verifyIdToken' | 'getUserInfo'>
 
 export interface AuthConfig {
   pool: Pool
@@ -30,16 +33,33 @@ export interface AuthConfig {
   /** Also the passkeys' relying party. */
   appUrl: string
   trustedOrigins: readonly string[]
-  providers: { google?: OAuthClient; github?: OAuthClient; discord?: OAuthClient }
+  providers: { google?: GoogleClient; github?: OAuthClient; discord?: OAuthClient }
   /** Seconds. */
   freshAge?: number
   rateLimit?: boolean
   deleteFiles?: (userId: string) => Promise<void>
   deleteLibrary: (userId: string) => Promise<void>
+  registration: Registration
 }
 
 export type RegistrationGrant =
-  { purpose: 'signup'; userId: string } | { purpose: 'recover'; userId: string; keyHash: string }
+  | { purpose: 'signup'; userId: string; invite: string | null }
+  | { purpose: 'recover'; userId: string; keyHash: string }
+
+const refusalCodes: Record<Refusal, string> = {
+  registrationClosed: 'registration_closed',
+  inviteInvalid: 'invite_invalid',
+}
+
+const refusalError = (refusal: Refusal) =>
+  new APIError('FORBIDDEN', { message: refusalMessages[refusal], code: refusalCodes[refusal] })
+
+async function oauthInvite(body: unknown): Promise<string | null> {
+  const asked = (body as { additionalData?: { invite?: unknown } } | undefined)?.additionalData
+  const state = (await getOAuthState().catch(() => null)) as { invite?: unknown } | null
+  const invite = asked?.invite ?? state?.invite
+  return typeof invite === 'string' ? invite : null
+}
 
 export const hashRecoveryKey = (key: string) =>
   createHash('sha256')
@@ -140,6 +160,35 @@ const multiSessionCookies = (): BetterAuthPlugin => ({
 
 export type Auth = ReturnType<typeof createAuth>
 
+type Removal = Pick<AuthConfig, 'pool' | 'deleteLibrary' | 'deleteFiles'>
+
+async function emptyAccount(
+  config: Removal,
+  userId: string,
+  signOut: (userId: string) => Promise<void>,
+) {
+  await signOut(userId)
+  await config.deleteLibrary(userId)
+  await config.deleteFiles?.(userId)
+  await deleteServerData(config.pool, userId)
+}
+
+async function sweepAccount(config: Removal, userId: string) {
+  const failed = (
+    await Promise.allSettled([deleteServerData(config.pool, userId), config.deleteLibrary(userId)])
+  ).flatMap((result) => (result.status === 'rejected' ? [result.reason as unknown] : []))
+  if (failed.length > 0) throw new AggregateError(failed, 'Deleting the account left data')
+}
+
+export async function deleteAccount(auth: Auth, config: Removal, userId: string) {
+  const context = await auth.$context
+  await emptyAccount(config, userId, async (id) => {
+    await context.internalAdapter.deleteUserSessions(id)
+  })
+  await context.internalAdapter.deleteUser(userId)
+  await sweepAccount(config, userId)
+}
+
 export function createAuth(config: AuthConfig) {
   const { pool, tokens } = config
   const origins = [config.appUrl, ...config.trustedOrigins]
@@ -148,7 +197,8 @@ export function createAuth(config: AuthConfig) {
     const payload = context ? tokens.check(context) : null
     const userId = payload?.['userId']
     if (typeof userId === 'string' && payload?.['purpose'] === 'signup') {
-      return { purpose: 'signup', userId }
+      const invite = payload['invite']
+      return { purpose: 'signup', userId, invite: typeof invite === 'string' ? invite : null }
     }
     const keyHash = payload?.['keyHash']
     if (
@@ -203,33 +253,50 @@ export function createAuth(config: AuthConfig) {
       },
       // A provider identity whose email isn't verified is refused, whatever the provider:
       // signing up, linking and signing in again.
-      validateUserInfo({ user, source }) {
-        if (source.method !== 'oauth' || user.emailVerified === true) return
-        const provider = providerNames[source.oauth?.providerId ?? ''] ?? 'your provider'
-        return {
-          error: 'email_not_verified',
-          errorDescription: `Verify your email with ${provider} first`,
+      async validateUserInfo({ user, source }, ctx) {
+        if (source.method !== 'oauth') return
+        if (user.emailVerified !== true) {
+          const provider = providerNames[source.oauth?.providerId ?? ''] ?? 'your provider'
+          return {
+            error: 'email_not_verified',
+            errorDescription: `Verify your email with ${provider} first`,
+          }
         }
+        if (source.action !== 'create-user') return
+        const refusal = await config.registration.admit({
+          method: source.oauth?.providerId ?? '',
+          invite: await oauthInvite(ctx?.body),
+        })
+        if (!refusal) return
+        return { error: refusalCodes[refusal], errorDescription: refusalMessages[refusal] }
       },
       deleteUser: {
         enabled: true,
         // Devices are signed out first, so none adds anything while the rest goes. If Better Auth's
         // own deletion then fails, the account remains, empty, and deleting it again finishes.
         async beforeDelete(user) {
-          await (await auth.$context).internalAdapter.deleteUserSessions(user.id)
-          await config.deleteLibrary(user.id)
-          await config.deleteFiles?.(user.id)
-          await deleteServerData(pool, user.id)
+          if (await config.registration.isAdmin(user.id)) {
+            throw new APIError('FORBIDDEN', {
+              message: 'The admin’s account can’t be deleted',
+              code: 'ADMIN_ACCOUNT',
+            })
+          }
+          await emptyAccount(config, user.id, async (id) => {
+            await (await auth.$context).internalAdapter.deleteUserSessions(id)
+          })
         },
         // Once the user is gone: what a request already under way recorded meanwhile, its file too.
         async afterDelete(user) {
-          const failed = (
-            await Promise.allSettled([
-              deleteServerData(pool, user.id),
-              config.deleteLibrary(user.id),
-            ])
-          ).flatMap((result) => (result.status === 'rejected' ? [result.reason as unknown] : []))
-          if (failed.length > 0) throw new AggregateError(failed, 'Deleting the account left data')
+          await sweepAccount(config, user.id)
+        },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          async after(user) {
+            await config.registration.claimFirstAdmin(user.id)
+          },
         },
       },
     },
@@ -293,6 +360,11 @@ export function createAuth(config: AuthConfig) {
               throw new APIError('BAD_REQUEST', { message: 'Register with createSession' })
             }
             if (grant.purpose === 'signup') {
+              const refusal = await config.registration.admit({
+                method: 'passkey',
+                invite: grant.invite,
+              })
+              if (refusal) throw refusalError(refusal)
               // The account is made once the passkey is verified: no email, nothing that
               // identifies the person; a placeholder no sign-in can ever match.
               await ctx.context.internalAdapter.createUser(

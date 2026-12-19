@@ -2,6 +2,7 @@ import { CommandError } from '@keiko/commands'
 import { SyncHttpError } from '@keiko/data'
 import { messageOf } from '../errors'
 import type { SyncView } from './view'
+import { SERVER_BEHIND } from './versions'
 
 export const refusedAccount = (error: unknown) =>
   error instanceof SyncHttpError && error.reason === 'anotherAccount'
@@ -10,6 +11,9 @@ export const heldBack = (error: unknown) =>
   error instanceof CommandError && error.code === 'unavailable'
 
 export function failure(error: unknown): Partial<SyncView> {
+  if (error instanceof SyncHttpError && error.reason === SERVER_BEHIND) {
+    return { state: 'failed', reason: null, behind: { version: error.message || null } }
+  }
   if (refusedAccount(error)) {
     return { state: 'idle', reason: null, dialog: { kind: 'anotherAccount' } }
   }
