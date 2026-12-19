@@ -100,7 +100,12 @@ function parseObject(text: string): Record<string, unknown> {
 }
 
 type Json = Record<string, unknown>
-const jsonNum = (value: unknown, fallback = 0) => (typeof value === 'number' ? value : fallback)
+function jsonNum(value: unknown, fallback = 0): number {
+  if (typeof value === 'number') return value
+  if (typeof value !== 'string' || value.trim() === '') return fallback
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
 const jsonStr = (value: unknown) => (typeof value === 'string' ? value : '')
 const jsonArr = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 const jsonObj = (value: unknown): Json =>
@@ -108,38 +113,40 @@ const jsonObj = (value: unknown): Json =>
 const numbers = (value: unknown) => jsonArr(value).filter((v): v is number => typeof v === 'number')
 
 function readLegacySetup(col: Row) {
-  const noteTypes = Object.values(parseObject(str(col['models']))).map((value): AnkiNoteType => {
-    const model = jsonObj(value)
-    return {
-      id: jsonNum(model['id']),
-      name: jsonStr(model['name']),
-      kind: model['type'] === 1 ? 'cloze' : 'normal',
-      css: jsonStr(model['css']),
-      sortField: jsonNum(model['sortf']),
-      modified: jsonNum(model['mod']),
-      fields: jsonArr(model['flds'])
-        .map(jsonObj)
-        .map((field) => ({
-          ord: jsonNum(field['ord']),
-          name: jsonStr(field['name']),
-          description: jsonStr(field['description']),
-          plainText: field['plainText'] === true,
-        })),
-      templates: jsonArr(model['tmpls'])
-        .map(jsonObj)
-        .map((template) => ({
-          ord: jsonNum(template['ord']),
-          name: jsonStr(template['name']),
-          front: jsonStr(template['qfmt']),
-          back: jsonStr(template['afmt']),
-        })),
-    }
-  })
-  const decks = Object.values(parseObject(str(col['decks']))).map((value): AnkiDeck => {
+  const noteTypes = Object.entries(parseObject(str(col['models']))).map(
+    ([key, value]): AnkiNoteType => {
+      const model = jsonObj(value)
+      return {
+        id: jsonNum(model['id'], jsonNum(key)),
+        name: jsonStr(model['name']),
+        kind: model['type'] === 1 ? 'cloze' : 'normal',
+        css: jsonStr(model['css']),
+        sortField: jsonNum(model['sortf']),
+        modified: jsonNum(model['mod']),
+        fields: jsonArr(model['flds'])
+          .map(jsonObj)
+          .map((field) => ({
+            ord: jsonNum(field['ord']),
+            name: jsonStr(field['name']),
+            description: jsonStr(field['description']),
+            plainText: field['plainText'] === true,
+          })),
+        templates: jsonArr(model['tmpls'])
+          .map(jsonObj)
+          .map((template) => ({
+            ord: jsonNum(template['ord']),
+            name: jsonStr(template['name']),
+            front: jsonStr(template['qfmt']),
+            back: jsonStr(template['afmt']),
+          })),
+      }
+    },
+  )
+  const decks = Object.entries(parseObject(str(col['decks']))).map(([key, value]): AnkiDeck => {
     const deck = jsonObj(value)
     const filtered = deck['dyn'] === 1 || deck['dyn'] === true
     return {
-      id: jsonNum(deck['id']),
+      id: jsonNum(deck['id'], jsonNum(key)),
       path: jsonStr(deck['name']).split('::'),
       description: jsonStr(deck['desc']),
       filtered,
@@ -149,7 +156,7 @@ function readLegacySetup(col: Row) {
       reviewLimit: typeof deck['reviewLimit'] === 'number' ? deck['reviewLimit'] : null,
     }
   })
-  const presets = Object.values(parseObject(str(col['dconf']))).map((value): AnkiPreset => {
+  const presets = Object.entries(parseObject(str(col['dconf']))).map(([key, value]): AnkiPreset => {
     const conf = jsonObj(value)
     const fresh = jsonObj(conf['new'])
     const lapse = jsonObj(conf['lapse'])
@@ -159,7 +166,7 @@ function readLegacySetup(col: Row) {
       .map(numbers)
       .find((list) => list.length > 0)
     return {
-      id: jsonNum(conf['id']),
+      id: jsonNum(conf['id'], jsonNum(key)),
       name: jsonStr(conf['name']),
       learnSteps: numbers(fresh['delays']),
       relearnSteps: numbers(lapse['delays']),
