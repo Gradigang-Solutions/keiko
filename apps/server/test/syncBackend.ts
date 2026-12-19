@@ -13,12 +13,10 @@ import { join } from 'node:path'
 import { createSqliteLibraries, type SqliteLibraries } from '@keiko/store-sqlite/server'
 import { Pool } from 'pg'
 import { syncRoutes } from '../src/sync/routes.ts'
+import { databaseUrl } from './database.ts'
 
-/** The local stack's (`docker compose up`), or KEIKO_TEST_DATABASE_URL. */
-export const pool = new Pool({
-  connectionString:
-    process.env['KEIKO_TEST_DATABASE_URL'] ?? 'postgres://keiko:keiko@localhost:5432/keiko',
-})
+/** `keiko_test` on the local stack's Postgres (`docker compose up`), or KEIKO_TEST_DATABASE_URL. */
+export const pool = new Pool({ connectionString: databaseUrl })
 
 /** The bearer token is the user id, as its own session. */
 function bearerUser(request: Request) {

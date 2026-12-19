@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { Client, Pool } from 'pg'
 import { expect, test } from 'vitest'
 import { createServer, migrateAll } from '../../src/server.ts'
+import { databaseUrl as base } from '../database.ts'
 import { FROZEN } from './freeze.ts'
 
-const base = process.env['KEIKO_TEST_DATABASE_URL'] ?? 'postgres://keiko:keiko@localhost:5432/keiko'
 const dumps = readdirSync(import.meta.dirname).filter((name) => name.endsWith('.sql'))
 
 async function withDatabase(dump: string, use: (url: string) => Promise<void>) {
@@ -77,6 +77,12 @@ test.each(dumps)('a database stored by %s upgrades and keeps its accounts', asyn
       expect(reminders.rows).toEqual([
         { device_id: FROZEN.deviceId, daily_time: '09:00', streak_time: '21:00' },
       ])
+      const access = await server.app.fetch(
+        new Request('http://localhost:4100/admin/access', {
+          headers: { authorization: `Bearer ${FROZEN.token}` },
+        }),
+      )
+      expect(await access.json()).toEqual({ admin: true })
     } finally {
       await server.libraries.close()
       await server.mcpLibraries.close()

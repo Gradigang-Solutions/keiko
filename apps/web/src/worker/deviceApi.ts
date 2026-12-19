@@ -28,6 +28,7 @@ export function deviceApi({
   bus,
   store,
   server,
+  serverVersion,
   files,
   exports,
   libraryFiles,
@@ -36,6 +37,7 @@ export function deviceApi({
   bus: Bus
   store: SqliteStore
   server: ReturnType<typeof createHttpSyncServer>
+  serverVersion: () => string | null
   files: DeviceFiles
   exports: WebExports
   libraryFiles: ReturnType<typeof libraryFileService>
@@ -105,6 +107,7 @@ export function deviceApi({
       rename: (libraryId: string, name: string) => registry.rename(libraryId, name),
     },
     serverStatus: () => server.status(),
+    serverVersion,
     releaseRows: () => store.release(),
     meta: (key: string) => store.meta(key),
     setMeta: (key: string, value: never) => store.setMeta(key, value),

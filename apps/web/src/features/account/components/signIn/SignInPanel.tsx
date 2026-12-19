@@ -7,6 +7,7 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { RecoverForm } from './RecoverForm'
 import { SignInButtons } from './SignInButtons'
 import { useSignIn } from '../../hooks/useSignIn'
+import { useSignUps } from '../../hooks/useSignUps'
 
 export interface SignInState {
   view: 'main' | 'recover'
@@ -29,6 +30,7 @@ export function SignInPanel({
   const { busy, error } = signIn
   useEffect(() => onState?.({ view, busy }), [view, busy, onState])
   const passkeys = hasPasskeys()
+  const signUps = useSignUps()
 
   if (view === 'recover')
     return (
@@ -45,7 +47,7 @@ export function SignInPanel({
   return (
     <div className="flex flex-col gap-2.5">
       <SignInButtons busy={busy} onPasskey={signIn.passkey} onProvider={signIn.provider} />
-      {passkeys && !signInUnderway() && (
+      {passkeys && !signInUnderway() && !signUps.shut && signUps.passkey && (
         <>
           <LabeledDivider className="my-1.5">{t('signIn.or')}</LabeledDivider>
           <Button

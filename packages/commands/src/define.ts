@@ -40,6 +40,7 @@ export interface PaletteInfo {
   readonly listed?: boolean
   readonly picks?: PickerKind
   readonly account?: true
+  readonly admin?: true
 }
 
 export type Schema = z.ZodType | undefined

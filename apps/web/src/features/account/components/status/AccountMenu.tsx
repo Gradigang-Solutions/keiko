@@ -87,11 +87,15 @@ export function AccountMenu({
         <MenuIcon icon={UserPlus} />
         {t('switcher.addAccount')}
       </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem onSelect={() => run('nav.settings.open')}>
-        <MenuIcon icon={Settings} />
-        {t('screen.settings')}
-      </DropdownMenuItem>
+      {variant !== 'sidebar' && variant !== 'rail' && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => run('nav.settings.open')}>
+            <MenuIcon icon={Settings} />
+            {t('screen.settings')}
+          </DropdownMenuItem>
+        </>
+      )}
     </DropdownMenuContent>
   )
 }

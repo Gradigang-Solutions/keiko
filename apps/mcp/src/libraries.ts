@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { createSettingsReader, type SignedInAccount } from '@keiko/commands'
 import { createDevice, prepareStore, type Device } from '@keiko/commands/device'
@@ -115,6 +115,15 @@ export function createMcpLibraries(options: McpLibrariesOptions) {
 
     deleteUser(userId: string) {
       return pool.delete(userId, () => removeFiles(userId))
+    },
+
+    sizeOf(userId: string): number {
+      if (!options.dir) return 0
+      return ['', '-wal'].reduce(
+        (total, suffix) =>
+          total + (statSync(`${pathOf(userId)}${suffix}`, { throwIfNoEntry: false })?.size ?? 0),
+        0,
+      )
     },
 
     close: pool.close,

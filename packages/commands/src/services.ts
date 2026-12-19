@@ -1,6 +1,7 @@
 import type { AgentTools, Ai } from '@keiko/ai'
 import type { AnkiExport, AnkiPackage } from '@keiko/anki'
 import type { Chats, SyncRow } from '@keiko/core'
+import type { AdminService } from '@keiko/data'
 import type { DeviceReminders } from './account/reminders.ts'
 import type { Answers } from './ai/answers.ts'
 import type { Progress, Signal } from './define.ts'
@@ -20,6 +21,7 @@ export interface Services {
   ui?: UiService
   auth?: AuthService
   account?: AccountService
+  admin?: AdminService
   exports?: ExportService
   blobs?: BlobService
   documents?: DocumentService
@@ -99,6 +101,12 @@ export interface AccountService {
   removeConnection(clientId: string): Promise<void>
   /** Passkeys and providers; `kind` is `passkey` or the provider's name. */
   listSignInMethods(): Promise<{ id: string; kind: string; name: string | null; addedAt: number }[]>
+  storage(): Promise<{
+    libraryBytes: number
+    fileBytes: number | null
+    usedBytes: number
+    limit: number | null
+  }>
   /** Needs a fresh sign-in; the account's last one is refused. */
   removeSignInMethod(id: string): Promise<void>
   renamePasskey(id: string, name: string): Promise<void>

@@ -26,7 +26,7 @@ export const tabScreens = [
   { command: 'nav.more.open', label: 'shell.more', icon: Menu, path: '/more' },
 ] as const
 
-const underMore = ['/more', '/browse', '/stats', '/settings']
+const underMore = ['/more', '/browse', '/stats', '/settings', '/admin']
 
 export const isWithin = (pathname: string, path: string) =>
   path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)

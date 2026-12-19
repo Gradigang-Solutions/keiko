@@ -276,6 +276,13 @@ const accountSignInMethodList = defineQuery({
   run: (_params, ctx) => account(ctx.services, (a) => a.listSignInMethods()),
 })
 
+const accountStorageGet = defineQuery({
+  id: 'account.storage.get',
+  title: 'Your storage and its limit',
+  ai: 'never',
+  run: (_params, ctx) => account(ctx.services, (a) => a.storage()),
+})
+
 const deviceList = defineQuery({
   id: 'device.list',
   title: 'Devices',
@@ -303,4 +310,5 @@ export const queries = [
   connectionList,
   accountGet,
   accountSignInMethodList,
+  accountStorageGet,
 ] as const

@@ -1,4 +1,5 @@
 import type { Store, SyncedKey } from './store.ts'
+import { mediaInUse, mediaReferences } from './domain/media.ts'
 import type { Row, TableName } from './tables.ts'
 
 export const isFileHash = (blobId: string) => /^[0-9a-f]{64}$/.test(blobId)
@@ -101,5 +102,32 @@ export function unpackFiles(body: Uint8Array): PackedFile[] {
     at = end
   }
   if (at !== body.length) throw invalid()
+  return files
+}
+
+/** What an account's library holds and uses: the media its live notes or note types name, and its materials. */
+export function filesInUse(rows: {
+  cards: readonly Row<'cards'>[]
+  notes: readonly Row<'notes'>[]
+  noteTypes: readonly Row<'noteTypes'>[]
+  media: readonly Row<'media'>[]
+  materials: readonly Row<'materials'>[]
+}): Set<string> {
+  const withCards = new Set(rows.cards.filter((card) => !card.deleted).map((card) => card.noteId))
+  const named = new Set<string>()
+  for (const note of rows.notes) {
+    if (note.deleted || !withCards.has(note.id)) continue
+    for (const name of mediaReferences(null, note.fields)) named.add(name)
+  }
+  for (const type of rows.noteTypes) {
+    if (type.deleted) continue
+    for (const name of mediaReferences(type, {})) named.add(name)
+  }
+  const files = new Set<string>()
+  for (const file of rows.media) {
+    if (!file.deleted && mediaInUse(file.name, named)) files.add(file.blobId)
+  }
+  for (const material of rows.materials)
+    for (const id of filesOf('materials', material)) files.add(id)
   return files
 }

@@ -32,6 +32,7 @@ Notes:
 | `nav.ai.open` | Go to Ask AI | ai: never | ⌘J |
 | `nav.aiLog.open` | Open AI request log | ai: never | |
 | `nav.settings.open` | Open Settings (a section) | ai: never | ⌘, |
+| `nav.admin.open` | Open the server's admin (a tab, or an account) | ai: never | |
 | `nav.back` | Go back | ai: never | ⌘[ |
 
 ## ui - global

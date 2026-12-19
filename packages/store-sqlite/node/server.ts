@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { backup as copyDatabase, DatabaseSync } from 'node:sqlite'
-import { fileTables, filesOf, type SyncRow, type SyncedTable, type TableName } from '@keiko/core'
+import {
+  fileTables,
+  filesInUse,
+  filesOf,
+  type Row,
+  type SyncRow,
+  type SyncedTable,
+  type TableName,
+} from '@keiko/core'
 import type { LibraryRead, LibraryWrite, StoredSyncRow, SyncStorage } from '@keiko/data'
 import type { SqliteDriver } from '../src/index.ts'
 import { openNodeSqlite } from './index.ts'
@@ -268,6 +276,26 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       })
     },
 
+    sizeOf(userId: string): number {
+      if (memory) return 0
+      return [pathOf(userId), `${pathOf(userId)}-wal`].reduce(
+        (total, file) => total + (statSync(file, { throwIfNoEntry: false })?.size ?? 0),
+        0,
+      )
+    },
+
+    async rowCounts(userId: string): Promise<Record<string, number> | null> {
+      if (memory ? !pool.has(userId) : !existsSync(pathOf(userId))) return null
+      return snapshot(userId, async (db) =>
+        Object.fromEntries(
+          db
+            .prepare('SELECT tbl, COUNT(*) AS n FROM rows WHERE body IS NOT NULL GROUP BY tbl')
+            .all()
+            .map((row) => [row['tbl'] as string, Number(row['n'])]),
+        ),
+      )
+    },
+
     /** Null when the user has no library here: reading would make one. */
     async referencedFiles(userId: string): Promise<Set<string> | null> {
       if (memory ? !pool.has(userId) : !existsSync(pathOf(userId))) return null
@@ -286,6 +314,26 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
           for (const row of JSON.parse(part['rows'] as string) as SyncRow[]) add(row.table, row.row)
         }
         return files
+      })
+    },
+
+    async filesInUse(userId: string): Promise<Set<string> | null> {
+      if (memory ? !pool.has(userId) : !existsSync(pathOf(userId))) return null
+      return snapshot(userId, async (db) => {
+        const rows = { cards: [], notes: [], noteTypes: [], media: [], materials: [] } as {
+          [T in keyof Parameters<typeof filesInUse>[0]]: Row<T>[]
+        }
+        const tables = Object.keys(rows)
+        for (const row of db
+          .prepare(
+            `SELECT tbl, body FROM rows WHERE tbl IN (${tables.map(() => '?').join(', ')}) AND body IS NOT NULL`,
+          )
+          .all(...tables)) {
+          ;(rows[row['tbl'] as keyof typeof rows] as unknown[]).push(
+            JSON.parse(row['body'] as string),
+          )
+        }
+        return filesInUse(rows)
       })
     },
 

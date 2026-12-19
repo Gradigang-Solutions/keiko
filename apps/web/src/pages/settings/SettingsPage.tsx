@@ -12,11 +12,11 @@ import { GeneralSettings } from './components/preferences/GeneralSettings'
 import { isSettingsSection } from './lib/sections'
 import { PhoneSettingsSection } from './components/frame/PhoneSettingsSection'
 import { ReviewSettings } from './components/preferences/ReviewSettings'
-import { SettingsFrame } from './components/frame/SettingsFrame'
 import { SettingsIndex } from './components/frame/SettingsIndex'
 import { SettingsMenu } from './components/frame/SettingsMenu'
 import { ShortcutSettings } from './components/ShortcutSettings'
 import { SyncSettings } from './components/sync/SyncSettings'
+import { MenuFrame } from '@/shared/ui/page/MenuFrame'
 import { usePhone } from '@/shared/hooks/usePhone'
 
 const bodies: Record<SettingsSection, () => ReactNode> = {
@@ -46,6 +46,6 @@ export function SettingsPage() {
     return <PhoneSettingsSection section={current}>{bodies[current]()}</PhoneSettingsSection>
   }
   const shown = current ?? 'general'
-  if (shown === 'aiLog') return <SettingsFrame>{bodies.aiLog()}</SettingsFrame>
-  return <SettingsFrame menu={<SettingsMenu current={shown} />}>{bodies[shown]()}</SettingsFrame>
+  if (shown === 'aiLog') return <MenuFrame>{bodies.aiLog()}</MenuFrame>
+  return <MenuFrame menu={<SettingsMenu current={shown} />}>{bodies[shown]()}</MenuFrame>
 }

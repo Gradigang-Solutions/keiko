@@ -121,6 +121,8 @@ The first account that signs in attaches the library made without an account ([O
 | Case | Behaviour |
 |---|---|
 | The server has rows this app can't read (a newer Keiko's) | Sync stops with "Update Keiko to sync". Changes stay pending; the next sync tries again. |
+| The server runs an older Keiko than the app (its `Keiko-Version`), or says no version | Nothing is pushed: the first reply of a sync stops it ("Server needs an update"). Changes stay pending; each sync checks again. |
+| The server runs a newer Keiko than the app | Sync goes on; the app offers to reload, which brings the server's release. |
 | The server refuses a pushed row (its time more than a day ahead) | The sync fails with the reason ("check this device's clock"); other rows already pushed stay pushed. |
 | A remote HLC far ahead of this device's clock | Not followed by this device's clock (local timestamps would run ahead with it); servers refuse such rows anyway. |
 | Device removed (`device.remove`) | Requests refused; the user signs in again; pending rows push then. |

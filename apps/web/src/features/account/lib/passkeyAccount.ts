@@ -7,6 +7,7 @@ import {
   SignInError,
   unwrap,
 } from '@/shared/lib/account/auth/authClient'
+import { heldInvite } from '@/shared/lib/account/auth/invite'
 import { currentAccountWithin } from '@/shared/lib/account/auth/sessions'
 import { beginSignIn, noteSignIn, signInSettled } from '@/shared/lib/account/auth/startSignIn'
 
@@ -39,7 +40,11 @@ async function registerWithGrant(
 }
 
 export async function signUpWithPasskey() {
-  const { context } = await post<{ context: string }>('/account/passkey-signup')
+  const invite = heldInvite()
+  const { context } = await post<{ context: string }>(
+    '/account/passkey-signup',
+    invite ? { invite } : {},
+  )
   return registerWithGrant(context)
 }
 

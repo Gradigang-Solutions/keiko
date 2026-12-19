@@ -26,5 +26,8 @@ export function pathOf(route: Route): string {
       return '/more'
     case 'ai':
       return route.chatId ? `/ai/${encodeURIComponent(route.chatId)}` : '/ai'
+    case 'admin':
+      if (route.userId) return `/admin/accounts/${encodeURIComponent(route.userId)}`
+      return route.tab ? `/admin/${route.tab}` : '/admin'
   }
 }

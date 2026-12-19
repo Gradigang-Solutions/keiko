@@ -204,6 +204,10 @@
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklab, var(--ink-4) 45%, transparent) transparent;
   }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
   /* Browsers without `scrollbar-color` (Safari): the same look through WebKit's own parts. */
   @supports not (scrollbar-color: auto) {
     ::-webkit-scrollbar {

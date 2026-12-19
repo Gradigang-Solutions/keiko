@@ -1,7 +1,7 @@
 import { createAnswers } from '@keiko/commands'
 import { createDevice, prepareStore } from '@keiko/commands/device'
 import { createUuidV7Ids, picturePath } from '@keiko/core'
-import { createHttpAccountService, createHttpSyncServer } from '@keiko/data'
+import { createHttpAccountService, createHttpAdminService, createHttpSyncServer } from '@keiko/data'
 import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite } from '@keiko/store-sqlite/web'
 import { authService } from '@/shared/lib/account/auth/signOut'
@@ -17,6 +17,7 @@ import { ankiService } from './services/anki'
 import { openDeviceAi } from './services/deviceAi'
 import { exportService } from './services/exports'
 import { libraryFileService } from './services/libraryFile'
+import { watchServerVersion } from './serverVersion'
 
 const now = () => Date.now()
 
@@ -34,7 +35,8 @@ export async function openWorkerDevice() {
     headers: (): Record<string, string> =>
       library.accountId ? { 'x-keiko-account': library.accountId } : {},
   }
-  const server = createHttpSyncServer(api)
+  const serverVersion = watchServerVersion()
+  const server = createHttpSyncServer({ ...api, fetch: serverVersion.fetch })
   const files = await openDeviceFiles(names.files, await openOpfsSqlite(names.filesDb), api)
   const exports = exportService(files)
   const libraryFiles = libraryFileService(store, files, exports, library)
@@ -62,6 +64,7 @@ export async function openWorkerDevice() {
           return new URL(`${api.url}${picturePath(userId, hash)}`, location.origin).href
         },
       },
+      admin: createHttpAdminService(api),
       blobs: {
         ...files.blobs,
         async bytes(hash) {
@@ -93,7 +96,16 @@ export async function openWorkerDevice() {
   afterRuns({ bus, store, files, chats, answers })
   const calls = runCalls(
     bus,
-    deviceApi({ bus, store, server, files, exports, libraryFiles, registry }),
+    deviceApi({
+      bus,
+      store,
+      server,
+      serverVersion: serverVersion.version,
+      files,
+      exports,
+      libraryFiles,
+      registry,
+    }),
   )
   return { info: { deviceId, library }, ...calls }
 }

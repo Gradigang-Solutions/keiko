@@ -5,6 +5,7 @@ import { settleOfflineSwitch } from '../account/switchAccount'
 import { signInUnderway } from '../account/auth/startSignIn'
 import { failure, heldBack, refusedAccount } from './failure'
 import type { ViewStore } from './view'
+import { APP_VERSION, compareVersions } from './versions'
 
 const MERGE_CHOSEN = 'attachMerge'
 
@@ -91,7 +92,9 @@ export function createSyncRunner(
     set({ state: 'syncing', reason: null })
     try {
       const result = await bus.execute('sync.run')
-      set({ state: 'idle', expired: false })
+      set({ state: 'idle', expired: false, full: false, behind: null })
+      const server = await device.serverVersion()
+      set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 })
       if (result.status === 'synced') finished = { incoming: result.incoming }
       // Once the library is attached (it has a generation), the choice has done its work.
       if (
@@ -153,7 +156,15 @@ export function createSyncRunner(
       if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
     } else if (view.state === 'failed') {
       if (byUser || !failing) {
-        set({ notice: { at, kind: 'failed', ...(view.reason ? { reason: view.reason } : {}) } })
+        set({
+          notice: {
+            at,
+            kind: 'failed',
+            ...(view.reason ? { reason: view.reason } : {}),
+            ...(view.full ? { full: true } : {}),
+            ...(view.behind ? { behind: view.behind } : {}),
+          },
+        })
       }
       failing = true
     } else if (view.state === 'offline' && byUser) {
