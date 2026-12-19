@@ -1,5 +1,22 @@
 # @keiko/web
 
+## 0.3.0-rc.0
+
+### Minor Changes
+
+- GET /account/storage and account.storage.get, with the storage bar shared by Settings and the admin account page.
+- Sign-up gate for provider and passkey sign-ups, with invite links passed at sign-up.
+- Storage limits per account checked on file uploads, counting the files a library uses as it syncs; refused files wait on the device.
+- Admin routes, `admin.*` commands and queries, and the Admin screens.
+- Sign-up methods in the server's sign-up gate.
+- library.compact, closed proposals keep only their cards' and schedule changes' rows, and the server compacts a library file a push left mostly free.
+- Keiko-Version on every server reply and GET /version; the web app checks it before syncing.
+
+### Patch Changes
+
+- Settings left out of the account menu in the sidebar.
+- Clear deleted items left out of Settings.
+
 ## 0.2.6
 
 ### Patch Changes
