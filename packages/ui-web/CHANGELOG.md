@@ -1,5 +1,11 @@
 # @keiko/ui-web
 
+## 0.1.3
+
+### Patch Changes
+
+- Pointer cursor on every enabled button and role=button element.
+
 ## 0.1.3-rc.0
 
 ### Patch Changes

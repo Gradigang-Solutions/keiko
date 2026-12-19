@@ -1,5 +1,17 @@
 # @keiko/data
 
+## 0.3.0
+
+### Minor Changes
+
+- GET /account/storage and account.storage.get, with the storage bar shared by Settings and the admin account page.
+- Storage limits per account checked on file uploads, counting the files a library uses as it syncs; refused files wait on the device.
+- Admin routes, `admin.*` commands and queries, and the Admin screens.
+
+### Patch Changes
+
+- Keiko-Version on every server reply and GET /version; the web app checks it before syncing.
+
 ## 0.3.0-rc.0
 
 ### Minor Changes

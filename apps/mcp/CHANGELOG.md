@@ -1,5 +1,11 @@
 # @keiko/mcp
 
+## 0.2.0
+
+### Minor Changes
+
+- Admin routes, `admin.*` commands and queries, and the Admin screens.
+
 ## 0.2.0-rc.1
 
 No changes in this release.

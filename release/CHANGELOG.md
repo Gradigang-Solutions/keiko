@@ -1,5 +1,37 @@
 # @keiko/app
 
+## 0.5.0
+
+### Highlights
+
+Keiko now has an Admin screen for running your own server. The first account is its admin: it sees the server's accounts, storage and devices, chooses whether sign-ups are open, by invite link or closed, and sets a storage limit per account, 10 GB on a new server. An account past its limit keeps syncing; only its new media wait on the device until there's room.
+
+Settings → Sync & account shows how much storage your library and files take, and can compact the library, freeing the space applied and rejected AI proposals take. The server also stores libraries more tightly, in up to a third less space.
+
+This release adds tables to the server's database, so a server can't go back to 0.4 once it has run it.
+
+### 🚀 Features
+
+- sign-ups can be open, by invite link or closed, set by the admin or the `REGISTRATION` setting by @sleiphir in #220
+- Settings → Sync & account shows your storage and its limit by @sleiphir in #220
+- the app stops syncing with a server that runs an older Keiko, and offers to reload when the server is newer by @sleiphir in #220
+- Settings → Sync & account can compact the library, freeing the space applied and rejected AI proposals take by @sleiphir in #223
+- admins choose the ways to create an account by @sleiphir in #220
+- an Admin screen for the server's accounts, storage and devices, where the first account is the only admin and can't be deleted. Adds Postgres tables, which can't be undone by @sleiphir in #220
+- admins set a storage limit per account, 10 GB on a new server; past it, media wait on the device until there's room. Adds Postgres tables, which can't be undone by @sleiphir in #220
+
+### 🌟 Enhancements
+
+- Settings no longer has a Clear deleted items button by @sleiphir in #220
+- the desktop account menu no longer lists Settings, which the sidebar already shows by @sleiphir in #220
+- a library takes up to a third less of the account's storage on the server by @sleiphir in #225
+
+### 🐛 Fixes
+
+- buttons and clickable rows show the pointer cursor by @sleiphir in #220
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.4.0...v0.5.0
+
 ## 0.5.0-rc.1
 
 ### 🌟 Enhancements

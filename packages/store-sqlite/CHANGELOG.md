@@ -1,5 +1,16 @@
 # @keiko/store-sqlite
 
+## 0.2.0
+
+### Minor Changes
+
+- Admin routes, `admin.*` commands and queries, and the Admin screens.
+- library.compact, closed proposals keep only their cards' and schedule changes' rows, and the server compacts a library file a push left mostly free.
+
+### Patch Changes
+
+- Server library files use 16 KB pages, an older one moving to them at its next compaction.
+
 ## 0.2.0-rc.1
 
 ### Patch Changes

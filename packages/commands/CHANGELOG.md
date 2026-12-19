@@ -1,5 +1,14 @@
 # @keiko/commands
 
+## 0.3.0
+
+### Minor Changes
+
+- GET /account/storage and account.storage.get, with the storage bar shared by Settings and the admin account page.
+- Storage limits per account checked on file uploads, counting the files a library uses as it syncs; refused files wait on the device.
+- Admin routes, `admin.*` commands and queries, and the Admin screens.
+- library.compact, closed proposals keep only their cards' and schedule changes' rows, and the server compacts a library file a push left mostly free.
+
 ## 0.3.0-rc.1
 
 No changes in this release.
