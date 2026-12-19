@@ -66,17 +66,6 @@ const adminAccountSignOut = defineCommand({
   execute: ({ userId }, ctx) => admin(ctx.services, (a) => a.signOutAccount(userId)),
 })
 
-const adminAccountRoleSet = defineCommand({
-  id: 'admin.account.role.set',
-  title: 'Set an account’s role',
-  schema: z.object({ userId: accountRef, admin: z.boolean() }),
-  writes: false,
-  confirm: true,
-  ai: 'never',
-  execute: ({ userId, admin: isAdmin }, ctx) =>
-    admin(ctx.services, (a) => a.setRole(userId, isAdmin)),
-})
-
 const adminAccountDelete = defineCommand({
   id: 'admin.account.delete',
   title: 'Delete an account',
@@ -140,15 +129,6 @@ const adminStorageQuotaSet = defineCommand({
   execute: ({ quota }, ctx) => admin(ctx.services, (a) => a.setStorage({ quota })),
 })
 
-const adminStorageSharedFilesSet = defineCommand({
-  id: 'admin.storage.sharedFiles.set',
-  title: 'Set how shared files count',
-  schema: z.object({ sharedFiles: z.enum(['full', 'split']) }),
-  writes: false,
-  ai: 'never',
-  execute: ({ sharedFiles }, ctx) => admin(ctx.services, (a) => a.setStorage({ sharedFiles })),
-})
-
 const signUpMethod = z.enum(['google', 'github', 'discord', 'passkey'])
 
 const adminRegistrationMethodsSet = defineCommand({
@@ -179,27 +159,15 @@ const adminInviteSpentDelete = defineCommand({
   execute: (_params, ctx) => admin(ctx.services, (a) => a.deleteSpentInvites()),
 })
 
-const adminFilesCollect = defineCommand({
-  id: 'admin.files.collect',
-  title: 'Clean up and measure files',
-  writes: false,
-  ai: 'never',
-  palette: { account: true, admin: true },
-  execute: (_params, ctx) => admin(ctx.services, (a) => a.collectFiles()),
-})
-
 export const commands = [
   adminAccountSignOut,
-  adminAccountRoleSet,
   adminAccountDelete,
   adminRegistrationModeSet,
   adminInviteCreate,
   adminInviteDelete,
   adminInviteSpentDelete,
-  adminFilesCollect,
   adminAccountQuotaSet,
   adminStorageQuotaSet,
-  adminStorageSharedFilesSet,
   adminRegistrationMethodsSet,
 ] as const
 

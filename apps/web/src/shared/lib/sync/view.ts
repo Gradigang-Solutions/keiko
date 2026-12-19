@@ -11,7 +11,7 @@ export interface SyncView {
   lastSyncedAt: number | null
   tried: boolean
   reason: string | null
-  /** Refused: the account is over its storage limit. */
+  /** Files the account has no room for wait on this device. */
   full: boolean
   /** Refused: the server runs an older Keiko than this app (its version, when it says). */
   behind: { version: string | null } | null

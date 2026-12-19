@@ -43,7 +43,12 @@ export interface DocumentService {
 
 export interface SyncService {
   /** `replaced`: the server's library was replaced while this device has changes. */
-  run(): Promise<{ status: 'synced' | 'replaced'; incoming: number; pushed: number }>
+  run(): Promise<{
+    status: 'synced' | 'replaced'
+    incoming: number
+    pushed: number
+    filesWaiting?: number
+  }>
   /** The replaced library is kept on this device as an earlier version. */
   download(): Promise<{ backupId: string }>
   /** A new generation, which other devices download; the server keeps the old one as a backup. */
@@ -103,7 +108,7 @@ export interface AccountService {
   listSignInMethods(): Promise<{ id: string; kind: string; name: string | null; addedAt: number }[]>
   storage(): Promise<{
     libraryBytes: number
-    fileBytes: number | null
+    fileBytes: number
     usedBytes: number
     limit: number | null
   }>

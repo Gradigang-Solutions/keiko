@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { deleteAccount, type Auth, type AuthConfig } from '../auth/auth.ts'
 import { sessionOf } from '../auth/signedIn.ts'
 import type { Files } from '../files/files.ts'
-import { SHARED_FILES, type Limits, type Usage } from './limits.ts'
+import type { Limits, Usage } from './limits.ts'
 import { REGISTRATION_MODES, SIGN_UP_METHODS, type Registration } from './registration.ts'
 
 export interface AdminRoutesOptions {
@@ -20,7 +20,6 @@ export interface AdminRoutesOptions {
   mcpSize(userId: string): number
   rowCounts(userId: string): Promise<Record<string, number> | null>
   removal: Pick<AuthConfig, 'pool' | 'deleteLibrary' | 'deleteFiles'>
-  collectFiles: (() => Promise<number>) | null
 }
 
 interface AccountRow {
@@ -34,7 +33,6 @@ interface AccountRow {
   providers: string[]
   passkey: boolean
   admin: boolean
-  file_count: number | null
 }
 
 const ACCOUNTS = `
@@ -43,14 +41,12 @@ const ACCOUNTS = `
     (SELECT count(*)::integer FROM keiko_devices d WHERE d.user_id = u.id::text) AS devices,
     ARRAY(SELECT DISTINCT a."providerId" FROM account a WHERE a."userId" = u.id) AS providers,
     EXISTS (SELECT 1 FROM passkey p WHERE p."userId" = u.id) AS passkey,
-    EXISTS (SELECT 1 FROM keiko_admins k WHERE k.user_id = u.id::text) AS admin,
-    us.file_count
-  FROM "user" u LEFT JOIN keiko_usage us ON us.user_id = u.id::text`
+    u.id::text = (SELECT value #>> '{}' FROM keiko_settings WHERE key = 'firstAdmin') AS admin
+  FROM "user" u`
 
 const WEEKS = 12
 const TOP = 6
 
-const role = z.object({ admin: z.boolean() })
 const mode = z.object({ mode: z.enum(REGISTRATION_MODES) })
 const invite = z.object({
   id: z.uuid(),
@@ -59,10 +55,7 @@ const invite = z.object({
 })
 const bytes = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
 const quota = z.object({ quota: z.union([z.literal('default'), z.literal('unlimited'), bytes]) })
-const storage = z.object({
-  quota: bytes.nullable().optional(),
-  sharedFiles: z.enum(SHARED_FILES).optional(),
-})
+const storage = z.object({ quota: bytes.nullable().optional() })
 const rules = z.object({
   methods: z.array(z.enum(SIGN_UP_METHODS)).max(SIGN_UP_METHODS.length).optional(),
 })
@@ -143,20 +136,17 @@ export function adminRoutes(options: AdminRoutesOptions) {
     )
     const newAccounts = Array.from({ length: WEEKS }, () => 0)
     for (const { week, count } of weeks.rows) newAccounts[WEEKS - 1 - week] = count
-    const collected = await pool.query<{ value: string }>(
-      `SELECT value #>> '{}' AS value FROM keiko_settings WHERE key = 'lastCollect'`,
-    )
     const disk = await statfs(options.dataDir)
     const stored = await pool.query<{ bytes: string | null }>(
-      'SELECT sum(coalesce(file_share_bytes, file_bytes)) AS bytes FROM keiko_usage',
+      'SELECT sum(size) AS bytes FROM (SELECT DISTINCT ON (hash) size FROM keiko_files)',
     )
-    const fileBytes = stored.rows[0]!.bytes
+    const fileBytes = Number(stored.rows[0]!.bytes ?? 0)
     return c.json({
       accounts: all.length,
       syncedToday: totals.rows[0]!.synced,
       devices: totals.rows[0]!.devices,
       storage: {
-        files: fileBytes === null ? null : Number(fileBytes),
+        files: fileBytes,
         libraries: all.reduce((sum, account) => sum + account.libraryBytes, 0),
         mcpCache: all.reduce((sum, account) => sum + options.mcpSize(account.userId), 0),
       },
@@ -172,7 +162,6 @@ export function adminRoutes(options: AdminRoutesOptions) {
           () => 'down' as const,
         ),
         files: await filesState(),
-        lastCollect: collected.rows[0] ? Date.parse(collected.rows[0].value) : null,
       },
     })
   })
@@ -209,7 +198,7 @@ export function adminRoutes(options: AdminRoutesOptions) {
     return c.json({
       ...summaryOf(row, usage),
       quota: usage.own,
-      fileCount: row.file_count,
+      fileCount: usage.fileCount,
       mcpBytes: options.mcpSize(userId),
       sessions: counts.rows[0]!.sessions,
       passkeys: counts.rows[0]!.passkeys,
@@ -235,23 +224,10 @@ export function adminRoutes(options: AdminRoutesOptions) {
     return c.json({ ok: true })
   })
 
-  app.put('/admin/accounts/:userId/role', async (c) => {
-    const body = role.safeParse(await c.req.json().catch(() => null))
-    if (!body.success) return c.json({ error: 'Invalid role' }, 400)
-    const userId = c.req.param('userId')
-    if (userId === c.get('userId') && !body.data.admin) {
-      return c.json({ error: 'Another admin has to do this', reason: 'yourself' }, 400)
-    }
-    const found = await pool.query('SELECT 1 FROM "user" WHERE id::text = $1', [userId])
-    if (found.rowCount === 0) return c.json({ error: 'No such account', reason: 'notFound' }, 404)
-    await registration.setAdmin(userId, body.data.admin)
-    return c.json({ ok: true })
-  })
-
   app.delete('/admin/accounts/:userId', async (c) => {
     const userId = c.req.param('userId')
     if (userId === c.get('userId')) {
-      return c.json({ error: 'Delete your own account from Settings', reason: 'yourself' }, 400)
+      return c.json({ error: 'The admin’s account can’t be deleted', reason: 'yourself' }, 400)
     }
     const found = await pool.query('SELECT 1 FROM "user" WHERE id::text = $1', [userId])
     if (found.rowCount !== 0) await deleteAccount(auth, options.removal, userId)
@@ -286,20 +262,12 @@ export function adminRoutes(options: AdminRoutesOptions) {
     return c.json({ ok: true })
   })
 
-  app.post('/admin/files/collect', async (c) => {
-    if (!options.collectFiles) return c.json({ error: 'This server keeps no files' }, 404)
-    return c.json({ deleted: await options.collectFiles() })
-  })
-
-  app.get('/admin/storage', async (c) =>
-    c.json({ quota: await limits.defaultQuota(), sharedFiles: await limits.sharedFiles() }),
-  )
+  app.get('/admin/storage', async (c) => c.json({ quota: await limits.defaultQuota() }))
 
   app.put('/admin/storage', async (c) => {
     const body = storage.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid storage settings' }, 400)
     if (body.data.quota !== undefined) await limits.setDefaultQuota(body.data.quota)
-    if (body.data.sharedFiles) await limits.setSharedFiles(body.data.sharedFiles)
     return c.json({ ok: true })
   })
 

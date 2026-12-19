@@ -115,7 +115,7 @@ class AccountError extends Error {
 
 export interface AccountStorage {
   libraryBytes: number
-  fileBytes: number | null
+  fileBytes: number
   usedBytes: number
   limit: number | null
 }
@@ -202,15 +202,23 @@ export function createHttpAccountService(options: HttpSyncServerOptions) {
 
 class FileError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  readonly reason: string | null
+  constructor(status: number, message: string, reason: string | null = null) {
     super(message)
     this.name = 'FileError'
     this.status = status
+    this.reason = reason
   }
 }
 
+export const noRoomForFiles = (error: unknown) =>
+  error instanceof FileError && error.reason === 'storageFull'
+
 export function createHttpFiles(options: HttpSyncServerOptions) {
-  const request = createApiClient(options, (status, message) => new FileError(status, message))
+  const request = createApiClient(
+    options,
+    (status, message, reason) => new FileError(status, message, reason),
+  )
   // The store gets no session: the signed URL is the permission.
   const send: Fetch =
     options.fetch ??
@@ -241,7 +249,6 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
 
 export type RegistrationMode = 'open' | 'invite' | 'closed'
 export type SignUpMethod = 'google' | 'github' | 'discord' | 'passkey'
-export type SharedFiles = 'full' | 'split'
 export type OwnQuota = 'default' | 'unlimited' | number
 
 export interface AdminAccount {
@@ -255,14 +262,14 @@ export interface AdminAccount {
   signIn: string[]
   admin: boolean
   libraryBytes: number
-  fileBytes: number | null
+  fileBytes: number
   usedBytes: number
   limit: number | null
 }
 
 export interface AdminAccountDetail extends AdminAccount {
   quota: OwnQuota
-  fileCount: number | null
+  fileCount: number
   mcpBytes: number
   sessions: number
   passkeys: number
@@ -280,12 +287,12 @@ export interface AdminOverview {
   accounts: number
   syncedToday: number
   devices: number
-  storage: { files: number | null; libraries: number; mcpCache: number }
+  storage: { files: number; libraries: number; mcpCache: number }
   disk: { total: number; free: number }
   newAccounts: number[]
   top: AdminAccount[]
   overLimit: number
-  services: { postgres: 'up' | 'down'; files: 'up' | 'down' | 'off'; lastCollect: number | null }
+  services: { postgres: 'up' | 'down'; files: 'up' | 'down' | 'off' }
 }
 
 export interface Invite {
@@ -312,7 +319,6 @@ export interface SignUpRules {
 
 export interface StorageSettings {
   quota: number | null
-  sharedFiles: SharedFiles
 }
 
 const adminAccount = (userId: string) => `/admin/accounts/${encodeURIComponent(userId)}`
@@ -335,9 +341,6 @@ export function createHttpAdminService(options: HttpSyncServerOptions) {
     getAccount: (userId: string) => request<AdminAccountDetail>('GET', adminAccount(userId)),
     async signOutAccount(userId: string): Promise<void> {
       await request('POST', `${adminAccount(userId)}/sign-out`, {})
-    },
-    async setRole(userId: string, admin: boolean): Promise<void> {
-      await request('PUT', `${adminAccount(userId)}/role`, { admin })
     },
     async deleteAccount(userId: string): Promise<void> {
       await request('DELETE', adminAccount(userId))
@@ -363,9 +366,6 @@ export function createHttpAdminService(options: HttpSyncServerOptions) {
     },
     async deleteSpentInvites(): Promise<number> {
       return (await request<{ deleted: number }>('DELETE', '/admin/invites/spent')).deleted
-    },
-    async collectFiles(): Promise<number> {
-      return (await request<{ deleted: number }>('POST', '/admin/files/collect')).deleted
     },
   }
 }

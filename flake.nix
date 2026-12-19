@@ -74,7 +74,7 @@
             installPhase = ''
               runHook preInstall
               mkdir -p $out/lib/keiko
-              cp -r package.json pnpm-workspace.yaml node_modules apps packages $out/lib/keiko/
+              cp -r package.json pnpm-workspace.yaml node_modules apps packages release $out/lib/keiko/
               makeWrapper ${lib.getExe nodejs} $out/bin/keiko-server \
                 --chdir $out/lib/keiko \
                 --add-flags --conditions=@keiko/source \

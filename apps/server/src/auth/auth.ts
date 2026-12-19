@@ -275,6 +275,12 @@ export function createAuth(config: AuthConfig) {
         // Devices are signed out first, so none adds anything while the rest goes. If Better Auth's
         // own deletion then fails, the account remains, empty, and deleting it again finishes.
         async beforeDelete(user) {
+          if (await config.registration.isAdmin(user.id)) {
+            throw new APIError('FORBIDDEN', {
+              message: 'The admin’s account can’t be deleted',
+              code: 'ADMIN_ACCOUNT',
+            })
+          }
           await emptyAccount(config, user.id, async (id) => {
             await (await auth.$context).internalAdapter.deleteUserSessions(id)
           })

@@ -28,13 +28,12 @@ export function SyncScreens() {
   useEffect(() => {
     if (!notice) return
     sync.dismissNotice()
-    if (notice.kind === 'synced') {
+    if (notice.full) toast.error(t('sync.storageFull'), { description: t('sync.storageFullBody') })
+    else if (notice.kind === 'synced') {
       if (!phone) toast.success(t('sync.done'), { duration: SYNCED_TOAST_MS })
     } else if (notice.kind === 'offline') {
       if (!phone) toast(t('sync.offlineNow'))
     } else if (notice.kind === 'reviewing') toast(t('sync.afterReview'))
-    else if (notice.full)
-      toast.error(t('sync.storageFull'), { description: t('sync.storageFullBody') })
     else if (notice.behind) {
       const { version } = notice.behind
       toast.error(t('sync.serverBehind'), {

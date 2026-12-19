@@ -105,7 +105,6 @@ export function unpackFiles(body: Uint8Array): PackedFile[] {
   return files
 }
 
-/** What an account's library holds and uses: the media its live notes or note types name, and its materials. */
 export function filesInUse(rows: {
   cards: readonly Row<'cards'>[]
   notes: readonly Row<'notes'>[]

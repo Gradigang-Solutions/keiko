@@ -47,6 +47,8 @@ export interface ServerConfig extends Omit<
 // Set by the proxy in front, overwriting what the client sent; without one, every client shares one limit.
 const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'direct'
 
+const USE_TABLES = ['cards', 'notes', 'noteTypes', 'media', 'materials']
+
 export function createServer(config: ServerConfig) {
   const { pool } = config
   const tokens = createTokens(config.secret)
@@ -67,7 +69,10 @@ export function createServer(config: ServerConfig) {
   const settings = createSettings(pool)
   const registration = createRegistration(pool, settings, config.registration ?? null)
   const limits = createLimits(pool, settings, (userId) => libraries.sizeOf(userId))
-  const full = (userId: string) => limits.full(userId)
+  const countUsed = async (userId: string, tables: ReadonlySet<string> | 'all') => {
+    if (tables !== 'all' && !USE_TABLES.some((table) => tables.has(table))) return
+    await limits.markUsed(userId, (await libraries.filesInUse(userId)) ?? new Set())
+  }
   const providers = (['google', 'github', 'discord'] as const).filter(
     (name) => config.providers[name],
   )
@@ -131,6 +136,7 @@ export function createServer(config: ServerConfig) {
         (collecting ??= collectFiles({
           pool,
           files,
+          limits,
           referencedFiles: (userId) => libraries.referencedFiles(userId),
           filesInUse: (userId) => libraries.filesInUse(userId),
         }).finally(() => (collecting = null)))
@@ -148,7 +154,6 @@ export function createServer(config: ServerConfig) {
       mcpSize: (userId) => mcpLibraries.sizeOf(userId),
       rowCounts: (userId) => libraries.rowCounts(userId),
       removal,
-      collectFiles: collect,
     }),
   )
   app.route('/', signInMethodRoutes(pool, auth))
@@ -172,13 +177,13 @@ export function createServer(config: ServerConfig) {
       issuer: `${apiUrl}/auth`,
     }),
   )
-  if (files) app.route('/', fileRoutes(auth, files, pool, full))
+  if (files) app.route('/', fileRoutes(auth, files, pool, limits))
   app.route(
     '/',
     syncRoutes({
       storage,
       live,
-      full,
+      pushed: countUsed,
       ...(config.syncPerMinute ? { syncPerMinute: config.syncPerMinute } : {}),
       async userOf(request) {
         const session = await sessionOf(auth, request)
@@ -203,7 +208,17 @@ export function createServer(config: ServerConfig) {
       return session !== null && session.expiresAt > new Date()
     },
   })
-  return { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles: collect }
+  return {
+    app,
+    auth,
+    files,
+    libraries,
+    limits,
+    mcpLibraries,
+    live,
+    reminders,
+    collectFiles: collect,
+  }
 }
 
 /**

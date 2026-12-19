@@ -5,22 +5,17 @@ import { StackedMeter } from '@/shared/ui/figures/StackedMeter'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { AdminCard } from '../AdminCard'
-import { FilesMeasured } from './FilesMeasured'
 
 export function DiskPanel({
   storage,
   disk,
-  services,
-  onChange,
 }: {
   storage: AdminOverview['storage']
   disk: AdminOverview['disk']
-  services: AdminOverview['services']
-  onChange: () => void
 }) {
   const t = useT()
   const format = useFormat()
-  const files = storage.files ?? 0
+  const files = storage.files
   const ours = files + storage.libraries + storage.mcpCache
   const other = Math.max(0, disk.total - disk.free - ours)
   const parts = [
@@ -31,14 +26,7 @@ export function DiskPanel({
     { key: 'free', label: t('admin.free'), value: disk.free, swatch: 'bg-line-soft' },
   ].filter((part) => part.key !== 'other' || part.value > 0)
   return (
-    <AdminCard
-      icon={<Cylinder />}
-      title={t('admin.disk')}
-      description={t('admin.diskInfo')}
-      end={
-        services.files !== 'off' && <FilesMeasured at={services.lastCollect} onDone={onChange} />
-      }
-    >
+    <AdminCard icon={<Cylinder />} title={t('admin.disk')} description={t('admin.diskInfo')}>
       <StackedMeter
         className="h-2.5"
         segments={parts.map(({ key, value, swatch }) => ({ key, value, className: swatch }))}
@@ -49,7 +37,7 @@ export function DiskPanel({
             key={part.key}
             swatch={part.swatch}
             label={part.label}
-            value={part.key === 'files' && storage.files === null ? '–' : format.bytes(part.value)}
+            value={format.bytes(part.value)}
           />
         ))}
       </div>

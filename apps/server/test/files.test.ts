@@ -154,6 +154,7 @@ test('stored files nothing refers to go after a day; a library’s, a picture an
     collectFiles({
       pool,
       files: server.files!,
+      limits: server.limits,
       referencedFiles: (id) => server.libraries.referencedFiles(id),
       filesInUse: (id) => server.libraries.filesInUse(id),
       now: () => now,

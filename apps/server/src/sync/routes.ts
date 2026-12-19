@@ -26,13 +26,8 @@ export interface SyncRoutesOptions extends Omit<SyncServiceOptions, 'onChanged'>
   maxBodySize?: number
   /** Defaults to 1200: a first sync pulls page after page. */
   syncPerMinute?: number
-  full?(userId: string): Promise<boolean>
+  pushed?(userId: string, tables: ReadonlySet<string> | 'all'): Promise<void>
 }
-
-export const STORAGE_FULL = 'storageFull'
-export const STORAGE_FULL_MESSAGE = 'This account is over its storage limit'
-
-const SYNCING = new Set(['/sync/pull', '/sync/push', '/sync/upload'])
 
 /** An idle event stream's ping, so proxies keep it open. */
 const PING_MS = 25_000
@@ -44,7 +39,7 @@ export function syncRoutes(options: SyncRoutesOptions) {
     maxBodySize = 32 * 1024 * 1024,
     syncPerMinute = 1200,
     live = createLiveChannel(),
-    full = async () => false,
+    pushed = async () => {},
     ...rules
   } = options
   const service = createSyncService(storage, { ...rules, onChanged: live.changed })
@@ -65,13 +60,15 @@ export function syncRoutes(options: SyncRoutesOptions) {
     if (!limit.take(caller.userId)) {
       return c.json({ error: 'Too many requests: try again soon' }, 429)
     }
-    if (SYNCING.has(c.req.path) && (await full(caller.userId))) {
-      return c.json({ error: STORAGE_FULL_MESSAGE, reason: STORAGE_FULL }, 403)
-    }
     c.set('userId', caller.userId)
     c.set('sessionId', caller.sessionId)
     await next()
   })
+
+  const countFiles = (userId: string, tables: ReadonlySet<string> | 'all') =>
+    pushed(userId, tables).catch((error: unknown) => {
+      console.error('Counting the files a push changed failed', error)
+    })
 
   const forCaller = (c: Context<{ Variables: SyncCaller }>) =>
     service.forUser(c.get('userId'), c.get('sessionId'))
@@ -86,13 +83,18 @@ export function syncRoutes(options: SyncRoutesOptions) {
   app.post('/sync/push', async (c) => {
     const body = pushRequest.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid push' }, 400)
-    return c.json(await forCaller(c).push(body.data))
+    const result = await forCaller(c).push(body.data)
+    if (result.ok)
+      await countFiles(c.get('userId'), new Set(body.data.rows.map((row) => row.table)))
+    return c.json(result)
   })
 
   app.post('/sync/upload', async (c) => {
     const body = uploadRequest.safeParse(await c.req.json().catch(() => null))
     if (!body.success) return c.json({ error: 'Invalid upload' }, 400)
-    return c.json(await forCaller(c).upload(body.data))
+    const result = await forCaller(c).upload(body.data)
+    if (result.ok && result.done) await countFiles(c.get('userId'), 'all')
+    return c.json(result)
   })
 
   app.get('/sync/status', async (c) => c.json(await service.status(c.get('userId'))))

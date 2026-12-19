@@ -7,4 +7,4 @@
 '@keiko/i18n': minor
 ---
 
-Storage limits per account checked on sync and uploads, with shared files counted whole or split by garbage collection.
+Storage limits per account checked on file uploads, counting the files a library uses as it syncs; refused files wait on the device.

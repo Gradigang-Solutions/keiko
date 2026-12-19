@@ -10,14 +10,10 @@ export const refusedAccount = (error: unknown) =>
 export const heldBack = (error: unknown) =>
   error instanceof CommandError && error.code === 'unavailable'
 
-const storageFull = (error: unknown) =>
-  error instanceof SyncHttpError && error.reason === 'storageFull'
-
 export function failure(error: unknown): Partial<SyncView> {
   if (error instanceof SyncHttpError && error.reason === SERVER_BEHIND) {
     return { state: 'failed', reason: null, behind: { version: error.message || null } }
   }
-  if (storageFull(error)) return { state: 'failed', reason: null, full: true }
   if (refusedAccount(error)) {
     return { state: 'idle', reason: null, dialog: { kind: 'anotherAccount' } }
   }
@@ -29,5 +25,5 @@ export function failure(error: unknown): Partial<SyncView> {
   if (heldBack(error)) {
     return { state: 'idle', reason: null }
   }
-  return { state: 'failed', reason: messageOf(error), full: false }
+  return { state: 'failed', reason: messageOf(error) }
 }

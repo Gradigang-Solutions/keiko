@@ -21,6 +21,7 @@ export function createSyncRunner(
   let asked = false
   /** A failure was shown and no sync worked since: the next ones fail quietly. */
   let failing = false
+  let wasFull = false
   let finished: { incoming: number } | null = null
   let quiet = false
   let held = false
@@ -92,7 +93,7 @@ export function createSyncRunner(
     set({ state: 'syncing', reason: null })
     try {
       const result = await bus.execute('sync.run')
-      set({ state: 'idle', expired: false, full: false, behind: null })
+      set({ state: 'idle', expired: false, full: (result.filesWaiting ?? 0) > 0, behind: null })
       const server = await device.serverVersion()
       set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 })
       if (result.status === 'synced') finished = { incoming: result.incoming }
@@ -153,7 +154,10 @@ export function createSyncRunner(
       if (byUser) set({ notice: { at, kind: 'reviewing' } })
     } else if (done) {
       failing = false
-      if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
+      if (view.full) {
+        if (byUser || !wasFull) set({ notice: { at, kind: 'synced', full: true } })
+      } else if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
+      wasFull = view.full
     } else if (view.state === 'failed') {
       if (byUser || !failing) {
         set({
@@ -161,7 +165,6 @@ export function createSyncRunner(
             at,
             kind: 'failed',
             ...(view.reason ? { reason: view.reason } : {}),
-            ...(view.full ? { full: true } : {}),
             ...(view.behind ? { behind: view.behind } : {}),
           },
         })

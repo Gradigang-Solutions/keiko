@@ -1,5 +1,6 @@
 import { pictureFileOf } from '@keiko/core'
 import type { Pool } from 'pg'
+import type { Limits } from '../admin/limits.ts'
 import type { Files } from './files.ts'
 
 /** How long a file stays unreferenced before it goes: a device uploads files before their rows. */
@@ -8,6 +9,7 @@ export const FILE_GRACE_MS = 24 * 60 * 60 * 1000
 export interface FileCollection {
   pool: Pool
   files: Files
+  limits: Pick<Limits, 'recordFiles' | 'markUsed'>
   referencedFiles(userId: string): Promise<Set<string> | null>
   filesInUse(userId: string): Promise<Set<string> | null>
   now?: () => number
@@ -18,6 +20,7 @@ export interface FileCollection {
 export async function collectFiles({
   pool,
   files,
+  limits,
   referencedFiles,
   filesInUse,
   now = Date.now,
@@ -30,7 +33,6 @@ export async function collectFiles({
     userIds ? [userIds] : [],
   )
   let deleted = 0
-  const held = new Map<string, Map<string, number>>()
   for (const { id, image } of users.rows) {
     try {
       const keep = (await referencedFiles(id)) ?? new Set<string>()
@@ -38,45 +40,17 @@ export async function collectFiles({
       if (picture) keep.add(picture)
       const collected = await files.deleteUnreferenced(id, keep, before)
       deleted += collected.deleted
-      const used = (await filesInUse(id)) ?? new Set<string>()
-      if (picture) used.add(picture)
-      const sizes = new Map([...collected.stored.sizes].filter(([hash]) => used.has(hash)))
-      let bytes = 0
-      for (const size of sizes.values()) bytes += size
-      held.set(id, sizes)
+      const stored = [...collected.stored.sizes].map(([hash, size]) => ({ hash, size }))
       await pool.query(
-        `INSERT INTO keiko_usage (user_id, file_bytes, file_count, measured_at)
-         SELECT $1::text, $2, $3, now() WHERE EXISTS (SELECT 1 FROM "user" WHERE id::text = $1::text)
-         ON CONFLICT (user_id) DO UPDATE
-         SET file_bytes = EXCLUDED.file_bytes, file_count = EXCLUDED.file_count,
-             measured_at = EXCLUDED.measured_at`,
-        [id, bytes, sizes.size],
+        `DELETE FROM keiko_files WHERE user_id = $1 AND NOT (hash = ANY($2))
+         AND created_at < $3`,
+        [id, stored.map((file) => file.hash), new Date(before)],
       )
+      await limits.recordFiles(id, stored)
+      await limits.markUsed(id, (await filesInUse(id)) ?? new Set())
     } catch (error) {
       console.error(`Collecting files of ${id} failed`, error)
     }
   }
-  if (!userIds) {
-    await recordShares(pool, held)
-    await pool.query(
-      `INSERT INTO keiko_settings (key, value) VALUES ('lastCollect', to_jsonb(now()))
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-    )
-  }
   return deleted
-}
-
-async function recordShares(pool: Pool, held: Map<string, Map<string, number>>): Promise<void> {
-  const holders = new Map<string, number>()
-  for (const sizes of held.values()) {
-    for (const hash of sizes.keys()) holders.set(hash, (holders.get(hash) ?? 0) + 1)
-  }
-  for (const [userId, sizes] of held) {
-    let share = 0
-    for (const [hash, size] of sizes) share += size / holders.get(hash)!
-    await pool.query('UPDATE keiko_usage SET file_share_bytes = $2 WHERE user_id = $1', [
-      userId,
-      Math.round(share),
-    ])
-  }
 }

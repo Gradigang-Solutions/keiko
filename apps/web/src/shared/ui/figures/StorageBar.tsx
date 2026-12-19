@@ -5,7 +5,7 @@ import { StackedMeter } from './StackedMeter'
 
 export interface StorageUse {
   libraryBytes: number
-  fileBytes: number | null
+  fileBytes: number
   usedBytes: number
   limit: number | null
 }
@@ -18,7 +18,7 @@ export function StorageBar({ use }: { use: StorageUse }) {
     {
       key: 'files',
       label: t('admin.files'),
-      value: use.usedBytes - use.libraryBytes,
+      value: use.fileBytes,
       swatch: 'bg-green',
     },
     ...(use.limit === null
@@ -43,7 +43,7 @@ export function StorageBar({ use }: { use: StorageUse }) {
             key={part.key}
             swatch={part.swatch}
             label={part.label}
-            value={part.key === 'files' && use.fileBytes === null ? '–' : format.bytes(part.value)}
+            value={format.bytes(part.value)}
           />
         ))}
       </div>

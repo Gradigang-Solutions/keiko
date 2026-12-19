@@ -92,8 +92,7 @@ export function createRegistration(pool: Pool, settings: Settings, fixed: Regist
 
   async function hasAdmin(): Promise<boolean> {
     const { rows } = await pool.query<{ any: boolean }>(
-      `SELECT EXISTS (SELECT 1 FROM keiko_admins)
-        OR EXISTS (SELECT 1 FROM keiko_settings WHERE key = $1) AS any`,
+      'SELECT EXISTS (SELECT 1 FROM keiko_settings WHERE key = $1) AS any',
       [FIRST_ADMIN],
     )
     return rows[0]!.any
@@ -157,30 +156,14 @@ export function createRegistration(pool: Pool, settings: Settings, fixed: Regist
     async claimFirstAdmin(userId: string): Promise<boolean> {
       const claimed = await pool.query(
         `INSERT INTO keiko_settings (key, value)
-         SELECT $1, to_jsonb($2::text) WHERE NOT EXISTS (SELECT 1 FROM keiko_admins)
-         ON CONFLICT DO NOTHING RETURNING key`,
+         VALUES ($1, to_jsonb($2::text)) ON CONFLICT DO NOTHING RETURNING key`,
         [FIRST_ADMIN, userId],
       )
-      if (claimed.rowCount === 0) return false
-      await pool.query('INSERT INTO keiko_admins (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [
-        userId,
-      ])
-      return true
+      return claimed.rowCount !== 0
     },
 
     async isAdmin(userId: string): Promise<boolean> {
-      const found = await pool.query('SELECT 1 FROM keiko_admins WHERE user_id = $1', [userId])
-      return found.rowCount !== 0
-    },
-
-    async setAdmin(userId: string, admin: boolean): Promise<void> {
-      if (admin) {
-        await pool.query('INSERT INTO keiko_admins (user_id) VALUES ($1) ON CONFLICT DO NOTHING', [
-          userId,
-        ])
-      } else {
-        await pool.query('DELETE FROM keiko_admins WHERE user_id = $1', [userId])
-      }
+      return (await setting(FIRST_ADMIN)) === userId
     },
 
     async invites(): Promise<Invite[]> {

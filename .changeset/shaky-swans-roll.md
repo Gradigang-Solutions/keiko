@@ -8,4 +8,4 @@
 '@keiko/i18n': minor
 ---
 
-Admin routes, `admin.*` commands and queries, per-account file usage recorded by garbage collection, and the Admin screens.
+Admin routes, `admin.*` commands and queries, and the Admin screens.

@@ -9,6 +9,7 @@ import {
   type SyncedKey,
 } from '@keiko/core'
 import { z } from 'zod'
+import { noRoomForFiles } from './http.ts'
 import type { SyncServer } from './types.ts'
 
 class SyncError extends Error {
@@ -57,6 +58,7 @@ export interface SyncResult {
   status: 'synced' | 'replaced'
   incoming: number
   pushed: number
+  filesWaiting?: number
 }
 
 export interface SyncStatus {
@@ -82,6 +84,7 @@ const syncMeta = z.object({
   lastSyncedAt: z.number().nullable(),
   replaced: z.boolean(),
   blocked: z.string().nullable(),
+  filesWaiting: z.array(z.string()).default([]),
 })
 type SyncMeta = z.infer<typeof syncMeta>
 const NO_META: SyncMeta = {
@@ -91,6 +94,7 @@ const NO_META: SyncMeta = {
   lastSyncedAt: null,
   replaced: false,
   blocked: null,
+  filesWaiting: [],
 }
 
 const NEWER_APP =
@@ -225,12 +229,43 @@ export function createSyncEngine(options: SyncEngineOptions) {
     }
   }
 
-  async function uploadFiles(rows: readonly SyncRow[]) {
-    if (!options.files) return
-    const blobIds = [...new Set(rows.flatMap((row) => filesOf(row.table, row.row)))]
-    if (blobIds.length === 0) return
+  let waiting = new Set<string>()
+  let noRoom = false
+
+  async function sendFiles(blobIds: readonly string[]): Promise<boolean> {
+    if (!options.files || blobIds.length === 0) return true
+    if (noRoom) {
+      for (const id of blobIds) waiting.add(id)
+      return false
+    }
     report({ step: 'media', done: 0, total: blobIds.length })
-    await options.files.upload(blobIds, ({ done, total }) => report({ step: 'media', done, total }))
+    try {
+      await options.files.upload(blobIds, ({ done, total }) =>
+        report({ step: 'media', done, total }),
+      )
+      return true
+    } catch (error) {
+      if (!noRoomForFiles(error)) throw error
+      noRoom = true
+      for (const id of blobIds) waiting.add(id)
+      return false
+    }
+  }
+
+  async function uploadFiles(rows: readonly SyncRow[]) {
+    await sendFiles([...new Set(rows.flatMap((row) => filesOf(row.table, row.row)))])
+  }
+
+  async function withWaitingFiles<T>(operation: () => Promise<T>): Promise<T> {
+    waiting = new Set((await readMeta()).filesWaiting)
+    noRoom = false
+    try {
+      const before = [...waiting]
+      if (await sendFiles(before)) for (const id of before) waiting.delete(id)
+      return await operation()
+    } finally {
+      await updateMeta({ filesWaiting: [...waiting] })
+    }
   }
 
   // The device's work and the server's overlap: while a batch is at the server the next is read,
@@ -339,10 +374,11 @@ export function createSyncEngine(options: SyncEngineOptions) {
         await updateMeta({ blocked: null })
         const incoming = await pull()
         if (incoming === 'replaced') return { status: 'replaced', incoming: 0, pushed: 0 }
-        const pushed = await push()
-        if (pushed === 'replaced') return { status: 'replaced', incoming, pushed: 0 }
+        const pushed = await withWaitingFiles(push)
+        const waits = waiting.size > 0 ? { filesWaiting: waiting.size } : {}
+        if (pushed === 'replaced') return { status: 'replaced', incoming, pushed: 0, ...waits }
         await updateMeta({ lastSyncedAt: options.now(), replaced: false })
-        return { status: 'synced', incoming, pushed }
+        return { status: 'synced', incoming, pushed, ...waits }
       })
     },
 
@@ -365,7 +401,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
     },
 
     upload(): Promise<{ generation: string }> {
-      return exclusive(async () => ({ generation: await uploadLibrary() }))
+      return exclusive(async () => ({ generation: await withWaitingFiles(() => uploadLibrary()) }))
     },
 
     /**
@@ -405,7 +441,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
           await store.load(rows.slice(done, done + CHUNK), { pending: true })
         }
         await options.onReplaced?.()
-        if (remote) await uploadLibrary(signal)
+        if (remote) await withWaitingFiles(() => uploadLibrary(signal))
         return { replaced: true, rows: rows.length, ...(backupId ? { backupId } : {}) }
       })
     },

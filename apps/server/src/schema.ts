@@ -51,10 +51,6 @@ const migrations: readonly (readonly string[])[] = [
       key text PRIMARY KEY,
       value jsonb NOT NULL
     )`,
-    `CREATE TABLE IF NOT EXISTS keiko_admins (
-      user_id text PRIMARY KEY,
-      created_at timestamptz NOT NULL DEFAULT now()
-    )`,
     `CREATE TABLE IF NOT EXISTS keiko_invites (
       id text PRIMARY KEY,
       code text NOT NULL UNIQUE,
@@ -64,19 +60,29 @@ const migrations: readonly (readonly string[])[] = [
       expires_at timestamptz,
       created_at timestamptz NOT NULL DEFAULT now()
     )`,
-    `CREATE TABLE IF NOT EXISTS keiko_usage (
-      user_id text PRIMARY KEY,
-      file_bytes bigint NOT NULL,
-      file_count integer NOT NULL,
-      measured_at timestamptz NOT NULL DEFAULT now()
+    `CREATE TABLE IF NOT EXISTS keiko_files (
+      user_id text NOT NULL,
+      hash text NOT NULL,
+      size bigint NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, hash)
+    )`,
+    `CREATE TABLE IF NOT EXISTS keiko_files_used (
+      user_id text NOT NULL,
+      hash text NOT NULL,
+      PRIMARY KEY (user_id, hash)
     )`,
     `DO $$ BEGIN
       IF to_regclass('"user"') IS NOT NULL THEN
         INSERT INTO keiko_settings (key, value)
           SELECT 'firstAdmin', to_jsonb(id) FROM "user" ORDER BY "createdAt", id LIMIT 1
           ON CONFLICT DO NOTHING;
-        INSERT INTO keiko_admins (user_id)
-          SELECT value #>> '{}' FROM keiko_settings WHERE key = 'firstAdmin'
+        IF NOT EXISTS (SELECT 1 FROM "user") THEN
+          INSERT INTO keiko_settings (key, value) VALUES ('storageQuota', '10000000000')
+            ON CONFLICT DO NOTHING;
+        END IF;
+      ELSE
+        INSERT INTO keiko_settings (key, value) VALUES ('storageQuota', '10000000000')
           ON CONFLICT DO NOTHING;
       END IF;
     END $$`,
@@ -86,7 +92,6 @@ const migrations: readonly (readonly string[])[] = [
       user_id text PRIMARY KEY,
       bytes bigint
     )`,
-    'ALTER TABLE keiko_usage ADD COLUMN IF NOT EXISTS file_share_bytes bigint',
   ],
 ]
 
@@ -114,7 +119,7 @@ async function createTables(pool: PoolClient): Promise<void> {
 export async function deleteServerData(pool: Pool, userId: string): Promise<void> {
   await pool.query('DELETE FROM keiko_reminders WHERE user_id = $1', [userId])
   await pool.query('DELETE FROM keiko_devices WHERE user_id = $1', [userId])
-  await pool.query('DELETE FROM keiko_admins WHERE user_id = $1', [userId])
-  await pool.query('DELETE FROM keiko_usage WHERE user_id = $1', [userId])
+  await pool.query('DELETE FROM keiko_files WHERE user_id = $1', [userId])
+  await pool.query('DELETE FROM keiko_files_used WHERE user_id = $1', [userId])
   await pool.query('DELETE FROM keiko_quotas WHERE user_id = $1', [userId])
 }

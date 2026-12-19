@@ -9,7 +9,7 @@ import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useAccount } from '@/features/account'
 
-type Action = 'signOut' | 'role' | 'delete'
+type Action = 'signOut' | 'delete'
 
 export function AccountActions({
   account,
@@ -27,23 +27,13 @@ export function AccountActions({
     const done =
       action === 'signOut'
         ? bus.execute('admin.account.signOut', { userId }, { confirmed: true }).then(onChange)
-        : action === 'role'
-          ? bus
-              .execute(
-                'admin.account.role.set',
-                { userId, admin: !account.admin },
-                { confirmed: true },
-              )
-              .then(onChange)
-          : bus
-              .execute('admin.account.delete', { userId }, { confirmed: true })
-              .then(() => bus.execute('nav.admin.open', { tab: 'accounts' }))
+        : bus
+            .execute('admin.account.delete', { userId }, { confirmed: true })
+            .then(() => bus.execute('nav.admin.open', { tab: 'accounts' }))
     done.catch((error: unknown) => reportFailure(t, error))
   }
-  const role = account.admin ? 'removeAdmin' : 'makeAdmin'
   const rows = [
     { action: 'signOut', key: 'signOut', info: 'admin.signOutInfo' },
-    { action: 'role', key: role, info: 'admin.roleInfo' },
     { action: 'delete', key: 'delete', info: 'admin.deleteInfo' },
   ] as const
   const asked = rows.find((row) => row.action === asking)

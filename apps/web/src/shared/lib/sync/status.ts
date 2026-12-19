@@ -48,12 +48,13 @@ export function statusLine(
     case 'blocked':
       return t('sync.blocked')
     case 'failed':
-      return t(view.full ? 'sync.storageFull' : view.behind ? 'sync.serverBehind' : 'sync.failed')
+      return t(view.behind ? 'sync.serverBehind' : 'sync.failed')
     case 'signedOut':
       return t(view.expired ? 'sync.signInAgain' : 'sync.signedOut')
   }
   if (view.phase === 'replaced') return t('sync.replaced')
   if (view.media) return `${t('sync.downloadingMedia')}${countOf(view.media, t, number)}`
+  if (view.full) return t('sync.storageFull')
   if (view.pending > 0) return t('sync.waiting', { count: view.pending })
   return since ? t('sync.synced', { when: since }) : t('sync.notYet')
 }

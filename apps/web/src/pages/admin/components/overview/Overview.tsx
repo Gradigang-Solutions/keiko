@@ -14,7 +14,7 @@ import { TotalCard } from './TotalCard'
 export function Overview() {
   const t = useT()
   const format = useFormat()
-  const { data: overview, failed, reload } = useServiceQuery('admin.overview.get', undefined)
+  const { data: overview, failed } = useServiceQuery('admin.overview.get', undefined)
   if (failed) return <EmptyNote>{t('admin.unreachable')}</EmptyNote>
   if (!overview) return <Pending height={320} />
   const { disk, storage } = overview
@@ -46,10 +46,10 @@ export function Overview() {
           value={format.number(overview.devices)}
         />
       </div>
-      <DiskPanel storage={storage} disk={disk} services={overview.services} onChange={reload} />
+      <DiskPanel storage={storage} disk={disk} />
       <div className="flex flex-wrap items-start gap-4">
         <PanelColumn grow={2} basis={420}>
-          <TopAccountsPanel top={overview.top} stored={storage.libraries + (storage.files ?? 0)} />
+          <TopAccountsPanel top={overview.top} stored={storage.libraries + storage.files} />
         </PanelColumn>
         <PanelColumn basis={320} gap={4}>
           <NewAccountsPanel weeks={overview.newAccounts} />

@@ -138,7 +138,8 @@ export function createFiles(config: FilesConfig) {
 
     // The URL signs the size and the hash, so the store refuses other bytes.
     async upload(userId: string, hash: string, size: number) {
-      if ((await stat(userId, hash)) !== null) return { exists: true as const }
+      const stored = await stat(userId, hash)
+      if (stored !== null) return { exists: true as const, size: stored }
       const checksum = Buffer.from(hash, 'hex').toString('base64')
       const url = await sign(
         signer,
