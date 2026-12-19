@@ -60,7 +60,8 @@ const LATEST_TABLES = [
     'mtime_secs integer NOT NULL, val blob NOT NULL) without rowid',
 ]
 
-async function collectionFile(collection: Collection, latest: boolean): Promise<Uint8Array> {
+async function collectionFile(collection: Collection, generation: Generation): Promise<Uint8Array> {
+  const latest = generation === 'latest'
   const dir = await mkdtemp(join(tmpdir(), 'keiko-anki-build-'))
   try {
     const file = join(dir, 'collection')
@@ -84,6 +85,7 @@ async function collectionFile(collection: Collection, latest: boolean): Promise<
     } else {
       const [sql, params] = legacyColStatement({ ...collection, ...collection.content })
       run(sql, ...params)
+      if (generation === 'legacy1') stringNoteTypeIds(db)
     }
     for (const [sql, params] of contentStatements({
       ...collection.content,
@@ -185,6 +187,13 @@ function writeLatestSetup({ noteTypes, decks, presets }: Collection, run: Run) {
   }
 }
 
+function stringNoteTypeIds(db: DatabaseSync) {
+  const { models } = db.prepare('SELECT models FROM col').get() as { models: string }
+  const parsed = JSON.parse(models) as Record<string, { id: unknown }>
+  for (const model of Object.values(parsed)) model.id = String(model.id)
+  db.prepare('UPDATE col SET models = ?').run(JSON.stringify(parsed))
+}
+
 /** Legacy 1 has no `meta`; Legacy 2 and Latest carry one, and the placeholder `collection.anki2`. */
 export async function buildPackage(
   collection: Collection,
@@ -193,7 +202,7 @@ export async function buildPackage(
   { wal = false }: { wal?: boolean } = {},
 ): Promise<Uint8Array> {
   const latest = generation === 'latest'
-  const database = await collectionFile(collection, latest)
+  const database = await collectionFile(collection, generation)
   if (wal) {
     database[18] = 2
     database[19] = 2
