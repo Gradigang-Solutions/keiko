@@ -23,6 +23,8 @@ export const ru: Catalog = {
   'shell.newCard': 'Новая карточка',
   'startup.opening': 'Открываем Keiko',
   'startup.rebuilding': 'Пересобираем вашу библиотеку',
+  'startup.downloading': 'Загружаем вашу библиотеку',
+  'startup.firstTime': 'Только в первый раз на этом устройстве.',
   'startup.failed': 'Keiko не удалось открыть вашу библиотеку',
   'command.nav.home.open': 'На главную',
   'command.nav.decks.open': 'К колодам',

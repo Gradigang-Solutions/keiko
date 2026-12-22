@@ -90,6 +90,11 @@
   --color-brand-soft: var(--accent-soft);
   --color-brand-soft-2: var(--accent-soft-2);
   --color-on-brand: var(--on-accent);
+  --color-logo-tile: var(--logo-tile);
+  --color-logo-edge: var(--logo-edge);
+  --color-logo-front: var(--logo-front);
+  --color-logo-middle: var(--logo-middle);
+  --color-logo-back: var(--logo-back);
   --color-amber: var(--amber);
   --color-green: var(--green);
   --color-red: var(--red);

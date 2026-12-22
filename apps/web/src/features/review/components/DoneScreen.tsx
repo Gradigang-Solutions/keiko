@@ -1,24 +1,27 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { Check, CheckCheck } from 'lucide-react'
+import { CheckCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
+import { LogoMark } from '@/shared/ui/page/LogoMark'
 import { FullScreen } from '@/shared/ui/page/FullScreen'
 import { PageHeader } from '@/shared/ui/page/PageHeader'
 import { SessionBar } from './SessionBar'
 
 const kinds = {
   complete: {
-    icon: <Check className="size-6" />,
-    iconTone: 'bg-brand text-on-brand',
+    mark: <LogoMark size="lg" motion="seal" />,
     stage: 'pt-8 sm:pt-12',
     column: 'max-w-review gap-5.5',
   },
   caughtUp: {
-    icon: <CheckCheck className="size-6" />,
-    iconTone: 'bg-brand-soft text-brand-text',
+    mark: (
+      <span className="flex size-[52px] items-center justify-center rounded-full bg-brand-soft text-brand-text">
+        <CheckCheck className="size-6" />
+      </span>
+    ),
     stage: 'pt-10 sm:pt-[72px]',
     column: 'max-w-[560px] gap-6',
   },
@@ -66,14 +69,7 @@ export function DoneScreen({
         {head && (
           <div className={cn('flex h-fit w-full flex-col', style.column)}>
             <div className="flex shrink-0 flex-col items-center gap-3 text-center">
-              <span
-                className={cn(
-                  'flex size-[52px] items-center justify-center rounded-full',
-                  style.iconTone,
-                )}
-              >
-                {style.icon}
-              </span>
+              {style.mark}
               <PageHeader size="display" title={head.title} lead={head.lead} />
             </div>
             {children}

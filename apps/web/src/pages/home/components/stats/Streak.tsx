@@ -29,7 +29,7 @@ export function Streak() {
         value={format.number(streak.current)}
         unit={t('home.streakDays', { count: streak.current })}
       />
-      <WeekStrip week={streak.week} today={today.inWeek} />
+      <WeekStrip week={streak.week} today={today} />
     </Panel>
   )
 }

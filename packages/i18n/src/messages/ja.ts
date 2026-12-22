@@ -23,6 +23,8 @@ export const ja: Catalog = {
   'shell.newCard': '新しいカード',
   'startup.opening': 'Keiko を開いています',
   'startup.rebuilding': 'ライブラリを再構築しています',
+  'startup.downloading': 'ライブラリをダウンロードしています',
+  'startup.firstTime': 'このデバイスでは初回のみです。',
   'startup.failed': 'Keiko でライブラリを開けませんでした',
   'command.nav.home.open': 'ホームへ移動',
   'command.nav.decks.open': 'デッキへ移動',

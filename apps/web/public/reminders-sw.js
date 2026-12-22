@@ -8,7 +8,7 @@ self.addEventListener('push', (event) => {
       body: push.body,
       // A newer reminder of the same kind and account replaces the one still showing.
       tag: `${push.userId}:${push.kind}`,
-      icon: new URL('icon.svg', self.registration.scope).href,
+      icon: new URL('logo.svg', self.registration.scope).href,
       data: { userId: push.userId },
     }),
   )

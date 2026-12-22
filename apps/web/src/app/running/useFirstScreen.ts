@@ -3,7 +3,7 @@ import { useAccount } from '@/features/account'
 import type { SyncController } from '@/shared/lib/sync/controller'
 import { useNeedsOnboarding } from '@/features/onboarding'
 
-type FirstScreen = 'opening' | 'signIn' | 'onboarding' | 'app'
+type FirstScreen = 'opening' | 'downloading' | 'signIn' | 'onboarding' | 'app'
 
 export function useFirstScreen(
   device: WebDevice,
@@ -20,7 +20,7 @@ export function useFirstScreen(
       : choosing
         ? 'signIn'
         : onboarding === 'wait'
-          ? 'opening'
+          ? 'downloading'
           : onboarding
             ? 'onboarding'
             : 'app'

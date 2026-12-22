@@ -1,4 +1,4 @@
-import type { DeckColor, DeckColorName, Theme } from '../theme.ts'
+import type { DeckColor, DeckColorName, Theme, ThemeLogo } from '../theme.ts'
 
 export const light = {
   paper: '#FAFAF8',
@@ -72,6 +72,16 @@ export const decksDark = (surface: string) =>
     ]),
   ) as Record<DeckColorName, DeckColor>
 
+export const logoOnLight: ThemeLogo = {
+  tile: '#1A1A1F',
+  edge: 'transparent',
+  front: '#FFFFFF',
+  middle: '#CFCFD3',
+  back: '#E8492C',
+}
+
+export const logoOnDark: ThemeLogo = { ...logoOnLight, edge: '#3A3A43' }
+
 export const keikoThemes = {
   keikoLight: {
     name: 'Keiko Light',
@@ -80,6 +90,7 @@ export const keikoThemes = {
     decks: decksLight,
     drawingInvert: 0,
     dueReviews: light.muted,
+    logo: logoOnLight,
   },
   keikoDark: {
     name: 'Keiko Dark',
@@ -88,5 +99,6 @@ export const keikoThemes = {
     decks: decksDark(dark.surface),
     drawingInvert: 0.92,
     dueReviews: dark.muted,
+    logo: logoOnDark,
   },
 } satisfies Record<string, Theme>

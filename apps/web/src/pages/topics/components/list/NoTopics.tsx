@@ -1,6 +1,6 @@
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { ArrowRight, Hash, Plus, Table2 } from 'lucide-react'
+import { ArrowRight, Plus, Table2 } from 'lucide-react'
 import { EmptyState } from '@/shared/ui/feedback/EmptyState'
 import { TopicChip } from '@/shared/ui/TopicChip'
 import { useRun } from '@/shared/hooks/device/useRun'
@@ -16,7 +16,6 @@ export function NoTopics() {
   return (
     <EmptyState
       look="hero"
-      icon={<Hash />}
       title={t('topics.emptyTitle')}
       body={t('topics.emptyBody')}
       actions={

@@ -23,6 +23,8 @@ export const de: Catalog = {
   'shell.newCard': 'Neue Karte',
   'startup.opening': 'Keiko wird geöffnet',
   'startup.rebuilding': 'Deine Bibliothek wird neu aufgebaut',
+  'startup.downloading': 'Deine Bibliothek wird heruntergeladen',
+  'startup.firstTime': 'Nur beim ersten Mal auf diesem Gerät.',
   'startup.failed': 'Keiko konnte deine Bibliothek nicht öffnen',
   'command.nav.home.open': 'Zum Start',
   'command.nav.decks.open': 'Zu den Stapeln',

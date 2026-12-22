@@ -23,6 +23,8 @@ export const zh: Catalog = {
   'shell.newCard': '新建卡片',
   'startup.opening': '正在打开 Keiko',
   'startup.rebuilding': '正在重建你的资料库',
+  'startup.downloading': '正在下载你的资料库',
+  'startup.firstTime': '仅在此设备上首次打开时需要。',
   'startup.failed': 'Keiko 无法打开你的资料库',
   'command.nav.home.open': '前往主页',
   'command.nav.decks.open': '前往卡组',

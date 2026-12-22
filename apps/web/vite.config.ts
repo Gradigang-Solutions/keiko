@@ -46,11 +46,11 @@ export default defineConfig({
         background_color: '#FAFAF8',
         display: 'standalone',
         icons: [
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'logo.svg', sizes: 'any', type: 'image/svg+xml' },
+          { src: 'logo-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'logo-512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: 'icon-maskable.png',
+            src: 'logo-maskable.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

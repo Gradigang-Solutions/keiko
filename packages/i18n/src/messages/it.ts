@@ -23,6 +23,8 @@ export const it: Catalog = {
   'shell.newCard': 'Nuova scheda',
   'startup.opening': 'Apertura di Keiko',
   'startup.rebuilding': 'Ricostruzione della tua libreria',
+  'startup.downloading': 'Download della tua libreria',
+  'startup.firstTime': 'Solo la prima volta su questo dispositivo.',
   'startup.failed': 'Keiko non è riuscito ad aprire la tua libreria',
   'command.nav.home.open': 'Vai alla Home',
   'command.nav.decks.open': 'Vai ai mazzi',

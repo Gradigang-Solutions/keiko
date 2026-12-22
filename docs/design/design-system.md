@@ -34,7 +34,7 @@ The tokens, with **Keiko Light**'s values:
 | `ink-3` | `#55555F` | Descriptions |
 | `ink-4` | `#6B6B75` | Meta, labels (4.9:1) |
 | `muted` | `#A3A3AB` | Zero values only |
-| `accent` | `#3A3A43` (Sumi 墨) | Primary actions, new, links, selection, logo |
+| `accent` | `#3A3A43` (Sumi 墨) | Primary actions, new, links, selection |
 | `accent-text` | as the accent | The accent as text (on dark, a lighter tint than the fill) |
 | `on-accent` | `#FFFFFF` | Text on the accent |
 | `accent-soft` | accent 9% on the surface | Selected rows, AI tints |
@@ -47,6 +47,7 @@ The tokens, with **Keiko Light**'s values:
 | `warn-tint` | `#FBF0E4` | NOT APPLIED / NOT SAVED pills |
 | `ok-tint` | `#E7F2EB` | NEW / NEW TOPIC pills |
 | `due-reviews` | as `muted` | Reviews in Home's Due today bar; `ink-1` in a theme that sets none |
+| `logo-tile`, `logo-front`, `logo-middle`, `logo-back`, `logo-edge` | `#1A1A1F`, `#FFFFFF`, `#CFCFD3`, `#E8492C`, none | The logo only; a theme that sets none has them worked out from its colours |
 | `drawing-invert` | - | On a dark theme, how far a card's drawings on white invert (white lands about on the paper) |
 
 ### Keiko's themes
@@ -86,7 +87,7 @@ Each role is a class that sets the size; an element adds its weight, line height
 | Display | `text-display` | 32 / 42 | the topic title, How to start, Caught up, Session complete (Newsreader 400, 1.1) |
 | Jumbo | `text-jumbo` | 56 | Home's Due today figure |
 
-Card front 30 / 1.28 (phone 25) is card content CSS. Logo: three fanned cards, each turned further and fainter than the one before, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500; the browser tab's icon follows the theme too. Mono (Geist Mono) takes the micro, caption, meta and UI sizes.
+Card front 30 / 1.28 (phone 25) is card content CSS. Logo: three fanned cards, each turned further than the one before, + "Keiko" in Newsreader 500. Its own colours are white, grey and vermilion `#E8492C` cards on Sumi `#1A1A1F`: on the installed icon, and in every Keiko theme (on the dark ones with a `#3A3A43` edge), where Ai, Onando, Enji and Fuji swap the vermilion for a brighter shade of their accent. Every other theme draws it in its own colours, the cards always lighter than the tile: on-accent cards on the accent, each fainter than the one before, or, where the text on the accent is the darker of the two, light cards on a dark tile (`ink-1` on `surface` on dark, `surface` on `ink-1` on light) with the back card in the accent. The browser tab's icon follows the theme too. Vermilion stays in the logo: in the interface it would read as Again. Mono (Geist Mono) takes the micro, caption, meta and UI sizes.
 
 Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [Fonts](../architecture/i18n.md#6-fonts).
 
@@ -99,12 +100,23 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 
 ## Layout
 
-- Sidebar 232 px (`w-sidebar`), or collapsed to a 56 px rail of its icons (⌘B, or the toggle at the end of the logo's row; collapsed, the logo is the toggle, showing the expand icon on hover; each icon named in a tooltip, counts as a badge on its corner, the account as its avatar). No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
+- Sidebar 232 px (`w-sidebar`), or collapsed to a 56 px rail of its icons (⌘B, or the logo, which is the toggle: on hover its cards gather while the sidebar is open and spread while it's collapsed; each icon named in a tooltip, counts as a badge on its corner, the account as its avatar). No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
 - Content max 1240 px (`max-w-content`), 28 px padding. Reading column 760 (`max-w-reading`): chat, material, settings.
 - Review column 640 px (`max-w-review`) centred on the window; side panel 392 px overlay (`w-overlay`).
 - Dialogs come in four widths: prompts 448 px (`max-w-prompt`: rename, move, short forms), confirmations and messages 512 (`max-w-dialog`, the default), forms 600 (`max-w-form`: new deck, new topic, export, settings), editors 720 (`max-w-editor`: cards, import, proposals). Search and the palette are 640. On a phone a dialog keeps 16 px on each side, or becomes a full-screen sheet.
 - Side panels (topic tree, chat list) at the screen's start, 200–480 px, resizable by their end edge: a 48 px header with the page's title and, at its end, the panel's actions and its toggle (panel icon). Closed, the toggle floats at the page's top-start corner (bordered, on the surface) and scrolls with it.
 - Mobile: 390 × 844 frames, tab bar (Home, Decks, Topics, Ask AI, More), sheets instead of side panels, 44 px minimum touch targets.
+
+## Motion
+
+Motion borrows the logo's cards and stays out of reviewing. With the system's or Keiko's Reduce motion on, everything goes straight to its end state.
+
+- Startup: the logo's cards fan out and gather while the app opens. An account's first download on a device shows there too: what it's doing, how far it is and a bar.
+- Session complete: the cards gather into a stack and the back one slides in last.
+- Streak: today's box fills and its tick draws, the first time it's shown that day.
+- Home's Due today: the count runs from the number last shown to the new one as its bar grows in.
+- Sidebar: slides over 0.2 s; its labels stay until it's closed.
+- Empty states carry a faint, still fan of cards.
 
 ## Components
 

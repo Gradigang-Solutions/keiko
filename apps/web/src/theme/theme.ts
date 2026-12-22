@@ -18,9 +18,7 @@ function applyTheme(id: ThemeId) {
   root.style.colorScheme = theme.mode
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme.mode)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.paper)
-  document
-    .querySelector('link[rel="icon"]')
-    ?.setAttribute('href', tabIcon(theme.colors.accent, theme.colors.onAccent))
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', tabIcon(theme))
 }
 
 // Before the stores open: the splash's theme, else the system's.
@@ -67,7 +65,13 @@ export function useThemeFromSettings(): ThemeMode {
     if (id === undefined) return
     applyTheme(id)
     const theme = themeOf(id)
-    rememberSplash({ paper: theme.colors.paper, dark: theme.mode === 'dark', theme: id })
+    const logo = Object.entries(cssVariables(theme)).filter(([name]) => name.startsWith('--logo-'))
+    rememberSplash({
+      paper: theme.colors.paper,
+      dark: theme.mode === 'dark',
+      theme: id,
+      logo: Object.fromEntries(logo),
+    })
   }, [id])
   return themeOf(id ?? rememberedTheme() ?? '').mode
 }

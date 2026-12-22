@@ -35,6 +35,7 @@ export interface Views {
   'stats.range': StatsRange
   'stats.scope': { deckId?: string; topicId?: string }
   'palette.recent': string[]
+  'streak.shownDay': string | null
 }
 
 const defaults: Views = {
@@ -61,6 +62,7 @@ const defaults: Views = {
   'stats.range': '1y',
   'stats.scope': {},
   'palette.recent': [],
+  'streak.shownDay': null,
 }
 
 let library = 'none'

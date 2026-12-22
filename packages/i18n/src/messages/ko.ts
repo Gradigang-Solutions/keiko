@@ -23,6 +23,8 @@ export const ko: Catalog = {
   'shell.newCard': '새 카드',
   'startup.opening': 'Keiko 여는 중',
   'startup.rebuilding': '라이브러리를 다시 구성하는 중',
+  'startup.downloading': '라이브러리를 내려받는 중',
+  'startup.firstTime': '이 기기에서는 처음 한 번만 필요합니다.',
   'startup.failed': 'Keiko가 라이브러리를 열지 못했습니다',
   'command.nav.home.open': '홈으로 이동',
   'command.nav.decks.open': '덱으로 이동',

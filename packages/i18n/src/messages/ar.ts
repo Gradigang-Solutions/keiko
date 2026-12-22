@@ -23,6 +23,8 @@ export const ar: Catalog = {
   'shell.newCard': 'بطاقة جديدة',
   'startup.opening': 'جارٍ فتح Keiko',
   'startup.rebuilding': 'جارٍ إعادة بناء مكتبتك',
+  'startup.downloading': 'جارٍ تنزيل مكتبتك',
+  'startup.firstTime': 'في المرة الأولى فقط على هذا الجهاز.',
   'startup.failed': 'تعذّر على Keiko فتح مكتبتك',
   'command.nav.home.open': 'الانتقال إلى الرئيسية',
   'command.nav.decks.open': 'الانتقال إلى الرزم',

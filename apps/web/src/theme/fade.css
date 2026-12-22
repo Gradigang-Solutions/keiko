@@ -76,6 +76,36 @@
   initial-value: transparent;
 }
 
+@property --logo-tile {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --logo-edge {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --logo-front {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --logo-middle {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --logo-back {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 @property --accent-soft {
   syntax: '<color>';
   inherits: true;
@@ -319,6 +349,11 @@
     --accent 150ms ease 100ms,
     --accent-text 150ms ease 100ms,
     --on-accent 150ms ease 100ms,
+    --logo-tile 150ms ease 100ms,
+    --logo-edge 150ms ease 100ms,
+    --logo-front 150ms ease 100ms,
+    --logo-middle 150ms ease 100ms,
+    --logo-back 150ms ease 100ms,
     --accent-soft 150ms ease 100ms,
     --accent-soft-2 150ms ease 100ms,
     --amber 150ms ease 100ms,
