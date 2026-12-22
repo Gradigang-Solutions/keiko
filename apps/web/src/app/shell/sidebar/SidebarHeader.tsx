@@ -1,4 +1,3 @@
-import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
 import { AppVersion } from '@/shared/ui/page/AppVersion'
 import { LogoMark } from '@/shared/ui/page/LogoMark'
@@ -12,19 +11,21 @@ export function SidebarHeader({ expanded }: { expanded: boolean }) {
   const hold = () => setHeld(expanded)
   const release = () => setHeld(null)
   return (
-    <div className={cn('flex items-center gap-2.5', expanded && 'ps-2')}>
-      <button
-        type="button"
-        aria-label={t(expanded ? 'shell.collapseSidebar' : 'shell.expandSidebar')}
-        className="group flex size-mark shrink-0 cursor-pointer rounded-nav"
-        onPointerEnter={hold}
-        onPointerLeave={release}
-        onFocus={hold}
-        onBlur={release}
-        onClick={() => run('ui.sidebar.set')}
-      >
-        <LogoMark size="sm" hover={(held ?? expanded) ? 'gather' : 'spread'} />
-      </button>
+    <div className="flex items-center gap-1.5">
+      <div className="flex w-9 shrink-0 justify-center">
+        <button
+          type="button"
+          aria-label={t(expanded ? 'shell.collapseSidebar' : 'shell.expandSidebar')}
+          className="group flex size-mark shrink-0 cursor-pointer rounded-nav"
+          onPointerEnter={hold}
+          onPointerLeave={release}
+          onFocus={hold}
+          onBlur={release}
+          onClick={() => run('ui.sidebar.set')}
+        >
+          <LogoMark size="sm" hover={(held ?? expanded) ? 'gather' : 'spread'} />
+        </button>
+      </div>
       {expanded && (
         <div className="flex flex-1 items-end gap-2">
           <div className="font-serif text-lg leading-none font-medium tracking-heading [text-box:trim-both_cap_alphabetic]">
