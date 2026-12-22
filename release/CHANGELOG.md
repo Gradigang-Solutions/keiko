@@ -1,5 +1,13 @@
 # @keiko/app
 
+## 0.6.1
+
+### 🐛 Fixes
+
+- the cards on the installed app's Android icon no longer crowd its edges by @sleiphir in #230
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.6.0...v0.6.1
+
 ## 0.6.0
 
 ### Highlights

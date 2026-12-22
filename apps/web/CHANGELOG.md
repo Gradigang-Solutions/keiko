@@ -1,5 +1,11 @@
 # @keiko/web
 
+## 0.3.3
+
+### Patch Changes
+
+- Shrink the maskable icon's cards to suit Android launchers, under a new file name so installed apps pick it up.
+
 ## 0.3.2
 
 ### Patch Changes
