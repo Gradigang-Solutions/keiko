@@ -100,7 +100,7 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 
 ## Layout
 
-- Sidebar 232 px (`w-sidebar`), or collapsed to a 56 px rail of its icons (⌘B, or the logo, which is the toggle: on hover its cards gather while the sidebar is open and spread while it's collapsed, and a tooltip names the action; each icon named in a tooltip, counts as a badge on its corner, the account as its avatar). No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
+- Sidebar 232 px (`w-sidebar`), or collapsed to a 56 px rail of its icons (⌘B, or the logo, which is the toggle: on hover its cards gather while the sidebar is open and spread while it's collapsed; each icon named in a tooltip, counts as a badge on its corner, the account as its avatar). No top bar: a screen's content starts at the top; search is ⌘K, New card ⌘N, everything in the ⌘P palette.
 - Content max 1240 px (`max-w-content`), 28 px padding. Reading column 760 (`max-w-reading`): chat, material, settings.
 - Review column 640 px (`max-w-review`) centred on the window; side panel 392 px overlay (`w-overlay`).
 - Dialogs come in four widths: prompts 448 px (`max-w-prompt`: rename, move, short forms), confirmations and messages 512 (`max-w-dialog`, the default), forms 600 (`max-w-form`: new deck, new topic, export, settings), editors 720 (`max-w-editor`: cards, import, proposals). Search and the palette are 640. On a phone a dialog keeps 16 px on each side, or becomes a full-screen sheet.
