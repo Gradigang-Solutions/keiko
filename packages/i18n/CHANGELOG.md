@@ -1,5 +1,11 @@
 # @keiko/i18n
 
+## 0.3.1
+
+### Patch Changes
+
+- `home.resumeBody` only gives the session's progress, and `home.retention` leaves its period to `home.retentionPeriod`; `home.retentionEmpty` is new.
+
 ## 0.3.0
 
 ### Minor Changes

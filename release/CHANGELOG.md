@@ -1,5 +1,19 @@
 # @keiko/app
 
+## 0.6.2
+
+### 🌟 Enhancements
+
+- Home's Streak and Retention cards open Stats, and on a phone Retention shows its 30-day trend by @sleiphir in #231
+
+### 🐛 Fixes
+
+- on a phone, Home's open session and unfinished import notices no longer squeeze their text beside the buttons, and the open session one is down to how many cards are done by @sleiphir in #231
+- swiping through the themes on a touch screen no longer previews the one under your finger by @sleiphir in #231
+- Home's Due today legend leaves out kinds with no cards, so it fits on one line in more languages by @sleiphir in #231
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.6.1...v0.6.2
+
 ## 0.6.1
 
 ### 🐛 Fixes

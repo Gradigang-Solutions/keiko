@@ -1,5 +1,12 @@
 # @keiko/web
 
+## 0.3.4
+
+### Patch Changes
+
+- Home: the Due today legend skips empty kinds, the banner wraps its buttons below the text, and the streak and retention panels run `nav.stats.open`, with a phone arrangement for retention.
+- `SearchSelect` ignores touch movement, which cmdk took for hovering a row.
+
 ## 0.3.3
 
 ### Patch Changes
