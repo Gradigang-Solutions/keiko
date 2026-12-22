@@ -26,14 +26,14 @@ export function Splash({
         {share !== null && <span aria-hidden> · {format.percent(share)}</span>}
       </p>
       {progress && (
-        <div className="absolute inset-x-0 top-[calc(50%+56px)] flex flex-col items-center gap-3 px-6 text-center text-meta">
+        <div className="absolute inset-x-0 top-[calc(50%+56px)] flex flex-col items-center gap-3 px-6 text-center text-meta sm:top-[calc(50%+76px)] sm:text-ui">
           <div
             role="progressbar"
             aria-label={line}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={share === null ? undefined : Math.round(share * 100)}
-            className="h-1 w-64 overflow-hidden rounded-full bg-line-soft"
+            className="h-1 w-64 sm:w-72 overflow-hidden rounded-full bg-line-soft"
           >
             <div
               className="h-full bg-brand transition-[width]"

@@ -52,8 +52,8 @@
       }
       .keiko-splash-logo i {
         position: absolute;
-        left: calc(22px - 14.92 * var(--u));
-        top: calc(22px + (var(--top) - 18.39) * var(--u));
+        left: calc(50% - 14.92 * var(--u));
+        top: calc(50% + (var(--top) - 18.39) * var(--u));
         width: calc(21 * var(--u));
         height: calc((35 - var(--top)) * var(--u));
         border-radius: calc(5 * var(--u));
@@ -84,6 +84,18 @@
       .keiko-splash-text {
         min-height: 1.4em;
         margin: 0;
+      }
+      @media (min-width: 640px) {
+        .keiko-splash {
+          gap: 20px;
+          font-size: 17px;
+        }
+        .keiko-splash-logo {
+          --u: 1.2px;
+          width: 64px;
+          height: 64px;
+          border-radius: 15px;
+        }
       }
       @keyframes keiko-fan {
         0%,
