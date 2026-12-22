@@ -54,15 +54,17 @@ export function StatusTrigger({
         variant === 'row'
           ? 'flex w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-start'
           : cn(
-              'mt-2 flex items-center gap-2.5 rounded-nav border-t border-line px-2.5 pt-2.5 pb-1 text-start hover:bg-pane',
+              'mt-2 flex items-center gap-1.5 rounded-nav border-t border-line pe-2.5 pt-2.5 pb-1 text-start hover:bg-pane',
               variant === 'rail' && 'w-full justify-center gap-0 px-0',
             )
       }
       {...props}
     >
-      <span className="relative flex">
-        <Avatar name={name} image={image} />
-        {variant === 'rail' && dot}
+      <span className={cn('flex shrink-0 justify-center', variant !== 'row' && 'w-9')}>
+        <span className="relative flex">
+          <Avatar name={name} image={image} />
+          {variant === 'rail' && dot}
+        </span>
       </span>
       <span
         className={cn(
