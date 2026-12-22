@@ -12,7 +12,7 @@ const fills = { back: 'fill-logo-back', middle: 'fill-logo-middle', front: 'fill
 const move =
   'origin-[16px_30px] transition-[rotate,translate] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none'
 
-const hovers = {
+const motions = {
   gather: {
     fan: 'group-hover:translate-x-[2.5px] group-focus-visible:translate-x-[2.5px]',
     back: 'group-hover:-rotate-23 group-focus-visible:-rotate-23',
@@ -25,15 +25,21 @@ const hovers = {
     middle: 'group-hover:rotate-1 group-focus-visible:rotate-1',
     front: 'group-hover:-rotate-12 group-focus-visible:-rotate-12',
   },
+  seal: {
+    fan: 'translate-x-[2.5px]',
+    back: 'logo-seal-back',
+    middle: 'logo-seal-middle',
+    front: 'logo-seal-front',
+  },
 }
 
 export function LogoMark({
   size = 'md',
-  hover,
+  motion,
   className,
 }: {
   size?: keyof typeof sizes
-  hover?: keyof typeof hovers
+  motion?: keyof typeof motions
   className?: string
 }) {
   return (
@@ -42,14 +48,15 @@ export function LogoMark({
       className={cn(
         'block shrink-0 bg-logo-tile inset-ring inset-ring-logo-edge',
         sizes[size],
+        motion === 'seal' && 'logo-seal',
         className,
       )}
     >
       <svg viewBox="0 0 64 64" className="size-full">
         <g transform={logoTransform}>
-          <g className={cn(hover && [move, hovers[hover].fan])}>
+          <g className={cn(motion && [move, motions[motion].fan])}>
             {logoCards.map(({ name, top, height, angle }) => (
-              <g key={name} className={cn(hover && [move, hovers[hover][name]])}>
+              <g key={name} className={cn(motion && [move, motions[motion][name]])}>
                 <g transform={logoTurn(angle)}>
                   <rect
                     x={-1.5}

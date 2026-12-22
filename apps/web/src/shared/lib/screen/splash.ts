@@ -1,18 +1,19 @@
-// The splash's styles are index.html's, so every copy looks the same, and its spinner turns with
+// The splash's styles are index.html's, so every copy looks the same, and its logo moves with
 // the clock, so one copy replacing another carries on where it was.
 
 const KEY = 'keiko:splash'
 /** As index.html's animation. */
-const TURN_MS = 800
+const TURN_MS = 1600
 
 interface Remembered {
   paper?: string
   dark?: boolean
   theme?: string
   text?: string
+  logo?: Record<string, string>
 }
 
-export const spinnerDelay = () => `-${Date.now() % TURN_MS}ms`
+export const splashDelay = () => `-${Date.now() % TURN_MS}ms`
 
 export function rememberSplash(next: Remembered): void {
   try {
@@ -50,13 +51,14 @@ export function reloadIntoSplash(): void {
   const splash = document.createElement('div')
   splash.className = 'keiko-splash'
   splash.setAttribute('role', 'status')
-  const spinner = document.createElement('div')
-  spinner.className = 'keiko-splash-spinner'
-  spinner.style.animationDelay = spinnerDelay()
+  const logo = document.createElement('div')
+  logo.className = 'keiko-splash-logo'
+  logo.style.animationDelay = splashDelay()
+  for (let card = 0; card < 3; card++) logo.append(document.createElement('i'))
   const text = document.createElement('p')
   text.className = 'keiko-splash-text'
   text.textContent = rememberedText()
-  splash.append(spinner, text)
+  splash.append(logo, text)
   document.body.append(splash)
   location.reload()
 }

@@ -65,7 +65,13 @@ export function useThemeFromSettings(): ThemeMode {
     if (id === undefined) return
     applyTheme(id)
     const theme = themeOf(id)
-    rememberSplash({ paper: theme.colors.paper, dark: theme.mode === 'dark', theme: id })
+    const logo = Object.entries(cssVariables(theme)).filter(([name]) => name.startsWith('--logo-'))
+    rememberSplash({
+      paper: theme.colors.paper,
+      dark: theme.mode === 'dark',
+      theme: id,
+      logo: Object.fromEntries(logo),
+    })
   }, [id])
   return themeOf(id ?? rememberedTheme() ?? '').mode
 }

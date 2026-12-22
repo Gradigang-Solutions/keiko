@@ -107,6 +107,17 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 - Side panels (topic tree, chat list) at the screen's start, 200–480 px, resizable by their end edge: a 48 px header with the page's title and, at its end, the panel's actions and its toggle (panel icon). Closed, the toggle floats at the page's top-start corner (bordered, on the surface) and scrolls with it.
 - Mobile: 390 × 844 frames, tab bar (Home, Decks, Topics, Ask AI, More), sheets instead of side panels, 44 px minimum touch targets.
 
+## Motion
+
+Motion borrows the logo's cards and stays out of reviewing. With the system's or Keiko's Reduce motion on, everything goes straight to its end state.
+
+- Startup: the logo's cards fan out and gather while the app opens.
+- Session complete: the cards gather into a stack and the back one slides in last.
+- Streak: today's box fills and its tick draws, the first time it's shown that day.
+- Home's Due today: the count runs from the number last shown to the new one as its bar grows in.
+- Sidebar: slides over 0.2 s; its labels stay until it's closed.
+- Empty states carry a faint, still fan of cards.
+
 ## Components
 
 Repeated markup is a structural component in `apps/web/src/shared/ui/`, each option a fixed class list: the page frame (`Page`, `PageHeader`, `BackLink`, `FullScreen`, `HeaderBar`), panels and sections (`Panel`, `PanelTitle`, `PanelHeader`, `PanelRow`, `PanelColumn`, `PanelGrid`, `Section`), rows (`ListRow`, `ItemRow`, `LinkRow`), empty states and notices (`EmptyState`, `EmptyNote`, `Notice`), buttons (`IconButton`, `TextLink`, `CalloutButton`), small controls (`Pill`, `IconTile`, `ColorDot`, `InfoHint`), forms (`FormField`, `FormError`, `FilterField`, selects), dialogs (`FormDialog`, `NameDialog`, `RequiredDialog`), the launcher (search and palette), figures (`Metric`, `MetricStrip`, `Meter`, `StackedMeter`, `LegendItem`), tables (`DataTable`, `SortHeader`, `NumberCell`), nav (`NavItem`, `CountBadge`) and side panels (`OverlayPanel`, `ResizeHandle`).

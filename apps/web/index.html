@@ -41,21 +41,65 @@
       .keiko-splash * {
         box-sizing: border-box;
       }
-      .keiko-splash-spinner {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        border: 2px solid rgb(140 140 136 / 0.25);
-        border-top-color: rgb(140 140 136 / 0.9);
-        animation: keiko-spin 0.8s linear infinite;
+      .keiko-splash-logo {
+        --u: 0.825px;
+        position: relative;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background: var(--logo-tile, #1a1a1f);
+        box-shadow: inset 0 0 0 1px var(--logo-edge, #3a3a43);
+      }
+      .keiko-splash-logo i {
+        position: absolute;
+        left: calc(22px - 14.92 * var(--u));
+        top: calc(22px + (var(--top) - 18.39) * var(--u));
+        width: calc(21 * var(--u));
+        height: calc((35 - var(--top)) * var(--u));
+        border-radius: calc(5 * var(--u));
+        box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--logo-tile, #1a1a1f);
+        transform-origin: calc(16 * var(--u)) calc((30 - var(--top)) * var(--u));
+        rotate: var(--fanned);
+        animation: keiko-fan 1.6s ease-in-out infinite;
+        animation-delay: inherit;
+      }
+      .keiko-splash-logo i:nth-child(1) {
+        --top: 6;
+        --fanned: 40deg;
+        --gathered: 17deg;
+        background: var(--logo-back, #e8492c);
+      }
+      .keiko-splash-logo i:nth-child(2) {
+        --top: 3;
+        --fanned: 13deg;
+        --gathered: 5deg;
+        background: var(--logo-middle, #cfcfd3);
+      }
+      .keiko-splash-logo i:nth-child(3) {
+        --top: 0;
+        --fanned: -8deg;
+        --gathered: -3deg;
+        background: var(--logo-front, #fff);
       }
       .keiko-splash-text {
         min-height: 1.4em;
         margin: 0;
       }
-      @keyframes keiko-spin {
-        to {
-          transform: rotate(360deg);
+      @keyframes keiko-fan {
+        0%,
+        100% {
+          rotate: var(--gathered);
+          translate: calc(2.5 * var(--u)) 0;
+        }
+        40%,
+        65% {
+          rotate: var(--fanned);
+          translate: 0 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .keiko-splash-logo i {
+          animation: none;
         }
       }
     </style>
@@ -67,6 +111,9 @@
           document.documentElement.style.setProperty('--keiko-splash-bg', last.paper)
           document.documentElement.style.colorScheme = last.dark ? 'dark' : 'light'
         }
+        for (const [name, value] of Object.entries((last && last.logo) || {})) {
+          document.documentElement.style.setProperty(name, value)
+        }
         window.keikoSplashText = (last && last.text) || ''
       } catch {
         window.keikoSplashText = ''
@@ -76,13 +123,13 @@
   <body>
     <div id="root">
       <div class="keiko-splash" role="status">
-        <div class="keiko-splash-spinner" id="keiko-splash-spinner"></div>
+        <div class="keiko-splash-logo" id="keiko-splash-logo"><i></i><i></i><i></i></div>
         <p class="keiko-splash-text" id="keiko-splash-text"></p>
       </div>
       <script>
-        // The spinner turns with the clock, so the next copy carries on where this one is.
-        document.getElementById('keiko-splash-spinner').style.animationDelay =
-          '-' + (Date.now() % 800) + 'ms'
+        // The logo moves with the clock, so the next copy carries on where this one is.
+        document.getElementById('keiko-splash-logo').style.animationDelay =
+          '-' + (Date.now() % 1600) + 'ms'
         document.getElementById('keiko-splash-text').textContent = window.keikoSplashText
       </script>
     </div>

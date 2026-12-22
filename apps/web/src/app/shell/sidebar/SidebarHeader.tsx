@@ -4,7 +4,7 @@ import { LogoMark } from '@/shared/ui/page/LogoMark'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 
-export function SidebarHeader({ expanded }: { expanded: boolean }) {
+export function SidebarHeader({ expanded, rail }: { expanded: boolean; rail: boolean }) {
   const t = useT()
   const run = useRun()
   const [held, setHeld] = useState<boolean | null>(null)
@@ -23,10 +23,10 @@ export function SidebarHeader({ expanded }: { expanded: boolean }) {
           onBlur={release}
           onClick={() => run('ui.sidebar.set')}
         >
-          <LogoMark size="sm" hover={(held ?? expanded) ? 'gather' : 'spread'} />
+          <LogoMark size="sm" motion={(held ?? expanded) ? 'gather' : 'spread'} />
         </button>
       </div>
-      {expanded && (
+      {!rail && (
         <div className="flex flex-1 items-end gap-2">
           <div className="font-serif text-lg leading-none font-medium tracking-heading [text-box:trim-both_cap_alphabetic]">
             Keiko

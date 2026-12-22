@@ -127,12 +127,13 @@ function useScopeLabel(scope: ReviewScope | undefined): string | undefined {
 function ThisWeek() {
   const t = useT()
   const streak = useQuery('review.streak.get', undefined)
+  const today = useQuery('review.today.get', undefined)
   const forecast = useQuery('review.forecast.get', { days: 2 })
   const tomorrow = forecast?.days[1]?.count
   return (
     <Panel pad="compact" className="min-w-[220px] flex-1">
       <PanelTitle size="ui" title={t('review.thisWeek')} />
-      {streak && <WeekStrip week={streak.week} />}
+      {streak && today && <WeekStrip week={streak.week} today={today} />}
       {tomorrow !== undefined && (
         <span className="text-ui text-ink-3">{t('review.tomorrow', { cards: tomorrow })}</span>
       )}
