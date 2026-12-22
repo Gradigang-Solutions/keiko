@@ -1,5 +1,11 @@
 # @keiko/ui-web
 
+## 0.1.5
+
+### Patch Changes
+
+- Let a theme set the logo's colours, and turn the logo's back card to 40°.
+
 ## 0.1.4
 
 ### Patch Changes

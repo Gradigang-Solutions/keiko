@@ -1,5 +1,26 @@
 # @keiko/app
 
+## 0.6.3
+
+### 🌟 Enhancements
+
+- the loading screen is larger on wide screens by @sleiphir in #232
+- in every Keiko theme the logo is ink black with one coloured card, vermilion or a shade of the theme's accent by @sleiphir in #232
+- the logo's cards gather or spread when you point at it to collapse or expand the sidebar by @sleiphir in #232
+- empty screens show a fan of cards by @sleiphir in #232
+- today's tick draws itself on the streak, and Home's Due today counts down to what's left after a review by @sleiphir in #232
+- Keiko's icon is now ink black with a vermilion card by @sleiphir in #232
+- the logo's cards fan out while Keiko opens, and gather into a stack when a session is complete by @sleiphir in #232
+- the sidebar slides open and closed by @sleiphir in #232
+
+### 🐛 Fixes
+
+- the logo and the profile picture stay in place when the sidebar collapses by @sleiphir in #232
+- themes with a pale accent no longer draw the logo with dark cards by @sleiphir in #232
+- opening an account with a large library on a new device shows how far its download is by @sleiphir in #232
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.6.2...v0.6.3
+
 ## 0.6.2
 
 ### 🌟 Enhancements

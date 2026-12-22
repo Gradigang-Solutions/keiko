@@ -1,5 +1,13 @@
 # @keiko/tokens
 
+## 0.1.2
+
+### Patch Changes
+
+- Let a theme set the logo's colours, and turn the logo's back card to 40°.
+- Work out a theme's logo so its cards are always lighter than the tile.
+- Give the Keiko accent themes the ink logo with a card in their accent.
+
 ## 0.1.1
 
 ### Patch Changes

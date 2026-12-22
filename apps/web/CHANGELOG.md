@@ -1,5 +1,20 @@
 # @keiko/web
 
+## 0.3.5
+
+### Patch Changes
+
+- Draw a fan of cards in empty states in place of their icons.
+- Size the splash up from 640 px.
+- Let a theme set the logo's colours, and turn the logo's back card to 40°.
+- Draw today's tick on the streak, and count Due today down with its bar growing in.
+- Show the first sync's progress on the splash, which covered its dialog.
+- Work out a theme's logo so its cards are always lighter than the tile.
+- Animate the logo's cards on the sidebar toggle in place of the panel icon.
+- Centre the sidebar's logo and avatar on its icons, open or collapsed.
+- Slide the sidebar's width, folding its content once it's closed.
+- Animate the logo's cards on the splash and at the session's end.
+
 ## 0.3.4
 
 ### Patch Changes

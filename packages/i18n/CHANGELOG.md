@@ -1,5 +1,11 @@
 # @keiko/i18n
 
+## 0.3.2
+
+### Patch Changes
+
+- Show the first sync's progress on the splash, which covered its dialog.
+
 ## 0.3.1
 
 ### Patch Changes
