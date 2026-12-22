@@ -10,7 +10,7 @@ const sizes = {
 const fills = { back: 'fill-logo-back', middle: 'fill-logo-middle', front: 'fill-logo-front' }
 
 const move =
-  'origin-[16px_30px] transition-[rotate,translate] duration-500 ease-[cubic-bezier(0.4,0,0.2,1.2)] motion-reduce:transition-none'
+  'origin-[16px_30px] transition-[rotate,translate] duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none'
 
 const hovers = {
   gather: {
