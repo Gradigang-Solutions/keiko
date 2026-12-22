@@ -24,24 +24,31 @@ export function Donut({
   return (
     <div className="relative size-22 shrink-0 @sm:size-35">
       <svg aria-hidden viewBox="0 0 38 38" className="size-full -rotate-90">
-        <circle cx="19" cy="19" r={RADIUS} className="fill-none stroke-line-soft" strokeWidth="4" />
-        {parts.map((part) => (
+        <g onPointerLeave={() => onActive(null)}>
           <circle
-            key={part.key}
             cx="19"
             cy="19"
             r={RADIUS}
-            fill="none"
-            stroke={part.color}
-            strokeWidth={active === part.key ? 5 : 4}
-            strokeDasharray={`${Math.max(SMALLEST, part.share * 100 - part.gap)} 100`}
-            strokeDashoffset={-part.start}
-            className="transition-[stroke-width]"
-            style={{ pointerEvents: 'stroke' }}
-            onPointerEnter={() => onActive(part.key)}
-            onPointerLeave={() => onActive(null)}
+            className="fill-none stroke-line-soft"
+            strokeWidth="4"
           />
-        ))}
+          {parts.map((part) => (
+            <circle
+              key={part.key}
+              cx="19"
+              cy="19"
+              r={RADIUS}
+              fill="none"
+              stroke={part.color}
+              strokeWidth={active === part.key ? 5 : 4}
+              strokeDasharray={`${Math.max(SMALLEST, part.share * 100 - part.gap)} 100`}
+              strokeDashoffset={-part.start}
+              className="transition-[stroke-width]"
+              style={{ pointerEvents: 'stroke' }}
+              onPointerEnter={() => onActive(part.key)}
+            />
+          ))}
+        </g>
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
         {children}

@@ -43,7 +43,11 @@ export function Shares({
   if (card.chart === 'split')
     return (
       <div className="flex flex-col gap-4">
-        <div aria-hidden className="flex h-6 gap-0.5 overflow-hidden rounded-md bg-line-soft">
+        <div
+          aria-hidden
+          onPointerLeave={() => setActive(null)}
+          className="flex h-6 gap-0.5 overflow-hidden rounded-md bg-line-soft"
+        >
           {shares.map((share) => (
             <span
               key={share.key}
@@ -54,7 +58,6 @@ export function Shares({
               )}
               style={{ flexGrow: share.share, flexBasis: 0 }}
               onPointerEnter={() => setActive(share.key)}
-              onPointerLeave={() => setActive(null)}
             />
           ))}
         </div>
@@ -90,7 +93,10 @@ function Legend({
   onActive: (key: string | null) => void
 }) {
   return (
-    <ul className="flex max-w-60 min-w-0 flex-1 flex-col gap-1">
+    <ul
+      onPointerLeave={() => onActive(null)}
+      className="flex max-w-60 min-w-0 flex-1 flex-col gap-1"
+    >
       {shares.map((share) => (
         <li
           key={share.key}
@@ -99,7 +105,6 @@ function Legend({
             active === share.key ? 'text-ink-1' : 'text-ink-2',
           )}
           onPointerEnter={() => onActive(share.key)}
-          onPointerLeave={() => onActive(null)}
         >
           <span aria-hidden className={cn('size-2 shrink-0 rounded-xs', share.fill)} />
           <span className="min-w-0 flex-1 truncate">{share.label}</span>
