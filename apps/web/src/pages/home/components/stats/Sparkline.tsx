@@ -7,7 +7,7 @@ export function Sparkline({
   points,
   minSpan = 0,
   color = 'var(--color-green)',
-  width = 96,
+  width,
   height = 30,
 }: {
   points: readonly ChartPoint[]
@@ -20,8 +20,12 @@ export function Sparkline({
   const middle = (Math.min(...values) + Math.max(...values)) / 2
   const span = Math.max(minSpan, Math.max(...values) - Math.min(...values))
   return (
-    <ChartFrame color={color} width={width} height={height}>
-      <LineChart data={[...points]} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+    <ChartFrame color={color} height={height} {...(width !== undefined && { width })}>
+      <LineChart
+        accessibilityLayer={false}
+        data={[...points]}
+        margin={{ top: 2, right: 2, bottom: 2, left: 2 }}
+      >
         <YAxis hide domain={[middle - span / 2, middle + span / 2]} />
         <ChartTooltip
           cursor={{ stroke: 'var(--color-line)' }}

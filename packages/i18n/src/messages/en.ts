@@ -183,7 +183,9 @@ export const en = {
   'home.streak': 'Streak',
   'home.streakBest': 'Best {best}',
   'home.streakDays': '{count, plural, one {day} other {days}}',
-  'home.retention': 'Retention · 30d',
+  'home.retention': 'Retention',
+  'home.retentionPeriod': '30d',
+  'home.retentionEmpty': 'No data yet',
   'home.retentionChange': 'Versus the 30 days before',
   'home.decks': 'Decks',
   'home.newDeck': 'New deck',
@@ -211,8 +213,7 @@ export const en = {
   'home.cards': '{count, plural, one {# card} other {# cards}}',
   'home.noRecentTopics': 'The topics you study show up here.',
   'home.resumeTitle': 'Session left open',
-  'home.resumeBody':
-    '{done} of {total} cards done. Sync waits until it ends, or until the day is over.',
+  'home.resumeBody': '{done} of {total} cards done',
   'home.resume': 'Resume',
   'home.endSession': 'End',
 

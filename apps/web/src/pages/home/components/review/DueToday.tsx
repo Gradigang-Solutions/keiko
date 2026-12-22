@@ -29,6 +29,7 @@ export function DueToday() {
     { key: 'learning', value: queue?.learning ?? 0, className: 'bg-amber' },
     { key: 'new', value: queue?.new ?? 0, className: 'bg-brand' },
   ] as const
+  const due = kinds.filter(({ value }) => value > 0)
   return (
     <Panel pad="normal" className={cn('flex-row flex-wrap gap-7', !phone && 'flex-[2_1_460px]')}>
       <PanelColumn basis={240} gap={4}>
@@ -43,16 +44,18 @@ export function DueToday() {
         />
         <div className="flex flex-col gap-2">
           <StackedMeter segments={kinds} />
-          <div className="flex flex-wrap gap-4 text-ui text-ink-3">
-            {kinds.map(({ key, value, className }) => (
-              <LegendItem
-                key={key}
-                swatch={className}
-                label={t(`home.kind.${key}`)}
-                value={format.number(value)}
-              />
-            ))}
-          </div>
+          {due.length > 0 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-ui text-ink-3">
+              {due.map(({ key, value, className }) => (
+                <LegendItem
+                  key={key}
+                  swatch={className}
+                  label={t(`home.kind.${key}`)}
+                  value={format.number(value)}
+                />
+              ))}
+            </div>
+          )}
         </div>
         <div className="mt-1 flex flex-wrap gap-2">
           <Button

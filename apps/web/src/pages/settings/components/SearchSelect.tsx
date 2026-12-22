@@ -76,7 +76,13 @@ export function SearchSelect({
           }}
         >
           <CommandInput placeholder={placeholder} />
-          <CommandList className="max-h-[min(360px,50dvh)]" ref={chosen.ref}>
+          <CommandList
+            className="max-h-[min(360px,50dvh)]"
+            ref={chosen.ref}
+            onPointerMoveCapture={(event) => {
+              if (event.pointerType === 'touch') event.stopPropagation()
+            }}
+          >
             <CommandEmpty>{empty}</CommandEmpty>
             {groups.map((group, i) => (
               <Fragment key={i}>

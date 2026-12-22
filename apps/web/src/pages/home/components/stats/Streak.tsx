@@ -1,3 +1,4 @@
+import { useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
@@ -10,12 +11,13 @@ import { Pending } from '@/shared/ui/panel/Pending'
 export function Streak() {
   const t = useT()
   const format = useFormat()
+  const run = useRun()
   const minute = useMinute()
   const streak = useQuery('review.streak.get', undefined, [minute], true)
   const today = useQuery('review.today.get', undefined, [minute], true)
   if (!streak || !today) return <Pending height={132} framed />
   return (
-    <Panel pad="normal">
+    <Panel as="button" pad="normal" onClick={() => run('nav.stats.open')}>
       <div className="flex items-center justify-between">
         <div className="text-ui font-medium text-ink-3">{t('home.streak')}</div>
         <div className="text-meta text-ink-4">
