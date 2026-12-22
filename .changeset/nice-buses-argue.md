@@ -2,4 +2,4 @@
 '@keiko/app': patch
 ---
 
-enhancement: in themes with a pale accent the logo is no longer dark cards, but light ones with one in the theme's colour
+fix: themes with a pale accent no longer draw the logo with dark cards

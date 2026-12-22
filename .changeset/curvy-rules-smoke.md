@@ -2,4 +2,4 @@
 '@keiko/app': patch
 ---
 
-enhancement: the logo has a card in the accent colour in every Keiko theme
+enhancement: in every Keiko theme the logo is ink black with one coloured card, vermilion or a shade of the theme's accent
