@@ -74,7 +74,9 @@ const optionSchemas = {
   days: z.literal(statsCardDays).describe('How many days it shows.'),
   sort: z.enum(['name', 'reviews', 'retention', 'minutes', 'mature', 'again', 'weakest']),
   descending: z.boolean(),
-  rows: z.literal(statsCardRows).describe('Only the first rows. Unset: all of them.'),
+  rows: z
+    .literal(statsCardRows)
+    .describe('Only the first rows. Unset: all of them (hardestCards: the first 10).'),
 }
 type OptionName = keyof typeof optionSchemas
 

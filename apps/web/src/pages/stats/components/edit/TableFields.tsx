@@ -49,8 +49,8 @@ export function TableFields({
       {options.includes('rows') && (
         <ChoiceField
           label={t('stats.field.rows')}
-          none={t('stats.allRows')}
-          value={card.rows && `${card.rows}`}
+          {...(card.kind === 'hardestCards' ? {} : { none: t('stats.allRows') })}
+          value={card.rows ? `${card.rows}` : card.kind === 'hardestCards' ? '10' : undefined}
           options={statsCardRows.map((rows) => ({
             value: `${rows}` as const,
             label: t('stats.firstRows', { rows: format.number(rows) }),

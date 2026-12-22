@@ -15,6 +15,7 @@ export function FiguresPanel() {
   const figures = useFigures()
   const names = card.figures ?? []
   if (!figures) return <Panel className="h-full" />
+  const values = names.map((name) => figures[name].value)
   const alone = names.length === 1
   const columns = figureColumns(card)
   const note = [card.title, caption].filter(Boolean).join(' · ')
@@ -48,9 +49,16 @@ export function FiguresPanel() {
         {alone ? (
           cells
         ) : (
-          <PanelGrid cols={2} gap={3}>
-            {cells}
-          </PanelGrid>
+          <div
+            className="@container"
+            style={
+              { '--figure-size': figureSize(values, { columns: 2, taken: 41 }) } as CSSProperties
+            }
+          >
+            <PanelGrid cols={2} gap={3}>
+              {cells}
+            </PanelGrid>
+          </div>
         )}
       </div>
     )
@@ -62,11 +70,11 @@ export function FiguresPanel() {
         style={
           {
             gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-            '--figure-size': figureSize(
-              names.map((name) => figures[name].value),
+            '--figure-size': figureSize(values, {
               columns,
-              alone,
-            ),
+              taken: 33,
+              ...(alone ? {} : { largest: 'max(17px, 2.9cqi)' }),
+            }),
           } as CSSProperties
         }
       >

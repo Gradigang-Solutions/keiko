@@ -1,6 +1,6 @@
 import { sameJson, type JsonValue } from '@keiko/core'
 import { z } from 'zod'
-import { entityId, newId } from '../content/lookup.ts'
+import { entityId, newId, requireDeck, requireTopic } from '../content/lookup.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import {
@@ -37,14 +37,8 @@ function checked(card: StatsCard): StoredStatsCard {
 }
 
 async function checkScope(ctx: CommandContext, scope: StatsCard['scope']) {
-  if (scope?.deckId) {
-    const deck = await ctx.store.get('decks', scope.deckId)
-    if (!deck || deck.deleted) throw new CommandError('notFound', `No deck ${scope.deckId}`)
-  }
-  if (scope?.topicId) {
-    const topic = await ctx.store.get('topics', scope.topicId)
-    if (!topic || topic.deleted) throw new CommandError('notFound', `No topic ${scope.topicId}`)
-  }
+  if (scope?.deckId) await requireDeck(ctx.store, scope.deckId)
+  if (scope?.topicId) await requireTopic(ctx.store, scope.topicId)
 }
 
 const statsCardAdd = defineCommand({
@@ -91,7 +85,8 @@ const statsCardUpdate = defineCommand({
       ),
     ) as unknown as StatsCard
     if (sameJson(current as unknown as JsonValue, merged as unknown as JsonValue)) return
-    if (changes.scope) await checkScope(ctx, changes.scope)
+    if (changes.scope && !sameJson(changes.scope, current.scope ?? null))
+      await checkScope(ctx, changes.scope)
     await saveCards(ctx, cards.with(place, checked(merged)))
   },
 })

@@ -16,7 +16,7 @@ const DEFAULTS = [
 
 describe('the stats page', () => {
   test('its cards are added, edited, moved, removed, undone and reset', async () => {
-    const { bus, ids } = await seededApp()
+    const { bus, store, clock, ids } = await seededApp()
     const layout = () => bus.query('stats.layout.get')
     const order = async () => (await layout()).cards.map((card) => card.id)
     expect(await layout()).toMatchObject({ custom: false })
@@ -66,6 +66,23 @@ describe('the stats page', () => {
     ])
     await bus.execute('app.undo')
     expect((await order()).slice(0, -1)).toEqual(DEFAULTS)
+
+    const deckId = (await bus.execute('deck.create', { name: 'Brief', color: 'teal' })).deckId
+    const gone = { kind: 'answers', scope: { deckId } } as const
+    const brief = await bus.execute('stats.card.add', gone)
+    await bus.execute('deck.delete', { deckId, cards: 'delete' }, { confirmed: true })
+    await bus.execute('stats.card.update', { ...brief, scope: { deckId }, chart: 'split' })
+    expect((await layout()).cards.at(-1)).toMatchObject({ id: brief.statsCardId, chart: 'split' })
+    await expect(bus.execute('stats.card.add', gone)).rejects.toMatchObject({ code: 'notFound' })
+
+    const topicId = ids.topics.krebs
+    const row = await store.get('topics', topicId)
+    if (row)
+      await store.transaction((tx) => tx.put('topics', { ...row, deleted: true }), {
+        hlc: formatHlc({ ms: clock.now() + 1, counter: 0, node: 'other' }),
+      })
+    expect(row).toBeTruthy()
+    await bus.execute('stats.card.add', { kind: 'answers', scope: { topicId } })
 
     await bus.execute('stats.layout.reset')
     expect(await layout()).toMatchObject({ custom: false })

@@ -10,7 +10,7 @@ import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { useStatsCard } from '../../hooks/useStatsCard'
 import { StatsPanel } from '../panels/StatsPanel'
 
-const ALL = 100
+const FIRST = 10
 
 export function HardestCards() {
   const t = useT()
@@ -21,7 +21,7 @@ export function HardestCards() {
   const cards = useLastAnswer(
     useQueryOrNull(
       'stats.hardestCards.get',
-      { scope, limit: card.rows ?? ALL },
+      { scope, limit: card.rows ?? FIRST },
       [useMinute()],
       true,
     ),

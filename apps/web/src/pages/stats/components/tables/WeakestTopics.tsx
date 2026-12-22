@@ -4,6 +4,7 @@ import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { usePages } from '@/shared/hooks/read/usePages'
+import { ShowMore } from '@/shared/ui/buttons/ShowMore'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { useStatsCard } from '../../hooks/useStatsCard'
 import { StatsPanel } from '../panels/StatsPanel'
@@ -24,18 +25,21 @@ export function WeakestTopics() {
       {pages?.total === 0 ? (
         <EmptyNote>{t('stats.noTopics')}</EmptyNote>
       ) : (
-        <ul className="-mx-5 min-h-0 overflow-y-auto">
-          {(pages?.rows ?? []).map((row) => (
-            <TopicRow
-              key={row.topicId}
-              name={row.path}
-              mastery={row.mastery}
-              chevron={false}
-              className="*:px-5"
-              onOpen={() => run('nav.topic.open', { topicId: row.topicId })}
-            />
-          ))}
-        </ul>
+        <div className="-mx-5 min-h-0 overflow-y-auto">
+          <ul>
+            {(pages?.rows ?? []).map((row) => (
+              <TopicRow
+                key={row.topicId}
+                name={row.path}
+                mastery={row.mastery}
+                chevron={false}
+                className="*:px-5"
+                onOpen={() => run('nav.topic.open', { topicId: row.topicId })}
+              />
+            ))}
+          </ul>
+          {pages && !card.rows && <ShowMore pages={pages} />}
+        </div>
       )}
     </StatsPanel>
   )
