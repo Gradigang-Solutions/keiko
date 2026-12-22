@@ -13,7 +13,7 @@ export function ChartFrame({
   children,
 }: {
   color?: string
-  height: number
+  height: number | 'fill'
   width?: number
   className?: string
   children: ComponentProps<typeof ChartContainer>['children']
@@ -21,8 +21,13 @@ export function ChartFrame({
   return (
     <ChartContainer
       config={{ value: { label: '', color } }}
-      className={cn('aspect-auto', width === undefined ? 'w-full' : 'shrink-0', className)}
-      style={{ height, width }}
+      className={cn(
+        'aspect-auto',
+        width === undefined ? 'w-full' : 'shrink-0',
+        height === 'fill' && 'min-h-0 flex-1',
+        className,
+      )}
+      style={{ ...(height === 'fill' ? {} : { height }), width }}
       dir="ltr"
     >
       {children}

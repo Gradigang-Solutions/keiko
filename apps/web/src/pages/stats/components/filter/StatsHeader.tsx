@@ -1,6 +1,6 @@
-import { statsRanges, type StatsRange } from '@keiko/commands'
+import { statsCardSpecs, statsRanges, type StatsCard, type StatsRange } from '@keiko/commands'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { Download } from 'lucide-react'
+import { Download, LayoutDashboard } from 'lucide-react'
 import { useAskAi } from '@/features/ai'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
@@ -12,6 +12,8 @@ import { AskAiButton } from '@/features/ai'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { PageHeader } from '@/shared/ui/page/PageHeader'
 import { PhoneBar } from '@/shared/ui/PhoneBar'
+import { useStatsEditor } from '../../hooks/useStatsEditor'
+import { EditActions } from '../edit/EditActions'
 import { ScopeSelects } from './ScopeSelects'
 import { useStatsFilter } from '@/features/stats'
 
@@ -22,11 +24,13 @@ export function StatsHeader() {
   const askAi = useAskAi()
   const run = useRun()
   const { range, scope } = useStatsFilter()
+  const { cards, editing, setEditing } = useStatsEditor()
+  const shown = { range: follows(cards, 'range'), scope: follows(cards, 'scope') }
   const params = {
-    range,
+    range: shown.range ? range : ('all' as const),
     scope: {
-      ...(scope.deckId ? { deckId: scope.deckId } : {}),
-      ...(scope.topicId ? { topicId: scope.topicId } : {}),
+      ...(shown.scope && scope.deckId ? { deckId: scope.deckId } : {}),
+      ...(shown.scope && scope.topicId ? { topicId: scope.topicId } : {}),
     },
   }
   const exportLog = async () => {
@@ -36,6 +40,11 @@ export function StatsHeader() {
       reportFailure(t, error)
     }
   }
+  const editButton = (
+    <IconButton label={t('stats.editPage')} tone="normal" onClick={() => setEditing(true)}>
+      <LayoutDashboard />
+    </IconButton>
+  )
   return (
     <>
       {phone && (
@@ -43,36 +52,46 @@ export function StatsHeader() {
           fullscreen
           title={t('screen.stats')}
           back={{ label: t('shell.more'), onBack: () => run('nav.more.open') }}
+          {...(editing ? {} : { actions: editButton })}
         />
       )}
       <PageHeader
         actions={
-          <>
-            <ScopeSelects />
-            <RangeControl range={range} />
-            {askAi && (
-              <AskAiButton
-                className="max-sm:w-full"
-                onClick={() => askAi.explainStats(range, params.scope)}
-              >
-                {t('stats.explain')}
-              </AskAiButton>
-            )}
-            {!phone && (
-              <IconButton
-                label={t('stats.exportLog')}
-                tone="normal"
-                onClick={() => void exportLog()}
-              >
-                <Download />
-              </IconButton>
-            )}
-          </>
+          editing ? (
+            <EditActions />
+          ) : (
+            <>
+              {shown.scope && <ScopeSelects />}
+              {shown.range && <RangeControl range={range} />}
+              {askAi && (
+                <AskAiButton
+                  className="max-sm:w-full"
+                  onClick={() => askAi.explainStats(params.range, params.scope)}
+                >
+                  {t('stats.explain')}
+                </AskAiButton>
+              )}
+              {!phone && (
+                <IconButton
+                  label={t('stats.exportLog')}
+                  tone="normal"
+                  onClick={() => void exportLog()}
+                >
+                  <Download />
+                </IconButton>
+              )}
+              {!phone && editButton}
+            </>
+          )
         }
       />
     </>
   )
 }
+
+const follows = (cards: readonly StatsCard[] | undefined, filter: 'range' | 'scope') =>
+  !cards ||
+  cards.some((card) => !card[filter] && statsCardSpecs[card.kind].options.includes(filter))
 
 function RangeControl({ range }: { range: StatsRange }) {
   const t = useT()

@@ -42,11 +42,12 @@ import { cardContents } from '../content/render.ts'
 import type { QueryContext } from '../define.ts'
 import { currentStreak, studiedDays, studyView } from '../review/queries.ts'
 import { weekStartDay } from '../settings/catalog.ts'
+import { statsBuckets } from './layout.ts'
 
 const range = z.enum(statsRanges)
 type Range = StatsRange
 
-const statsScope = z
+export const statsScope = z
   .object({ deckId: entityId.optional(), topicId: entityId.optional() })
   .optional()
 type StatsScope = z.infer<typeof statsScope>
@@ -73,7 +74,7 @@ const tallyOf = (review: ReviewRow, kinds: ReadonlyMap<string, ReviewKind>): Tal
 })
 const fromBucket = (bucket: ReviewBucketRow): Tally => ({ ...bucket, at: bucket.start })
 
-const sumOf = (tallies: readonly Tally[], pick: (tally: Tally) => number) =>
+export const sumOf = (tallies: readonly Tally[], pick: (tally: Tally) => number) =>
   tallies.reduce((total, tally) => total + pick(tally), 0)
 const countOf = (tally: Tally, which: { term: AnswerTerm } | { rating: ReviewRating }) => {
   let n = 0
@@ -87,11 +88,11 @@ const termOf = (tallies: readonly Tally[], term: AnswerTerm) =>
   sumOf(tallies, (t) => countOf(t, { term }))
 
 // Every retention figure comes with it, so a small sample doesn't read as meaningful.
-function gradedOf(tallies: readonly Tally[]): number {
+export function gradedOf(tallies: readonly Tally[]): number {
   return termOf(tallies, 'graded')
 }
 
-function retentionOf(tallies: readonly Tally[]): number | null {
+export function retentionOf(tallies: readonly Tally[]): number | null {
   return retention(gradedOf(tallies), termOf(tallies, 'lapse'))
 }
 
@@ -182,7 +183,7 @@ export async function masteryAt(
   return masteryFrom(sum, cards.length)
 }
 
-async function scopeOf(ctx: QueryContext, view: StudyView, scope: StatsScope) {
+export async function scopeOf(ctx: QueryContext, view: StudyView, scope: StatsScope) {
   let deckIds: string[] | undefined
   let topicPath: string | undefined
   if (scope?.deckId) {
@@ -195,7 +196,7 @@ async function scopeOf(ctx: QueryContext, view: StudyView, scope: StatsScope) {
   return { deckIds, topicPath }
 }
 
-function cardsIn(
+export function cardsIn(
   from: readonly CardRow[],
   {
     deckIds,
@@ -210,7 +211,7 @@ function cardsIn(
   )
 }
 
-async function scoped(
+export async function scoped(
   ctx: QueryContext,
   r: Range,
   scope: StatsScope,
@@ -358,8 +359,16 @@ export async function periodFigures(ctx: QueryContext, r: Range, scope: StatsSco
 export const statsRetentionGet = defineQuery({
   id: 'stats.retention.get',
   title: 'Retention trend',
-  schema: z.object({ range, scope: statsScope, bucket: z.enum(['day', 'week', 'month']) }),
-  async run({ range: r, scope, bucket }, ctx) {
+  schema: z.object({
+    range,
+    scope: statsScope,
+    bucket: z.enum(statsBuckets),
+    filled: z
+      .boolean()
+      .optional()
+      .describe('Days, weeks or months without reviews too, from the first of the range.'),
+  }),
+  async run({ range: r, scope, bucket, filled = false }, ctx) {
     const { view, tallies } = await scoped(ctx, r, scope)
     const start = weekStartDay[await ctx.settings.get('general.weekStart')]
     const bucketOf = (day: string) =>
@@ -369,6 +378,11 @@ export const statsRetentionGet = defineQuery({
           ? `${day.slice(0, 7)}-01`
           : addDays(day, -((weekday(day) - start + 7) % 7))
     const groups = new Map<string, Tally[]>()
+    if (filled) {
+      const days = tallies.map((tally) => view.dayOf(tally.at))
+      const first = firstDay(view, r) ?? days.reduce((a, b) => (a < b ? a : b), view.today)
+      for (let day = first; day <= view.today; day = addDays(day, 1)) groups.set(bucketOf(day), [])
+    }
     for (const tally of tallies) {
       const key = bucketOf(view.dayOf(tally.at))
       groups.set(key, [...(groups.get(key) ?? []), tally])

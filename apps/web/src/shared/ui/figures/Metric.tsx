@@ -5,7 +5,7 @@ const sizes = {
   title: 'text-title',
   figure: 'text-figure',
   // type-ok: follows the strip's width (Stats).
-  fluid: 'text-[clamp(17px,2.9cqi,26px)]',
+  fluid: 'text-[length:var(--figure-size,clamp(17px,2.9cqi,26px))] whitespace-nowrap',
 }
 
 const tones = {

@@ -44,6 +44,8 @@ import * as reviewQueries from './review/queries.ts'
 import * as settings from './settings/commands.ts'
 import * as settingsQueries from './settings/queries.ts'
 import * as shortcut from './shortcut/commands.ts'
+import * as statsCards from './stats/cardQueries.ts'
+import * as statsLayout from './stats/commands.ts'
 import * as stats from './stats/queries.ts'
 import * as sync from './sync/commands.ts'
 import * as uiActions from './ui/actions.ts'
@@ -62,6 +64,7 @@ const definedCommands = [
   ...presets.commands,
   ...topics.commands,
   ...review.commands,
+  ...statsLayout.commands,
   ...media.commands,
   ...material.commands,
   ...proposals.commands,
@@ -122,6 +125,7 @@ const definedQueries = [
   ...searchQueries.queries,
   ...reviewQueries.queries,
   ...stats.queries,
+  ...statsCards.queries,
   ...materialQueries.queries,
   ...proposals.queries,
   ...proposalImpact.queries,

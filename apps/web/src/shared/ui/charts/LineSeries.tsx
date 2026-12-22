@@ -10,19 +10,24 @@ export function LineSeries({
   min,
   max,
   height = 160,
+  color = 'var(--color-green)',
 }: {
   points: readonly ChartPoint[]
-  goal: number
+  goal?: number
   min: number
   max: number
-  height?: number
+  height?: number | 'fill'
+  color?: string
 }) {
   const format = useFormat()
-  const ticks = [min, goal, max].filter(
-    (tick) => tick === goal || Math.abs(tick - goal) > (max - min) * 0.12,
-  )
+  const ticks =
+    goal === undefined
+      ? []
+      : [min, goal, max].filter(
+          (tick) => tick === goal || Math.abs(tick - goal) > (max - min) * 0.12,
+        )
   return (
-    <ChartFrame height={height}>
+    <ChartFrame height={height} color={color}>
       <LineChart data={[...points]} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <XAxis
           dataKey="label"
@@ -33,6 +38,7 @@ export function LineSeries({
           tick={axisTick}
         />
         <YAxis
+          hide={goal === undefined}
           domain={[min, max]}
           ticks={ticks}
           interval={0}
@@ -43,7 +49,9 @@ export function LineSeries({
           tick={axisTick}
           allowDataOverflow
         />
-        <ReferenceLine y={goal} stroke="var(--color-ink-4)" strokeDasharray="4 4" />
+        {goal !== undefined && (
+          <ReferenceLine y={goal} stroke="var(--color-ink-4)" strokeDasharray="4 4" />
+        )}
         <ChartTooltip
           cursor={{ stroke: 'var(--color-line)' }}
           isAnimationActive={false}
@@ -52,9 +60,9 @@ export function LineSeries({
         <Line
           dataKey="value"
           type="monotone"
-          stroke="var(--color-green)"
+          stroke={color}
           strokeWidth={2}
-          dot={{ r: 3, fill: 'var(--color-green)', strokeWidth: 0 }}
+          dot={points.length > 60 ? false : { r: 3, fill: color, strokeWidth: 0 }}
           activeDot={{ r: 4.5 }}
           connectNulls
           isAnimationActive={false}

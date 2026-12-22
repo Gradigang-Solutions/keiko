@@ -5,15 +5,16 @@ import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useQueryOrNull } from '@/shared/hooks/read/useQuery'
 import { LineSeries } from '@/shared/ui/charts/LineSeries'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
-import { Panel } from '@/shared/ui/panel/Panel'
-import { PanelTitle } from '@/shared/ui/panel/PanelTitle'
 import { useStatsFilter } from '@/features/stats'
+import { useStatsCard } from '../../hooks/useStatsCard'
+import { StatsPanel } from './StatsPanel'
 
 export function RetentionPanel() {
   const t = useT()
   const format = useFormat()
+  const { card } = useStatsCard()
   const { range, scope, goal } = useStatsFilter()
-  const wanted = range === 'all' ? 'month' : 'week'
+  const wanted = card.bucket ?? (range === 'all' ? 'month' : 'week')
   const read = useQueryOrNull(
     'stats.retention.get',
     { range, scope, bucket: wanted },
@@ -28,15 +29,15 @@ export function RetentionPanel() {
   const min = Math.min(goal - 0.05, ...known.map((v) => Math.floor(v * 20) / 20))
   const max = Math.max(goal + 0.05, ...known.map((v) => Math.ceil(v * 20) / 20))
   return (
-    <Panel as="section" pad="normal">
-      <PanelTitle
-        title={bucket === 'week' ? t('stats.retentionWeek') : t('stats.retentionMonth')}
-        detail={t('stats.goalLine', { goal: format.percent(goal) })}
-      />
+    <StatsPanel
+      title={t(`stats.retentionBy.${bucket}`)}
+      detail={t('stats.goalLine', { goal: format.percent(goal) })}
+    >
       {known.length === 0 ? (
-        <EmptyNote space="roomy">{t('stats.noRetention')}</EmptyNote>
+        <EmptyNote>{t('stats.noRetention')}</EmptyNote>
       ) : (
         <LineSeries
+          height="fill"
           points={trend!.map((point, i) => {
             const day = format.day(
               point.start,
@@ -55,6 +56,6 @@ export function RetentionPanel() {
           max={Math.min(1, max)}
         />
       )}
-    </Panel>
+    </StatsPanel>
   )
 }

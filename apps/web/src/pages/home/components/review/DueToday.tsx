@@ -1,3 +1,4 @@
+import { motionReduced } from '@/shared/lib/screen/motionReduced'
 import { Button } from '@keiko/ui-web/components/button'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Play } from 'lucide-react'
@@ -93,10 +94,7 @@ function useCountTo(value: number | undefined) {
   useLayoutEffect(() => {
     if (value === undefined) return
     const from = lastShown
-    const still =
-      'reduceMotion' in document.documentElement.dataset ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (from === null || from === value || still) {
+    if (from === null || from === value || motionReduced()) {
       lastShown = value
       setShown(value)
       return

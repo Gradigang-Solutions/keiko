@@ -41,5 +41,20 @@ export {
 } from './ai/conversation.ts'
 export { deviceReminders } from './account/reminders.ts'
 export { isUnnamed, passkeyEmail, realEmail, UNNAMED_ACCOUNT } from './account/commands.ts'
+export {
+  phoneStatsCards,
+  STATS_COLUMNS,
+  statsBuckets,
+  statsCardCharts,
+  statsCardDays,
+  statsCardKinds,
+  statsCardRows,
+  statsCardSorts,
+  statsCardSpecs,
+  statsFigures,
+  type StatsCard,
+  type StatsCardKind,
+  type StatsFigure,
+} from './stats/layout.ts'
 export { sortsDescending } from './content/search.ts'
 export { MAX_PAGE_ROWS, PAGE_ROWS, type Paging } from './paging.ts'

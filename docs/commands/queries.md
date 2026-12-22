@@ -94,6 +94,11 @@ A deck's figures include its subdecks, as in Anki: in `deck.list`, `deck.get`, `
 | `stats.time.get` | Time studied | ai: run |
 | `stats.byDeck.get` | Stats by deck | ai: run |
 | `stats.byTopic.get` | Stats by topic | ai: run |
+| `stats.layout.get` | Stats page layout | ai: run |
+| `stats.hours.get` | Reviews by hour of day | ai: run |
+| `stats.stages.get` | Cards by stage | ai: run |
+| `stats.intervals.get` | Cards by interval | ai: run |
+| `stats.hardestCards.get` | Hardest cards (most lapses) | ai: run |
 | `home.insight.get` | Today's insight (computed from review data, no AI) | ai: run |
 
 **Terms** (stats, sessions, the AI's digests), one definition each, in core:

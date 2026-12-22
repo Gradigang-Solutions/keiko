@@ -44,10 +44,19 @@ export function Heatmap({
   })
   useLayoutEffect(() => {
     const element = scroller.current
-    if (element) element.scrollLeft = element.scrollWidth
+    if (!element) return
+    const observer = new ResizeObserver(() => (element.scrollLeft = element.scrollWidth))
+    element.scrollLeft = element.scrollWidth
+    observer.observe(element)
+    return () => observer.disconnect()
   }, [weeks])
   return (
-    <div ref={scroller} className="relative flex flex-col gap-1.5 overflow-x-auto" dir="ltr">
+    <div
+      ref={scroller}
+      data-scroll-end
+      className="relative flex flex-col gap-1.5 overflow-x-auto"
+      dir="ltr"
+    >
       <div className="flex flex-col gap-0.5">
         <div className="flex gap-0.75 text-micro text-ink-4">
           {columns.map((_days, w) => {

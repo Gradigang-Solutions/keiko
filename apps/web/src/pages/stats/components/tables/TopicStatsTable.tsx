@@ -6,8 +6,6 @@ import { usePages } from '@/shared/hooks/read/usePages'
 import { ShowMore } from '@/shared/ui/buttons/ShowMore'
 import { TextLink } from '@/shared/ui/buttons/TextLink'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
-import { Panel } from '@/shared/ui/panel/Panel'
-import { PanelTitle } from '@/shared/ui/panel/PanelTitle'
 import { ListRow } from '@/shared/ui/rows/ListRow'
 import { DataTable } from '@/shared/ui/table/DataTable'
 import { NumberCell } from '@/shared/ui/table/NumberCell'
@@ -15,42 +13,45 @@ import { sortHeaders } from '@/shared/ui/table/SortHeader'
 import { TableHead } from '@/shared/ui/table/TableHead'
 import { useSorting } from '@/shared/hooks/useSorting'
 import { useStatsFilter } from '@/features/stats'
-import { RetentionCell, TABLE_HEIGHT, topicSorts } from './columns'
+import { useStatsCard } from '../../hooks/useStatsCard'
+import { StatsPanel } from '../panels/StatsPanel'
+import { RetentionCell, topicSorts, startingSort } from './columns'
 
 export function TopicStatsTable() {
   const t = useT()
   const format = useFormat()
   const run = useRun()
+  const { card } = useStatsCard()
   const { range, goal } = useStatsFilter()
   const { sort, toggle } = useSorting(
     { topic: false, retention: true, again: true, mastery: true },
-    { by: 'mastery', descending: false },
+    startingSort(topicSorts, card, { by: 'mastery', descending: false }),
   )
   const pages = usePages(
     'stats.byTopic.get',
     { range, sort: topicSorts[sort.by], descending: sort.descending, withCards: true },
     (page) => page.topics,
-    { refresh: [useMinute()], keep: true },
+    { refresh: [useMinute()], keep: true, ...(card.rows ? { pageSize: card.rows } : {}) },
   )
   const header = sortHeaders(sort, toggle)
   return (
-    <Panel as="section" pad="normal">
-      <PanelTitle
-        title={t('stats.byTopic')}
-        detail={
-          <TextLink size="meta" onClick={() => run('nav.topics.open')}>
-            {t('stats.allTopicsLink')}
-          </TextLink>
-        }
-      />
+    <StatsPanel
+      fit
+      title={t('stats.byTopic')}
+      detail={
+        <TextLink size="meta" onClick={() => run('nav.topics.open')}>
+          {t('stats.allTopicsLink')}
+        </TextLink>
+      }
+    >
       <DataTable
         framed={false}
         minWidth={380}
-        maxHeight={TABLE_HEIGHT}
+        className="flex min-h-0 flex-col"
         footer={
           pages && (
             <>
-              <ShowMore pages={pages} />
+              {!card.rows && <ShowMore pages={pages} />}
               {pages.total === 0 && <EmptyNote>{t('stats.noTopics')}</EmptyNote>}
             </>
           )
@@ -81,6 +82,6 @@ export function TopicStatsTable() {
           ))}
         </tbody>
       </DataTable>
-    </Panel>
+    </StatsPanel>
   )
 }

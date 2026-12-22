@@ -1,37 +1,42 @@
+import { useStatsFilter } from '@/features/stats'
+import { TopicRow } from '@/features/topics'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { usePages } from '@/shared/hooks/read/usePages'
-import { Panel } from '@/shared/ui/panel/Panel'
-import { Section } from '@/shared/ui/panel/Section'
-import { TopicRow } from '@/features/topics'
-import { useStatsFilter } from '@/features/stats'
-
-const PHONE_WEAKEST = 6
+import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
+import { useStatsCard } from '../../hooks/useStatsCard'
+import { StatsPanel } from '../panels/StatsPanel'
 
 export function WeakestTopics() {
   const t = useT()
   const run = useRun()
+  const { card } = useStatsCard()
   const { range } = useStatsFilter()
   const pages = usePages(
     'stats.byTopic.get',
     { range, sort: 'weakest', withCards: true },
     (page) => page.topics,
-    { refresh: [useMinute()], keep: true, pageSize: PHONE_WEAKEST },
+    { refresh: [useMinute()], keep: true, ...(card.rows ? { pageSize: card.rows } : {}) },
   )
   return (
-    <Section title={t('stats.weakestTopics')} heading="label">
-      <Panel as="ul" clip="hidden">
-        {(pages?.rows ?? []).map((row) => (
-          <TopicRow
-            key={row.topicId}
-            name={row.path}
-            mastery={row.mastery}
-            chevron={false}
-            onOpen={() => run('nav.topic.open', { topicId: row.topicId })}
-          />
-        ))}
-      </Panel>
-    </Section>
+    <StatsPanel fit title={t('stats.weakestTopics')} detail={t('stats.col.mastery')}>
+      {pages?.total === 0 ? (
+        <EmptyNote>{t('stats.noTopics')}</EmptyNote>
+      ) : (
+        <ul className="-mx-5 min-h-0 overflow-y-auto">
+          {(pages?.rows ?? []).map((row) => (
+            <TopicRow
+              key={row.topicId}
+              name={row.path}
+              mastery={row.mastery}
+              chevron={false}
+              className="*:px-5"
+              onOpen={() => run('nav.topic.open', { topicId: row.topicId })}
+            />
+          ))}
+        </ul>
+      )}
+    </StatsPanel>
   )
 }
