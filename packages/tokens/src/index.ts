@@ -1,5 +1,7 @@
+import { logoOf } from './logo.ts'
 import type { Theme } from './theme.ts'
 
+export { logoOf } from './logo.ts'
 export * from './theme.ts'
 export * from './themes/index.ts'
 
@@ -18,13 +20,7 @@ export function cssVariables(theme: Theme): Record<string, string> {
     variables[`--deck-${name}-dot`] = dot
   }
   variables['--due-reviews'] = theme.dueReviews ?? colors.ink1
-  const cards = (percent: number) =>
-    `color-mix(in srgb, ${colors.onAccent} ${percent}%, ${colors.accent})`
-  variables['--logo-tile'] = theme.logo?.tile ?? colors.accent
-  variables['--logo-edge'] = theme.logo?.edge ?? 'transparent'
-  variables['--logo-front'] = theme.logo?.front ?? colors.onAccent
-  variables['--logo-middle'] = theme.logo?.middle ?? cards(70)
-  variables['--logo-back'] = theme.logo?.back ?? cards(45)
+  for (const [name, value] of Object.entries(logoOf(theme))) variables[`--logo-${name}`] = value
   variables['--drawing-invert'] = String(theme.drawingInvert)
   return variables
 }
