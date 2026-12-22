@@ -1,28 +1,7 @@
-import { useDirection } from '@keiko/ui-web/components/direction'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from '@keiko/ui-web/lib/utils'
-import type { MouseEvent, ReactElement, ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { CountBadge } from './CountBadge'
-
-function RailTip({
-  rail,
-  label,
-  children,
-}: {
-  rail: boolean
-  label: string
-  children: ReactElement
-}) {
-  // direction-ok: Radix's sides are physical; this one faces the content in either direction.
-  const side = useDirection() === 'rtl' ? 'left' : 'right'
-  if (!rail) return children
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side}>{label}</TooltipContent>
-    </Tooltip>
-  )
-}
+import { RailTip } from './RailTip'
 
 const plainClick = (event: MouseEvent) =>
   !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0
