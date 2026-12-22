@@ -1,8 +1,8 @@
 # Keiko
 
-Keiko is a spaced repetition app: Anki with a modern interface, running on the web. It installs from the browser on any phone, tablet or computer, works offline, and syncs your library across devices.
+Keiko is an offline-first spaced repetition app, compatible with Anki. It's a PWA, so it runs on any platform with a browser. With an account, the library syncs across devices.
 
-**[Use it at keiko.sn.ls](https://keiko.sn.ls)** · [Host your own](#hosting) · [Documentation](docs/README.md)
+[Host your own](#hosting) · [Documentation](docs/README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
@@ -14,28 +14,39 @@ Keiko is a spaced repetition app: Anki with a modern interface, running on the w
   <img alt="Keiko's stats page: reviews, retention, time studied, a year of review history, retention by week and the forecast" src="docs/images/stats-light.png">
 </picture>
 
-Keiko is in beta: it's used every day and covers everyday studying, and it's still being polished.
+Keiko is in beta: stable for daily use, still being polished. For now keiko.sn.ls is invite-only, but it runs exactly the code in this repository, so you can [host the same version yourself](#hosting).
 
 ## Why Keiko
 
-Keiko is Anki with a more modern interface. It tries to be as compatible with Anki as it can: your decks, note types and full review history come across when you import a collection, and you can export back to Anki. Support for extensions, in the spirit of Anki's add-ons, is planned.
+One app for every platform, with nothing to install: Keiko runs in the browser, and installing it as a PWA is optional.
 
-What it changes is where it runs. Keiko is a web app you can install from the browser on any device, with nothing to download from a store. And unlike most web apps, it's offline first: your library is stored on the device, reviewing never waits for the network, and changes sync once you're back online. For an Anki-like app, anything less would be a deal breaker.
+The whole stack is open source, web app and server alike, so you can run your own instance and keep your data on your own server.
+
+It stays compatible with Anki: any Anki deck should import with its note types and full review history and you can export back to Anki at any time. You can [open an issue](https://github.com/Gradigang-Solutions/keiko/issues) if your Anki deck fails to import. Support for extensions, in the spirit of Anki's add-ons, is planned.
 
 ## What it does
 
-- **Review** with FSRS or SM-2, Anki's schedulers, and see the next interval on each grade button.
-- **Import from Anki**: `.apkg` and `.colpkg` packages from any Anki version, with their review history. Export your library, a deck or a topic as a Keiko file or an Anki package.
+- **Review** the way Anki does it with support for FSRS or SM-2 scheduling.
+- **Import from Anki**: `.apkg` and `.colpkg` packages from every Anki version.
 - **Cards in Markdown**, with KaTeX for math and HTML where you need it, on Anki's note types or your own.
 - **Topics**: your Anki tags become topics that hold reference material (documents, notes, links) next to their cards.
 - **Stats**: reviews, retention, time studied, a year of history and the forecast.
 - **Sync** across devices with an account (a passkey, or Google, GitHub or Discord), or use Keiko on one device without an account.
-- **An optional AI assistant** with your own Anthropic or OpenAI key, called from your device: it explains cards and helps build decks, and every change it suggests is a proposal you accept or reject. AI apps can reach your library too, through MCP.
-- **Reminders**, 10 languages (right-to-left included), themes, keyboard shortcuts and a command palette.
+- **An optional AI assistant** with your own Anthropic or OpenAI key, called from your device: it explains cards and helps build decks, and every change it suggests is a proposal you accept or reject. The server also exposes the library over MCP.
+- **Reminders**: a daily review reminder and a streak reminder, sent as push notifications by the server.
+- **Interface**: 10 languages (right-to-left included), themes, keyboard shortcuts and a command palette.
+
+## Why a PWA
+
+The web is the simplest way to reach every platform from one codebase, and spaced repetition asks little of a device. That codebase goes further than the interface: the domain model, the scheduler and every command and query are framework-free TypeScript, shared as-is by the web app's worker, the server and the MCP endpoint. Keiko won't match a native app, but performance gets the same care: it's optimised as far as the JavaScript engine allows.
+
+## How it works
+
+Each library is a SQLite database (WASM) in the browser's origin private file system, run from a worker through `opfs-sahpool`. Keiko therefore needs a browser with OPFS, which every major browser has (Safari since 16.4), and runs in one tab at a time. Sync exchanges changed rows with the server, the newest write of each row winning, in the spirit of Anki's. On the server, each user's library is a SQLite file too, beside Postgres for accounts and Garage for files.
 
 ## Run it locally
 
-You need Node 24 or later, pnpm 12, and Docker for the server's database and storage.
+You need Node 24 or later and pnpm 12, plus Docker for the server.
 
 ```sh
 pnpm install
@@ -65,4 +76,4 @@ A pull request that changes a package carries a changeset describing it (`pnpm e
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE): anyone can use, change and host Keiko, and a modified version offered to others over a network stays open source.
+[AGPL-3.0-or-later](LICENSE).
