@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import {
   Command,
@@ -8,11 +8,13 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandSeparator,
 } from '@keiko/ui-web/components/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 
 export type SearchSelectGroup = {
-  label?: string
+  label?: string | undefined
+  divided?: boolean
   items: readonly { value: string; keywords?: string[]; content: ReactNode }[]
 }
 
@@ -77,26 +79,28 @@ export function SearchSelect({
           <CommandList className="max-h-[min(360px,50dvh)]" ref={chosen.ref}>
             <CommandEmpty>{empty}</CommandEmpty>
             {groups.map((group, i) => (
-              <CommandGroup
-                key={group.label ?? i}
-                heading={groups.length > 1 ? group.label : undefined}
-              >
-                {group.items.map((item) => (
-                  <CommandItem
-                    key={item.value}
-                    value={item.value}
-                    {...(item.keywords && { keywords: item.keywords })}
-                    className="gap-2.5 text-ui"
-                    onSelect={() => {
-                      onSelect(item.value)
-                      toggle(false)
-                    }}
-                  >
-                    {item.content}
-                    {item.value === value && <Check aria-hidden className="size-3.5 text-ink-1" />}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              <Fragment key={i}>
+                {group.divided && <CommandSeparator />}
+                <CommandGroup heading={group.label}>
+                  {group.items.map((item) => (
+                    <CommandItem
+                      key={item.value}
+                      value={item.value}
+                      {...(item.keywords && { keywords: item.keywords })}
+                      className="gap-2.5 text-ui"
+                      onSelect={() => {
+                        onSelect(item.value)
+                        toggle(false)
+                      }}
+                    >
+                      {item.content}
+                      {item.value === value && (
+                        <Check aria-hidden className="size-3.5 text-ink-1" />
+                      )}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </Fragment>
             ))}
           </CommandList>
         </Command>

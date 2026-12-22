@@ -91,8 +91,8 @@ test('ui.* commands hand what was asked to the screen', async () => {
     ['ui.palette.open', undefined, { type: 'palette.open' }],
     [
       'ui.settingPreview.set',
-      { key: 'appearance.theme', value: 'keikoOled' },
-      { type: 'settingPreview.set', key: 'appearance.theme', value: 'keikoOled' },
+      { key: 'appearance.theme', value: 'keikoSumiDark' },
+      { type: 'settingPreview.set', key: 'appearance.theme', value: 'keikoSumiDark' },
     ],
     ['ui.settingPreview.clear', undefined, { type: 'settingPreview.clear' }],
   ] as const

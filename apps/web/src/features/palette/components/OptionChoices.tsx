@@ -1,7 +1,8 @@
 import type { CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
-import { themes, type ThemeId } from '@keiko/tokens'
+import { isKeikoTheme, themes, type ThemeId } from '@keiko/tokens'
 import { Check } from 'lucide-react'
+import { Fragment } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { Notice } from '@/shared/ui/feedback/Notice'
 import { LauncherHeading } from '@/shared/ui/launcher/LauncherHeading'
@@ -25,24 +26,28 @@ export function OptionChoices({
         {[locationOf(options), titleOf(options)].filter(Boolean).join(' › ')}
       </LauncherHeading>
       {choices.map((value, i) => (
-        <PaletteRow
-          key={JSON.stringify(value)}
-          active={i === active}
-          onHover={() => setActive(i)}
-          onClick={() => apply(value)}
-          icon={<OptionMark settingKey={settingKey(options)!} value={value} />}
-          title={valueLabel(options, value)}
-          end={
-            sameValue(value, options.value) ? (
-              <span className="flex items-center gap-1.5 text-meta text-ink-3">
-                {t('palette.current')}
-                <Check className="size-3.5 text-brand-text" />
-              </span>
-            ) : i === active ? (
-              <span className="font-mono text-caption text-ink-4">{options.id}</span>
-            ) : null
-          }
-        />
+        <Fragment key={JSON.stringify(value)}>
+          {isKeikoTheme(String(choices[i - 1])) && !isKeikoTheme(String(value)) && (
+            <div role="separator" className="my-1 h-px bg-line-soft" />
+          )}
+          <PaletteRow
+            active={i === active}
+            onHover={() => setActive(i)}
+            onClick={() => apply(value)}
+            icon={<OptionMark settingKey={settingKey(options)!} value={value} />}
+            title={valueLabel(options, value)}
+            end={
+              sameValue(value, options.value) ? (
+                <span className="flex items-center gap-1.5 text-meta text-ink-3">
+                  {t('palette.current')}
+                  <Check className="size-3.5 text-brand-text" />
+                </span>
+              ) : i === active ? (
+                <span className="font-mono text-caption text-ink-4">{options.id}</span>
+              ) : null
+            }
+          />
+        </Fragment>
       ))}
       {settingKey(options)?.startsWith('appearance.') &&
         highlighted !== undefined &&

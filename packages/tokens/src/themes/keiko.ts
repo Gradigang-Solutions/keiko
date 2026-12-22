@@ -1,6 +1,6 @@
 import type { DeckColor, DeckColorName, Theme } from '../theme.ts'
 
-const light = {
+export const light = {
   paper: '#FAFAF8',
   sidebar: '#F3F3F0',
   surface: '#FFFFFF',
@@ -22,7 +22,7 @@ const light = {
   okTint: '#E7F2EB',
 }
 
-const dark = {
+export const dark = {
   paper: '#141417',
   sidebar: '#18181C',
   surface: '#1C1C21',
@@ -44,19 +44,6 @@ const dark = {
   okTint: '#1B2A21',
 }
 
-const oled = {
-  ...dark,
-  paper: '#000000',
-  sidebar: '#000000',
-  surface: '#0B0B0D',
-  reviewCard: '#0B0B0D',
-  pane: '#08080A',
-  line: '#26262B',
-  lineSoft: '#1C1C20',
-  warnTint: '#211A11',
-  okTint: '#111C15',
-}
-
 const deckPairs: Record<DeckColorName, { tint: string; ink: string }> = {
   terracotta: { tint: '#FBE9DF', ink: '#9A3A12' },
   amber: { tint: '#F5ECD9', ink: '#7A4A07' },
@@ -69,11 +56,11 @@ const deckPairs: Record<DeckColorName, { tint: string; ink: string }> = {
   grey: { tint: '#ECECE8', ink: '#3D3D46' },
 }
 
-const decksLight = Object.fromEntries(
+export const decksLight = Object.fromEntries(
   Object.entries(deckPairs).map(([name, { tint, ink }]) => [name, { tint, ink, dot: ink }]),
 ) as Record<DeckColorName, DeckColor>
 
-const decksDark = (surface: string) =>
+export const decksDark = (surface: string) =>
   Object.fromEntries(
     Object.entries(deckPairs).map(([name, { tint, ink }]) => [
       name,
@@ -89,22 +76,17 @@ export const keikoThemes = {
   keikoLight: {
     name: 'Keiko Light',
     mode: 'light',
-    colors: { ...light, accent: '#5847C2', accentText: '#5847C2', onAccent: '#FFFFFF' },
+    colors: { ...light, accent: '#3A3A43', accentText: '#3A3A43', onAccent: '#FFFFFF' },
     decks: decksLight,
     drawingInvert: 0,
+    dueReviews: light.muted,
   },
   keikoDark: {
     name: 'Keiko Dark',
     mode: 'dark',
-    colors: { ...dark, accent: '#6553D6', accentText: '#AEA2F2', onAccent: '#FFFFFF' },
+    colors: { ...dark, accent: '#C8C8D0', accentText: '#C8C8D0', onAccent: '#1A1A1F' },
     decks: decksDark(dark.surface),
     drawingInvert: 0.92,
-  },
-  keikoOled: {
-    name: 'Keiko OLED',
-    mode: 'dark',
-    colors: { ...oled, accent: '#6553D6', accentText: '#AEA2F2', onAccent: '#FFFFFF' },
-    decks: decksDark(oled.surface),
-    drawingInvert: 0.96,
+    dueReviews: dark.muted,
   },
 } satisfies Record<string, Theme>
