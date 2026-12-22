@@ -24,6 +24,8 @@ export const en = {
   'more.browse': 'Browse cards',
   'startup.opening': 'Opening Keiko',
   'startup.rebuilding': 'Rebuilding your library',
+  'startup.downloading': 'Downloading your library',
+  'startup.firstTime': 'Only the first time on this device.',
   'startup.failed': 'Keiko couldn’t open your library',
   'startup.elsewhere': 'Keiko is open in another tab',
   'startup.elsewhereBody':

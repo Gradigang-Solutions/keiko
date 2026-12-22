@@ -111,7 +111,7 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 
 Motion borrows the logo's cards and stays out of reviewing. With the system's or Keiko's Reduce motion on, everything goes straight to its end state.
 
-- Startup: the logo's cards fan out and gather while the app opens.
+- Startup: the logo's cards fan out and gather while the app opens. An account's first download on a device shows there too: what it's doing, how far it is and a bar.
 - Session complete: the cards gather into a stack and the back one slides in last.
 - Streak: today's box fills and its tick draws, the first time it's shown that day.
 - Home's Due today: the count runs from the number last shown to the new one as its bar grows in.

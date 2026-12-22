@@ -11,6 +11,7 @@ import { OnboardingPage } from '@/pages/onboarding/OnboardingPage'
 import { SignInPage } from '@/pages/signIn/SignInPage'
 import { Notices } from '../notices/Notices'
 import { router } from '../startup/boot'
+import { FirstDownload } from '../startup/FirstDownload'
 import { Rebuilding } from '../startup/Rebuilding'
 import { SplashUntilDrawn } from '../startup/SplashUntilDrawn'
 import { useAccountSync } from './useAccountSync'
@@ -29,6 +30,8 @@ export function Running({ device }: { device: WebDevice }) {
           <LongChangesProvider>
             {screen === 'opening' ? (
               <Rebuilding progress={null} />
+            ) : screen === 'downloading' ? (
+              <FirstDownload sync={sync} />
             ) : screen === 'signIn' ? (
               <SignInPage />
             ) : screen === 'onboarding' ? (
@@ -37,7 +40,7 @@ export function Running({ device }: { device: WebDevice }) {
               <RouterProvider router={router} />
             )}
             {splash && <SplashUntilDrawn />}
-            <SyncScreens />
+            <SyncScreens covered={screen === 'opening' || screen === 'downloading'} />
             <Notices />
           </LongChangesProvider>
         </TooltipProvider>

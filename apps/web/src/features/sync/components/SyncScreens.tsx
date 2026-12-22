@@ -9,7 +9,7 @@ import { AttachDialog } from './dialogs/AttachDialog'
 import { ReplacedDialog } from './dialogs/ReplacedDialog'
 import { SyncingDialog } from './dialogs/SyncingDialog'
 
-export function SyncScreens() {
+export function SyncScreens({ covered }: { covered: boolean }) {
   const t = useT()
   const phone = usePhone()
   const sync = useSync()
@@ -55,11 +55,13 @@ export function SyncScreens() {
   const close = () => sync.show(null)
   return (
     <>
-      <SyncingDialog
-        progress={view.progress}
-        watching={view.watching}
-        onHide={() => sync.hideProgress()}
-      />
+      {!covered && (
+        <SyncingDialog
+          progress={view.progress}
+          watching={view.watching}
+          onHide={() => sync.hideProgress()}
+        />
+      )}
       {view.dialog?.kind === 'replaced' && (
         <ReplacedDialog count={view.dialog.count} onClose={close} />
       )}
