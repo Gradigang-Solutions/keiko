@@ -1,9 +1,10 @@
 import { cn } from '@keiko/ui-web/lib/utils'
+import { logoCards, logoTransform, logoTurn } from '@/shared/lib/screen/logo'
 
 const sizes = {
-  sm: 'size-mark rounded-nav text-base',
-  md: 'size-8 rounded-md text-lg',
-  lg: 'size-11 rounded-lg text-2xl',
+  sm: 'size-mark rounded-nav',
+  md: 'size-8 rounded-md',
+  lg: 'size-11 rounded-lg',
 }
 
 export function LogoMark({
@@ -14,15 +15,31 @@ export function LogoMark({
   className?: string
 }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex shrink-0 items-center justify-center bg-brand font-logo leading-none font-semibold text-on-brand',
-        sizes[size],
-        className,
-      )}
-    >
-      稽
+    <span aria-hidden className={cn('block shrink-0 bg-brand', sizes[size], className)}>
+      <svg viewBox="0 0 64 64" className="size-full">
+        <g transform={logoTransform}>
+          {logoCards.map(({ top, height, angle, opacity }) => (
+            <g key={angle} transform={logoTurn(angle)}>
+              <rect
+                x={-1.5}
+                y={top - 1.5}
+                width={24}
+                height={height + 3}
+                rx={6.5}
+                className="fill-brand"
+              />
+              <rect
+                y={top}
+                width={21}
+                height={height}
+                rx={5}
+                opacity={opacity}
+                className="fill-on-brand"
+              />
+            </g>
+          ))}
+        </g>
+      </svg>
     </span>
   )
 }

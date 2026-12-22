@@ -34,7 +34,7 @@ The tokens, with **Keiko Light**'s values:
 | `ink-3` | `#55555F` | Descriptions |
 | `ink-4` | `#6B6B75` | Meta, labels (4.9:1) |
 | `muted` | `#A3A3AB` | Zero values only |
-| `accent` | `#5847C2` (Fuji 藤) | Primary actions, new, links, selection, logo |
+| `accent` | `#3A3A43` (Sumi 墨) | Primary actions, new, links, selection, logo |
 | `accent-text` | as the accent | The accent as text (on dark, a lighter tint than the fill) |
 | `on-accent` | `#FFFFFF` | Text on the accent |
 | `accent-soft` | accent 9% on the surface | Selected rows, AI tints |
@@ -46,15 +46,18 @@ The tokens, with **Keiko Light**'s values:
 | `brown` | `#8A5A0B` | Hard |
 | `warn-tint` | `#FBF0E4` | NOT APPLIED / NOT SAVED pills |
 | `ok-tint` | `#E7F2EB` | NEW / NEW TOPIC pills |
+| `due-reviews` | as `muted` | Reviews in Home's Due today bar; `ink-1` in a theme that sets none |
 | `drawing-invert` | - | On a dark theme, how far a card's drawings on white invert (white lands about on the paper) |
 
 ### Keiko's themes
 
-Light, Dark and OLED, in Fuji 藤 `#5847C2`; on dark the accent has a fill and a text tint, fill `#6553D6`, text `#AEA2F2`.
+Light and Dark, in a soft Sumi 墨 ink: charcoal `#3A3A43` under white text on light, light grey `#C8C8D0` under `#1A1A1F` text on dark. The accent as text is the same grey.
+
+Six more accents on the same papers and greys (Sumi Dark on black), each as a light and a dark theme (fill, then text on dark): Ai 藍 `#1F4E79` / `#2E6DA4`, `#8DBDE6`; Onando 御納戸 `#0E6670` / `#167782`, `#7CCAD2`; Enji 臙脂 `#96284A` / `#B23A5E`, `#F0A3B7`; Shu 朱 `#C23B22` / `#CC4429`, `#F59A82`; Sumi 墨 at full strength `#1A1A1F` / `#ECECEF`; Fuji 藤 `#5847C2` / `#6553D6`, `#AEA2F2`. Shu has its own red, amber and brown, so "Good" stays apart from "Again" and new cards from learning ones.
 
 **Keiko Dark** (a draft): background `#141417`, surface `#1C1C21`, line `#2A2A30`, ink `#ECECEF` / `#C4C4CC` / `#9A9AA4` / `#85858F`. Status: amber `#E0913F`, green `#5FB383`, red `#E06A4A`. Drawings invert at 0.92.
 
-**Keiko OLED**, for OLED screens: dark on black - background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; drawings invert at 0.96.
+**Keiko Sumi Dark**, for OLED screens: dark on black - background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; drawings invert at 0.96.
 
 ### Other themes
 
@@ -83,7 +86,7 @@ Each role is a class that sets the size; an element adds its weight, line height
 | Display | `text-display` | 32 / 42 | the topic title, How to start, Caught up, Session complete (Newsreader 400, 1.1) |
 | Jumbo | `text-jumbo` | 56 | Home's Due today figure |
 
-Card front 30 / 1.28 (phone 25) is card content CSS. Logo: 稽 in Noto Serif JP 600, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500. Mono (Geist Mono) takes the micro, caption, meta and UI sizes.
+Card front 30 / 1.28 (phone 25) is card content CSS. Logo: three fanned cards, each turned further and fainter than the one before, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500; the browser tab's icon follows the theme too. Mono (Geist Mono) takes the micro, caption, meta and UI sizes.
 
 Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [Fonts](../architecture/i18n.md#6-fonts).
 

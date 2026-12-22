@@ -1,5 +1,5 @@
 import { Switch } from '@keiko/ui-web/components/switch'
-import { darkThemeIds, lightThemeIds, themes, type ThemeId } from '@keiko/tokens'
+import { darkThemeIds, isKeikoTheme, lightThemeIds, themes, type ThemeId } from '@keiko/tokens'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect } from 'react'
 import { useRun } from '@/shared/hooks/device/useRun'
@@ -44,7 +44,7 @@ export function ThemePicker() {
             <ThemeSelect
               id="setting-light-theme"
               value={light}
-              groups={[lightGroup]}
+              groups={[{ ids: lightThemeIds }]}
               onChange={setLight}
               onPreview={preview}
             />
@@ -53,7 +53,7 @@ export function ThemePicker() {
             <ThemeSelect
               id="setting-dark-theme"
               value={dark}
-              groups={[darkGroup]}
+              groups={[{ ids: darkThemeIds }]}
               onChange={setDark}
               onPreview={preview}
             />
@@ -73,6 +73,11 @@ export function ThemePicker() {
     </>
   )
 }
+
+const split = ({ label, ids }: { label?: string; ids: readonly ThemeId[] }) => [
+  { label, divided: false, ids: ids.filter(isKeikoTheme) },
+  { label: undefined, divided: true, ids: ids.filter((id) => !isKeikoTheme(id)) },
+]
 
 function Swatch({ id, className }: { id: ThemeId; className?: string }) {
   const { colors } = themes[id]
@@ -98,7 +103,7 @@ function ThemeSelect({
 }: {
   id?: string
   value: ThemeId | undefined
-  groups: readonly { label: string; ids: readonly ThemeId[] }[]
+  groups: readonly { label?: string; ids: readonly ThemeId[] }[]
   onChange: (id: ThemeId) => void
   onPreview: (id: ThemeId | null) => void
 }) {
@@ -124,8 +129,9 @@ function ThemeSelect({
           {value && <Swatch id={value} className="h-5 border-0 px-0" />}
         </>
       }
-      groups={groups.map((group) => ({
+      groups={groups.flatMap(split).map((group) => ({
         label: group.label,
+        divided: group.divided,
         items: group.ids.map((themeId) => ({
           value: themeId,
           keywords: [themes[themeId].name],

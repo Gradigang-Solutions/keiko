@@ -17,6 +17,7 @@ export function cssVariables(theme: Theme): Record<string, string> {
     variables[`--deck-${name}-ink`] = ink
     variables[`--deck-${name}-dot`] = dot
   }
+  variables['--due-reviews'] = theme.dueReviews ?? colors.ink1
   variables['--drawing-invert'] = String(theme.drawingInvert)
   return variables
 }

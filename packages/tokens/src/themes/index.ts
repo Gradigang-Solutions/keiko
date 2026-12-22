@@ -11,12 +11,15 @@ import { kanagawaThemes } from './kanagawa.ts'
 import { everforestThemes } from './everforest.ts'
 import { rosePineThemes } from './rosePine.ts'
 import { keikoThemes } from './keiko.ts'
+import { keikoAccentThemes } from './keikoAccents.ts'
 import { editorThemes } from './editors.ts'
 import { monkeytypeThemes } from './monkeytype.ts'
 
+const ownThemes = { ...keikoThemes, ...keikoAccentThemes }
+
 // A family is one file; adding one is adding it here.
 export const themes = {
-  ...keikoThemes,
+  ...ownThemes,
   ...draculaThemes,
   ...catppuccinThemes,
   ...githubThemes,
@@ -36,11 +39,13 @@ export type ThemeId = keyof typeof themes
 
 export const themeIds = (Object.keys(themes) as ThemeId[]).toSorted(
   (a, b) =>
-    Number(b in keikoThemes) - Number(a in keikoThemes) ||
-    (a in keikoThemes ? 0 : themes[a].name.localeCompare(themes[b].name, 'en')),
+    Number(b in ownThemes) - Number(a in ownThemes) ||
+    (a in ownThemes ? 0 : themes[a].name.localeCompare(themes[b].name, 'en')),
 ) as [ThemeId, ...ThemeId[]]
 
 const idsOf = (mode: ThemeMode) => themeIds.filter((id) => themes[id].mode === mode)
+
+export const isKeikoTheme = (id: string) => Object.hasOwn(ownThemes, id)
 
 /** What Match system picks between. */
 export const lightThemeIds = idsOf('light') as [ThemeId, ...ThemeId[]]

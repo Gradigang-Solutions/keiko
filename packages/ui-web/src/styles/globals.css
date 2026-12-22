@@ -84,6 +84,7 @@
   --color-ink-3: var(--ink-3);
   --color-ink-4: var(--ink-4);
   --color-faint: var(--muted);
+  --color-due-reviews: var(--due-reviews);
   --color-brand: var(--accent);
   --color-brand-text: var(--accent-text);
   --color-brand-soft: var(--accent-soft);
@@ -100,7 +101,6 @@
   --font-sans: var(--sans-stack);
   --font-serif: var(--serif-stack);
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
-  --font-logo: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
 
   --radius-kbd: 5px;
   --radius-nav: 7px;

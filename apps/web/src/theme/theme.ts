@@ -1,6 +1,7 @@
 import { cssVariables, themeOf, themes, type ThemeId, type ThemeMode } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from '@/shared/hooks/screen/usePreview'
+import { tabIcon } from '@/shared/lib/screen/logo'
 import { rememberedTheme, rememberSplash } from '@/shared/lib/screen/splash'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 
@@ -17,6 +18,9 @@ function applyTheme(id: ThemeId) {
   root.style.colorScheme = theme.mode
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme.mode)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.paper)
+  document
+    .querySelector('link[rel="icon"]')
+    ?.setAttribute('href', tabIcon(theme.colors.accent, theme.colors.onAccent))
 }
 
 // Before the stores open: the splash's theme, else the system's.

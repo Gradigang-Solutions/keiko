@@ -45,6 +45,7 @@ export interface Theme {
   decks: Record<DeckColorName, DeckColor>
   /** How far drawings on white are inverted on dark (`invert()`, hues turned back); 0 on light. */
   drawingInvert: number
+  dueReviews?: string
 }
 
 const deckColorNames: DeckColorName[] = [

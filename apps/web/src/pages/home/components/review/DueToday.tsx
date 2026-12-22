@@ -25,7 +25,7 @@ export function DueToday() {
   const [custom, setCustom] = useState(false)
   const queue = useQuery('review.queue.get', {}, [useMinute()], true)
   const kinds = [
-    { key: 'review', value: queue?.review ?? 0, className: 'bg-ink-1' },
+    { key: 'review', value: queue?.review ?? 0, className: 'bg-due-reviews' },
     { key: 'learning', value: queue?.learning ?? 0, className: 'bg-amber' },
     { key: 'new', value: queue?.new ?? 0, className: 'bg-brand' },
   ] as const
