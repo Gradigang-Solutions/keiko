@@ -1,5 +1,17 @@
 # @keiko/app
 
+## 0.6.0
+
+### Highlights
+
+Keiko has a new look: a fan of flashcards replaces the 稽 logo, and the default themes trade violet for a soft ink. To keep the violet, pick Keiko Fuji in Settings → Appearance, next to five other new Keiko colours, each light and dark.
+
+### 🌟 Enhancements
+
+- Keiko has a new icon, a fan of flashcards, and its own themes trade violet for a soft ink. Six more colours join them, each light and dark: Ai, Onando, Enji, Shu, Sumi and Fuji, the violet Keiko had. Keiko Sumi Dark replaces Keiko OLED, on the same black. The browser tab's icon follows your theme, and the installed app has a proper icon on phones by @sleiphir in #229
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.5.1...v0.6.0
+
 ## 0.5.1
 
 ### 🐛 Fixes

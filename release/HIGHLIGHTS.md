@@ -1,1 +1,0 @@
-Keiko has a new look: a fan of flashcards replaces the 稽 logo, and the default themes trade violet for a soft ink. To keep the violet, pick Keiko Fuji in Settings → Appearance, next to five other new Keiko colours, each light and dark.
