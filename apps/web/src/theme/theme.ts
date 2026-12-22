@@ -18,9 +18,7 @@ function applyTheme(id: ThemeId) {
   root.style.colorScheme = theme.mode
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme.mode)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.paper)
-  document
-    .querySelector('link[rel="icon"]')
-    ?.setAttribute('href', tabIcon(theme.colors.accent, theme.colors.onAccent))
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', tabIcon(theme))
 }
 
 // Before the stores open: the splash's theme, else the system's.

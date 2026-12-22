@@ -1,5 +1,5 @@
 import type { Theme, ThemeColors } from '../theme.ts'
-import { dark, decksDark, decksLight, light } from './keiko.ts'
+import { dark, decksDark, decksLight, light, logoOnDark, logoOnLight } from './keiko.ts'
 
 type Accent = Pick<ThemeColors, 'accent' | 'accentText' | 'onAccent'> &
   Partial<Pick<ThemeColors, 'red' | 'amber' | 'brown'>>
@@ -76,11 +76,10 @@ export const keikoAccentThemes = {
     amber: '#E3B53C',
     brown: '#B5A45A',
   }),
-  keikoSumiLight: onLight('Sumi', {
-    accent: '#1A1A1F',
-    accentText: '#1A1A1F',
-    onAccent: white,
-  }),
+  keikoSumiLight: {
+    ...onLight('Sumi', { accent: '#1A1A1F', accentText: '#1A1A1F', onAccent: white }),
+    logo: logoOnLight,
+  },
   keikoSumiDark: {
     name: 'Keiko Sumi Dark',
     mode: 'dark',
@@ -88,6 +87,7 @@ export const keikoAccentThemes = {
     decks: decksDark(black.surface),
     drawingInvert: 0.96,
     dueReviews: black.muted,
+    logo: logoOnDark,
   },
   keikoFujiLight: onLight('Fuji', {
     accent: '#5847C2',

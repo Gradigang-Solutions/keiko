@@ -34,7 +34,7 @@ The tokens, with **Keiko Light**'s values:
 | `ink-3` | `#55555F` | Descriptions |
 | `ink-4` | `#6B6B75` | Meta, labels (4.9:1) |
 | `muted` | `#A3A3AB` | Zero values only |
-| `accent` | `#3A3A43` (Sumi 墨) | Primary actions, new, links, selection, logo |
+| `accent` | `#3A3A43` (Sumi 墨) | Primary actions, new, links, selection |
 | `accent-text` | as the accent | The accent as text (on dark, a lighter tint than the fill) |
 | `on-accent` | `#FFFFFF` | Text on the accent |
 | `accent-soft` | accent 9% on the surface | Selected rows, AI tints |
@@ -47,6 +47,7 @@ The tokens, with **Keiko Light**'s values:
 | `warn-tint` | `#FBF0E4` | NOT APPLIED / NOT SAVED pills |
 | `ok-tint` | `#E7F2EB` | NEW / NEW TOPIC pills |
 | `due-reviews` | as `muted` | Reviews in Home's Due today bar; `ink-1` in a theme that sets none |
+| `logo-tile`, `logo-front`, `logo-middle`, `logo-back`, `logo-edge` | `#1A1A1F`, `#FFFFFF`, `#CFCFD3`, `#E8492C`, none | The logo only; a theme that sets none draws it in `on-accent` on `accent` |
 | `drawing-invert` | - | On a dark theme, how far a card's drawings on white invert (white lands about on the paper) |
 
 ### Keiko's themes
@@ -86,7 +87,7 @@ Each role is a class that sets the size; an element adds its weight, line height
 | Display | `text-display` | 32 / 42 | the topic title, How to start, Caught up, Session complete (Newsreader 400, 1.1) |
 | Jumbo | `text-jumbo` | 56 | Home's Due today figure |
 
-Card front 30 / 1.28 (phone 25) is card content CSS. Logo: three fanned cards, each turned further and fainter than the one before, in the theme's on-accent colour on accent, + "Keiko" in Newsreader 500; the browser tab's icon follows the theme too. Mono (Geist Mono) takes the micro, caption, meta and UI sizes.
+Card front 30 / 1.28 (phone 25) is card content CSS. Logo: three fanned cards, each turned further than the one before, + "Keiko" in Newsreader 500. Its own colours are white, grey and vermilion `#E8492C` cards on Sumi `#1A1A1F`: on the installed icon, and in Keiko Light, Dark, Sumi Light and Sumi Dark (on the dark ones with a `#3A3A43` edge). In every other theme the cards are the on-accent colour, each fainter than the one before, on accent. The browser tab's icon follows the theme too. Vermilion stays in the logo: in the interface it would read as Again. Mono (Geist Mono) takes the micro, caption, meta and UI sizes.
 
 Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside these, chosen by the interface language: [Fonts](../architecture/i18n.md#6-fonts).
 

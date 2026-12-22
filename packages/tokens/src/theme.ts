@@ -37,6 +37,14 @@ export interface DeckColor {
   dot: string
 }
 
+export interface ThemeLogo {
+  tile: string
+  edge: string
+  front: string
+  middle: string
+  back: string
+}
+
 export interface Theme {
   /** A proper name: not translated. */
   name: string
@@ -46,6 +54,7 @@ export interface Theme {
   /** How far drawings on white are inverted on dark (`invert()`, hues turned back); 0 on light. */
   drawingInvert: number
   dueReviews?: string
+  logo?: ThemeLogo
 }
 
 const deckColorNames: DeckColorName[] = [
