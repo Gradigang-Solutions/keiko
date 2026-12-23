@@ -994,6 +994,7 @@ export const de: Catalog = {
   'settings.signOut': 'Abmelden',
   'settings.signOutBody':
     'Deine Bibliothek bleibt auf diesem Gerät und wird nicht mehr synchronisiert. Melde dich wieder an, um dort weiterzumachen, wo du aufgehört hast.',
+  'settings.server': 'Server',
   'settings.recoveryKey': 'Wiederherstellungsschlüssel',
   'settings.recoveryKeyBody':
     'Ein neuer Schlüssel ersetzt den alten und wird einmal gezeigt. Er braucht eine frische Anmeldung.',
@@ -2227,6 +2228,21 @@ export const de: Catalog = {
   'sync.appBehind': 'Aktualisiere Keiko, um zu synchronisieren',
   'sync.appBehindBody':
     'Änderungen bleiben auf diesem Gerät und werden synchronisiert, sobald Keiko aktualisiert ist.',
+  'server.current': 'Server: {host}',
+  'server.change': 'Ändern',
+  'server.title': 'Server auswählen',
+  'server.body': 'Gib die Adresse eines Keiko-Servers ein: keiko.sn.ls oder deinen eigenen.',
+  'server.address': 'Serveradresse',
+  'server.use': 'Diesen Server verwenden',
+  'server.useAnyway': 'Trotzdem verwenden',
+  'server.checking': 'Wird geprüft…',
+  'server.unreachable':
+    'Unter dieser Adresse antwortet kein Server. Prüfe die Adresse und deine Verbindung.',
+  'server.notKeiko': 'Diese Adresse antwortet, ist aber kein Keiko-Server.',
+  'server.insecure':
+    'Keiko braucht eine sichere Verbindung: eine https://-Adresse mit einem Zertifikat, dem dieses Telefon vertraut.',
+  'server.leaving':
+    'Keiko öffnet dann die Bibliotheken des neuen Servers. Diese hier bleibt mit {host} auf diesem Telefon: Sie wird nicht verschoben und erinnert dich nicht mehr.',
   'app.updateAvailable': 'Eine neue Version von Keiko ist verfügbar',
   'app.reload': 'Neu laden',
   'settings.storage': 'Speicher',

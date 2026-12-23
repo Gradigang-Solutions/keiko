@@ -945,6 +945,7 @@ export const ko: Catalog = {
   'settings.signOut': '로그아웃',
   'settings.signOutBody':
     '라이브러리는 이 기기에 남고 동기화가 멈춥니다. 다시 로그인하면 이어서 사용할 수 있습니다.',
+  'settings.server': '서버',
   'settings.recoveryKey': '복구 키',
   'settings.recoveryKeyBody': '새 키는 이전 키를 대신하고 한 번만 보여요. 최근 로그인이 필요해요.',
   'settings.newRecoveryKey': '새 복구 키…',
@@ -2139,6 +2140,21 @@ export const ko: Catalog = {
     '이 서버는 이전 버전의 Keiko를 사용합니다. 변경 사항은 이 기기에 남아 있다가 업데이트 후 동기화됩니다.',
   'sync.appBehind': '동기화하려면 Keiko를 업데이트하세요',
   'sync.appBehindBody': '변경 사항은 이 기기에 남아 있다가 Keiko를 업데이트하면 동기화됩니다.',
+  'server.current': '서버: {host}',
+  'server.change': '변경',
+  'server.title': '서버 선택',
+  'server.body':
+    'Keiko 서버의 주소를 입력하세요. keiko.sn.ls 또는 직접 운영하는 서버를 쓸 수 있습니다.',
+  'server.address': '서버 주소',
+  'server.use': '이 서버 사용',
+  'server.useAnyway': '그래도 사용',
+  'server.checking': '확인 중…',
+  'server.unreachable': '이 주소에서 응답하는 서버가 없습니다. 주소와 연결 상태를 확인하세요.',
+  'server.notKeiko': '이 주소는 응답하지만 Keiko 서버가 아닙니다.',
+  'server.insecure':
+    'Keiko에는 보안 연결이 필요합니다. 이 휴대전화가 신뢰하는 인증서가 있는 https:// 주소를 사용하세요.',
+  'server.leaving':
+    '새 서버의 라이브러리가 열립니다. 지금 라이브러리는 {host}의 라이브러리로 이 휴대전화에 남습니다. 옮겨지지 않으며 알림도 더 이상 오지 않습니다.',
   'app.updateAvailable': 'Keiko 새 버전이 있습니다',
   'app.reload': '새로고침',
   'settings.storage': '저장 공간',

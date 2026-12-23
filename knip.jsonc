@@ -4,6 +4,10 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "includeEntryExports": true,
   "workspaces": {
+    "apps/android": {
+      // Capacitor's CLI and the Gradle project it fills in (build.ts).
+      "ignoreDependencies": ["@capacitor/cli"],
+    },
     "apps/web": {
       // @tailwindcss/vite's peer, imported by ui-web's globals.css.
       "ignoreDependencies": ["tailwindcss"],

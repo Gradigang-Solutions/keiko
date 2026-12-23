@@ -1006,6 +1006,7 @@ export const ru: Catalog = {
   'settings.signOut': 'Выйти',
   'settings.signOutBody':
     'Ваша библиотека останется на этом устройстве, но перестанет синхронизироваться. Войдите снова, чтобы продолжить с того же места.',
+  'settings.server': 'Сервер',
   'settings.recoveryKey': 'Ключ восстановления',
   'settings.recoveryKeyBody':
     'Новый ключ заменяет старый и показывается один раз. Нужен недавний вход.',
@@ -2257,6 +2258,20 @@ export const ru: Catalog = {
   'sync.appBehind': 'Обновите Keiko, чтобы синхронизировать',
   'sync.appBehindBody':
     'Изменения останутся на этом устройстве и синхронизируются после обновления Keiko.',
+  'server.current': 'Сервер: {host}',
+  'server.change': 'Изменить',
+  'server.title': 'Выберите сервер',
+  'server.body': 'Введите адрес сервера Keiko: keiko.sn.ls или вашего собственного.',
+  'server.address': 'Адрес сервера',
+  'server.use': 'Использовать этот сервер',
+  'server.useAnyway': 'Всё равно использовать',
+  'server.checking': 'Проверка…',
+  'server.unreachable': 'По этому адресу сервер не отвечает. Проверьте адрес и подключение.',
+  'server.notKeiko': 'Этот адрес отвечает, но это не сервер Keiko.',
+  'server.insecure':
+    'Keiko нужно защищённое соединение: адрес https:// с сертификатом, которому доверяет этот телефон.',
+  'server.leaving':
+    'Keiko откроет библиотеки нового сервера. Эта останется на этом телефоне с {host}: она не переносится, и напоминания от неё прекратятся.',
   'app.updateAvailable': 'Доступна новая версия Keiko',
   'app.reload': 'Перезагрузить',
   'settings.storage': 'Хранилище',

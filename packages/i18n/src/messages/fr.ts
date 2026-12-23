@@ -997,6 +997,7 @@ export const fr: Catalog = {
   'settings.signOut': 'Se déconnecter',
   'settings.signOutBody':
     'Votre bibliothèque reste sur cet appareil et cesse de se synchroniser. Reconnectez-vous pour reprendre là où vous en étiez.',
+  'settings.server': 'Serveur',
   'settings.recoveryKey': 'Clé de récupération',
   'settings.recoveryKeyBody':
     'Une nouvelle clé remplace l’ancienne et ne s’affiche qu’une fois. Elle demande une connexion récente.',
@@ -2233,6 +2234,21 @@ export const fr: Catalog = {
   'sync.appBehind': 'Mettez Keiko à jour pour synchroniser',
   'sync.appBehindBody':
     'Les modifications restent sur cet appareil et se synchroniseront une fois Keiko mis à jour.',
+  'server.current': 'Serveur : {host}',
+  'server.change': 'Changer',
+  'server.title': 'Choisir un serveur',
+  'server.body': 'Saisissez l’adresse d’un serveur Keiko : keiko.sn.ls ou le vôtre.',
+  'server.address': 'Adresse du serveur',
+  'server.use': 'Utiliser ce serveur',
+  'server.useAnyway': 'Utiliser quand même',
+  'server.checking': 'Vérification…',
+  'server.unreachable':
+    'Aucun serveur ne répond à cette adresse. Vérifiez l’adresse et votre connexion.',
+  'server.notKeiko': 'Cette adresse répond, mais ce n’est pas un serveur Keiko.',
+  'server.insecure':
+    'Keiko a besoin d’une connexion sécurisée : une adresse https:// avec un certificat reconnu par ce téléphone.',
+  'server.leaving':
+    'Keiko ouvrira les bibliothèques du nouveau serveur. Celle-ci reste sur ce téléphone avec {host} : elle n’est pas déplacée et ses rappels s’arrêtent.',
   'app.updateAvailable': 'Une nouvelle version de Keiko est disponible',
   'app.reload': 'Recharger',
   'settings.storage': 'Stockage',

@@ -982,6 +982,7 @@ export const ar: Catalog = {
   'settings.signOut': 'تسجيل الخروج',
   'settings.signOutBody':
     'تبقى مكتبتك على هذا الجهاز وتتوقف مزامنتها. سجّل الدخول مجددًا لتكمل من حيث توقفت.',
+  'settings.server': 'الخادم',
   'settings.recoveryKey': 'مفتاح الاسترداد',
   'settings.recoveryKeyBody':
     'المفتاح الجديد يحل محل القديم ويُعرض مرة واحدة. يحتاج تسجيل دخول حديثًا.',
@@ -2197,6 +2198,20 @@ export const ar: Catalog = {
     'يعمل هذا الخادم بإصدار أقدم من Keiko. تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
   'sync.appBehind': 'حدّث Keiko للمزامنة',
   'sync.appBehindBody': 'تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديث Keiko.',
+  'server.current': 'الخادم: {host}',
+  'server.change': 'تغيير',
+  'server.title': 'اختر خادمًا',
+  'server.body': 'أدخل عنوان خادم Keiko: ‏keiko.sn.ls أو خادمك الخاص.',
+  'server.address': 'عنوان الخادم',
+  'server.use': 'استخدام هذا الخادم',
+  'server.useAnyway': 'استخدامه على أي حال',
+  'server.checking': 'جارٍ التحقق…',
+  'server.unreachable': 'لا يستجيب أي خادم على هذا العنوان. تحقق من العنوان ومن اتصالك.',
+  'server.notKeiko': 'يستجيب هذا العنوان، لكنه ليس خادم Keiko.',
+  'server.insecure':
+    'يحتاج Keiko إلى اتصال آمن: عنوان يبدأ بـ https://‎ بشهادة يثق بها هذا الهاتف.',
+  'server.leaving':
+    'سيفتح Keiko مكتبات الخادم الجديد. تبقى هذه المكتبة على هذا الهاتف مع {host}: لا تُنقل، وتتوقف تذكيراتها.',
   'app.updateAvailable': 'يتوفر إصدار جديد من Keiko',
   'app.reload': 'إعادة التحميل',
   'settings.storage': 'التخزين',

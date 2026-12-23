@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readRelease, type Release } from '../../packages/data/src/sync/compatibility.ts'
 
@@ -18,6 +18,23 @@ const workerBuild = (name: string) =>
     ),
     'index.js',
   )
+
+const native = process.env['KEIKO_NATIVE'] === '1'
+
+const woff2Only = (): Plugin => ({
+  name: 'keiko:woff2-only',
+  generateBundle(_, bundle) {
+    const assets = Object.entries(bundle).flatMap(([file, output]) =>
+      output.type === 'asset' ? output.names.map((name) => ({ file, name })) : [],
+    )
+    const modern = new Set(assets.map(({ name }) => name).filter((name) => name.endsWith('.woff2')))
+    for (const { file, name } of assets) {
+      if (/\.(woff|ttf)$/.test(name) && modern.has(name.replace(/\.\w+$/, '.woff2'))) {
+        delete bundle[file]
+      }
+    }
+  },
+})
 
 const release = readRelease(
   JSON.parse(
@@ -41,8 +58,10 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    native && woff2Only(),
     // Offline: a service worker caches the app, updated in the background and used at the next start.
     VitePWA({
+      disable: native,
       registerType: 'autoUpdate',
       manifest: {
         name: 'Keiko',

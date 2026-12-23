@@ -1,0 +1,12 @@
+www/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor.settings.gradle
+android/app/capacitor.build.gradle
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/
+android/app/src/main/res/values/splash_themes.xml
+android/app/src/main/res/values-night/splash_themes.xml
+android/app/src/main/res/xml/config.xml

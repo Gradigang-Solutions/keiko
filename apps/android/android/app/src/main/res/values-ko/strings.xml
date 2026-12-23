@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="no_webview_text">Keiko를 사용하려면 Android System WebView를 업데이트하세요</string>
+</resources>

@@ -1,0 +1,55 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = 'ls.sn.keiko'
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode ((findProperty('keikoVersionCode') ?: '1') as int)
+        versionName ((findProperty('keikoVersion') ?: '0.0.0') as String)
+    }
+
+    androidResources {
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+
+    flavorDimensions = ['channel']
+    productFlavors {
+        keiko {
+            applicationId 'ls.sn.keiko'
+            manifestPlaceholders = [appName: 'Keiko', linkScheme: 'keiko']
+            buildConfigField 'String', 'APP', '"keiko"'
+            buildConfigField 'String', 'DEFAULT_SERVER', '"https://keiko.sn.ls"'
+        }
+        rc {
+            applicationId 'ls.sn.keiko.rc'
+            manifestPlaceholders = [appName: 'Keiko RC', linkScheme: 'keiko-rc']
+            buildConfigField 'String', 'APP', '"keiko-rc"'
+            buildConfigField 'String', 'DEFAULT_SERVER', 'null'
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.dev'
+            manifestPlaceholders = [appName: 'Keiko dev']
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.browser:browser:1.9.0'
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

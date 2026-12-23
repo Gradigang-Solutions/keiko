@@ -955,6 +955,7 @@ export const ja: Catalog = {
   'settings.signOut': 'サインアウト',
   'settings.signOutBody':
     'ライブラリはこの端末に残り、同期が止まります。もう一度サインインすると、続きから再開できます。',
+  'settings.server': 'サーバー',
   'settings.recoveryKey': 'リカバリーキー',
   'settings.recoveryKeyBody':
     '新しいキーは古いキーに置き換わり、一度だけ表示されます。直近のサインインが必要です。',
@@ -2169,6 +2170,22 @@ export const ja: Catalog = {
     'このサーバーは古い Keiko を使っています。変更はこの端末に残り、更新後に同期されます。',
   'sync.appBehind': '同期するには Keiko を更新してください',
   'sync.appBehindBody': '変更はこの端末に残り、Keiko を更新すると同期されます。',
+  'server.current': 'サーバー：{host}',
+  'server.change': '変更',
+  'server.title': 'サーバーを選択',
+  'server.body':
+    'Keiko サーバーのアドレスを入力してください。keiko.sn.ls か、ご自身のサーバーを使えます。',
+  'server.address': 'サーバーのアドレス',
+  'server.use': 'このサーバーを使う',
+  'server.useAnyway': 'それでも使う',
+  'server.checking': '確認中…',
+  'server.unreachable':
+    'このアドレスのサーバーから応答がありません。アドレスと接続を確認してください。',
+  'server.notKeiko': 'このアドレスは応答しますが、Keiko サーバーではありません。',
+  'server.insecure':
+    'Keiko には安全な接続が必要です。この端末が信頼する証明書を持つ https:// のアドレスを使ってください。',
+  'server.leaving':
+    '新しいサーバーのライブラリを開きます。今のライブラリは {host} のものとしてこの端末に残ります。移動はされず、リマインダーは届かなくなります。',
   'app.updateAvailable': 'Keiko の新しいバージョンがあります',
   'app.reload': '再読み込み',
   'settings.storage': 'ストレージ',

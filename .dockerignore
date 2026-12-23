@@ -8,3 +8,5 @@ docs
 **/test
 **/*.test.ts
 packages/anki/test
+apps/android/www
+apps/android/android

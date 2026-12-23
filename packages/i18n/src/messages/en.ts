@@ -1203,6 +1203,7 @@ export const en = {
   'settings.signOut': 'Sign out',
   'settings.signOutBody':
     'Your library stays on this device and stops syncing. Sign in again to pick up where you left off.',
+  'settings.server': 'Server',
   'settings.recoveryKey': 'Recovery key',
   'settings.recoveryKeyBody':
     'A new key replaces the old one, and is shown once. It needs a fresh sign-in.',
@@ -2186,6 +2187,20 @@ export const en = {
     'This server runs an older Keiko. Changes stay on this device and sync once it’s updated.',
   'sync.appBehind': 'Update Keiko to sync',
   'sync.appBehindBody': 'Changes stay on this device and sync once Keiko is updated.',
+  'server.current': 'Server: {host}',
+  'server.change': 'Change',
+  'server.title': 'Choose a server',
+  'server.body': 'Enter the address of a Keiko server: keiko.sn.ls or your own.',
+  'server.address': 'Server address',
+  'server.use': 'Use this server',
+  'server.useAnyway': 'Use anyway',
+  'server.checking': 'Checking…',
+  'server.unreachable': 'No server answers at this address. Check the address and your connection.',
+  'server.notKeiko': 'This address answers, but it isn’t a Keiko server.',
+  'server.insecure':
+    'Keiko needs a secure connection: an https:// address with a certificate this phone trusts.',
+  'server.leaving':
+    'Keiko will open the libraries of the new server. This one stays on this phone with {host}: it isn’t moved, and it stops reminding you.',
   'app.updateAvailable': 'A new version of Keiko is available',
   'app.reload': 'Reload',
   'settings.storage': 'Storage',

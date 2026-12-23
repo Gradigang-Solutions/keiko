@@ -10,7 +10,7 @@ export default defineConfig({
     include: [
       'packages/*/src/**/*.test.ts',
       'packages/*/test/**/*.test.ts',
-      'apps/mcp/test/**/*.test.ts',
+      'apps/{android,mcp}/test/**/*.test.ts',
       'apps/web/src/**/*.test.ts',
     ],
     // Tests against Postgres and Garage: `pnpm test:server` (vitest.server.config.ts).

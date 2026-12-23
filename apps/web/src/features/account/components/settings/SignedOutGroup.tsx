@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SettingsGroup } from '@/shared/ui/SettingsGroup'
 import { LibraryNameRow } from './LibraryNameRow'
+import { ServerRow } from './ServerRow'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { SignInDialog } from '../signIn/SignInDialog'
 
@@ -17,6 +18,7 @@ export function SignedOutGroup() {
           {t('signIn.title')}
         </Button>
       </SettingRow>
+      <ServerRow />
       <SignInDialog mode={signingIn ? 'signIn' : null} onClose={() => setSigningIn(false)} />
     </SettingsGroup>
   )

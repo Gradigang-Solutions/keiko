@@ -7,6 +7,7 @@ import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useSync } from '@/shared/hooks/sync/useSync'
 import { Avatar } from '../Avatar'
+import { ServerRow } from './ServerRow'
 
 export function AccountGroup() {
   const t = useT()
@@ -51,6 +52,7 @@ export function AccountGroup() {
           {t('settings.newRecoveryKey')}
         </Button>
       </SettingRow>
+      <ServerRow />
       <SettingRow label={t('settings.signOut')} description={t('settings.signOutBody')}>
         <Button variant="outline" size="sm" onClick={signOut}>
           {t('settings.signOut')}
