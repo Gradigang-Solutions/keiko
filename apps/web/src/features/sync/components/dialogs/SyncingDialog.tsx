@@ -24,10 +24,12 @@ const OVERLAY_ROWS = 1000
 export function SyncingDialog({
   progress,
   watching,
+  reviewing,
   onHide,
 }: {
   progress: SyncProgress | null
   watching: boolean
+  reviewing: boolean
   onHide: () => void
 }) {
   const t = useT()
@@ -35,7 +37,7 @@ export function SyncingDialog({
   const big =
     (progress?.step === 'download' && (progress.total ?? 0) >= OVERLAY_ROWS) ||
     progress?.step === 'prepare'
-  const wanted = watching || big
+  const wanted = watching || (big && !reviewing)
   const [shown, setShown] = useState(false)
   useEffect(() => {
     if (!wanted) {
@@ -52,6 +54,7 @@ export function SyncingDialog({
   return (
     <Dialog open={wanted && shown} onOpenChange={(open) => !open && watching && onHide()}>
       <DialogContent
+        data-holds="nothing"
         showCloseButton={false}
         onEscapeKeyDown={keep}
         onPointerDownOutside={keep}

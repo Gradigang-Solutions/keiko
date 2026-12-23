@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view'
 import { FILE_MAX_SIZE, mediaNameOf, type FieldFormat } from '@keiko/core'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef } from 'react'
-import { whileSaving } from '@/shared/lib/screen/openWork'
+import { holdWork } from '@/shared/lib/screen/openWork'
 import { useDevice } from '../device/useDevice'
 import { useFormat } from '../i18n/useFormat'
 import { useT } from '../i18n/useT'
@@ -28,7 +28,15 @@ export function useAddMedia(format: FieldFormat) {
   const add = useRef<(editor: EditorView, list: File[], at: number) => Promise<void>>(
     async () => {},
   )
-  add.current = async (editor, list, at) => {
+  add.current = async (...given) => {
+    const release = holdWork()
+    try {
+      await insert(...given)
+    } finally {
+      release()
+    }
+  }
+  const insert = async (editor: EditorView, list: File[], at: number) => {
     const references: string[] = []
     for (const file of list) {
       if (file.size > FILE_MAX_SIZE) {
@@ -37,7 +45,7 @@ export function useAddMedia(format: FieldFormat) {
         )
         continue
       }
-      const blobId = await whileSaving(files.put(file))
+      const blobId = await files.put(file)
       const { name } = await bus.execute('media.add', {
         name: mediaNameOf(file.name, file.type),
         blobId,
@@ -46,11 +54,11 @@ export function useAddMedia(format: FieldFormat) {
       references.push(referenceTo(name, file.type, format))
     }
     if (references.length === 0) return
-    const insert = references.join('\n')
+    const text = references.join('\n')
     const position = Math.min(at, editor.state.doc.length)
     editor.dispatch({
-      changes: { from: position, insert },
-      selection: { anchor: position + insert.length },
+      changes: { from: position, insert: text },
+      selection: { anchor: position + text.length },
     })
     editor.focus()
   }

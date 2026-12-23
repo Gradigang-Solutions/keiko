@@ -7,13 +7,14 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { switchAccount } from '@/shared/lib/account/switchAccount'
 import type { WebDevice } from '@/shared/lib/device'
 import { shell } from '@/shared/lib/native/shell'
-import { workIsOpen } from '@/shared/lib/screen/openWork'
+import type { SyncController } from '@/shared/lib/sync/controller'
+import { runsByItself, workIsOpen } from '@/shared/lib/screen/openWork'
 
 const TOAST = 'reminderTapped'
 
 interface Address {
   review(): string | null
-  show(library: string): Promise<void>
+  show(library: string): void
   clear(): Promise<void>
 }
 
@@ -27,18 +28,18 @@ function listen(device: WebDevice) {
   listening = true
   device.bus.onActivity(({ key, commandId, done }) => {
     if (done) running.delete(key)
-    else if (!background.has(commandId)) running.add(key)
+    else if (!background.has(commandId) && !runsByItself(commandId)) running.add(key)
   })
   shell()?.addListener('reminder', ({ library }) => tapped?.(library))
 }
 
-export function useReminderTaps(device: WebDevice, address: Address) {
+export function useReminderTaps(device: WebDevice, sync: SyncController, address: Address) {
   const t = useT()
   const own = device.library.id
   const open = async (library: string) => {
     const other = library === own ? device.library : await device.registry.get(library)
     if (!other) return address.clear()
-    await address.show(library)
+    address.show(library)
     if (library !== own) await switchAccount(device, other)
   }
   const openAnyway = async (library: string) => {
@@ -58,9 +59,12 @@ export function useReminderTaps(device: WebDevice, address: Address) {
     })
   const follow = useEffectEvent(async (library: string) => {
     const shown = address.review()
-    if (library === own && shown && (await reviewUnderway(device.bus)) === shown) return
+    if (library === own && shown && (await reviewUnderway(device.bus)) === shown) {
+      return sync.hideProgress()
+    }
     if (await workIsOpen(running)) return void offer(library)
     toast.dismiss(TOAST)
+    if (library === own) sync.hideProgress()
     await open(library)
   })
   const start = useEffectEvent((library: string) => {

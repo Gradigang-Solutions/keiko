@@ -24,6 +24,7 @@ export function Palette() {
       title={t('palette.title')}
       description={t('palette.placeholder')}
       peek={palette.peeking}
+      holding={Boolean(typing || palette.recording)}
       onEscapeKeyDown={(event) => {
         if (inside) {
           event.preventDefault()

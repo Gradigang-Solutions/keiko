@@ -33,7 +33,11 @@ export function OverlayPanel({
   if (phone)
     return (
       <Drawer open onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent aria-describedby={undefined} className={cn(drawerClassName)}>
+        <DrawerContent
+          data-holds="nothing"
+          aria-describedby={undefined}
+          className={cn(drawerClassName)}
+        >
           <DrawerTitle className="sr-only">{label}</DrawerTitle>
           {close}
           {children}

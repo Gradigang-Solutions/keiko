@@ -37,7 +37,7 @@ export function ComposerSheet({
       <IconButton label={t('ask.addTo')} shape="round" tone="normal" onClick={() => setOpen(true)}>
         <Plus />
       </IconButton>
-      <DrawerContent className="px-2">
+      <DrawerContent data-holds="nothing" className="px-2">
         <DrawerHeader
           title={t(view === 'menu' ? 'ask.addTo' : 'ask.context')}
           {...(view === 'menu' ? {} : { onBack: () => setView('menu') })}

@@ -3,6 +3,7 @@ import { Input } from '@keiko/ui-web/components/input'
 import { Label } from '@keiko/ui-web/components/label'
 import { FormError } from '@/shared/ui/forms/FormError'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 
 export function RecoverForm({
   busy,
@@ -20,6 +21,7 @@ export function RecoverForm({
   onBack: () => void
 }) {
   const t = useT()
+  useOpenWork(recoveryKey !== '')
   return (
     <form
       className="flex flex-col gap-4"

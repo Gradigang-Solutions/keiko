@@ -1,9 +1,12 @@
-const DIALOG = ['dialog', 'alertdialog'].map((role) => `[role="${role}"][data-state="open"]`).join()
+const DIALOG = ['dialog', 'alertdialog']
+  .map((role) => `[role="${role}"][data-state="open"]:not([data-holds="nothing"])`)
+  .join()
 const SAVING_MS = 1_000
 const LOOK_MS = 50
 
 const editors = new Set<object>()
 const saves = new Set<Promise<unknown>>()
+const byItself = new Set<string>()
 
 export function holdWork(): () => void {
   const editor = {}
@@ -17,6 +20,17 @@ export function whileSaving<T>(save: Promise<T>): Promise<T> {
   save.then(over, over)
   return save
 }
+
+export async function runByItself<T>(commandId: string, run: () => Promise<T>): Promise<T> {
+  byItself.add(commandId)
+  try {
+    return await run()
+  } finally {
+    byItself.delete(commandId)
+  }
+}
+
+export const runsByItself = (commandId: string) => byItself.has(commandId)
 
 export async function workIsOpen(running: ReadonlySet<number>): Promise<boolean> {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()

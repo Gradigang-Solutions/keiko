@@ -30,8 +30,9 @@ export function Running({ device }: { device: WebDevice }) {
   const { screen, splash } = useFirstScreen(device, sync, resumed)
   useKeepReminders(device, sync)
   useKeepRegistered(device, sync)
-  useKeepPhoneReminders(device, useReviewing())
-  useReminderTaps(device, reminderAddress)
+  const reviewing = useReviewing()
+  useKeepPhoneReminders(device, reviewing)
+  useReminderTaps(device, sync, reminderAddress)
   useBackButton(screen === 'app')
   return (
     <SyncContext.Provider value={sync}>
@@ -50,7 +51,10 @@ export function Running({ device }: { device: WebDevice }) {
               <RouterProvider router={router} />
             )}
             {splash && <SplashUntilDrawn />}
-            <SyncScreens covered={screen === 'opening' || screen === 'downloading'} />
+            <SyncScreens
+              covered={screen === 'opening' || screen === 'downloading'}
+              reviewing={screen === 'app' && reviewing}
+            />
             <Notices />
           </LongChangesProvider>
         </TooltipProvider>
@@ -69,7 +73,7 @@ const reminderAddress = {
     const id = REVIEW.exec(router.state.location.pathname)?.[1]
     return id ? decodeURIComponent(id) : null
   },
-  show: (library: string) => router.navigate({ to: '/', search: { library } as never }),
+  show: (library: string) => void router.navigate({ to: '/', search: { library } as never }),
   clear: () => router.navigate({ to: '/', search: {}, replace: true }),
 }
 

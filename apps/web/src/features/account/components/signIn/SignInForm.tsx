@@ -4,7 +4,6 @@ import { FormError } from '@/shared/ui/forms/FormError'
 import { LabeledDivider } from '@/shared/ui/page/LabeledDivider'
 import { hasPasskeys } from '@/shared/lib/account/auth/startSignIn'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { RecoverForm } from './RecoverForm'
 import { SignInButtons } from './SignInButtons'
 import type { Provider } from '@/shared/lib/account/auth/authClient'
@@ -39,7 +38,6 @@ export function SignInForm({
   const t = useT()
   const [view, setView] = useState<SignInState['view']>('main')
   const [recoveryKey, setRecoveryKey] = useState('')
-  useOpenWork(recoveryKey !== '')
   const { busy, error } = signIn
   useEffect(() => onState?.({ view, busy }), [view, busy, onState])
   const passkeys = hasPasskeys()

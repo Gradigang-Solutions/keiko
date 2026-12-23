@@ -14,6 +14,7 @@ export function LauncherDialog({
   title,
   description,
   peek = false,
+  holding = false,
   onEscapeKeyDown,
   children,
 }: {
@@ -23,12 +24,14 @@ export function LauncherDialog({
   title: string
   description: string
   peek?: boolean
+  holding?: boolean
   onEscapeKeyDown?: (event: KeyboardEvent) => void
   children: ReactNode
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
+        data-holds={holding ? undefined : 'nothing'}
         showCloseButton={false}
         overlayClassName={cn('transition-opacity', peek && 'opacity-0')}
         className={cn(

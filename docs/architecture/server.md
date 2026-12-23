@@ -137,7 +137,7 @@ The daily and streak reminders (`general.dailyReminder`, `general.streakReminder
 - **What the phone keeps.** Each library's list, by server, and an alarm for each reminder of the chosen server. A reminder leaves the list as it's shown. The alarms are set again after a restart, an update of the app and a change of clock or time zone; one that is overdue by up to two hours is shown then, an older one dropped. A time that the clocks skip is moved to the moment they change, and one that comes twice counts once.
 - **Punctuality.** Exact alarms when the user allows them ("Alarms & reminders"), otherwise Android may deliver one up to an hour late, and Settings says so. An inexact alarm backs up the next reminder, since Android removes exact ones when the permission is withdrawn.
 - **When it ends.** Signing out and removing the library withdraw its reminders before anything else; choosing another server silences the previous one's until it's chosen again.
-- **On a tap.** `/?library=<id>` switches to that library if another is open and shows its review, the one in progress or a new one. While a dialog or an editor is open or a change is running, the tap leaves everything as it is and a message offers the review. The app registers itself as a device of the account and never sends `device.reminders.set`.
+- **On a tap.** `/?library=<id>` switches to that library if another is open and shows its review, the one in progress or a new one. While a dialog or an editor that could lose something is open, or a change is running, the tap leaves everything as it is and a message offers the review. The app registers itself as a device of the account and never sends `device.reminders.set`.
 
 ## 5. Files
 

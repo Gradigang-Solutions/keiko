@@ -15,6 +15,7 @@ import {
 } from '@/shared/lib/account/auth/startSignIn'
 import { settleSignOut, signOutOwed } from '@/shared/lib/account/auth/signOut'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
+import { signOutByItself } from '@/shared/lib/account/switchAccount'
 import type { Library } from '@/shared/lib/account/library'
 import { finishSignIn, leaveFor, recordSignIn } from '@/features/account'
 import { signInIsLate } from '../startup/browserReturn'
@@ -76,8 +77,7 @@ async function resumeOwn(device: WebDevice, sessions: DeviceSession[]): Promise<
   if (!own) {
     forgetSession()
     // The session the browser holds is another account's, which must never sync this library.
-    if (recorded?.userId)
-      await device.bus.execute('account.signOut', undefined, { confirmed: true })
+    if (recorded?.userId) await signOutByItself(device)
     return
   }
   // A session whose sign-out couldn't be made yet stays unused: the user signed out.

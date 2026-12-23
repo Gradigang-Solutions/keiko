@@ -25,7 +25,7 @@ export function TopicTreeButton({ currentId }: { currentId: string }) {
         <Hash className="size-4.5" />
       </IconButton>
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent>
+        <DrawerContent data-holds="nothing">
           <DrawerHeader>
             <DrawerTitle>{t('screen.topics')}</DrawerTitle>
             <DrawerDescription className="sr-only">{t('topic.showTree')}</DrawerDescription>

@@ -42,7 +42,11 @@ function PopoverContent({
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   if (React.useContext(SheetContext))
     return (
-      <DrawerContent aria-describedby={undefined} onOpenAutoFocus={props.onOpenAutoFocus}>
+      <DrawerContent
+        data-holds="nothing"
+        aria-describedby={undefined}
+        onOpenAutoFocus={props.onOpenAutoFocus}
+      >
         <DrawerTitle className="sr-only" />
         <div className="flex min-h-0 flex-col overflow-y-auto px-4 pb-2 text-body text-ink-2">
           {props.children}
@@ -53,6 +57,7 @@ function PopoverContent({
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
+        data-holds="nothing"
         align={align}
         sideOffset={sideOffset}
         className={cn(
