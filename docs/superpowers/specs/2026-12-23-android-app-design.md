@@ -90,12 +90,19 @@ Today an app refuses to sync with any server older than itself, though most rele
 - **Outside the range**, Keiko works offline, keeps its changes, and says which side to update: "Server needs an update" or "Update Keiko to sync". A server that's too old can still be chosen, with that warning (owner's decision).
 - **Data the app can't read**: an older app syncs until it meets a row of a kind it doesn't know, then says "Update Keiko to sync" (owner's decision).
 - The web app follows the same rule.
-- The app has `@keiko/app`'s version. It offers an update when its server runs a newer one, linking to that version's GitHub Release *(my call)*: a final version for the app, a candidate for Keiko RC.
+- The app has `@keiko/app`'s version. The update it offers is the version its server runs, linking to that version's GitHub Release *(my call)*: a final version for the app, a candidate for Keiko RC.
+- **Versions are told on the profile picture and in its menu, not in toasts** (owner's decision), on the web too, where the button is Reload instead of Download:
+  - *Can't sync* (app too old, server too old, or data this app can't read): an amber outline until it's fixed, and a warning in the menu saying which side to update.
+  - *A newer compatible version*: an outline in the theme's colour until the menu has been opened once for that version, and an information line in the menu that stays. Nobody is reminded again until a newer one comes.
+  - *An app newer than its server, still compatible*: nothing, since the user has nothing to update.
+  - Asking for a sync by hand still answers with a toast when the versions stop it.
+- **Without an account**, the app asks its server for its version at most once a day, when online (owner's decision). The request carries nothing about the user or the library.
 
 ### Releases
 
 - The Release workflow builds the APK for each version, signs it and attaches it to the GitHub Release with its SHA-256. The version code comes from the version, and always grows.
 - The app is `ls.sn.keiko` *(my call; it can never change)*. Candidates are a separate app, **Keiko RC** (`ls.sn.keiko.rc`) *(my call)*, installed beside the real one, so rehearsing a candidate never touches the owner's library. It is built for candidates only, offers only candidates as updates, has its own link scheme, and starts by asking for a server, since a candidate is rehearsed away from production.
+- **Each kind of build has its own icon** (owner's decision), so they're told apart at a glance: Keiko's own; Keiko RC's, the same cards on the logo's red *(my call)*; and that of builds made while developing (**Keiko dev**, never released), the same cards on a light ground *(my call)*. The launch splash uses the same icon. Android's themed icons drop the colours, so RC and dev also differ from Keiko in shape. The logo inside the app is the build's too (owner's decision): in Keiko it follows the theme as on the web, in RC and dev it keeps that build's colours in every theme *(my call)*.
 - CI builds the APK on pull requests, unsigned.
 - The signing key is the owner's: made once, kept in GitHub's secrets and in a backup outside GitHub. Lost, no installed app can be updated.
 - Android will require a verified developer worldwide in 2027 (it does in four countries today). The owner registers; it doesn't block the first release.

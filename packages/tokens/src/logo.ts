@@ -1,5 +1,40 @@
 import type { Theme, ThemeLogo } from './theme.ts'
 
+export const logoCards = [
+  { name: 'back', top: 6, height: 29, angle: 40 },
+  { name: 'middle', top: 3, height: 32, angle: 13 },
+  { name: 'front', top: 0, height: 35, angle: -8 },
+] as const
+
+export const iconLogos = {
+  keiko: {
+    tile: '#1A1A1F',
+    edge: 'transparent',
+    front: '#FFFFFF',
+    middle: '#CFCFD3',
+    back: '#E8492C',
+  },
+  rc: {
+    tile: '#E8492C',
+    edge: 'transparent',
+    front: '#FFFFFF',
+    middle: '#F9CDC4',
+    back: '#1A1A1F',
+  },
+  dev: {
+    tile: '#F1F0EC',
+    edge: '#D7D6D3',
+    front: '#1A1A1F',
+    middle: '#8E8E96',
+    back: '#E8492C',
+  },
+} satisfies Record<string, ThemeLogo>
+
+export type Build = keyof typeof iconLogos
+
+export const buildLogo = (build: Build): ThemeLogo | null =>
+  build === 'keiko' ? null : iconLogos[build]
+
 const channels = (hex: string) =>
   [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [number, number, number]
 

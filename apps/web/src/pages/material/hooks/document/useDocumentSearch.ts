@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useRef, useState } from 'react'
+import { useBack } from '@/shared/hooks/screen/useBack'
 import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { pageText, textItems } from '@/features/material'
 
@@ -32,6 +33,8 @@ export function useDocumentSearch(
     setSearch((current) => current ?? { text: '', matches: [], at: 0 })
     requestAnimationFrame(() => input.current?.select())
   })
+
+  useBack(search !== null, () => setSearch(null))
 
   // Read once a search opens: typing doesn't start it over.
   const [texts, setTexts] = useState<string[] | null>(null)

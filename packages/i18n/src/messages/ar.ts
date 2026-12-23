@@ -49,6 +49,10 @@ export const ar: Catalog = {
   'signIn.promise': 'تكرار متباعد يعمل دون اتصال، على كل أجهزتك.',
   'signIn.title': 'سجّل الدخول للمزامنة',
   'signIn.body': 'سجّل الدخول لتبقى هذه المكتبة على كل أجهزتك.',
+  'signIn.browser': 'تسجيل الدخول',
+  'signIn.retrying': 'تعذّر الوصول إلى الخادم. سيواصل Keiko المحاولة لمدة دقيقة.',
+  'signIn.otherLibrary': 'تم تسجيل دخولك. مكتبة ذلك الحساب منفصلة عن هذه المكتبة.',
+  'signIn.openLibrary': 'فتح المكتبة',
   'signIn.passkey': 'تسجيل الدخول بمفتاح مرور',
   'signIn.or': 'أو',
   'signIn.createPasskey': 'إنشاء حساب بمفتاح مرور',
@@ -113,10 +117,10 @@ export const ar: Catalog = {
   'sync.waiting':
     '{count, plural, zero {لا تغيير} one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييرًا} other {# تغيير}} في الانتظار',
   'sync.offline': 'غير متصل',
-  'sync.blocked': 'حدّث Keiko لمواصلة المزامنة',
   'sync.failed': 'فشلت المزامنة',
   'sync.done': 'تمت المزامنة',
   'sync.offlineNow': 'أنت غير متصل: سيزامن Keiko بمجرد عودتك إلى الاتصال.',
+  'sync.unreachable': 'تعذّر الوصول إلى الخادم: سيحاول Keiko مجددًا لاحقًا.',
   'sync.afterReview': 'هناك مراجعة جارية: سيزامن Keiko بمجرد انتهائها.',
   'sync.now': 'المزامنة الآن',
   'replaced.title': 'استُبدلت مكتبة حسابك',
@@ -162,6 +166,7 @@ export const ar: Catalog = {
     '{count, plural, zero {لا مراجعات اليوم} one {مراجعة واحدة اليوم} two {مراجعتان اليوم} few {# مراجعات اليوم} many {# مراجعة اليوم} other {# مراجعة اليوم}}',
   'reminder.streak.title': 'حافظ على سلسلتك',
   'reminder.streak.body': 'لم تراجع اليوم بعد.',
+  'reminder.waiting': 'مراجعتك جاهزة. فتحها يغلق ما هو مفتوح هنا.',
   'home.dueTotal': '{cards, plural, other {بطاقة}} · ~{minutes} د',
   'home.kind.review': 'مراجعة',
   'home.kind.learning': 'قيد التعلم',
@@ -916,6 +921,12 @@ export const ar: Catalog = {
   'settings.reminders.denied.title': 'الإشعارات محظورة',
   'settings.reminders.denied':
     'يحظر متصفحك إشعارات Keiko. اسمح بها من إعدادات الموقع، ثم عد إلى هنا.',
+  'settings.reminders.captionPhone': 'يرسلها هذا الهاتف، مع اتصال أو بدونه.',
+  'settings.reminders.deniedOnPhone': 'اسمح بها لتطبيق Keiko في إعدادات Android، ثم عد إلى هنا.',
+  'settings.reminders.openSettings': 'فتح الإعدادات',
+  'settings.reminders.late.title': 'قد تتأخر التذكيرات حتى ساعة',
+  'settings.reminders.late': 'يحتاج Android إلى إذنك ليذكّرك Keiko في الوقت المحدد.',
+  'settings.reminders.allowExact': 'السماح بالأوقات الدقيقة',
   'settings.reminders.needsHomeScreen.title': 'أضف Keiko إلى الشاشة الرئيسية',
   'settings.reminders.needsHomeScreen':
     'على iPhone وiPad، لا تصل التذكيرات إلا إلى Keiko المفتوح من الشاشة الرئيسية: مشاركة › إضافة إلى الشاشة الرئيسية.',
@@ -982,6 +993,7 @@ export const ar: Catalog = {
   'settings.signOut': 'تسجيل الخروج',
   'settings.signOutBody':
     'تبقى مكتبتك على هذا الجهاز وتتوقف مزامنتها. سجّل الدخول مجددًا لتكمل من حيث توقفت.',
+  'settings.server': 'الخادم',
   'settings.recoveryKey': 'مفتاح الاسترداد',
   'settings.recoveryKeyBody':
     'المفتاح الجديد يحل محل القديم ويُعرض مرة واحدة. يحتاج تسجيل دخول حديثًا.',
@@ -1062,6 +1074,7 @@ export const ar: Catalog = {
   'settings.libraryExported': 'تم تصدير {name}',
   'settings.libraryImported': 'تم استيراد المكتبة',
   'settings.libraryUnchanged': 'هذه المكتبة هي مكتبة الملف بالفعل: لم يتغير شيء',
+  'settings.notLibrary': 'هذا الملف ليس مكتبة Keiko، أو أنه تالف.',
   'confirm.removeTitle': 'هل تريد إزالة هذه المكتبة؟',
   'confirm.removeAction': 'إزالة هذه المكتبة',
   'confirm.removeBody':
@@ -1094,6 +1107,8 @@ export const ar: Catalog = {
   'fresh.title': 'تأكد أنه أنت',
   'fresh.body':
     'سجّل الدخول مجددًا للمتابعة: يلزم تسجيل دخول من الدقائق الأخيرة. مع مزوّد خارجي، تعود إلى هنا وتحاول مجددًا.',
+  'fresh.bodyBrowser':
+    'سجّل الدخول من جديد للمتابعة: يتطلب هذا تسجيل دخول خلال الدقائق الأخيرة. ثم عُد إلى هنا وحاول مرة أخرى.',
   'fresh.otherAccount': 'مفتاح المرور هذا لحساب آخر.',
   'shortcuts.filter': 'صفِّ الاختصارات…',
   'shortcuts.global': 'في كل مكان',
@@ -1112,6 +1127,7 @@ export const ar: Catalog = {
   'import.drop': 'أفلت ملف Anki لاستيراده',
   'import.dropDetail': '.apkg أو .colpkg · أو اختر ملفًا',
   'import.reading': 'تُقرأ {name}…',
+  'import.notAnki': 'هذا الملف ليس حزمة Anki، أو أنه تالف.',
   'import.collection': 'مجموعة Anki',
   'import.deckPackage': 'حزمة رزم Anki',
   'import.notes': 'الملاحظات',
@@ -2009,6 +2025,7 @@ export const ar: Catalog = {
   'settings.addSignIn': 'إضافة طريقة لتسجيل الدخول',
   'settings.addSignInBody':
     'أيٌّ منها يسجّل الدخول إلى هذا الحساب على أي جهاز. تتطلب إضافة طريقة تسجيل دخول حديثًا.',
+  'settings.addSignInBrowser': 'فتح في المتصفح',
   'settings.addPasskey': 'إضافة مفتاح مرور',
   'settings.linkProvider': 'ربط {provider}',
   'settings.passkeyAdded': 'أُضيف مفتاح المرور',
@@ -2192,12 +2209,31 @@ export const ar: Catalog = {
   'admin.overLimitInfo': 'حسابات لم تعد ملفاتها تُرفع',
   'sync.serverBehind': 'الخادم يحتاج إلى تحديث',
   'sync.serverBehindBody':
-    'يعمل هذا الخادم بإصدار أقدم من Keiko ({version}). تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
+    'يعمل هذا الخادم بإصدار أقدم من Keiko (\u2066{version}\u2069). تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
   'sync.serverBehindUnknown':
     'يعمل هذا الخادم بإصدار أقدم من Keiko. تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
   'sync.appBehind': 'حدّث Keiko للمزامنة',
   'sync.appBehindBody': 'تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديث Keiko.',
+  'sync.localNetwork': 'اسمح بالشبكة المحلية للمزامنة',
+  'sync.localNetworkBody': 'خادمك على شبكة محلية. يحتاج Android إلى إذنك ليصل Keiko إليه.',
+  'sync.localNetworkAllow': 'السماح',
+  'server.current': 'الخادم: {host}',
+  'server.change': 'تغيير',
+  'server.title': 'اختر خادمًا',
+  'server.body': 'أدخل عنوان خادم Keiko: ‏keiko.sn.ls أو خادمك الخاص.',
+  'server.address': 'عنوان الخادم',
+  'server.use': 'استخدام هذا الخادم',
+  'server.useAnyway': 'استخدامه على أي حال',
+  'server.checking': 'جارٍ التحقق…',
+  'server.unreachable': 'لا يستجيب أي خادم على هذا العنوان. تحقق من العنوان ومن اتصالك.',
+  'server.notKeiko': 'يستجيب هذا العنوان، لكنه ليس خادم Keiko.',
+  'server.insecure':
+    'يحتاج Keiko إلى اتصال آمن: عنوان يبدأ بـ https://‎ بشهادة يثق بها هذا الهاتف.',
+  'server.leaving':
+    'سيفتح Keiko مكتبات الخادم الجديد. تبقى هذه المكتبة على هذا الهاتف مع {host}: لا تُنقل، وتتوقف تذكيراتها.',
   'app.updateAvailable': 'يتوفر إصدار جديد من Keiko',
+  'app.updateBody': 'صدر الإصدار \u2066{version}\u2069. حدّث متى شئت.',
+  'app.download': 'تنزيل',
   'app.reload': 'إعادة التحميل',
   'settings.storage': 'التخزين',
   'settings.storageLimitInfo': 'بعد تجاوز الحد، تبقى الوسائط على هذا الجهاز حتى تتوفر مساحة.',

@@ -15,17 +15,10 @@ import { HomePage } from '@/pages/home/HomePage'
 import { MorePage } from '@/pages/more/MorePage'
 import { StatsPage } from '@/pages/stats/StatsPage'
 import { Shell } from '../shell/Shell'
-import { Surfaces } from '../Surfaces'
+import { Screens } from './Screens'
 import { browseSearch, caughtUpSearch, topicsSearch } from './searchParams'
 
-const root = createRootRoute({
-  component: () => (
-    <>
-      <Outlet />
-      <Surfaces />
-    </>
-  ),
-})
+const root = createRootRoute({ component: Screens })
 const shell = createRoute({ getParentRoute: () => root, id: 'shell', component: Shell })
 
 // The review screens are outside the shell, so their layout mounts the keyboard itself.

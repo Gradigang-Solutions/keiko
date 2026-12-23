@@ -2,6 +2,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { Link2 } from 'lucide-react'
 import { useState } from 'react'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { isWebUrl } from '../lib/materialFiles'
 
@@ -9,6 +10,7 @@ import { isWebUrl } from '../lib/materialFiles'
 export function AddLinkForm({ onAdd }: { onAdd: (url: string) => Promise<boolean> }) {
   const t = useT()
   const [url, setUrl] = useState('')
+  useOpenWork(url !== '')
   const submit = () => {
     if (!isWebUrl(url)) return
     void onAdd(url).then((added) => added && setUrl(''))

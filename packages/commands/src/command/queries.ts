@@ -29,6 +29,7 @@ export interface CommandListItem {
   range?: { min: number; max: number }
   setting?: SettingInfo
   effects?: readonly RunEffect[]
+  background?: true
   palette?: {
     group: CommandGroup
     listed: boolean
@@ -105,6 +106,7 @@ const commandList = defineQuery({
         ...item,
         ...(command.setting ? { setting: { ...command.setting } } : {}),
         ...(Array.isArray(command.effects) ? { effects: [...command.effects] } : {}),
+        ...(command.background ? { background: true as const } : {}),
         palette: {
           group: groupOf(command),
           listed: listedOf(command, item),

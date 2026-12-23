@@ -39,7 +39,10 @@ export function ProposalReview({
   const list = 'flex-1 gap-2.5 overflow-y-auto px-5 py-3'
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-editor">
+      <DialogContent
+        data-holds="nothing"
+        className="flex max-h-[min(860px,90dvh)] flex-col gap-0 p-0 sm:max-w-editor"
+      >
         <div className="flex items-center gap-2.5 border-b border-line-soft py-4 ps-5 pe-12">
           <DialogTitle className="shrink-0 text-lead font-semibold">
             {t(data?.impact.deck ? 'ask.deck.title' : 'ask.proposed')}

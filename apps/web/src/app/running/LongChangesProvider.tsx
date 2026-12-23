@@ -3,6 +3,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { type ReactNode, useRef, useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { whileSaving } from '@/shared/lib/screen/openWork'
 import { RecalculateDialog, type Shown } from './RecalculateDialog'
 import {
   type Actor,
@@ -85,7 +86,7 @@ export function LongChangesProvider({ children }: { children: ReactNode }) {
     else abort.current?.abort()
   }
   const changes: LongChanges = {
-    run: run as LongChanges['run'],
+    run: ((...asked: Parameters<typeof run>) => whileSaving(run(...asked))) as LongChanges['run'],
     runShown: runShown as LongChanges['runShown'],
     showing: shown?.phase === 'running',
   }

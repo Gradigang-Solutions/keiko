@@ -16,6 +16,8 @@ import { LAYOUT } from './store.ts'
 const DATABASE = 'library.sqlite'
 const MEDIA = 'media/'
 
+export const holdsLibrary = (entries: ReadonlyMap<string, ZipEntry>) => entries.has(DATABASE)
+
 export class LibraryFileError extends Error {
   override name = 'LibraryFileError'
 }

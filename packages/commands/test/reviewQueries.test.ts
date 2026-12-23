@@ -29,6 +29,53 @@ describe('review and stats queries', () => {
     })
   })
 
+  test('a coming day’s queue is the one that day will show', async () => {
+    const app = await seededApp()
+    const { bus, clock, ids } = app
+    const cardIds = [ids.cards.krebs, ...ids.cards.acid]
+    for (let i = 0; i < 6; i++) {
+      const created = await bus.execute('note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId: 'basic',
+        fields: { Front: `Question ${i}`, Back: `Answer ${i}` },
+        tags: [],
+      })
+      cardIds.push(...created.cardIds)
+    }
+    const days = ['2026-01-05', '2026-01-06', '2026-01-07', '2026-01-08']
+    for (const [i, cardId] of cardIds.entries()) {
+      await bus.execute('card.dueDate.set', { cardIds: [cardId], day: days[i % 3]! })
+    }
+    await bus.execute('card.bury', { cardIds: [cardIds[0]!] })
+    await bus.execute('deck.settings.update', {
+      deckId: ids.decks.chemistry,
+      maxReviewsPerDay: 5,
+      newPerDay: 1,
+    })
+    await bus.execute('review.grade', {
+      sessionId: nextReviewId(),
+      cardId: cardIds.at(-3)!,
+      rating: 'again',
+      durationMs: 1000,
+      revealMs: 500,
+      reviewId: nextReviewId(),
+    })
+
+    const total = async (day?: string) =>
+      (await bus.query('review.queue.get', day ? { day } : {})).total
+    const ahead: number[] = []
+    for (const day of days) ahead.push(await total(day))
+    const shown: number[] = []
+    for (const [i] of days.entries()) {
+      if (i > 0) clock.advance(DAY)
+      shown.push(await total())
+    }
+
+    expect(ahead).toEqual(shown)
+    expect(new Set(shown).size).toBeGreaterThan(2)
+    await expect(total(days[2])).rejects.toMatchObject({ code: 'invalidParams' })
+  })
+
   test('review.forecast.get spreads every scheduled card over the coming days', async () => {
     const app = await seededApp()
     await app.bus.execute('review.start', { scope: { kind: 'all' } })

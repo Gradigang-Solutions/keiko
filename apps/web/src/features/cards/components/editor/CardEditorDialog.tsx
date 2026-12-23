@@ -20,7 +20,7 @@ export function CardEditorDialog({
         className={cn(
           'gap-0 p-0',
           fullScreen
-            ? 'inset-0 h-dvh w-full max-w-none translate-x-0 translate-y-0 rounded-none'
+            ? 'inset-0 h-dvh w-full max-w-none translate-x-0 translate-y-0 rounded-none pt-safe pb-safe'
             : 'top-10 flex h-[calc(100vh-5rem)] translate-y-0 flex-col overflow-hidden sm:max-w-editor',
         )}
       >

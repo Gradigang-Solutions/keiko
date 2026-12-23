@@ -78,7 +78,11 @@ export function MenuSheetContent({
   const sheet = useMenuSheet()!
   const current = sheet.levels.at(-1)
   return (
-    <DrawerContent aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
+    <DrawerContent
+      data-holds="nothing"
+      aria-describedby={undefined}
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
       <DrawerTitle
         dir="auto"
         className={cn(

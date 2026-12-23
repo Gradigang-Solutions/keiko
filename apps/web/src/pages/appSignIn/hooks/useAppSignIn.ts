@@ -2,6 +2,7 @@ import type { SignedInAccount } from '@keiko/commands'
 import { useEffect, useState } from 'react'
 import { LIMIT_MS, post, signInApart, SignInError } from '@/shared/lib/account/auth/authClient'
 import { currentAccountWithin } from '@/shared/lib/account/auth/sessions'
+import { addressOf, linkTo, requestIn } from '@/shared/lib/native/signInLink'
 import { askPasskey, goToProvider } from '@/shared/lib/account/auth/startSignIn'
 import { useBusy } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -13,7 +14,6 @@ import {
   type SignInActions,
 } from '@/features/account'
 import { failureText, providerFailure } from '../lib/failure'
-import { addressOf, linkTo, requestIn } from '../lib/request'
 
 const LINK_MS = 55_000
 

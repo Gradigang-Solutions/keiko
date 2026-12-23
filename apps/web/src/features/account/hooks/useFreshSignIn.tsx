@@ -12,9 +12,12 @@ import { signInWithPasskey, signInWithProvider } from '@/shared/lib/account/auth
 import { FormError } from '@/shared/ui/forms/FormError'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { BrowserSignInButton } from '../components/signIn/BrowserSignInButton'
 import { SignInButtons } from '../components/signIn/SignInButtons'
 import { messageOf } from '@/shared/lib/errors'
 import { useBusy } from '@/shared/hooks/device/useRun'
+import { signInWithBrowser } from '@/shared/lib/native/browserSignIn'
+import { shell } from '@/shared/lib/native/shell'
 
 /** A provider's sign-in leaves the page: the action is then tried again by hand. */
 export function useFreshSignIn(): {
@@ -74,6 +77,12 @@ export function useFreshSignIn(): {
     )
   }
 
+  const inBrowser = shell() !== null
+  const withBrowser = () => {
+    setError(null)
+    void during(signInWithBrowser, (failure) => setError(messageOf(failure)))
+  }
+
   const dialog = (
     <Dialog
       open={pending !== null}
@@ -86,21 +95,25 @@ export function useFreshSignIn(): {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('fresh.title')}</DialogTitle>
-          <DialogDescription>{t('fresh.body')}</DialogDescription>
+          <DialogDescription>{t(inBrowser ? 'fresh.bodyBrowser' : 'fresh.body')}</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-2">
-          <SignInButtons
-            compact
-            busy={busy}
-            onPasskey={() => void withPasskey()}
-            onProvider={(provider) =>
-              void signInWithProvider(provider).catch((failure: unknown) =>
-                setError(messageOf(failure)),
-              )
-            }
-          />
-          {error && <FormError>{error}</FormError>}
-        </div>
+        {inBrowser ? (
+          <BrowserSignInButton busy={busy} error={error} onSignIn={withBrowser} />
+        ) : (
+          <div className="flex flex-col gap-2">
+            <SignInButtons
+              compact
+              busy={busy}
+              onPasskey={() => void withPasskey()}
+              onProvider={(provider) =>
+                void signInWithProvider(provider).catch((failure: unknown) =>
+                  setError(messageOf(failure)),
+                )
+              }
+            />
+            {error && <FormError>{error}</FormError>}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )

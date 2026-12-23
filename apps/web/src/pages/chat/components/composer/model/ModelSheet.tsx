@@ -30,7 +30,7 @@ export function ModelSheet({ state, label }: { state: ModelEffortState; label: R
         {label}
         <ChevronDown className="size-3 shrink-0" />
       </DrawerTrigger>
-      <DrawerContent className="px-2">
+      <DrawerContent data-holds="nothing" className="px-2">
         <DrawerHeader
           title={t(levelsShown ? 'ask.effortTitle' : 'ask.modelTitle')}
           {...(levelsShown ? { onBack: () => setLevelsShown(false) } : {})}

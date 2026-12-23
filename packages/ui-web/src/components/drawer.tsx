@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '../lib/utils'
+import { inToast } from '../lib/toasts'
 import { Drawer as DrawerPrimitive } from 'vaul'
 
 function Drawer({ ...props }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
@@ -38,6 +39,7 @@ function DrawerOverlay({
 function DrawerContent({
   className,
   children,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
   return (
@@ -49,6 +51,10 @@ function DrawerContent({
           'fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border-t border-line bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none',
           className,
         )}
+        onInteractOutside={(event) => {
+          if (inToast(event)) event.preventDefault()
+          else onInteractOutside?.(event)
+        }}
         {...props}
       >
         <div className="mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-full bg-line" />

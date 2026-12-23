@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { ContextChip } from '@/features/ai'
 import { ComposerTools } from './ComposerTools'
@@ -119,6 +120,7 @@ function useAttach(chatId: string) {
   const t = useT()
   const device = useDevice()
   const [attaching, setAttaching] = useState(0)
+  useOpenWork(attaching > 0)
   async function attach(files: readonly File[]) {
     for (const file of files) {
       if (!(attachmentTypes as readonly string[]).includes(file.type)) {

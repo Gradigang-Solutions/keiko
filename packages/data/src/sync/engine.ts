@@ -97,7 +97,7 @@ const NO_META: SyncMeta = {
   filesWaiting: [],
 }
 
-const NEWER_APP =
+export const NEWER_APP =
   'The server has changes from a newer version of Keiko. Update Keiko to keep syncing.'
 
 const keyOf = (rows: readonly SyncRow[]): SyncedKey | undefined => {

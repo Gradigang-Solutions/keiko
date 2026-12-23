@@ -1,4 +1,6 @@
 export { useStartReview, reviewPath } from './hooks/useStartReview'
+export { useShowReview } from './hooks/useShowReview'
+export { reviewUnderway } from './lib/reviewUnderway'
 export { ReviewNavItem } from './components/ReviewNavItem'
 export { useDueToday } from './hooks/useDueToday'
 export { flagDots } from './lib/flags'

@@ -49,6 +49,10 @@ export const ru: Catalog = {
   'signIn.promise': 'Интервальное повторение, которое работает офлайн, на всех ваших устройствах.',
   'signIn.title': 'Войдите для синхронизации',
   'signIn.body': 'Войдите, чтобы эта библиотека была на всех ваших устройствах.',
+  'signIn.browser': 'Войти',
+  'signIn.retrying': 'Сервер недоступен. Keiko будет повторять попытки в течение минуты.',
+  'signIn.otherLibrary': 'Вы вошли. Библиотека этого аккаунта отдельная от текущей.',
+  'signIn.openLibrary': 'Открыть библиотеку',
   'signIn.passkey': 'Войти с ключом доступа',
   'signIn.or': 'или',
   'signIn.createPasskey': 'Создать аккаунт с ключом доступа',
@@ -117,10 +121,10 @@ export const ru: Catalog = {
   'sync.waiting':
     '{count, plural, one {# изменение ждёт} few {# изменения ждут} many {# изменений ждут} other {# изменения ждут}}',
   'sync.offline': 'Нет сети',
-  'sync.blocked': 'Обновите Keiko, чтобы продолжить синхронизацию',
   'sync.failed': 'Ошибка синхронизации',
   'sync.done': 'Синхронизировано',
   'sync.offlineNow': 'Нет подключения: Keiko синхронизируется, когда вы снова будете в сети.',
+  'sync.unreachable': 'Сервер недоступен: Keiko повторит попытку позже.',
   'sync.afterReview': 'Идёт повторение: Keiko синхронизируется, когда оно закончится.',
   'sync.now': 'Синхронизировать',
   'replaced.title': 'Библиотека вашего аккаунта заменена',
@@ -167,6 +171,7 @@ export const ru: Catalog = {
     '{count, plural, one {# повторение сегодня} few {# повторения сегодня} many {# повторений сегодня} other {# повторения сегодня}}',
   'reminder.streak.title': 'Не прерывайте серию',
   'reminder.streak.body': 'Вы ещё не повторяли сегодня.',
+  'reminder.waiting': 'Повторение готово. Если открыть его, закроется то, что открыто здесь.',
   'home.dueTotal':
     '{cards, plural, one {карточка} few {карточки} many {карточек} other {карточки}} · ~{minutes} мин',
   'home.kind.review': 'Повторение',
@@ -937,6 +942,13 @@ export const ru: Catalog = {
   'settings.reminders.denied.title': 'Уведомления заблокированы',
   'settings.reminders.denied':
     'Браузер блокирует уведомления Keiko. Разрешите их в настройках сайта и вернитесь сюда.',
+  'settings.reminders.captionPhone': 'Их отправляет этот телефон, с подключением или без него.',
+  'settings.reminders.deniedOnPhone':
+    'Разрешите их для Keiko в настройках Android и вернитесь сюда.',
+  'settings.reminders.openSettings': 'Открыть настройки',
+  'settings.reminders.late.title': 'Напоминания могут опаздывать до часа',
+  'settings.reminders.late': 'Чтобы Keiko напоминал вовремя, нужно ваше разрешение в Android.',
+  'settings.reminders.allowExact': 'Разрешить точное время',
   'settings.reminders.needsHomeScreen.title': 'Добавьте Keiko на экран «Домой»',
   'settings.reminders.needsHomeScreen':
     'На iPhone и iPad напоминания приходят только в Keiko, открытый с экрана «Домой»: Поделиться › На экран «Домой».',
@@ -1006,6 +1018,7 @@ export const ru: Catalog = {
   'settings.signOut': 'Выйти',
   'settings.signOutBody':
     'Ваша библиотека останется на этом устройстве, но перестанет синхронизироваться. Войдите снова, чтобы продолжить с того же места.',
+  'settings.server': 'Сервер',
   'settings.recoveryKey': 'Ключ восстановления',
   'settings.recoveryKeyBody':
     'Новый ключ заменяет старый и показывается один раз. Нужен недавний вход.',
@@ -1097,6 +1110,7 @@ export const ru: Catalog = {
   'settings.libraryExported': '{name}: экспорт готов',
   'settings.libraryImported': 'Библиотека импортирована',
   'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',
+  'settings.notLibrary': 'Этот файл не является библиотекой Keiko или повреждён.',
   'confirm.removeTitle': 'Удалить эту библиотеку?',
   'confirm.removeAction': 'Удалить эту библиотеку',
   'confirm.removeBody':
@@ -1129,6 +1143,8 @@ export const ru: Catalog = {
   'fresh.title': 'Подтвердите, что это вы',
   'fresh.body':
     'Войдите снова, чтобы продолжить: нужен вход за последние минуты. С внешним сервисом вы вернётесь сюда и попробуете ещё раз.',
+  'fresh.bodyBrowser':
+    'Войдите снова, чтобы продолжить: нужен вход, выполненный в последние несколько минут. Затем вернитесь сюда и попробуйте ещё раз.',
   'fresh.otherAccount': 'Этот ключ доступа принадлежит другому аккаунту.',
   'shortcuts.filter': 'Фильтр сочетаний…',
   'shortcuts.global': 'Везде',
@@ -1148,6 +1164,7 @@ export const ru: Catalog = {
   'import.drop': 'Перетащите файл Anki для импорта',
   'import.dropDetail': '.apkg или .colpkg · или выберите файл',
   'import.reading': 'Чтение {name}…',
+  'import.notAnki': 'Этот файл не является пакетом Anki или повреждён.',
   'import.collection': 'Коллекция Anki',
   'import.deckPackage': 'Пакет колод Anki',
   'import.notes': 'Заметки',
@@ -2066,6 +2083,7 @@ export const ru: Catalog = {
   'settings.addSignIn': 'Добавить способ входа',
   'settings.addSignInBody':
     'Любой из них открывает этот аккаунт на любом устройстве. Чтобы добавить новый, нужен недавний вход.',
+  'settings.addSignInBrowser': 'Открыть в браузере',
   'settings.addPasskey': 'Добавить ключ доступа',
   'settings.linkProvider': 'Привязать {provider}',
   'settings.passkeyAdded': 'Ключ доступа добавлен',
@@ -2257,7 +2275,27 @@ export const ru: Catalog = {
   'sync.appBehind': 'Обновите Keiko, чтобы синхронизировать',
   'sync.appBehindBody':
     'Изменения останутся на этом устройстве и синхронизируются после обновления Keiko.',
+  'sync.localNetwork': 'Разрешите локальную сеть, чтобы синхронизировать',
+  'sync.localNetworkBody':
+    'Ваш сервер находится в локальной сети. Чтобы Keiko мог к нему подключиться, нужно ваше разрешение в Android.',
+  'sync.localNetworkAllow': 'Разрешить',
+  'server.current': 'Сервер: {host}',
+  'server.change': 'Изменить',
+  'server.title': 'Выберите сервер',
+  'server.body': 'Введите адрес сервера Keiko: keiko.sn.ls или вашего собственного.',
+  'server.address': 'Адрес сервера',
+  'server.use': 'Использовать этот сервер',
+  'server.useAnyway': 'Всё равно использовать',
+  'server.checking': 'Проверка…',
+  'server.unreachable': 'По этому адресу сервер не отвечает. Проверьте адрес и подключение.',
+  'server.notKeiko': 'Этот адрес отвечает, но это не сервер Keiko.',
+  'server.insecure':
+    'Keiko нужно защищённое соединение: адрес https:// с сертификатом, которому доверяет этот телефон.',
+  'server.leaving':
+    'Keiko откроет библиотеки нового сервера. Эта останется на этом телефоне с {host}: она не переносится, и напоминания от неё прекратятся.',
   'app.updateAvailable': 'Доступна новая версия Keiko',
+  'app.updateBody': 'Вышла версия {version}. Обновите, когда будет удобно.',
+  'app.download': 'Скачать',
   'app.reload': 'Перезагрузить',
   'settings.storage': 'Хранилище',
   'settings.storageLimitInfo':

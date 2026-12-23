@@ -4,6 +4,7 @@ import type { createHttpSyncServer } from '@keiko/data'
 import type { SqliteStore } from '@keiko/store-sqlite'
 import type { ReadSource } from '@/shared/lib/device'
 import type { DeviceFiles } from './files/deviceFiles'
+import { fileKind } from './files/fileKind'
 import { post } from './pageCalls'
 import type { Registry } from './registry/openRegistry'
 import type { WebExports } from './services/exports'
@@ -89,6 +90,7 @@ export function deviceApi({
       },
     },
     exports: { take: (blobId: string) => exports.take(blobId) },
+    fileKind,
     libraryFiles: {
       pick: (file: Blob) => libraryFiles.pick(file),
       drop: (id: string) => libraryFiles.drop(id),

@@ -24,7 +24,7 @@ let openingHanded = false
 export function useImport() {
   const t = useT()
   const run = useRun()
-  const { bus, files } = useDevice()
+  const { bus, files, fileKind } = useDevice()
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<Step>({ kind: 'choose' })
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
@@ -36,6 +36,10 @@ export function useImport() {
   const read = async (file: File, mine = attempt.current) => {
     setStep({ kind: 'reading', name: file.name })
     try {
+      if ((await fileKind(file)) !== 'anki') {
+        if (mine === attempt.current) setStep({ kind: 'failed', message: t('import.notAnki') })
+        return
+      }
       const blobId = await files.put(file)
       const inspection = await bus.query('import.inspect', { blobId })
       if (mine === attempt.current) setStep({ kind: 'inspect', file, blobId, inspection })

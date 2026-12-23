@@ -33,7 +33,11 @@ export function OverlayPanel({
   if (phone)
     return (
       <Drawer open onOpenChange={(open) => !open && onClose()}>
-        <DrawerContent aria-describedby={undefined} className={cn(drawerClassName)}>
+        <DrawerContent
+          data-holds="nothing"
+          aria-describedby={undefined}
+          className={cn(drawerClassName)}
+        >
           <DrawerTitle className="sr-only">{label}</DrawerTitle>
           {close}
           {children}
@@ -44,7 +48,7 @@ export function OverlayPanel({
     <section
       aria-label={label}
       className={cn(
-        'absolute end-0 top-0 bottom-0 z-20 flex w-overlay max-w-full flex-col border-s border-line bg-surface shadow-overlay',
+        'absolute end-0 top-[env(safe-area-inset-top)] bottom-[env(safe-area-inset-bottom)] z-20 flex w-overlay max-w-full flex-col border-s border-line bg-surface shadow-overlay',
         className,
       )}
     >

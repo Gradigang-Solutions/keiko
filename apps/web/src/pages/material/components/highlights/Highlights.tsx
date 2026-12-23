@@ -61,7 +61,7 @@ export function Highlights({
   if (phone) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent>
+        <DrawerContent data-holds="nothing">
           <DrawerHeader>
             <DrawerTitle>{t('doc.highlights')}</DrawerTitle>
             <DrawerDescription>{t('doc.madeIntoCards', { count: made })}</DrawerDescription>

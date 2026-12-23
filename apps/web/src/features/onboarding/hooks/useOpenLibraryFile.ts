@@ -17,7 +17,7 @@ export function useOpenLibraryFile(onOpened?: () => void): {
   opener: LibraryOpener
 } {
   const t = useT()
-  const { bus, libraryFiles } = useDevice()
+  const { bus, fileKind, libraryFiles } = useDevice()
   const sync = useSync()
   const { signedIn } = useAccount()
   const input = useRef<HTMLInputElement>(null)
@@ -27,6 +27,10 @@ export function useOpenLibraryFile(onOpened?: () => void): {
     setOpening({ name: file.name, share: null })
     let picked: string | null = null
     try {
+      if ((await fileKind(file)) !== 'library') {
+        toast.error(t('settings.notLibrary'))
+        return
+      }
       picked = await libraryFiles.pick(file)
       await bus.execute(
         'library.import',

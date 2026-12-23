@@ -3,6 +3,7 @@ import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 
 export function NoteEdit({
@@ -21,6 +22,7 @@ export function NoteEdit({
     string
   >
   const [fields, setFields] = useState(initial)
+  useOpenWork(true)
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
       {Object.entries(fields).map(([name, value]) => (

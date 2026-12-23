@@ -2,12 +2,13 @@
   "name": "@keiko/app",
   "version": "0.7.0-rc.1",
   "compatibility": {
-    "server": ">=0.7.0-rc.1",
+    "server": ">=next",
     "app": ">=0.7.0-rc.1"
   },
   "private": true,
   "license": "AGPL-3.0-or-later",
   "dependencies": {
+    "@keiko/android": "workspace:*",
     "@keiko/mcp": "workspace:*",
     "@keiko/server": "workspace:*",
     "@keiko/web": "workspace:*"

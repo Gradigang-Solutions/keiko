@@ -5,7 +5,7 @@ Keiko is versioned with [changesets](https://github.com/changesets/changesets). 
 ## Versions
 
 - **Packages** (`apps/*`, `packages/*`) follow semver for what they offer the other packages. Their changelogs are for whoever works on the code: "layout 4 adds the `x` table".
-- **`@keiko/app`** depends on the server, the web app and MCP, so it moves whenever anything they ship changes: a package's release bumps every package that depends on it. Its own entries say what users notice: "Themes fade in when you hover them". Before 1.0, a minor version brings features and a patch only fixes.
+- **`@keiko/app`** depends on the server, the web app, MCP and the Android app, so it moves whenever anything they ship changes: a package's release bumps every package that depends on it. Its own entries say what users notice: "Themes fade in when you hover them". Before 1.0, a minor version brings features and a patch only fixes.
 - **Tags**: a release tags each package that moved (`@keiko/web@0.2.0`) and the app (`v0.2.0`). A GitHub Release carries the app's changelog for that version.
 
 ## Changesets
@@ -35,8 +35,8 @@ App and server sync when each one's version is in the range the other states, wh
 
 Changesets wait on `main` until a release. The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs by hand: Actions → Release → Run workflow (`gh workflow run release.yml --ref main`).
 
-- It applies the waiting changesets (`changeset version`), writes the version it releases in place of `next` in `release/package.json`, and pushes the new versions and changelogs to `main` as a **Version packages** commit, so one release gathers every change since the last.
-- It creates the tags that don't exist yet and the GitHub Release for the app's version. Running it with nothing waiting changes nothing.
+- It applies the waiting changesets (`changeset version`), writes the version it releases in place of `next` in `release/package.json`, and pushes the new versions and changelogs to `main` as a **Release x.y.z** commit, so one release gathers every change since the last.
+- It creates the tags that don't exist yet and the GitHub Release for the app's version, publishes the Docker images, then builds the [Android app](#android-app) from the tag. Running it with nothing waiting only adds what the release is missing.
 - A ruleset keeps `main` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
 
 ## Release notes
@@ -50,12 +50,43 @@ The highlights come from `release/HIGHLIGHTS.md`: a short introduction to the ne
 A release that changes stored data is rehearsed as a candidate first:
 
 1. A pull request enters pre-release mode (`pnpm exec changeset pre enter rc`). From then on, releases from `main` are `v0.3.0-rc.0`, `-rc.1`…, each a GitHub pre-release, while production stays on its tag.
-2. Changes keep reaching `main` as usual, and the preview follows them.
+2. Changes keep reaching `main` as usual, and the preview follows them. On a phone, a candidate is [Keiko RC](#android-app).
 3. To finish, a pull request exits pre-release mode (`pnpm exec changeset pre exit`), and the next release is the final version, with every changeset from the candidates.
 
 A candidate puts its own version in place of `next` (`>=0.8.0-rc.0`), which the final version satisfies too. The preview reads `next` as the current version of `main`, so a break is only detected there from the next candidate on.
 
 A fix production needs during a candidate can't come from `main`. It goes on a branch named `release/<version>` from the production tag (`git switch -c release/0.2 v0.2.1`), with a changeset, and the Release workflow runs on that branch (`--ref release/0.2`) to release `v0.2.2` from there. A pull request then brings the fix to `main`, with the same changeset; if the fix breaks app or server for the other, its range on `main` is `0.2.2 || >=next`.
+
+## Android app
+
+Every GitHub Release carries `keiko-<version>.apk` and its SHA-256 (`keiko-<version>.apk.sha256`). The app's version is `@keiko/app`'s, and its version code is worked out from it, so it always grows.
+
+- A final version is **Keiko** (`ls.sn.keiko`). A candidate is **Keiko RC** (`ls.sn.keiko.rc`), a separate app with its own icon and libraries, installed beside Keiko. It asks for a server first: give it the preview's.
+- Once the release and its images are out, the Release workflow's `android` job builds the APK and `android-sign` signs and uploads it, so a failure in either leaves them as they are. Run the failed job again to finish: only the files the release lacks are added.
+- Pull requests build the APK without signing it. On your machine, `pnpm --filter @keiko/android run build` does the same (JDK 21, Android SDK 37); `--debug` makes Keiko dev, `--flavor keiko` or `rc` picks the app.
+
+### Signing key
+
+Android installs an update only when it's signed with the same key as the app it replaces. Keiko and Keiko RC share one key, made once:
+
+```sh
+keytool -genkeypair -keystore keiko.jks -alias keiko -keyalg RSA -keysize 4096 -validity 36500
+```
+
+The Release workflow reads it from two secrets of the repository's `android` environment, which only `main` and `release/*` can use: `ANDROID_KEYSTORE`, the file in base64, and `ANDROID_KEYSTORE_PASSWORD`. Only the `android-sign` job reads them, and it runs none of the repository's code. The workflow holds the SHA-256 of the key's certificate, which every APK shows, and uploads nothing signed with another key; without the secrets it fails and says so.
+
+GitHub never gives a secret back, so an encrypted backup of the file and its password is kept outside this repository. If both are lost, no installed app can be updated: people would have to export their library, uninstall Keiko and install one signed with a new key. If the key leaks, anyone can sign an app that Android takes for an update of Keiko.
+
+### Checking an APK on a phone
+
+Before each release, with its candidate's APK from the Release workflow:
+
+1. In airplane mode, on a first launch, "Use offline" leads to Home. Keiko RC has no server of its own to start from: choose one first.
+2. A self-hosted server can be chosen, and signing in with a passkey and with Google both work through the browser.
+3. A reminder arrives on time in airplane mode with the app closed, and again after a restart, with the count Home shows.
+4. With a light theme on a phone in dark mode, the bars and the launch screen match the theme.
+5. A library file can be exported, saved and imported again.
+6. The next version installs over it and the library is intact.
 
 ## Deploying
 

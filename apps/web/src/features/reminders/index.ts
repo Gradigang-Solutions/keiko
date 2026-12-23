@@ -1,3 +1,5 @@
 export { ReminderLauncher } from './components/ReminderLauncher'
+export { useKeepPhoneReminders } from './hooks/useKeepPhoneReminders'
+export { useReminderTaps } from './hooks/useReminderTaps'
 export { useKeepReminders, useReminderState } from './hooks/useReminders'
 export type { ReminderState } from './lib/keepReminders'

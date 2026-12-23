@@ -1,6 +1,7 @@
 import type { RunRecord } from '@keiko/commands'
 import { isSynced } from '@keiko/core'
 import type { WebDevice } from '../device'
+import { closedLocalNetwork } from '../native/localNetwork'
 import type { LiveChannel } from './liveChannel'
 import type { SyncRunner } from './runner'
 import type { ViewStore } from './view'
@@ -18,6 +19,7 @@ export function startTriggers(
   store: ViewStore,
   runner: SyncRunner,
   live: LiveChannel,
+  askVersion: () => Promise<void>,
 ): () => void {
   const { auto, autoAfter } = runner
   let writes: ReturnType<typeof setTimeout> | undefined
@@ -39,14 +41,21 @@ export function startTriggers(
   // Only when the last sync is as old as the timer's: an Alt-Tab away isn't a reason.
   const onVisible = () => {
     if (document.visibilityState !== 'visible') return
+    if (store.get().localNetwork) void afterAccess()
     const last = store.get().lastSyncedAt
     if (last === null || Date.now() - last >= TEN_MINUTES) void auto()
   }
   const onOnline = () => {
     void auto()
+    void askVersion()
     live.reopen()
   }
-  const onOffline = () => store.set({ state: 'offline' })
+  async function afterAccess() {
+    const localNetwork = await closedLocalNetwork()
+    store.set({ localNetwork })
+    if (!localNetwork) await auto()
+  }
+  const onOffline = () => store.set({ state: 'offline', localNetwork: null })
   document.addEventListener('visibilitychange', onVisible)
   window.addEventListener('online', onOnline)
   window.addEventListener('offline', onOffline)
@@ -62,6 +71,7 @@ export function startTriggers(
     if (record.effects.includes('liveSync')) void live.update()
   })
   void auto()
+  void askVersion()
   live.start()
   return () => {
     live.stop()

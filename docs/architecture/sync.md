@@ -55,7 +55,7 @@ After a review session ends · on app start and resume · on reconnect · every 
 - **Writes leave soon after.** A command run that changed synced rows (not a sync's own) starts a sync 1.5 s later, each new write restarting the wait. While a review session is open on this device, they wait for its end, which syncs anyway.
 - **Reconnecting.** Each connection first syncs, to catch up on what came while it was down. A dropped one reconnects after 1 s, twice as long each time up to 30 s, back to 1 s after a connection that held. Coming back online reconnects at once. The channel closes when either setting turns off or the account signs out.
 - **Quiet.** A live sync shows no toast unless changes came in ("Synced · 3 changes"); one the user asks for, and failures, show as always.
-- **Later**: the event's `head` lets a device skip the pull when its cursor is already there; the mobile app uses the same stream with its bearer token.
+- **Later**: the event's `head` lets a device skip the pull when its cursor is already there.
 
 ---
 
@@ -109,7 +109,7 @@ The first account that signs in attaches the library made without an account ([O
 
 | Screen | What it shows |
 |---|---|
-| Syncing | An overlay with progress while a large library (1,000 rows or more) comes down; the commands themselves never wait on it |
+| Syncing | An overlay with progress while a large library (1,000 rows or more) comes down, but not over a review; no command waits |
 | Synced | A toast when changes came in |
 | Library replaced | Upload or Download, when the account's library was replaced while this device has changes |
 | Sync & account | Sync now, Sync automatically, Sync media, and Troubleshooting (Upload, Download) |
@@ -120,10 +120,12 @@ The first account that signs in attaches the library made without an account ([O
 
 | Case | Behaviour |
 |---|---|
-| The server has rows this app can't read (a newer Keiko's) | Sync stops with "Update Keiko to sync". Changes stay pending; the next sync tries again. |
+| The server has rows this app can't read (a newer Keiko's) | Sync stops with "Update Keiko to sync". Changes stay pending; a sync the user asks for tries again, and so does the next start. |
 | The server's version (`Keiko-Version`) is outside the app's range, or it states none | Nothing is pushed: the first reply of a sync stops it ("Server needs an update"). Changes stay pending; each sync checks again. |
 | The app's version is outside the server's range (`Keiko-Compatible-App`) | Nothing is pushed: the first reply of a sync stops it ("Update Keiko to sync"). Changes stay pending; each sync checks again. |
-| The server runs a newer Keiko than the app, each in the other's range | Sync goes on; the app offers to reload, which brings the server's release. |
+| A version or a newer app's rows stopped the sync | The profile picture has an amber outline, restarts included, until the server answers otherwise or the app is updated, and its menu says which side to update. A message shows only for a sync the user asked for. |
+| The server runs a newer Keiko than the app, each in the other's range | Sync goes on. The profile picture is outlined until its menu is opened for that version, and the menu keeps the update: Reload on the web, which brings the server's release, or the release's page on GitHub in the Android app (Keiko RC is told of candidates only, Keiko of final versions only). |
+| The Android app has no account signed in | It asks its server for its version (`/api/version`, without cookies or the page's address) at start and when back online, at most once a day. |
 | The server refuses a pushed row (its time more than a day ahead) | The sync fails with the reason ("check this device's clock"); other rows already pushed stay pushed. |
 | A remote HLC far ahead of this device's clock | Not followed by this device's clock (local timestamps would run ahead with it); servers refuse such rows anyway. |
 | Device removed (`device.remove`) | Requests refused; the user signs in again; pending rows push then. |

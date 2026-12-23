@@ -17,6 +17,7 @@ import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
+import { isBack } from '@/shared/lib/native/back'
 import { useLongChanges } from '@/shared/hooks/useLongChanges'
 import { StudySettings } from './StudySettings'
 import { editedSettings, type Own } from '../../lib/settingsDraft'
@@ -81,6 +82,11 @@ export function PresetDialog({
         <DialogContent
           showCloseButton={false}
           className="max-h-[85vh] overflow-y-auto sm:max-w-form"
+          onEscapeKeyDown={(event) => {
+            if (!edited || !isBack(event)) return
+            event.preventDefault()
+            setDiscarding(true)
+          }}
           onInteractOutside={(event) => {
             if (!edited) return
             event.preventDefault()

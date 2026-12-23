@@ -2,7 +2,7 @@ import { client, unwrap, type Provider } from '@/shared/lib/account/auth/authCli
 import { deviceName } from './deviceName'
 
 /** Where linking a provider comes back to: its failure as Better Auth's `error` parameter. */
-const RETURN_PATH = '/settings/sync'
+export const RETURN_PATH = '/settings/sync'
 
 /** False when the user cancelled the dialog. */
 export async function addPasskey(): Promise<boolean> {

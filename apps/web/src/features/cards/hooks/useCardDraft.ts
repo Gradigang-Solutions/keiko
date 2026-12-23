@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQueryOrNull } from '@/shared/hooks/read/useQuery'
 
@@ -48,6 +49,7 @@ export function useCardDraft(cardId: string) {
   const [draft, setDraft] = useState<Draft | null>(null)
   const current = draft?.cardId === cardId ? draft : saved
   const dirty = Boolean(draft && saved && draft.cardId === cardId && !sameDraft(draft, saved))
+  useOpenWork(dirty)
 
   const save = async (edit: Draft, base: Draft) => {
     const fields = editedFields(edit, base)

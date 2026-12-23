@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
+import { useBack } from '@/shared/hooks/screen/useBack'
 import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
 import { FullScreen } from '@/shared/ui/page/FullScreen'
 import { MoreMenu } from '../actions/MoreMenu'
@@ -36,12 +37,14 @@ export function Studying({ current }: { current: Current }) {
     if (rating === 'again' && openOnAgain === true) panel.openMaterialFor(cardId)
     void actions.grade(rating)
   }
+  const exit = () => (panel.open ? panel.close() : void actions.end())
+  useBack(true, exit)
   useScreenKeys(
     'review',
     {
       // Shown, the answer's key grades Good, as in Anki.
       'review.reveal': () => (revealed ? grade('good') : void actions.reveal()),
-      'review.end': () => (panel.open ? panel.close() : void actions.end()),
+      'review.end': exit,
       'ui.review.panel.set': () => panel.toggle('material'),
       ...(panel.ai ? { 'ai.card.explain': () => panel.toggle('explain') } : {}),
       'ui.cardEditor.open': () => run('ui.cardEditor.open', { cardId }),

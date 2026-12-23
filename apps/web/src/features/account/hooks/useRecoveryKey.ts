@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { saveBlob } from '@/shared/lib/native/saveBlob'
 
 /** In memory only: a reload loses it, and a new one comes from Settings. */
 let pending: string | null = null
@@ -33,9 +34,5 @@ export const useRecoveryKeyShown = () => useSyncExternalStore(subscribe, () => p
 
 export function downloadRecoveryKey(key: string, heading: string) {
   const blob = new Blob([`${heading}\n\n${key}\n`], { type: 'text/plain' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = 'keiko-recovery-key.txt'
-  link.click()
-  URL.revokeObjectURL(link.href)
+  return saveBlob(blob, 'keiko-recovery-key.txt')
 }

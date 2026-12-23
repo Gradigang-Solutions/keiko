@@ -141,6 +141,8 @@ export const shell: () => Shell | null
 ```
 
 - [ ] Gradle: product flavors `keiko` and `rc` with the ids, names and link schemes above. Default server: `https://keiko.sn.ls` for `keiko`, none for `rc`. No signing yet. Java package `ls.sn.keiko`.
+- [ ] Launcher and splash icons per build, from the logo's own geometry: `keiko` as the web app's icon, `rc` with the cards on the logo's red, `debug` ("Keiko dev") with the cards on a light ground. Each has an adaptive icon whose cards stay inside the safe zone and a monochrome layer; the RC monochrome layer has a dot in the bottom corner, the dev one an outlined front card. Colours (ground, front, middle, back): keiko `#1A1A1F` `#FFFFFF` `#CFCFD3` `#E8492C`; rc `#E8492C` `#FFFFFF` `#F9CDC4` `#1A1A1F`; dev `#F1F0EC` `#1A1A1F` `#8E8E96` `#E8492C`.
+- [ ] The logo inside the app (`LogoMark`, the start-up screen) takes the same colours in rc and dev builds, whatever the theme. The build kind is set at build time beside `KEIKO_NATIVE`, so the first frame is right.
 - [ ] `build.ts` (`pnpm --filter @keiko/android run build`): reads `release/package.json`; picks the flavor `rc` when the version has a `-`; writes the splash styles; builds the web app into `www/` with `KEIKO_NATIVE=1`; runs `cap sync`; runs Gradle's `assemble<Flavor>Release` with the version name and code. Version code: `((x * 1000 + y) * 1000 + z) * 100 + (rc number, or 99 for a final)`, so `0.7.0-rc.1` is 700001 and `0.7.0` is 700099.
 - [ ] `KEIKO_NATIVE=1` leaves VitePWA out and drops emitted `.woff` and `.ttf` files that have a `woff2` twin.
 - [ ] The WebView opens the server's address, or `https://keiko.invalid` while none is chosen. Paths under `/api/`, `/files/` and `/.well-known/` go to the network; everything else comes from the APK. Other sites open in the browser. Debugging is on in debug builds only.
@@ -214,11 +216,29 @@ Shell.askExact(): Promise<void>
 ### Task 8: Updates and releases
 
 **Files:**
-- Modify: `SyncScreens.tsx`, `apps/web/src/shared/lib/sync/versions.ts`, `.github/workflows/release.yml`, `.github/workflows/ci.yml`, `apps/android/build.ts`, `app/build.gradle`, `docs/releases.md`, catalogs
+- Create: `apps/web/src/shared/lib/sync/versionNotice.ts` and its test, `apps/web/src/features/account/components/status/VersionNotice.tsx`, `apps/web/src/shared/lib/sync/dailyVersion.ts`
+- Modify: `SyncScreens.tsx`, `runner.ts`, `useAccountStatus.ts`, `StatusTrigger.tsx`, `AccountMenu.tsx`, `AccountStatus.tsx`, `apps/web/src/shared/lib/sync/versions.ts`, `docs/architecture/sync.md` §7, `.github/workflows/release.yml`, `.github/workflows/ci.yml`, `apps/android/build.ts`, `app/build.gradle`, `docs/releases.md`, catalogs
 
-**Interfaces (produced):** `updateFor(server: string, app: string): string | null`, the GitHub Release's address when the server is newer and both are candidates or both are finals.
+**Interfaces (produced):**
 
-- [ ] In the shell, the update notice and `sync.appBehind` have **Download**, which opens that address in the browser. `sync.appBehind` with no match opens the releases page. The engine's "newer version" message gets the same action.
+```ts
+export function updateFor(server: string, app: string): string | null
+export type VersionNotice =
+  | { kind: 'appTooOld'; version: string | null }
+  | { kind: 'serverTooOld'; version: string | null }
+  | { kind: 'update'; version: string; unseen: boolean }
+export function versionNotice(view: SyncView, seen: string | null): VersionNotice | null
+```
+
+`updateFor` is the GitHub Release's address when the server is newer and both are candidates or both are finals.
+
+- [ ] Tests for `updateFor` (newer final, newer candidate, a candidate for a final app, older, equal) and `versionNotice` (each kind; a refusal wins over an update; `unseen` only until that version is seen; nothing when the app is the newer one).
+- [ ] `versionNotice`: `appTooOld` from `outdated` or the `blocked` state, `serverTooOld` from `behind`, `update` from `newer`. In the shell, `update` needs `updateFor` to have an address.
+- [ ] `StatusTrigger` draws the outline around the picture in every variant: amber for the two refusals, the brand colour for an unseen update. The amber dot stays for other failures, and never shows with an outline. The accessible name says what the outline means.
+- [ ] `AccountMenu` shows `VersionNotice` under the status line: title, one sentence and the button (Download in the shell, Reload on the web, none for `serverTooOld`). Opening the menu marks the update's version as seen, in `localStorage`, per device. `appTooOld` with no matching release opens the releases page.
+- [ ] Remove the update toast. A refusal by version shows a toast only when the user asked for the sync, with the same button.
+- [ ] `dailyVersion`, in the shell only: with no account signed in, at start and when back online, asks `/api/version` if the last answer is more than 24 hours old, and sets `newer`. A failure is silent and tried again at the next start.
+- [ ] Look at every state on a phone, on the web's sidebar, rail and phone bar, in a light and a dark theme, and right to left.
 - [ ] CI: an `android` job (JDK 21, SDK 37) builds the APK unsigned on pull requests.
 - [ ] Release: an `android` job after `release`, on the tag. It does nothing when the release already has the APK. Otherwise it builds, signs with `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`, checks with `apksigner verify`, and uploads `keiko-<version>.apk` and its `.sha256`. The Docker images don't wait for it. The job fails when the key is missing.
 - [ ] `docs/releases.md`: the APK, the key (how it's made, where it's kept, what losing it means), Keiko RC, and the checklist on a phone, which is the spec's "Done when".

@@ -67,6 +67,10 @@ export const en = {
   'signIn.promise': 'Spaced repetition that works offline, on all your devices.',
   'signIn.title': 'Sign in to sync',
   'signIn.body': 'Sign in to keep this library on all your devices.',
+  'signIn.browser': 'Sign in',
+  'signIn.retrying': 'The server can’t be reached. Keiko keeps trying for a minute.',
+  'signIn.otherLibrary': 'You’re signed in. That account’s library is separate from this one.',
+  'signIn.openLibrary': 'Open library',
   'signIn.passkey': 'Sign in with a passkey',
   'signIn.or': 'or',
   'signIn.createPasskey': 'Create an account with a passkey',
@@ -132,10 +136,10 @@ export const en = {
   'sync.notYet': 'Not synced yet',
   'sync.waiting': '{count, plural, one {# change waiting} other {# changes waiting}}',
   'sync.offline': 'Offline',
-  'sync.blocked': 'Update Keiko to keep syncing',
   'sync.failed': 'Sync failed',
   'sync.done': 'Synced',
   'sync.offlineNow': 'You’re offline: Keiko syncs once you’re back online.',
+  'sync.unreachable': 'The server can’t be reached: Keiko tries again later.',
   'sync.afterReview': 'A review is in progress: Keiko syncs once it ends.',
   'sync.now': 'Sync now',
 
@@ -184,6 +188,7 @@ export const en = {
   'reminder.daily.body': '{count, plural, one {# review today} other {# reviews today}}',
   'reminder.streak.title': 'Keep your streak going',
   'reminder.streak.body': 'You haven’t reviewed today yet.',
+  'reminder.waiting': 'Your review is ready. Opening it closes what you have open here.',
   'home.dueTotal': '{cards, plural, one {card} other {cards}} · ~{minutes} min',
   'home.kind.review': 'Review',
   'home.kind.learning': 'Learning',
@@ -1137,6 +1142,13 @@ export const en = {
   'settings.reminders.denied.title': 'Notifications are blocked',
   'settings.reminders.denied':
     'Your browser blocks Keiko’s notifications. Allow them in its site settings, then come back here.',
+  'settings.reminders.captionPhone': 'Sent by this phone, with or without a connection.',
+  'settings.reminders.deniedOnPhone':
+    'Allow them in Android’s settings for Keiko, then come back here.',
+  'settings.reminders.openSettings': 'Open settings',
+  'settings.reminders.late.title': 'Reminders may be up to an hour late',
+  'settings.reminders.late': 'Android needs your permission for Keiko to remind you on time.',
+  'settings.reminders.allowExact': 'Allow exact times',
   'settings.reminders.needsHomeScreen.title': 'Add Keiko to your Home Screen',
   'settings.reminders.needsHomeScreen':
     'On iPhone and iPad, reminders only reach Keiko opened from the Home Screen: Share › Add to Home Screen.',
@@ -1203,6 +1215,7 @@ export const en = {
   'settings.signOut': 'Sign out',
   'settings.signOutBody':
     'Your library stays on this device and stops syncing. Sign in again to pick up where you left off.',
+  'settings.server': 'Server',
   'settings.recoveryKey': 'Recovery key',
   'settings.recoveryKeyBody':
     'A new key replaces the old one, and is shown once. It needs a fresh sign-in.',
@@ -1236,6 +1249,7 @@ export const en = {
   'settings.addSignIn': 'Add a way to sign in',
   'settings.addSignInBody':
     'Any of them signs in to this account, on any device. Adding one needs a fresh sign-in.',
+  'settings.addSignInBrowser': 'Open in the browser',
   'settings.addPasskey': 'Add passkey',
   'settings.linkProvider': 'Link {provider}',
   'settings.passkeyAdded': 'Passkey added',
@@ -1331,6 +1345,7 @@ export const en = {
   'settings.libraryExported': '{name} exported',
   'settings.libraryImported': 'Library imported',
   'settings.libraryUnchanged': 'This library already is the file’s: nothing changed',
+  'settings.notLibrary': 'This file isn’t a Keiko library, or it’s damaged.',
   'confirm.removeTitle': 'Remove this library?',
   'confirm.removeAction': 'Remove this library',
   'confirm.removeBody':
@@ -1363,6 +1378,8 @@ export const en = {
   'fresh.title': 'Confirm it’s you',
   'fresh.body':
     'Sign in again to continue: this needs a sign-in from the last few minutes. With a provider, you come back here and try again.',
+  'fresh.bodyBrowser':
+    'Sign in again to continue: this needs a sign-in from the last few minutes. Then come back here and try again.',
   'fresh.otherAccount': 'That passkey belongs to another account.',
   'shortcuts.inTab':
     'In a browser tab, the browser takes {first} to {last} to switch tabs before Keiko sees them. Install Keiko as an app to use them, or record other keys here.',
@@ -1384,6 +1401,7 @@ export const en = {
   'import.drop': 'Drop an Anki file to import',
   'import.dropDetail': '.apkg or .colpkg · or choose a file',
   'import.reading': 'Reading {name}…',
+  'import.notAnki': 'This file isn’t an Anki package, or it’s damaged.',
   'import.collection': 'Anki collection',
   'import.deckPackage': 'Anki deck package',
   'import.notes': 'Notes',
@@ -2186,7 +2204,27 @@ export const en = {
     'This server runs an older Keiko. Changes stay on this device and sync once it’s updated.',
   'sync.appBehind': 'Update Keiko to sync',
   'sync.appBehindBody': 'Changes stay on this device and sync once Keiko is updated.',
+  'sync.localNetwork': 'Allow the local network to sync',
+  'sync.localNetworkBody':
+    'Your server is on a local network. Android needs your permission for Keiko to reach it.',
+  'sync.localNetworkAllow': 'Allow',
+  'server.current': 'Server: {host}',
+  'server.change': 'Change',
+  'server.title': 'Choose a server',
+  'server.body': 'Enter the address of a Keiko server: keiko.sn.ls or your own.',
+  'server.address': 'Server address',
+  'server.use': 'Use this server',
+  'server.useAnyway': 'Use anyway',
+  'server.checking': 'Checking…',
+  'server.unreachable': 'No server answers at this address. Check the address and your connection.',
+  'server.notKeiko': 'This address answers, but it isn’t a Keiko server.',
+  'server.insecure':
+    'Keiko needs a secure connection: an https:// address with a certificate this phone trusts.',
+  'server.leaving':
+    'Keiko will open the libraries of the new server. This one stays on this phone with {host}: it isn’t moved, and it stops reminding you.',
   'app.updateAvailable': 'A new version of Keiko is available',
+  'app.updateBody': 'Version {version} is out. Update whenever you like.',
+  'app.download': 'Download',
   'app.reload': 'Reload',
   'settings.storage': 'Storage',
   'settings.storageLimitInfo': 'Past the limit, media wait on this device until there’s room.',

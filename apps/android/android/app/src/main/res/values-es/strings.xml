@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="no_webview_text">Actualiza Android System WebView para usar Keiko</string>
+    <string name="save_failed">Keiko no pudo guardar el archivo</string>
+    <string name="reminders">Recordatorios</string>
+</resources>

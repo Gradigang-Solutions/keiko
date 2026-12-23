@@ -16,7 +16,7 @@ The lists that grow with the library read a page at a time: `deck.list`, `topic.
 
 | Query | Title | Properties |
 |---|---|---|
-| `review.queue.get` | Due today | ai: run |
+| `review.queue.get` | Due today: what a session would hold, or what one will hold on a coming study day if nothing is reviewed before it (a study day starts at `general.dayStart` in the device's time zone; one that is over is refused) | ai: run |
 | `review.forecast.get` | Upcoming reviews | ai: run |
 | `review.intervals.get` | Next intervals for a card | ai: never |
 | `review.session.get` | Review session | ai: run |

@@ -19,6 +19,9 @@ const collectionFile: Record<Generation, string> = {
   latest: 'collection.anki21b',
 }
 
+export const holdsAnkiCollection = (entries: ReadonlyMap<string, ZipEntry>) =>
+  Object.values(collectionFile).some((name) => entries.has(name))
+
 class AnkiPackageError extends Error {
   override name = 'AnkiPackageError'
 }

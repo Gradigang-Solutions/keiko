@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { isAnotherLibrary, routeSignIn } from '../lib/finishSignIn'
 import { recover, signUpWithPasskey } from '../lib/passkeyAccount'
 import { signInWithPasskey, signInWithProvider } from '@/shared/lib/account/auth/startSignIn'
+import { signInWithBrowser } from '@/shared/lib/native/browserSignIn'
 import type { Provider } from '@/shared/lib/account/auth/authClient'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { messageOf } from '@/shared/lib/errors'
 import { signUpRefusal } from '@/shared/lib/account/auth/invite'
 import { SignInError } from '@/shared/lib/account/auth/authClient'
 import { useBusy } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 import { useSync } from '@/shared/hooks/sync/useSync'
@@ -21,6 +23,7 @@ export function useSignIn(onDone?: () => void) {
   const device = useDevice()
   const sync = useSync()
   const [busy, during] = useBusy()
+  useOpenWork(busy)
   const [error, setError] = useState<string | null>(null)
 
   async function complete(
@@ -82,6 +85,11 @@ export function useSignIn(onDone?: () => void) {
     provider: (provider: Provider) =>
       void attempt(
         () => signInWithProvider(provider).then(() => null),
+        () => {},
+      ),
+    browser: () =>
+      void attempt(
+        () => signInWithBrowser().then(() => null),
         () => {},
       ),
     create: () =>

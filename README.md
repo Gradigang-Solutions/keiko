@@ -1,6 +1,6 @@
 # Keiko
 
-Keiko is an offline-first spaced repetition app, compatible with Anki. It's a PWA, so it runs on any platform with a browser. With an account, the library syncs across devices.
+Keiko is an offline-first spaced repetition app, compatible with Anki. It's a PWA, so it runs on any platform with a browser, and there is an Android app. With an account, the library syncs across devices.
 
 [Host your own](#hosting) · [Documentation](docs/README.md)
 
@@ -18,7 +18,7 @@ Keiko is in beta: stable for daily use, still being polished. For now keiko.sn.l
 
 ## Why Keiko
 
-One app for every platform, with nothing to install: Keiko runs in the browser, and installing it as a PWA is optional.
+One app for every platform, with nothing to install: Keiko runs in the browser, and installing it, as a PWA or as the Android app, is optional.
 
 The whole stack is open source, web app and server alike, so you can run your own instance and keep your data on your own server.
 
@@ -33,16 +33,16 @@ It stays compatible with Anki: any Anki deck should import with its note types a
 - **Stats**: reviews, retention, time studied, a year of history and the forecast.
 - **Sync** across devices with an account (a passkey, or Google, GitHub or Discord), or use Keiko on one device without an account.
 - **An optional AI assistant** with your own Anthropic or OpenAI key, called from your device: it explains cards and helps build decks, and every change it suggests is a proposal you accept or reject. The server also exposes the library over MCP.
-- **Reminders**: a daily review reminder and a streak reminder, sent as push notifications by the server.
+- **Reminders**: a daily review reminder and a streak reminder, sent as push notifications by the server, or by the Android app itself, offline too.
 - **Interface**: 10 languages (right-to-left included), themes, keyboard shortcuts and a command palette.
 
 ## Why a PWA
 
-The web is the simplest way to reach every platform from one codebase, and spaced repetition asks little of a device. That codebase goes further than the interface: the domain model, the scheduler and every command and query are framework-free TypeScript, shared as-is by the web app's worker, the server and the MCP endpoint. Keiko won't match a native app, but performance gets the same care: it's optimised as far as the JavaScript engine allows.
+The web is the simplest way to reach every platform from one codebase, and spaced repetition asks little of a device. That codebase goes further than the interface: the domain model, the scheduler and every command and query are framework-free TypeScript, shared as-is by the web app's worker, the server and the MCP endpoint. The Android app is the same web app in a native shell. Keiko won't match a fully native app, but performance gets the same care: it's optimised as far as the JavaScript engine allows.
 
 ## How it works
 
-Each library is a SQLite database (WASM) in the browser's origin private file system, run from a worker through `opfs-sahpool`. Keiko therefore needs a browser with OPFS, which every major browser has (Safari since 16.4), and runs in one tab at a time. Sync exchanges changed rows with the server, the newest write of each row winning, in the spirit of Anki's. On the server, each user's library is a SQLite file too, beside Postgres for accounts and Garage for files.
+Each library is a SQLite database (WASM) in the browser's origin private file system, run from a worker through `opfs-sahpool`. Keiko therefore needs a browser with OPFS, which every major browser has (Safari since 16.4), and runs in one tab at a time. The Android app carries the web app in its APK and opens it in a WebView at the address of the server you choose. Sync exchanges changed rows with the server, the newest write of each row winning, in the spirit of Anki's. On the server, each user's library is a SQLite file too, beside Postgres for accounts and Garage for files.
 
 ## Run it locally
 

@@ -4,6 +4,9 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "includeEntryExports": true,
   "workspaces": {
+    "apps/android": {
+      "ignoreDependencies": ["@capacitor/cli"],
+    },
     "apps/web": {
       // @tailwindcss/vite's peer, imported by ui-web's globals.css.
       "ignoreDependencies": ["tailwindcss"],
@@ -19,7 +22,7 @@
       },
     },
     "release": {
-      "ignoreDependencies": ["@keiko/mcp", "@keiko/server", "@keiko/web"],
+      "ignoreDependencies": ["@keiko/android", "@keiko/mcp", "@keiko/server", "@keiko/web"],
     },
   },
 }

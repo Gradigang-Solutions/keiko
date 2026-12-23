@@ -14,7 +14,7 @@ export function OnboardingFrame({
 }) {
   const t = useT()
   return (
-    <div className="flex min-h-dvh flex-col bg-paper bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_60%)] px-4 pt-safe-frame pb-8 sm:px-8">
+    <div className="flex min-h-dvh flex-col bg-paper bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_60%)] px-4 pt-safe-frame pb-[max(env(safe-area-inset-bottom),--spacing(8))] sm:px-8">
       <header className="flex items-center gap-3">
         <LogoMark />
         <span className="font-serif text-title">Keiko</span>

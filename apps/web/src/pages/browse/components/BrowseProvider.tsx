@@ -7,6 +7,7 @@ import { readPages } from '@/shared/hooks/read/usePages'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import { useSettled } from '@/shared/hooks/useSettled'
 import { saveView } from '@/shared/lib/screen/views'
+import { useBack } from '@/shared/hooks/screen/useBack'
 import { useView } from '@/shared/hooks/screen/useView'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
@@ -91,7 +92,8 @@ export function BrowseProvider({
     if (phone) setEditing(null)
     else saveView('browse.editor', { ...editor, open: false })
   })
-  useBrowseKeys(selection, editor.open, step)
+  const editorOpen = !phone && editor.open && shown !== null
+  useBrowseKeys(selection, editorOpen, step)
 
   const state: BrowseState = {
     ...selection,
@@ -112,7 +114,7 @@ export function BrowseProvider({
     shown,
     setActive,
     step,
-    editorOpen: !phone && editor.open && shown !== null,
+    editorOpen,
     maximized,
     toggleMaximized: () => setMaximized((m) => !m),
     editing,
@@ -152,15 +154,15 @@ function useBrowseKeys(
   step: (by: 1 | -1) => void,
 ) {
   const run = useRun()
+  const choosing = selected.size > 0 || selecting
+  const close = () => run(choosing ? 'ui.browse.selection.clear' : 'ui.cardEditor.close')
+  useBack(choosing || editorOpen, close)
   useScreenKeys(
     'browse',
     {
       'ui.browse.selection.set': () => run('ui.browse.selection.set'),
       'ui.browse.selection.all': () => run('ui.browse.selection.all'),
-      'ui.browse.selection.clear': () =>
-        selected.size > 0 || selecting
-          ? run('ui.browse.selection.clear')
-          : editorOpen && run('ui.cardEditor.close'),
+      'ui.browse.selection.clear': () => (choosing || editorOpen) && close(),
     },
     {
       ArrowDown: () => step(1),

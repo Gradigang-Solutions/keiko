@@ -1,4 +1,5 @@
 import type { SettingValue } from '@keiko/commands'
+import { shell } from '@/shared/lib/native/shell'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Outlet, useLocation, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
@@ -62,6 +63,9 @@ const opening = {
   topics: 'nav.topics.open',
 } as const
 
+const tappedReminder = (search: string) =>
+  search.includes('reminder=') || (shell() !== null && search.includes('library='))
+
 function useStartScreen() {
   const { bus } = useDevice()
   const router = useRouter()
@@ -72,7 +76,7 @@ function useStartScreen() {
     if (started) return
     started = true
     // A tapped reminder opens its review instead.
-    if (launchedOn !== '/' || pathname !== '/' || searchStr.includes('reminder=')) return
+    if (launchedOn !== '/' || pathname !== '/' || tappedReminder(searchStr)) return
     void bus.query('settings.get', { section: 'general' }).then((general) => {
       const choice = general['general.startScreen'] as SettingValue<'general.startScreen'>
       if (choice === 'lastScreen') {

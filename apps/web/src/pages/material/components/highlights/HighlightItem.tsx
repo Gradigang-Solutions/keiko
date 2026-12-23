@@ -12,6 +12,7 @@ import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { ListRow } from '@/shared/ui/rows/ListRow'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { Highlight } from '../../hooks/useHighlights'
 
@@ -89,6 +90,7 @@ function NoteForm({ highlight, onDone }: { highlight: Highlight; onDone: () => v
   const t = useT()
   const { bus } = useDevice()
   const [note, setNote] = useState(highlight.note ?? '')
+  useOpenWork(true)
   return (
     <form
       className="mt-2 flex flex-col gap-2 ps-3.75"

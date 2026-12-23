@@ -8,6 +8,7 @@ import { ProfileDialog } from './ProfileDialog'
 import { showRecoveryKey } from '../hooks/useRecoveryKey'
 import { useAccount } from '../hooks/useAccount'
 import { messageOf } from '@/shared/lib/errors'
+import { whileSaving } from '@/shared/lib/screen/openWork'
 
 export function AccountSurfaces() {
   const device = useDevice()
@@ -19,10 +20,8 @@ export function AccountSurfaces() {
   })
   useUiAction('recoveryKey.replace', () => {
     if (!account?.userId) return
-    void fresh
-      .run(replaceRecoveryKey)
-      .then((key) => key && showRecoveryKey(key))
-      .catch((error: unknown) => toast.error(messageOf(error)))
+    const shown = fresh.run(replaceRecoveryKey).then((key) => key && showRecoveryKey(key))
+    void whileSaving(shown).catch((error: unknown) => toast.error(messageOf(error)))
   })
   const name = account?.name || device.library.profile?.name || ''
   return (

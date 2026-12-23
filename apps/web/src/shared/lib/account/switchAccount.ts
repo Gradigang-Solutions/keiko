@@ -2,6 +2,7 @@ import type { WebDevice } from '../device'
 import { deviceSessions, makeActive, noteSession } from './auth/sessions'
 import type { Library } from './library'
 import { reloadIntoSplash } from '../screen/splash'
+import { runByItself } from '../screen/openWork'
 import { setLeaving, SWITCHED_OFFLINE } from './leaving'
 
 /** Switching works offline and never hangs on the server. */
@@ -56,6 +57,11 @@ export async function settleOfflineSwitch(
   return active ? 'active' : 'signedOut'
 }
 
+export const signOutByItself = ({ bus }: WebDevice) =>
+  runByItself('account.signOut', () =>
+    bus.execute('account.signOut', undefined, { confirmed: true }),
+  )
+
 /** False when the browser no longer holds the library's session. */
 export async function activateLibraryAccount(device: WebDevice): Promise<boolean> {
   const owner = device.library.accountId
@@ -64,6 +70,6 @@ export async function activateLibraryAccount(device: WebDevice): Promise<boolean
     await makeActive(own.token)
     return true
   }
-  await device.bus.execute('account.signOut', undefined, { confirmed: true })
+  await signOutByItself(device)
   return false
 }

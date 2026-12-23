@@ -15,6 +15,8 @@ jobs:
     if: github.ref_name == 'main' || startsWith(github.ref_name, 'release/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -76,3 +78,133 @@ jobs:
           push: true
           tags: ${{ steps.images.outputs.web }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      missing: ${{ steps.release.outputs.missing }}
+    steps:
+      - id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.release.outputs.version }}
+          APK: keiko-${{ needs.release.outputs.version }}.apk
+        run: |
+          files=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
+          has() { grep -qxF "$1" <<< "$files"; }
+          if ! has "$APK"; then
+            missing=apk
+          elif ! has "$APK.sha256"; then
+            missing=checksum
+          else
+            missing=nothing
+          fi
+          echo "Missing from $TAG: $missing"
+          echo "missing=$missing" >> "$GITHUB_OUTPUT"
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: v${{ needs.release.outputs.version }}
+          persist-credentials: false
+      - if: steps.release.outputs.missing == 'apk'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        if: steps.release.outputs.missing == 'apk'
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;36.0.0'
+          pnpm install --frozen-lockfile
+          pnpm --filter @keiko/android run build
+          cp apps/android/android/app/build/outputs/apk/*/release/*-release-unsigned.apk unsigned.apk
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-apk
+          path: unsigned.apk
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  android-sign:
+    needs: [release, android]
+    if: needs.android.outputs.missing != 'nothing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: android
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.release.outputs.version }}
+      APK: keiko-${{ needs.release.outputs.version }}.apk
+      MISSING: ${{ needs.android.outputs.missing }}
+    steps:
+      - if: needs.android.outputs.missing == 'apk'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: unsigned-apk
+          path: ${{ runner.temp }}/unsigned
+      - name: Tools
+        if: needs.android.outputs.missing == 'apk'
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+      - name: Sign
+        if: needs.android.outputs.missing == 'apk'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CERTIFICATE: ce64cb688bef20c67ffc21be170b1f3a5256fb1ec0c63d8b47611338e1a21564
+        run: |
+          if [ -z "$ANDROID_KEYSTORE" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo '::error title=The signing key is missing::Add ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD to the android environment (docs/releases.md, Signing key), then run this job again.'
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/keiko.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE" | base64 --decode > "$key"
+          unset ANDROID_KEYSTORE
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias keiko \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out "$RUNNER_TEMP/$APK" \
+            "$RUNNER_TEMP/unsigned/unsigned.apk"
+          found=$("$tools/apksigner" verify --print-certs "$RUNNER_TEMP/$APK" |
+            sed -n 's/.*certificate SHA-256 digest: //p') || found=
+          echo "Expected certificate: $CERTIFICATE"
+          echo "The APK's certificate: ${found:-unreadable}"
+          if [ -z "$found" ] || [ "$found" != "$CERTIFICATE" ]; then
+            echo "::error title=Not Keiko's signing key::The APK must be signed once, with the certificate this workflow expects. Nothing was uploaded."
+            exit 1
+          fi
+      - name: Upload
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          if [ "$MISSING" = apk ]; then
+            files=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+            if grep -qxF "$APK.sha256" <<< "$files"; then gh release delete-asset "$TAG" "$APK.sha256" --yes; fi
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release download "$TAG" --pattern "$APK"
+          fi
+          sha256sum "$APK" > "$APK.sha256"
+          gh release upload "$TAG" "$APK.sha256" --clobber

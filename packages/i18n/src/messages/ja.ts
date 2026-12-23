@@ -49,6 +49,11 @@ export const ja: Catalog = {
   'signIn.promise': 'オフラインでも、すべてのデバイスで使える間隔反復。',
   'signIn.title': 'サインインして同期',
   'signIn.body': 'サインインすると、このライブラリをすべてのデバイスで使えます。',
+  'signIn.browser': 'サインイン',
+  'signIn.retrying': 'サーバーに接続できません。Keikoは1分間、接続を試み続けます。',
+  'signIn.otherLibrary':
+    'サインインしました。そのアカウントのライブラリは、このライブラリとは別のものです。',
+  'signIn.openLibrary': 'ライブラリを開く',
   'signIn.passkey': 'パスキーでサインイン',
   'signIn.or': 'または',
   'signIn.createPasskey': 'パスキーでアカウントを作成',
@@ -112,10 +117,10 @@ export const ja: Catalog = {
   'sync.notYet': 'まだ同期していません',
   'sync.waiting': '{count} 件の変更が待機中',
   'sync.offline': 'オフライン',
-  'sync.blocked': '同期を続けるには Keiko を更新してください',
   'sync.failed': '同期に失敗しました',
   'sync.done': '同期しました',
   'sync.offlineNow': 'オフラインです。オンラインに戻ると Keiko が同期します。',
+  'sync.unreachable': 'サーバーに接続できません。後で Keiko がもう一度試します。',
   'sync.afterReview': '復習中です。終わると Keiko が同期します。',
   'sync.now': '今すぐ同期',
   'replaced.title': 'アカウントのライブラリが置き換えられました',
@@ -159,6 +164,7 @@ export const ja: Catalog = {
   'reminder.daily.body': '{count, plural, other {今日の復習 # 件}}',
   'reminder.streak.title': '連続記録を続けましょう',
   'reminder.streak.body': '今日はまだ復習していません。',
+  'reminder.waiting': '復習の準備ができました。開くと、ここで開いているものは閉じられます。',
   'home.dueTotal': '{cards, plural, other {枚}} · 約{minutes}分',
   'home.kind.review': '復習',
   'home.kind.learning': '学習中',
@@ -886,6 +892,13 @@ export const ja: Catalog = {
   'settings.reminders.denied.title': '通知がブロックされています',
   'settings.reminders.denied':
     'ブラウザが Keiko の通知をブロックしています。サイトの設定で許可してから、ここに戻ってください。',
+  'settings.reminders.captionPhone': 'このスマートフォンから送信されます。接続の有無は問いません。',
+  'settings.reminders.deniedOnPhone':
+    'Android の設定で Keiko の通知を許可してから、ここに戻ってください。',
+  'settings.reminders.openSettings': '設定を開く',
+  'settings.reminders.late.title': 'リマインダーは最大 1 時間遅れることがあります',
+  'settings.reminders.late': 'Keiko が時刻どおりにお知らせするには、Android の許可が必要です。',
+  'settings.reminders.allowExact': '正確な時刻を許可',
   'settings.reminders.needsHomeScreen.title': 'Keiko をホーム画面に追加してください',
   'settings.reminders.needsHomeScreen':
     'iPhone と iPad では、ホーム画面から開いた Keiko にだけリマインダーが届きます：共有 › ホーム画面に追加。',
@@ -955,6 +968,7 @@ export const ja: Catalog = {
   'settings.signOut': 'サインアウト',
   'settings.signOutBody':
     'ライブラリはこの端末に残り、同期が止まります。もう一度サインインすると、続きから再開できます。',
+  'settings.server': 'サーバー',
   'settings.recoveryKey': 'リカバリーキー',
   'settings.recoveryKeyBody':
     '新しいキーは古いキーに置き換わり、一度だけ表示されます。直近のサインインが必要です。',
@@ -1044,6 +1058,7 @@ export const ja: Catalog = {
   'settings.libraryExported': '{name} を書き出しました',
   'settings.libraryImported': 'ライブラリを読み込みました',
   'settings.libraryUnchanged': 'このライブラリはすでにファイルと同じです。何も変わっていません',
+  'settings.notLibrary': 'このファイルはKeikoのライブラリではないか、壊れています。',
   'confirm.removeTitle': 'このライブラリを削除しますか？',
   'confirm.removeAction': 'このライブラリを削除',
   'confirm.removeBody':
@@ -1076,6 +1091,8 @@ export const ja: Catalog = {
   'fresh.title': 'ご本人の確認',
   'fresh.body':
     '続けるにはもう一度サインインしてください。直近数分以内のサインインが必要です。外部サービスの場合は、ここに戻ってもう一度お試しください。',
+  'fresh.bodyBrowser':
+    '続けるにはもう一度サインインしてください。数分以内のサインインが必要です。その後ここに戻って、もう一度お試しください。',
   'fresh.otherAccount': 'そのパスキーは別のアカウントのものです。',
   'shortcuts.filter': 'ショートカットを絞り込む…',
   'shortcuts.global': 'どこでも',
@@ -1095,6 +1112,7 @@ export const ja: Catalog = {
   'import.drop': 'インポートするAnkiファイルをドロップ',
   'import.dropDetail': '.apkg または .colpkg · またはファイルを選択',
   'import.reading': '{name}を読み込み中…',
+  'import.notAnki': 'このファイルはAnkiパッケージではないか、壊れています。',
   'import.collection': 'Ankiコレクション',
   'import.deckPackage': 'Ankiデッキパッケージ',
   'import.notes': 'ノート',
@@ -1981,6 +1999,7 @@ export const ja: Catalog = {
   'settings.addSignIn': 'サインイン方法を追加',
   'settings.addSignInBody':
     'どれを使っても、どのデバイスからでもこのアカウントにサインインできます。追加するには直近のサインインが必要です。',
+  'settings.addSignInBrowser': 'ブラウザで開く',
   'settings.addPasskey': 'パスキーを追加',
   'settings.linkProvider': '{provider}を連携',
   'settings.passkeyAdded': 'パスキーを追加しました',
@@ -2169,7 +2188,29 @@ export const ja: Catalog = {
     'このサーバーは古い Keiko を使っています。変更はこの端末に残り、更新後に同期されます。',
   'sync.appBehind': '同期するには Keiko を更新してください',
   'sync.appBehindBody': '変更はこの端末に残り、Keiko を更新すると同期されます。',
+  'sync.localNetwork': '同期するにはローカルネットワークを許可してください',
+  'sync.localNetworkBody':
+    'サーバーはローカルネットワーク上にあります。Keiko が接続するには、Android の許可が必要です。',
+  'sync.localNetworkAllow': '許可',
+  'server.current': 'サーバー：{host}',
+  'server.change': '変更',
+  'server.title': 'サーバーを選択',
+  'server.body':
+    'Keiko サーバーのアドレスを入力してください。keiko.sn.ls か、ご自身のサーバーを使えます。',
+  'server.address': 'サーバーのアドレス',
+  'server.use': 'このサーバーを使う',
+  'server.useAnyway': 'それでも使う',
+  'server.checking': '確認中…',
+  'server.unreachable':
+    'このアドレスのサーバーから応答がありません。アドレスと接続を確認してください。',
+  'server.notKeiko': 'このアドレスは応答しますが、Keiko サーバーではありません。',
+  'server.insecure':
+    'Keiko には安全な接続が必要です。この端末が信頼する証明書を持つ https:// のアドレスを使ってください。',
+  'server.leaving':
+    '新しいサーバーのライブラリを開きます。今のライブラリは {host} のものとしてこの端末に残ります。移動はされず、リマインダーは届かなくなります。',
   'app.updateAvailable': 'Keiko の新しいバージョンがあります',
+  'app.updateBody': 'バージョン {version} が公開されました。都合のよいときに更新できます。',
+  'app.download': 'ダウンロード',
   'app.reload': '再読み込み',
   'settings.storage': 'ストレージ',
   'settings.storageLimitInfo':

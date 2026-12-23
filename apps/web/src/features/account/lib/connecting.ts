@@ -6,6 +6,7 @@ import {
   type DeviceSession,
 } from '@/shared/lib/account/auth/sessions'
 import { signOutOwed } from '@/shared/lib/account/auth/signOut'
+import { leavesPage } from './leavesPage'
 import { api, LIMIT_MS, post, SignInError } from '@/shared/lib/account/auth/authClient'
 
 export const CONNECT_PATH = '/connect'
@@ -51,10 +52,10 @@ export async function connectingApp(query: string): Promise<ConnectingApp | null
   return { name: app.client_name ?? clientId, site: app.client_uri ?? null }
 }
 
-export async function answerApp(query: string, accept: boolean): Promise<string> {
+export async function answerApp(query: string, accept: boolean): Promise<string | null> {
   const { url } = await post<{ url: string }>('/auth/oauth2/consent', {
     accept,
     oauth_query: query,
   })
-  return url
+  return leavesPage(url) ? url : null
 }

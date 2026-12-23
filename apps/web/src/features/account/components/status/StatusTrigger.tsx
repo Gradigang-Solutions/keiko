@@ -15,7 +15,10 @@ export interface StatusShown {
   warn: boolean
   busy: boolean
   share: number | null
+  outline: { tone: 'warn' | 'update'; meaning: string } | null
 }
+
+const outlines = { warn: 'outline-amber', update: 'outline-brand' }
 
 /**
  * The account menu's trigger; the menu passes its props and ref through. `rail` keeps the
@@ -26,31 +29,37 @@ export function StatusTrigger({
   shown,
   ...props
 }: { variant: StatusVariant; shown: StatusShown } & ComponentProps<'button'>) {
-  const { name, image, line, label, percent, reason, warn, busy, share } = shown
-  const dot = warn ? (
-    <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
-  ) : (
-    busy && (
-      <span className="absolute -end-0.5 -top-0.5 size-2 animate-pulse rounded-full border border-surface bg-brand" />
+  const { name, image, line, label, percent, reason, warn, busy, share, outline } = shown
+  const meaning = outline && outline.meaning !== line ? outline.meaning : null
+  const spoken = [name, line, meaning].filter(Boolean).join(' · ')
+  const ring = outline && cn('rounded-full outline-2 outline-offset-2', outlines[outline.tone])
+  const dot =
+    outline?.tone === 'warn' ? null : warn ? (
+      <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
+    ) : (
+      busy && (
+        <span className="absolute -end-0.5 -top-0.5 size-2 animate-pulse rounded-full border border-surface bg-brand" />
+      )
     )
-  )
   if (variant === 'avatar')
     return (
       <button
         type="button"
-        aria-label={`${name} · ${line}`}
+        aria-label={spoken}
         title={reason ?? undefined}
         className="relative rounded-full"
         {...props}
       >
-        <Avatar name={name} image={image} size="bar" />
+        <span className={cn('flex', ring)}>
+          <Avatar name={name} image={image} size="bar" />
+        </span>
         {dot}
       </button>
     )
   return (
     <button
       type="button"
-      aria-label={variant === 'rail' ? `${name} · ${line}` : undefined}
+      aria-label={variant === 'rail' ? spoken : undefined}
       title={variant === 'rail' ? `${name} · ${reason ?? line}` : (reason ?? undefined)}
       className={
         variant === 'row'
@@ -63,7 +72,7 @@ export function StatusTrigger({
       {...props}
     >
       <span className={cn('flex shrink-0 justify-center', variant !== 'row' && 'w-9')}>
-        <span className="relative flex">
+        <span className={cn('relative flex', ring)}>
           <Avatar name={name} image={image} />
           {variant === 'rail' && dot}
         </span>
@@ -83,6 +92,7 @@ export function StatusTrigger({
             <span className="ms-auto shrink-0 tabular-nums">{percent}</span>
           )}
         </span>
+        {meaning && <span className="sr-only">{meaning}</span>}
         {share !== null && (
           <Meter value={share} fill="bg-brand" height="hairline" round="full" className="mt-1" />
         )}

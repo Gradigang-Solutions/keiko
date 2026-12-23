@@ -49,6 +49,11 @@ export const fr: Catalog = {
   'signIn.promise': 'La répétition espacée qui fonctionne hors ligne, sur tous vos appareils.',
   'signIn.title': 'Se connecter pour synchroniser',
   'signIn.body': 'Connectez-vous pour retrouver cette bibliothèque sur tous vos appareils.',
+  'signIn.browser': 'Se connecter',
+  'signIn.retrying': 'Le serveur est injoignable. Keiko réessaie pendant une minute.',
+  'signIn.otherLibrary':
+    'Vous êtes connecté. La bibliothèque de ce compte est distincte de celle-ci.',
+  'signIn.openLibrary': 'Ouvrir la bibliothèque',
   'signIn.passkey': 'Se connecter avec une clé d’accès',
   'signIn.or': 'ou',
   'signIn.createPasskey': 'Créer un compte avec une clé d’accès',
@@ -117,10 +122,10 @@ export const fr: Catalog = {
   'sync.waiting':
     '{count, plural, one {# modification en attente} other {# modifications en attente}}',
   'sync.offline': 'Hors ligne',
-  'sync.blocked': 'Mettez Keiko à jour pour continuer à synchroniser',
   'sync.failed': 'Échec de la synchronisation',
   'sync.done': 'Synchronisé',
   'sync.offlineNow': 'Vous êtes hors ligne : Keiko se synchronisera dès votre retour en ligne.',
+  'sync.unreachable': 'Le serveur est injoignable : Keiko réessaiera plus tard.',
   'sync.afterReview': 'Une révision est en cours : Keiko synchronisera dès qu’elle sera terminée.',
   'sync.now': 'Synchroniser maintenant',
   'replaced.title': 'La bibliothèque de votre compte a été remplacée',
@@ -166,6 +171,7 @@ export const fr: Catalog = {
     '{count, plural, one {# révision aujourd’hui} other {# révisions aujourd’hui}}',
   'reminder.streak.title': 'Gardez votre série',
   'reminder.streak.body': 'Vous n’avez pas encore révisé aujourd’hui.',
+  'reminder.waiting': 'Votre révision est prête. L’ouvrir ferme ce que vous avez ouvert ici.',
   'home.dueTotal': '{cards, plural, one {carte} other {cartes}} · ~{minutes} min',
   'home.kind.review': 'Révision',
   'home.kind.learning': 'Apprentissage',
@@ -925,6 +931,14 @@ export const fr: Catalog = {
   'settings.reminders.denied.title': 'Les notifications sont bloquées',
   'settings.reminders.denied':
     'Votre navigateur bloque les notifications de Keiko. Autorisez-les dans les réglages du site, puis revenez ici.',
+  'settings.reminders.captionPhone': 'Envoyés par ce téléphone, avec ou sans connexion.',
+  'settings.reminders.deniedOnPhone':
+    'Autorisez-les pour Keiko dans les paramètres d’Android, puis revenez ici.',
+  'settings.reminders.openSettings': 'Ouvrir les paramètres',
+  'settings.reminders.late.title': 'Les rappels peuvent avoir jusqu’à une heure de retard',
+  'settings.reminders.late':
+    'Android a besoin de votre autorisation pour que Keiko vous rappelle à l’heure.',
+  'settings.reminders.allowExact': 'Autoriser l’heure exacte',
   'settings.reminders.needsHomeScreen.title': 'Ajoutez Keiko à votre écran d’accueil',
   'settings.reminders.needsHomeScreen':
     'Sur iPhone et iPad, les rappels n’arrivent qu’à Keiko ouvert depuis l’écran d’accueil : Partager › Sur l’écran d’accueil.',
@@ -997,6 +1011,7 @@ export const fr: Catalog = {
   'settings.signOut': 'Se déconnecter',
   'settings.signOutBody':
     'Votre bibliothèque reste sur cet appareil et cesse de se synchroniser. Reconnectez-vous pour reprendre là où vous en étiez.',
+  'settings.server': 'Serveur',
   'settings.recoveryKey': 'Clé de récupération',
   'settings.recoveryKeyBody':
     'Une nouvelle clé remplace l’ancienne et ne s’affiche qu’une fois. Elle demande une connexion récente.',
@@ -1089,6 +1104,7 @@ export const fr: Catalog = {
   'settings.libraryExported': '{name} exporté',
   'settings.libraryImported': 'Bibliothèque importée',
   'settings.libraryUnchanged': 'Cette bibliothèque est déjà celle du fichier : rien n’a changé',
+  'settings.notLibrary': 'Ce fichier n’est pas une bibliothèque Keiko, ou il est endommagé.',
   'confirm.removeTitle': 'Supprimer cette bibliothèque ?',
   'confirm.removeAction': 'Supprimer cette bibliothèque',
   'confirm.removeBody':
@@ -1121,6 +1137,8 @@ export const fr: Catalog = {
   'fresh.title': 'Confirmez que c’est vous',
   'fresh.body':
     'Reconnectez-vous pour continuer : il faut une connexion de ces dernières minutes. Avec un fournisseur, vous revenez ici et réessayez.',
+  'fresh.bodyBrowser':
+    'Reconnectez-vous pour continuer : il faut une connexion de ces dernières minutes. Revenez ensuite ici et réessayez.',
   'fresh.otherAccount': 'Cette clé d’accès appartient à un autre compte.',
   'shortcuts.filter': 'Filtrer les raccourcis…',
   'shortcuts.global': 'Partout',
@@ -1140,6 +1158,7 @@ export const fr: Catalog = {
   'import.drop': 'Déposez un fichier Anki à importer',
   'import.dropDetail': '.apkg ou .colpkg · ou choisissez un fichier',
   'import.reading': 'Lecture de {name}…',
+  'import.notAnki': 'Ce fichier n’est pas un paquet Anki, ou il est endommagé.',
   'import.collection': 'Collection Anki',
   'import.deckPackage': 'Deck Anki',
   'import.notes': 'Notes',
@@ -2043,6 +2062,7 @@ export const fr: Catalog = {
   'settings.addSignIn': 'Ajouter un moyen de connexion',
   'settings.addSignInBody':
     'Chacun connecte à ce compte, sur n’importe quel appareil. En ajouter un demande une connexion récente.',
+  'settings.addSignInBrowser': 'Ouvrir dans le navigateur',
   'settings.addPasskey': 'Ajouter une clé d’accès',
   'settings.linkProvider': 'Lier {provider}',
   'settings.passkeyAdded': 'Clé d’accès ajoutée',
@@ -2233,7 +2253,28 @@ export const fr: Catalog = {
   'sync.appBehind': 'Mettez Keiko à jour pour synchroniser',
   'sync.appBehindBody':
     'Les modifications restent sur cet appareil et se synchroniseront une fois Keiko mis à jour.',
+  'sync.localNetwork': 'Autorisez le réseau local pour synchroniser',
+  'sync.localNetworkBody':
+    'Votre serveur est sur un réseau local. Android a besoin de votre autorisation pour que Keiko y accède.',
+  'sync.localNetworkAllow': 'Autoriser',
+  'server.current': 'Serveur : {host}',
+  'server.change': 'Changer',
+  'server.title': 'Choisir un serveur',
+  'server.body': 'Saisissez l’adresse d’un serveur Keiko : keiko.sn.ls ou le vôtre.',
+  'server.address': 'Adresse du serveur',
+  'server.use': 'Utiliser ce serveur',
+  'server.useAnyway': 'Utiliser quand même',
+  'server.checking': 'Vérification…',
+  'server.unreachable':
+    'Aucun serveur ne répond à cette adresse. Vérifiez l’adresse et votre connexion.',
+  'server.notKeiko': 'Cette adresse répond, mais ce n’est pas un serveur Keiko.',
+  'server.insecure':
+    'Keiko a besoin d’une connexion sécurisée : une adresse https:// avec un certificat reconnu par ce téléphone.',
+  'server.leaving':
+    'Keiko ouvrira les bibliothèques du nouveau serveur. Celle-ci reste sur ce téléphone avec {host} : elle n’est pas déplacée et ses rappels s’arrêtent.',
   'app.updateAvailable': 'Une nouvelle version de Keiko est disponible',
+  'app.updateBody': 'La version {version} est sortie. Mettez à jour quand vous voulez.',
+  'app.download': 'Télécharger',
   'app.reload': 'Recharger',
   'settings.storage': 'Stockage',
   'settings.storageLimitInfo':

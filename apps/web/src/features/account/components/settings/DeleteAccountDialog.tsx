@@ -137,7 +137,7 @@ function useExportLibrary() {
     setExporting(true)
     try {
       const file = await device.bus.execute('library.export', { media: true })
-      await saveFile(device.exports, file)
+      if (!(await saveFile(device.exports, file))) return
       toast.success(t('settings.libraryExported', { name: file.name }))
     } catch (error) {
       reportFailure(t, error)

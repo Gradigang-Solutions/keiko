@@ -32,6 +32,9 @@
       "path": "packages/store-sqlite/tsconfig.web.json"
     },
     {
+      "path": "apps/android"
+    },
+    {
       "path": "apps/mcp"
     },
     {
