@@ -1,6 +1,7 @@
 export const APP_VERSION = import.meta.env.KEIKO_VERSION
 
 export const SERVER_BEHIND = 'serverBehind'
+export const APP_BEHIND = 'appBehind'
 
 const partsOf = (version: string) => {
   const dash = version.indexOf('-')

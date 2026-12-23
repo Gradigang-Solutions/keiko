@@ -2194,6 +2194,9 @@ export const es: Catalog = {
     'Este servidor usa una versión anterior de Keiko ({version}). Los cambios se quedan en este dispositivo y se sincronizarán cuando se actualice.',
   'sync.serverBehindUnknown':
     'Este servidor usa una versión anterior de Keiko. Los cambios se quedan en este dispositivo y se sincronizarán cuando se actualice.',
+  'sync.appBehind': 'Actualiza Keiko para sincronizar',
+  'sync.appBehindBody':
+    'Los cambios se quedan en este dispositivo y se sincronizarán cuando se actualice Keiko.',
   'app.updateAvailable': 'Hay una nueva versión de Keiko',
   'app.reload': 'Recargar',
   'settings.storage': 'Almacenamiento',

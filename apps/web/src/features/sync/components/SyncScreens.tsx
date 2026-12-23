@@ -41,6 +41,11 @@ export function SyncScreens({ covered }: { covered: boolean }) {
           ? t('sync.serverBehindBody', { version })
           : t('sync.serverBehindUnknown'),
       })
+    } else if (notice.outdated) {
+      toast.error(t('sync.appBehind'), {
+        description: t('sync.appBehindBody'),
+        action: reloadAction(t),
+      })
     } else toast.error(t('sync.failed'), notice.reason ? { description: notice.reason } : {})
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per notice
   }, [notice])
@@ -49,7 +54,7 @@ export function SyncScreens({ covered }: { covered: boolean }) {
     toast(t('app.updateAvailable'), {
       id: 'appUpdate',
       duration: Infinity,
-      action: { label: t('app.reload'), onClick: () => void reload() },
+      action: reloadAction(t),
     })
   }, [view.newer, t])
   const close = () => sync.show(null)
@@ -72,6 +77,11 @@ export function SyncScreens({ covered }: { covered: boolean }) {
 }
 
 const SYNCED_TOAST_MS = 1200
+
+const reloadAction = (t: ReturnType<typeof useT>) => ({
+  label: t('app.reload'),
+  onClick: () => void reload(),
+})
 
 async function reload() {
   const registration = await navigator.serviceWorker?.getRegistration().catch(() => undefined)

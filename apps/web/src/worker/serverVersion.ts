@@ -1,5 +1,5 @@
-import { SyncHttpError, type Fetch } from '@keiko/data'
-import { APP_VERSION, compareVersions, SERVER_BEHIND } from '@/shared/lib/sync/versions'
+import { compatibility, serverRange, SyncHttpError, type Fetch } from '@keiko/data'
+import { APP_BEHIND, SERVER_BEHIND } from '@/shared/lib/sync/versions'
 
 export function watchServerVersion() {
   let seen: string | null = null
@@ -8,10 +8,10 @@ export function watchServerVersion() {
     const version = response.headers?.get('keiko-version') ?? null
     if (version === null && !response.ok) return response
     seen = version
-    if (version === null || compareVersions(APP_VERSION, version) > 0) {
-      throw new SyncHttpError(409, version ?? '', SERVER_BEHIND)
-    }
-    return response
+    const verdict = compatibility(serverRange(response.headers ?? new Headers()))
+    if (verdict === 'compatible') return response
+    const reason = verdict === 'serverTooOld' ? SERVER_BEHIND : APP_BEHIND
+    throw new SyncHttpError(409, version ?? '', reason)
   }
   return { fetch, version: () => seen }
 }

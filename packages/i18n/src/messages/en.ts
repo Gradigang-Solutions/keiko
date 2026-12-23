@@ -2169,6 +2169,8 @@ export const en = {
     'This server runs an older Keiko ({version}). Changes stay on this device and sync once it’s updated.',
   'sync.serverBehindUnknown':
     'This server runs an older Keiko. Changes stay on this device and sync once it’s updated.',
+  'sync.appBehind': 'Update Keiko to sync',
+  'sync.appBehindBody': 'Changes stay on this device and sync once Keiko is updated.',
   'app.updateAvailable': 'A new version of Keiko is available',
   'app.reload': 'Reload',
   'settings.storage': 'Storage',

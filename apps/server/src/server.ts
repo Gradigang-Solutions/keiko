@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { createSyncService } from '@keiko/data'
+import { createSyncService, OLDEST_APP, PROTOCOL } from '@keiko/data'
 import { createMcpLibraries } from '@keiko/mcp'
 import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import { getMigrations } from 'better-auth/db/migration'
@@ -96,6 +96,8 @@ export function createServer(config: ServerConfig) {
   app.use('*', async (c, next) => {
     await next()
     if (config.version) c.res.headers.set('Keiko-Version', config.version)
+    c.res.headers.set('Keiko-Protocol', String(PROTOCOL))
+    c.res.headers.set('Keiko-Oldest-App', String(OLDEST_APP))
   })
   app.use('*', sameAccount(auth))
 
@@ -109,7 +111,9 @@ export function createServer(config: ServerConfig) {
       return c.json({ ok: false }, 503)
     }
   })
-  app.get('/version', (c) => c.json({ version: config.version ?? null }))
+  app.get('/version', (c) =>
+    c.json({ version: config.version ?? null, protocol: PROTOCOL, oldestApp: OLDEST_APP }),
+  )
   // Better Auth matches requests on its public path: a proxy serving the API under a path strips
   // it, so it's put back.
   const publicPath = new URL(config.publicUrl).pathname.replace(/\/$/, '')

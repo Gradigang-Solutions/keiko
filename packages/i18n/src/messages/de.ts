@@ -2206,6 +2206,9 @@ export const de: Catalog = {
     'Dieser Server nutzt eine ältere Keiko-Version ({version}). Änderungen bleiben auf diesem Gerät und werden nach dem Update synchronisiert.',
   'sync.serverBehindUnknown':
     'Dieser Server nutzt eine ältere Keiko-Version. Änderungen bleiben auf diesem Gerät und werden nach dem Update synchronisiert.',
+  'sync.appBehind': 'Aktualisiere Keiko, um zu synchronisieren',
+  'sync.appBehindBody':
+    'Änderungen bleiben auf diesem Gerät und werden synchronisiert, sobald Keiko aktualisiert ist.',
   'app.updateAvailable': 'Eine neue Version von Keiko ist verfügbar',
   'app.reload': 'Neu laden',
   'settings.storage': 'Speicher',

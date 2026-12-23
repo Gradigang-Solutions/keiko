@@ -2150,6 +2150,8 @@ export const ja: Catalog = {
     'このサーバーは古い Keiko（{version}）を使っています。変更はこの端末に残り、更新後に同期されます。',
   'sync.serverBehindUnknown':
     'このサーバーは古い Keiko を使っています。変更はこの端末に残り、更新後に同期されます。',
+  'sync.appBehind': '同期するには Keiko を更新してください',
+  'sync.appBehindBody': '変更はこの端末に残り、Keiko を更新すると同期されます。',
   'app.updateAvailable': 'Keiko の新しいバージョンがあります',
   'app.reload': '再読み込み',
   'settings.storage': 'ストレージ',

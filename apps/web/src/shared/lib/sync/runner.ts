@@ -90,12 +90,12 @@ export function createSyncRunner(
       return
     }
     if (store.get().state === 'blocked') return
-    set({ state: 'syncing', reason: null })
+    set({ state: 'syncing', reason: null, behind: null, outdated: false })
     try {
       const result = await bus.execute('sync.run')
-      set({ state: 'idle', expired: false, full: (result.filesWaiting ?? 0) > 0, behind: null })
+      set({ state: 'idle', expired: false, full: (result.filesWaiting ?? 0) > 0 })
       const server = await device.serverVersion()
-      set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 })
+      set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 ? server : null })
       if (result.status === 'synced') finished = { incoming: result.incoming }
       // Once the library is attached (it has a generation), the choice has done its work.
       if (
@@ -166,6 +166,7 @@ export function createSyncRunner(
             kind: 'failed',
             ...(view.reason ? { reason: view.reason } : {}),
             ...(view.behind ? { behind: view.behind } : {}),
+            ...(view.outdated ? { outdated: true } : {}),
           },
         })
       }

@@ -2180,6 +2180,8 @@ export const ar: Catalog = {
     'يعمل هذا الخادم بإصدار أقدم من Keiko ({version}). تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
   'sync.serverBehindUnknown':
     'يعمل هذا الخادم بإصدار أقدم من Keiko. تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
+  'sync.appBehind': 'حدّث Keiko للمزامنة',
+  'sync.appBehindBody': 'تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديث Keiko.',
   'app.updateAvailable': 'يتوفر إصدار جديد من Keiko',
   'app.reload': 'إعادة التحميل',
   'settings.storage': 'التخزين',

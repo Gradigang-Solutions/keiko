@@ -2068,6 +2068,8 @@ export const zh: Catalog = {
     '此服务器运行的是较旧的 Keiko（{version}）。更改会保留在此设备上，服务器更新后再同步。',
   'sync.serverBehindUnknown':
     '此服务器运行的是较旧的 Keiko。更改会保留在此设备上，服务器更新后再同步。',
+  'sync.appBehind': '请更新 Keiko 以同步',
+  'sync.appBehindBody': '更改会保留在此设备上，Keiko 更新后再同步。',
   'app.updateAvailable': 'Keiko 有新版本',
   'app.reload': '重新加载',
   'settings.storage': '存储',

@@ -18,6 +18,16 @@ A pull request that changes a package carries a changeset in `.changeset/`; CI f
 - Internal work (refactors, tests, tooling) gets an empty one: `pnpm exec changeset add --empty`.
 - A change to stored data (the device layout, row shapes, the server's Postgres tables) says so in the app's note. Such a release can't be rolled back once devices have opened it, so it goes through a release candidate first.
 
+## Breaking changes between app and server
+
+App and server sync when each is within the other's range, whichever runs the newer release. The ranges count in a protocol number, apart from the release number, set in `packages/data/src/sync/compatibility.ts`: `PROTOCOL` is the protocol of this code, `OLDEST_SERVER` the oldest server protocol the app works with, and `OLDEST_APP` the oldest app protocol the server accepts. A pull request that changes what app and server exchange moves them in the same change:
+
+| The release | `PROTOCOL` | `OLDEST_SERVER` | `OLDEST_APP` |
+|---|---|---|---|
+| Adds an optional field, or an endpoint the app can do without | same | same | same |
+| Adds a table or a value of a known field, or an endpoint the app needs | +1 | the new number | same |
+| Changes or removes something older apps use | +1 | the new number, if the app can't use the old way | the new number |
+
 ## Releasing
 
 Changesets wait on `main` until a release. The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs by hand: Actions → Release → Run workflow (`gh workflow run release.yml --ref main`).
