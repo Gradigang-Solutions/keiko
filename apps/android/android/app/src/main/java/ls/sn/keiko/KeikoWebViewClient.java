@@ -23,6 +23,7 @@ public class KeikoWebViewClient extends BridgeWebViewClient {
 
     @Override
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+        if (isPhoneFile(request.getUrl())) return refused();
         boolean ownOrigin = isOwnOrigin(request.getUrl());
         boolean fromApk = ownOrigin && !isServerPath(request.getUrl());
         if (isDocument(request) && !fromApk) return refused();
@@ -52,6 +53,11 @@ public class KeikoWebViewClient extends BridgeWebViewClient {
     private static boolean isServerPath(Uri url) {
         String path = url.getPath();
         return path != null && (path.startsWith("/api/") || path.startsWith("/files/") || path.startsWith("/.well-known/"));
+    }
+
+    private static boolean isPhoneFile(Uri url) {
+        String path = url.getPath();
+        return path != null && path.startsWith("/_capacitor_");
     }
 
     private static boolean isDocument(WebResourceRequest request) {

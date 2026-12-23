@@ -38,6 +38,7 @@ public class MainActivity extends BridgeActivity {
         if (savedInstanceState != null || isFromRecents(getIntent())) setIntent(new Intent());
         String library = Reminders.tappedLibrary(getIntent());
         if (library != null) setIntent(new Intent());
+        Server.keepDefault(this);
         config = configFor(Uri.parse(Server.origin(this)), library == null ? null : "/?library=" + library);
         super.onCreate(null);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);

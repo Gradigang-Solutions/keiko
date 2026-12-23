@@ -80,7 +80,9 @@ public class KeikoShell extends Plugin {
             return;
         }
         try {
-            new CustomTabsIntent.Builder().build().launchUrl(getActivity(), url);
+            CustomTabsIntent tab = new CustomTabsIntent.Builder().build();
+            tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            tab.launchUrl(getActivity(), url);
             call.resolve();
         } catch (ActivityNotFoundException e) {
             call.reject("No browser on this phone");

@@ -57,6 +57,12 @@ final class Server {
         return chosen == null ? NONE : chosen;
     }
 
+    static void keepDefault(Context context) {
+        if (BuildConfig.DEFAULT_SERVER != null && !preferences(context).contains(CHOSEN)) {
+            choose(context, BuildConfig.DEFAULT_SERVER);
+        }
+    }
+
     static void choose(Context context, String url) {
         preferences(context).edit().putString(CHOSEN, url).commit();
     }
