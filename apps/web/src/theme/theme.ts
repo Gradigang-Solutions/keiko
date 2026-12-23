@@ -1,7 +1,7 @@
 import { cssVariables, themeOf, themes, type ThemeId, type ThemeMode } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from '@/shared/hooks/screen/usePreview'
-import { tabIcon } from '@/shared/lib/screen/logo'
+import { tabIcon, withBuildLogo } from '@/shared/lib/screen/logo'
 import { rememberedTheme, rememberSplash } from '@/shared/lib/screen/splash'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 
@@ -9,7 +9,7 @@ const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 // `color-scheme` and `theme-color` are what the browser's own interface reads (Android's navigation bar included).
 function applyTheme(id: ThemeId) {
-  const theme = themeOf(id)
+  const theme = withBuildLogo(themeOf(id))
   const root = document.documentElement
   for (const [name, value] of Object.entries(cssVariables(theme))) {
     root.style.setProperty(name, value)
@@ -64,7 +64,7 @@ export function useThemeFromSettings(): ThemeMode {
   useEffect(() => {
     if (id === undefined) return
     applyTheme(id)
-    const theme = themeOf(id)
+    const theme = withBuildLogo(themeOf(id))
     const logo = Object.entries(cssVariables(theme)).filter(([name]) => name.startsWith('--logo-'))
     rememberSplash({
       paper: theme.colors.paper,

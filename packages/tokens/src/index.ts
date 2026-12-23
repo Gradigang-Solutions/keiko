@@ -1,7 +1,7 @@
 import { logoOf } from './logo.ts'
 import type { Theme } from './theme.ts'
 
-export { logoOf } from './logo.ts'
+export { buildLogo, iconLogos, logoCards, logoOf, type Build } from './logo.ts'
 export * from './theme.ts'
 export * from './themes/index.ts'
 

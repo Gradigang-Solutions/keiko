@@ -1,5 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
-import { logoCards, logoTransform, logoTurn } from '@/shared/lib/screen/logo'
+import { logoCards } from '@keiko/tokens'
+import { logoTransform, logoTurn } from '@/shared/lib/screen/logo'
 
 const sizes = {
   sm: 'size-mark rounded-nav',

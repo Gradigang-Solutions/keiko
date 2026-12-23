@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readRelease, type Release } from '../../packages/data/src/sync/compatibility.ts'
+import { buildLogo, iconLogos, type Build } from '../../packages/tokens/src/logo.ts'
 
 const conditions = ['@keiko/source', 'module', 'browser', 'development|production']
 
@@ -20,6 +21,19 @@ const workerBuild = (name: string) =>
   )
 
 const native = process.env['KEIKO_NATIVE'] === '1'
+
+const build = (process.env['KEIKO_BUILD'] ?? 'keiko') as Build
+if (!(build in iconLogos)) throw new Error(`No build named ${build}`)
+
+const splashLogo = (): Plugin => ({
+  name: 'keiko:splash-logo',
+  transformIndexHtml() {
+    const logo = Object.entries(buildLogo(build) ?? {})
+    if (logo.length === 0) return []
+    const colors = logo.map(([name, value]) => `--logo-${name}: ${value};`).join(' ')
+    return [{ tag: 'style', children: `:root { ${colors} }`, injectTo: 'head-prepend' }]
+  },
+})
 
 const woff2Only = (): Plugin => ({
   name: 'keiko:woff2-only',
@@ -44,6 +58,7 @@ const release = readRelease(
 
 export default defineConfig({
   define: {
+    'import.meta.env.KEIKO_BUILD': JSON.stringify(build),
     'import.meta.env.KEIKO_VERSION': JSON.stringify(release.version),
     'import.meta.env.KEIKO_COMPATIBILITY': JSON.stringify(release.compatibility),
   },
@@ -58,6 +73,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    splashLogo(),
     native && woff2Only(),
     // Offline: a service worker caches the app, updated in the background and used at the next start.
     VitePWA({

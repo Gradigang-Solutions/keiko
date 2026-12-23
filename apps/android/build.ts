@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { writeIcons } from './icons.ts'
 import { writeSplashThemes } from './themes.ts'
 import { versionCode } from './versionCode.ts'
 
@@ -24,6 +25,7 @@ const run = (command: string, args: string[], cwd = here, env = {}) =>
   execFileSync(command, args, { cwd, env: { ...process.env, ...env }, stdio: 'inherit' })
 
 writeSplashThemes(join(project, 'app/src/main/res'))
+writeIcons(join(project, 'app/src'))
 run(
   'pnpm',
   [
@@ -37,7 +39,7 @@ run(
     '--emptyOutDir',
   ],
   here,
-  { KEIKO_NATIVE: '1' },
+  { KEIKO_NATIVE: '1', KEIKO_BUILD: options.debug ? 'dev' : flavor },
 )
 run('pnpm', ['exec', 'cap', 'sync', 'android'])
 run(

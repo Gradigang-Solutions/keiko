@@ -1,10 +1,9 @@
-import { logoOf, type Theme } from '@keiko/tokens'
+import { buildLogo, logoCards, logoOf, type Theme } from '@keiko/tokens'
 
-export const logoCards = [
-  { name: 'back', top: 6, height: 29, angle: 40 },
-  { name: 'middle', top: 3, height: 32, angle: 13 },
-  { name: 'front', top: 0, height: 35, angle: -8 },
-] as const
+const ownLogo = buildLogo(import.meta.env.KEIKO_BUILD)
+
+export const withBuildLogo = (theme: Theme): Theme =>
+  ownLogo ? { ...theme, logo: ownLogo } : theme
 
 export const logoTransform = 'translate(32 32) scale(1.2) translate(-14.92 -18.39)'
 
