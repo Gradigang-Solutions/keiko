@@ -95,13 +95,13 @@ export function createServer(config: ServerConfig) {
     mcpResource: `${apiUrl}/mcp`,
   })
   const app = new Hono()
-  app.use('*', apart())
   app.use('*', async (c, next) => {
     await next()
     if (!config.release) return
     c.res.headers.set('Keiko-Version', config.release.version)
     c.res.headers.set('Keiko-Compatible-App', config.release.compatibility.app)
   })
+  app.use('*', apart())
   app.use('*', sameAccount(auth))
 
   // The host restarts what isn't up.

@@ -13,7 +13,7 @@ interface Cookie {
   value: string
 }
 
-const prefixOf = (challenge: string) => `${PREFIX}${challenge.slice(0, 16)}.`
+const prefixOf = (challenge: string) => `${PREFIX}${challenge}.`
 
 export const isSessionCookie = (name: string) =>
   /session_(token|data)$/.test(name) || name.includes('_multi-')
@@ -77,8 +77,10 @@ async function startedState(response: Response): Promise<string | null> {
 
 export function apart(): MiddlewareHandler {
   return async (c, next) => {
+    const asked = challengeOf(c.req.raw)
+    if (!asked && c.req.raw.headers.has(HEADER)) return c.json({ error: 'Invalid challenge' }, 400)
     const cookies = cookiesOf(c.req.raw)
-    const challenge = challengeOf(c.req.raw) ?? returningChallenge(new URL(c.req.url), cookies)
+    const challenge = asked ?? returningChallenge(new URL(c.req.url), cookies)
     if (!challenge) {
       const ordinary = cookies.filter(({ name }) => !name.startsWith(PREFIX))
       if (ordinary.length < cookies.length) c.req.raw = withCookies(c.req.raw, ordinary)

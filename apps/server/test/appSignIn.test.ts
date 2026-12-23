@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { testServer, URL as SERVER } from './testServer.ts'
 
 const server = testServer({ google: true })
@@ -43,8 +43,14 @@ const signIn = async (subject: string, cookie = '', headers: Record<string, stri
 const read = async (path: string, cookie: string, headers: Record<string, string> = {}) =>
   (await request(path, { method: 'GET', cookie, headers })).json()
 
+const sessionOf = async (cookie: string, headers: Record<string, string> = {}) =>
+  (await read('/auth/get-session', cookie, headers)) as {
+    user: { id: string }
+    session: { createdAt: string }
+  } | null
+
 const userOf = async (cookie: string, headers: Record<string, string> = {}) =>
-  ((await read('/auth/get-session', cookie, headers)) as { user: { id: string } } | null)?.user.id
+  (await sessionOf(cookie, headers))?.user.id
 
 const askCode = (cookie: string, headers: Record<string, string> = apart) =>
   request('/app/code', { cookie, headers })
@@ -54,19 +60,24 @@ const codeOf = async (response: Response) => ((await response.json()) as { code:
 const redeem = (code: string, given = verifier) =>
   request('/auth/app/redeem', { body: { code, verifier: given } })
 
+afterEach(() => vi.unstubAllGlobals())
+
 test('a browser sign-in gives the app its own session and leaves the browser’s alone', async () => {
   const subject = randomUUID()
   const { userId } = await server.signUp(subject)
   const browser = await signIn(subject)
   const made = await signIn(subject, browser, apart)
   const all = `${browser}; ${made}`
-  expect(await userOf(all, apart)).toBe(userId)
+  const signedIn = await sessionOf(all, apart)
+  expect(signedIn?.user.id).toBe(userId)
   expect(await userOf(browser, apart)).toBeUndefined()
   expect(await read('/auth/multi-session/list-device-sessions', made)).toEqual([])
 
   const redeemed = cookiesOf(await redeem(await codeOf(await askCode(all))))
 
-  expect(await userOf(redeemed)).toBe(userId)
+  const own = await sessionOf(redeemed)
+  expect(own?.user.id).toBe(userId)
+  expect(own?.session.createdAt).toBe(signedIn?.session.createdAt)
   expect(redeemed).toContain('_multi-')
   expect(await userOf(browser)).toBe(userId)
   expect(await userOf(all, apart)).toBeUndefined()
@@ -103,11 +114,19 @@ test('a provider’s return is kept apart too', async () => {
   const kept = cookiesOf(started)
   expect(kept).toContain(`keiko-app.state=${state}.${apart['x-keiko-app-sign-in']}`)
 
-  const returned = await request(`/auth/callback/google?state=${state}&error=access_denied`, {
+  vi.stubGlobal('fetch', async () =>
+    Response.json({ access_token: 'access', id_token: subject, token_type: 'Bearer' }),
+  )
+  const returned = await request(`/auth/callback/google?state=${state}&code=code`, {
     method: 'GET',
     cookie: `${browser}; ${kept}`,
   })
 
   expect(returned.status).toBe(302)
+  const made = cookiesOf(returned)
+  const prefix = `keiko-app.${apart['x-keiko-app-sign-in']}.`
+  expect(made).toContain('session_token')
+  expect(made.split('; ').filter((cookie) => !cookie.startsWith(prefix))).toEqual([])
+  expect(await userOf(made, apart)).toBe(userId)
   expect(await userOf(browser)).toBe(userId)
 })
