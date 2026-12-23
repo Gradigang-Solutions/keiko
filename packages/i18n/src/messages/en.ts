@@ -139,6 +139,7 @@ export const en = {
   'sync.failed': 'Sync failed',
   'sync.done': 'Synced',
   'sync.offlineNow': 'You’re offline: Keiko syncs once you’re back online.',
+  'sync.unreachable': 'The server can’t be reached: Keiko tries again later.',
   'sync.afterReview': 'A review is in progress: Keiko syncs once it ends.',
   'sync.now': 'Sync now',
 

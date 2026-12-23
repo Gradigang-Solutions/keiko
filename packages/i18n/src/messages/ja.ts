@@ -120,6 +120,7 @@ export const ja: Catalog = {
   'sync.failed': '同期に失敗しました',
   'sync.done': '同期しました',
   'sync.offlineNow': 'オフラインです。オンラインに戻ると Keiko が同期します。',
+  'sync.unreachable': 'サーバーに接続できません。後で Keiko がもう一度試します。',
   'sync.afterReview': '復習中です。終わると Keiko が同期します。',
   'sync.now': '今すぐ同期',
   'replaced.title': 'アカウントのライブラリが置き換えられました',

@@ -32,6 +32,8 @@ function read(text: string | null): Refusal | null {
   }
 }
 
+export const forgetRefusal = (library: string) => store(library, null)
+
 export function keepRefusal(library: string, view: ViewStore) {
   let kept = stored(library)
   view.subscribe(() => {

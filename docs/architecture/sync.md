@@ -120,7 +120,7 @@ The first account that signs in attaches the library made without an account ([O
 
 | Case | Behaviour |
 |---|---|
-| The server has rows this app can't read (a newer Keiko's) | Sync stops with "Update Keiko to sync". Changes stay pending; the next sync tries again. |
+| The server has rows this app can't read (a newer Keiko's) | Sync stops with "Update Keiko to sync". Changes stay pending; a sync the user asks for tries again, and so does the next start. |
 | The server's version (`Keiko-Version`) is outside the app's range, or it states none | Nothing is pushed: the first reply of a sync stops it ("Server needs an update"). Changes stay pending; each sync checks again. |
 | The app's version is outside the server's range (`Keiko-Compatible-App`) | Nothing is pushed: the first reply of a sync stops it ("Update Keiko to sync"). Changes stay pending; each sync checks again. |
 | A version or a newer app's rows stopped the sync | The profile picture has an amber outline, restarts included, until the server answers otherwise or the app is updated, and its menu says which side to update. A message shows only for a sync the user asked for. |

@@ -14,10 +14,14 @@ export function StatsEditorProvider({ children }: { children: ReactNode }) {
   const [start, setStart] = useState<StatsLayout | null>(null)
   const [added, setAdded] = useState<string | null>(null)
   const [compacted, setCompacted] = useState<readonly string[] | null>(null)
-  useBack(editing, () => setEditing(false))
   useOpenWork(editing)
   const grid = useRef<GridLayout | null>(null)
   const layout = useQuery('stats.layout.get', undefined)
+  const edit = (next: boolean) => {
+    setStart(next && layout ? layout : null)
+    setEditing(next)
+  }
+  useBack(editing, () => edit(false))
   const short = phone && !editing && layout?.custom === false
   return (
     <StatsEditorContext.Provider
@@ -31,10 +35,7 @@ export function StatsEditorProvider({ children }: { children: ReactNode }) {
         compacted,
         setCompacted: (ids) =>
           setCompacted((before) => (before?.join() === ids?.join() ? before : ids)),
-        setEditing: (next) => {
-          setStart(next && layout ? layout : null)
-          setEditing(next)
-        },
+        setEditing: edit,
         setAdded,
       }}
     >

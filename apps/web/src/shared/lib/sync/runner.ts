@@ -29,7 +29,7 @@ export function createSyncRunner(
 
   async function refresh() {
     const status = await bus.query('sync.status.get')
-    const blocked = status.state === 'blocked'
+    const blocked = status.state === 'blocked' && (await signedIn())
     set({
       pending: status.pending,
       lastSyncedAt: status.lastSyncedAt,
@@ -98,7 +98,7 @@ export function createSyncRunner(
       set({ dialog: { kind: 'attach', count: ask }, behind: null, outdated: false })
       return
     }
-    if (store.get().state === 'blocked') return
+    if (store.get().state === 'blocked' && !asked) return
     set({ state: 'syncing', reason: null })
     try {
       const result = await bus.execute('sync.run')

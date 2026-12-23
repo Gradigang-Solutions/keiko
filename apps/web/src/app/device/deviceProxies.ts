@@ -1,5 +1,6 @@
 import type { ServerStatus } from '@keiko/data'
 import type { FileKind, PageFiles, PageRegistry, WebDevice } from '@/shared/lib/device'
+import { forgetRefusal } from '@/shared/lib/sync/keptRefusal'
 import type { CallWorker } from './workerCalls'
 import type { WorkerEvents } from './workerEvents'
 
@@ -54,7 +55,13 @@ export function deviceProxies(
       pick: (file) => call(['libraryFiles', 'pick'], [file]) as Promise<string>,
       drop: (id) => call(['libraryFiles', 'drop'], [id]) as Promise<void>,
     },
-    registry,
+    registry: {
+      ...registry,
+      remove: async (libraryId) => {
+        await registry.remove(libraryId)
+        forgetRefusal(libraryId)
+      },
+    },
     serverStatus: () => call(['serverStatus'], []) as Promise<ServerStatus>,
     serverVersion: () => call(['serverVersion'], []) as Promise<string | null>,
     meta: (key) => call(['meta'], [key]),

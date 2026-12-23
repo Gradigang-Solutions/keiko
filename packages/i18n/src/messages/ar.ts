@@ -120,6 +120,7 @@ export const ar: Catalog = {
   'sync.failed': 'فشلت المزامنة',
   'sync.done': 'تمت المزامنة',
   'sync.offlineNow': 'أنت غير متصل: سيزامن Keiko بمجرد عودتك إلى الاتصال.',
+  'sync.unreachable': 'تعذّر الوصول إلى الخادم: سيحاول Keiko مجددًا لاحقًا.',
   'sync.afterReview': 'هناك مراجعة جارية: سيزامن Keiko بمجرد انتهائها.',
   'sync.now': 'المزامنة الآن',
   'replaced.title': 'استُبدلت مكتبة حسابك',

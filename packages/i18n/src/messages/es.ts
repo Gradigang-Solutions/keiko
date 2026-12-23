@@ -123,6 +123,8 @@ export const es: Catalog = {
   'sync.failed': 'Error al sincronizar',
   'sync.done': 'Sincronizado',
   'sync.offlineNow': 'Estás sin conexión: Keiko se sincroniza en cuanto vuelvas a estar en línea.',
+  'sync.unreachable':
+    'No se puede conectar con el servidor: Keiko lo intentará de nuevo más tarde.',
   'sync.afterReview': 'Hay un repaso en curso: Keiko se sincroniza en cuanto termine.',
   'sync.now': 'Sincronizar ahora',
   'replaced.title': 'La biblioteca de tu cuenta se ha reemplazado',

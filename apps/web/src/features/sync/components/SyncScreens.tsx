@@ -34,7 +34,7 @@ export function SyncScreens({ covered, reviewing }: { covered: boolean; reviewin
     else if (notice.kind === 'synced') {
       if (!phone) toast.success(t('sync.done'), { duration: SYNCED_TOAST_MS })
     } else if (notice.kind === 'offline') {
-      if (!phone) toast(t('sync.offlineNow'))
+      if (!phone) toast(t(navigator.onLine ? 'sync.unreachable' : 'sync.offlineNow'))
     } else if (notice.kind === 'reviewing') toast(t('sync.afterReview'))
     else if (notice.kind === 'refused') {
       const refusal = versionNotice(view, null)

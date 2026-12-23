@@ -124,6 +124,7 @@ export const ru: Catalog = {
   'sync.failed': 'Ошибка синхронизации',
   'sync.done': 'Синхронизировано',
   'sync.offlineNow': 'Нет подключения: Keiko синхронизируется, когда вы снова будете в сети.',
+  'sync.unreachable': 'Сервер недоступен: Keiko повторит попытку позже.',
   'sync.afterReview': 'Идёт повторение: Keiko синхронизируется, когда оно закончится.',
   'sync.now': 'Синхронизировать',
   'replaced.title': 'Библиотека вашего аккаунта заменена',
@@ -945,7 +946,7 @@ export const ru: Catalog = {
   'settings.reminders.deniedOnPhone':
     'Разрешите их для Keiko в настройках Android и вернитесь сюда.',
   'settings.reminders.openSettings': 'Открыть настройки',
-  'settings.reminders.late.title': 'Напоминания могут опаздывать на час',
+  'settings.reminders.late.title': 'Напоминания могут опаздывать до часа',
   'settings.reminders.late': 'Чтобы Keiko напоминал вовремя, нужно ваше разрешение в Android.',
   'settings.reminders.allowExact': 'Разрешить точное время',
   'settings.reminders.needsHomeScreen.title': 'Добавьте Keiko на экран «Домой»',

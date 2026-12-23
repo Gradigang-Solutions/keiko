@@ -124,6 +124,7 @@ export const de: Catalog = {
   'sync.failed': 'Synchronisierung fehlgeschlagen',
   'sync.done': 'Synchronisiert',
   'sync.offlineNow': 'Du bist offline: Keiko synchronisiert, sobald du wieder online bist.',
+  'sync.unreachable': 'Der Server ist nicht erreichbar: Keiko versucht es später erneut.',
   'sync.afterReview': 'Eine Wiederholung läuft: Keiko synchronisiert, sobald sie beendet ist.',
   'sync.now': 'Jetzt synchronisieren',
   'replaced.title': 'Die Bibliothek deines Kontos wurde ersetzt',

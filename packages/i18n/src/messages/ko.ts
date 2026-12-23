@@ -118,6 +118,7 @@ export const ko: Catalog = {
   'sync.failed': '동기화 실패',
   'sync.done': '동기화됨',
   'sync.offlineNow': '오프라인입니다. 다시 온라인이 되면 Keiko가 동기화합니다.',
+  'sync.unreachable': '서버에 연결할 수 없습니다. 나중에 Keiko가 다시 시도합니다.',
   'sync.afterReview': '복습이 진행 중입니다. 끝나면 Keiko가 동기화합니다.',
   'sync.now': '지금 동기화',
   'replaced.title': '계정의 라이브러리가 바뀌었어요',

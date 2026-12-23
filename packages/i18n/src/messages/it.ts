@@ -124,6 +124,7 @@ export const it: Catalog = {
   'sync.failed': 'Sincronizzazione non riuscita',
   'sync.done': 'Sincronizzato',
   'sync.offlineNow': 'Sei offline: Keiko si sincronizza appena torni online.',
+  'sync.unreachable': 'Il server non è raggiungibile: Keiko riproverà più tardi.',
   'sync.afterReview': 'È in corso un ripasso: Keiko si sincronizza appena finisce.',
   'sync.now': 'Sincronizza ora',
   'replaced.title': 'La libreria del tuo account è stata sostituita',
@@ -927,7 +928,7 @@ export const it: Catalog = {
   'settings.reminders.deniedOnPhone':
     'Consentile per Keiko nelle impostazioni di Android, poi torna qui.',
   'settings.reminders.openSettings': 'Apri impostazioni',
-  'settings.reminders.late.title': 'I promemoria possono arrivare con un’ora di ritardo',
+  'settings.reminders.late.title': 'I promemoria possono avere fino a un’ora di ritardo',
   'settings.reminders.late':
     'Android richiede la tua autorizzazione perché Keiko ti avvisi in orario.',
   'settings.reminders.allowExact': 'Consenti orari esatti',
