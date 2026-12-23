@@ -3,6 +3,8 @@ import {
   currentAccount,
   deviceSessions,
   makeActive,
+  forgetSession,
+  sessionMayBeHeld,
   type DeviceSession,
 } from '@/shared/lib/account/auth/sessions'
 import { sessionMade, signInSettled, signInUnderway } from '@/shared/lib/account/auth/startSignIn'
@@ -26,9 +28,15 @@ export async function finishUnderway(device: WebDevice): Promise<boolean> {
   return true
 }
 
+async function sessionExpected(device: WebDevice): Promise<boolean> {
+  if (signInUnderway() || (await device.bus.query('account.get'))?.userId) return true
+  return device.library.accountId !== null && sessionMayBeHeld()
+}
+
 async function resume(device: WebDevice): Promise<void> {
   if (!navigator.onLine) return
   await settleSignOut()
+  if (!(await sessionExpected(device))) return
   let sessions: DeviceSession[]
   try {
     sessions = await deviceSessions(10_000)
@@ -47,6 +55,7 @@ async function resume(device: WebDevice): Promise<void> {
   const own = owner ? sessions.find((s) => s.account.userId === owner) : undefined
   const recorded = await device.bus.query('account.get')
   if (!own) {
+    forgetSession()
     // The session the browser holds is another account's, which must never sync this library.
     if (recorded?.userId)
       await device.bus.execute('account.signOut', undefined, { confirmed: true })

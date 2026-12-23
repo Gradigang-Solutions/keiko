@@ -2,6 +2,7 @@ import type { InterfaceLanguage } from '@keiko/core'
 import { useEffect, useSyncExternalStore } from 'react'
 import { useIntl } from 'react-intl'
 import { useDevice } from '@/shared/hooks/device/useDevice'
+import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 import type { WebDevice } from '@/shared/lib/device'
@@ -48,10 +49,12 @@ export function useKeepReminders(device: WebDevice, sync: SyncController) {
   const daily = useSettingValue('general.dailyReminder')
   const streak = useSettingValue('general.streakReminder')
   const { lastSyncedAt } = useSyncView(sync)
+  const account = useQuery('account.get', undefined)
+  const userId = account === undefined ? undefined : (account?.userId ?? null)
   const wanted = JSON.stringify([daily, streak])
   useEffect(() => {
-    void refresh(device, language)
-  }, [device, language, wanted, lastSyncedAt])
+    if (userId !== undefined) void refresh(device, language)
+  }, [device, language, wanted, lastSyncedAt, userId])
 }
 
 /** What stands between this device and its reminders, and asking for permission. */

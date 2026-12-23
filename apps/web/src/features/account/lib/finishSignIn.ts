@@ -1,6 +1,6 @@
 import { CommandError, type SignedInAccount } from '@keiko/commands'
 import type { WebDevice } from '@/shared/lib/device'
-import { currentAccount } from '@/shared/lib/account/auth/sessions'
+import { currentAccount, noteSession } from '@/shared/lib/account/auth/sessions'
 import { dropInvite } from '@/shared/lib/account/auth/invite'
 import { signInSettled } from '@/shared/lib/account/auth/startSignIn'
 import { reloadLibrary } from './openLibrary'
@@ -33,6 +33,7 @@ export async function routeSignIn(
   account: SignedInAccount,
 ): Promise<'here' | 'elsewhere'> {
   const { registry } = device
+  noteSession()
   // The registry's: attached or renamed since the app started, perhaps.
   const library = (await registry.get(device.library.id)) ?? device.library
   const own = await registry.forAccount(account.userId)

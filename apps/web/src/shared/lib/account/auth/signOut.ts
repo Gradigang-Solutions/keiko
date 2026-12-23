@@ -1,6 +1,6 @@
 import type { AuthService } from '@keiko/commands'
 import { client } from './authClient'
-import { deviceSessions, knownTokens, type DeviceSession } from './sessions'
+import { deviceSessions, forgetSession, knownTokens, type DeviceSession } from './sessions'
 
 // Sign-outs the server didn't get (offline). Each names its session so a later sign-in of the
 // same account is never ended; token null when unknown, resolved at the next read of the sessions.
@@ -22,6 +22,13 @@ const setOwed = (entries: Owed[]) =>
     ? localStorage.setItem(signOutsOwed, JSON.stringify(entries))
     : localStorage.removeItem(signOutsOwed)
 
+const settled = (entry: Owed) =>
+  setOwed(owed().filter((o) => o.userId !== entry.userId || o.token !== entry.token))
+const owe = (entry: Owed) => {
+  settled(entry)
+  setOwed([...owed(), entry])
+}
+
 // Cancelled after `ms`: a late answer could change the cookies after a newer sign-in.
 async function revoke(token: string, ms = 10_000): Promise<boolean> {
   try {
@@ -37,16 +44,14 @@ async function revoke(token: string, ms = 10_000): Promise<boolean> {
 
 export const authService: AuthService = {
   async signOut(userId) {
-    const token =
-      knownTokens.get(userId) ??
-      (await deviceSessions(10_000)
-        .then((sessions) => sessions.find((s) => s.account.userId === userId)?.token)
-        .catch(() => null)) ??
-      null
-    const rest = owed().filter((entry) => entry.userId !== userId || entry.token !== token)
-    const ended = token !== null && (await revoke(token))
-    if (token !== null) knownTokens.delete(userId)
-    setOwed(ended ? rest : [...rest, { userId, token }])
+    forgetSession()
+    const sessions = await deviceSessions(10_000).catch(() => null)
+    if (!sessions) {
+      owe({ userId, token: knownTokens.get(userId) ?? null })
+      return
+    }
+    const token = sessions.find((s) => s.account.userId === userId)?.token
+    if (token && !(await revoke(token))) owe({ userId, token })
   },
 }
 
@@ -68,12 +73,12 @@ export async function settleSignOut(): Promise<void> {
   } catch {
     return
   }
-  const left: Owed[] = []
   for (const entry of entries) {
     const token =
       entry.token ?? sessions.find((s) => s.account.userId === entry.userId)?.token ?? null
-    if (token === null || !sessions.some((s) => s.token === token)) continue
-    if (!(await revoke(token))) left.push({ userId: entry.userId, token })
+    const held = token !== null && sessions.some((s) => s.token === token)
+    const ended = !held || (await revoke(token))
+    settled(entry)
+    if (!ended) owe({ userId: entry.userId, token })
   }
-  setOwed(left)
 }

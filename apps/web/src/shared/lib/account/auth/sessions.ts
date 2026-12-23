@@ -21,6 +21,14 @@ export interface DeviceSession {
   account: SignedInAccount
 }
 
+const sessionNoted = 'keiko:sessionMade'
+
+export const sessionMayBeHeld = () => localStorage.getItem(sessionNoted) !== null
+
+export const noteSession = () => localStorage.setItem(sessionNoted, '1')
+
+export const forgetSession = () => localStorage.removeItem(sessionNoted)
+
 export const knownTokens = new Map<string, string>()
 
 export async function deviceSessions(ms = LIMIT_MS): Promise<DeviceSession[]> {

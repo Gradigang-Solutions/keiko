@@ -18,6 +18,7 @@ export async function keepReminders(
 ): Promise<ReminderState> {
   if (!device.library.accountId) return 'noAccount'
   const { bus } = device
+  if (!(await bus.query('account.get'))?.userId) return pushSupport()
   const publicKey = await bus.query('device.pushKey.get')
   if (!publicKey) return 'noServer'
   const general = await bus.query('settings.get', { section: 'general' })

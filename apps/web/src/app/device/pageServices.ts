@@ -1,6 +1,7 @@
 import type { UiService } from '@keiko/commands'
 import type { PageFiles } from '@/shared/lib/device'
 import { documentService } from '@/features/material'
+import { authService } from '@/shared/lib/account/auth/signOut'
 import { sendError } from '@/worker/errors'
 import type { PageCall, ToWorker } from '@/worker/messages'
 
@@ -8,6 +9,7 @@ export function pageServices(ui: UiService, files: PageFiles, send: (message: To
   const documents = documentService((hash) => files.get(hash))
   const services: Record<string, Record<string, (...args: never[]) => unknown>> = {
     ui: ui as never,
+    auth: authService as never,
     documents: { pages: (blobId: string) => documents.pages(blobId) },
   }
   return (message: PageCall) => {
