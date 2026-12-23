@@ -192,7 +192,7 @@ public class KeikoShell extends Plugin {
     public void askNotifications(PluginCall call) {
         String access = notificationAccess();
         if ("ask".equals(access)) {
-            requestPermissionForAlias(NOTIFICATIONS, call, "notificationsAnswered");
+            requestPermissionForAlias(NOTIFICATIONS, call, "accessAnswered");
             return;
         }
         if ("denied".equals(access)) {
@@ -207,15 +207,35 @@ public class KeikoShell extends Plugin {
     }
 
     @PermissionCallback
-    private void notificationsAnswered(PluginCall call) {
+    private void accessAnswered(PluginCall call) {
         call.resolve();
     }
 
     @PluginMethod
     public void askExact(PluginCall call) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Reminders.exact(getContext())) {
-            Uri keiko = Uri.fromParts("package", getContext().getPackageName(), null);
-            openSettings(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, keiko));
+            openSettings(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, keiko()));
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void localNetworkAccess(PluginCall call) {
+        new Thread(() -> {
+            JSObject access = new JSObject();
+            access.put("access", localNetworkAccess());
+            call.resolve(access);
+        }).start();
+    }
+
+    @PluginMethod
+    public void askLocalNetwork(PluginCall call) {
+        if (localNetworkClosed()) {
+            if (getPermissionState(LOCAL_NETWORK) != PermissionState.DENIED) {
+                requestPermissionForAlias(LOCAL_NETWORK, call, "accessAnswered");
+                return;
+            }
+            openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, keiko()));
         }
         call.resolve();
     }
@@ -266,6 +286,15 @@ public class KeikoShell extends Plugin {
             if (state != PermissionState.GRANTED) return "ask";
         }
         return Reminders.allowed(getContext()) ? "granted" : "denied";
+    }
+
+    private String localNetworkAccess() {
+        if (!localNetworkClosed() || !Server.isLocal(Server.origin(getContext()))) return "granted";
+        return getPermissionState(LOCAL_NETWORK) == PermissionState.DENIED ? "denied" : "ask";
+    }
+
+    private Uri keiko() {
+        return Uri.fromParts("package", getContext().getPackageName(), null);
     }
 
     private void openSettings(Intent settings) {

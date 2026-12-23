@@ -5,15 +5,10 @@ import { shell } from '@/shared/lib/native/shell'
 import type { VersionNotice } from '@/shared/lib/sync/versionNotice'
 import { APP_VERSION, RELEASES, updateFor } from '@/shared/lib/sync/versions'
 import type { MenuAction } from '../components/status/AccountMenu'
+import type { MenuMessage } from '../components/status/MenuNotice'
 import { reload } from '../lib/reload'
 
-export interface VersionMessage {
-  title: string
-  body: string
-  action: MenuAction | null
-}
-
-export function useVersionMessage(): (notice: VersionNotice) => VersionMessage {
+export function useVersionMessage(): (notice: VersionNotice) => MenuMessage {
   const t = useT()
   const update = (version: string | null): MenuAction => {
     const app = shell()

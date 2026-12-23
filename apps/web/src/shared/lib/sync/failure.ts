@@ -1,6 +1,7 @@
 import { CommandError } from '@keiko/commands'
 import { NEWER_APP, SyncHttpError } from '@keiko/data'
 import { messageOf } from '../errors'
+import { closedLocalNetwork } from '../native/localNetwork'
 import { unreachable } from './serverFetch'
 import type { SyncView } from './view'
 import { APP_BEHIND, SERVER_BEHIND } from './versions'
@@ -14,6 +15,12 @@ export const heldBack = (error: unknown) =>
 export function failure(error: unknown): Partial<SyncView> {
   const found = outcome(error)
   return serverAnswered(error) ? { behind: null, outdated: false, ...found } : found
+}
+
+export async function failedView(error: unknown): Promise<Partial<SyncView>> {
+  const found = failure(error)
+  if (found.state !== 'offline') return found
+  return { ...found, localNetwork: await closedLocalNetwork() }
 }
 
 const engineRefused = (error: unknown): error is CommandError =>

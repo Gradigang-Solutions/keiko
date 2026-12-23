@@ -1,23 +1,28 @@
-import { LogIn, RefreshCw, TriangleAlert } from 'lucide-react'
+import { LogIn, RefreshCw, TriangleAlert, Wifi } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { libraryLabel } from '@/shared/lib/account/library'
+import { shell } from '@/shared/lib/native/shell'
 import { useSync } from '@/shared/hooks/sync/useSync'
 import { statusLabel, statusLine, syncShare } from '@/shared/lib/sync/status'
 import { useSince } from '@/shared/hooks/sync/useSince'
 import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 import { versionNotice } from '@/shared/lib/sync/versionNotice'
+import type { SyncView } from '@/shared/lib/sync/view'
 import type { MenuAction } from '../components/status/AccountMenu'
+import type { MenuMessage } from '../components/status/MenuNotice'
 import type { StatusShown } from '../components/status/StatusTrigger'
 import { onVersionSeen, seenVersion } from '../lib/seenVersion'
 import { useAccount } from './useAccount'
 import { useOpenLibrary } from './useOpenLibrary'
-import { useVersionMessage, type VersionMessage } from './useVersionMessage'
+import { useVersionMessage } from './useVersionMessage'
 
 export function useAccountStatus(signIn: () => void): {
   shown: StatusShown
-  version: VersionMessage | null
+  version: MenuMessage | null
+  network: MenuMessage | null
   update: string | null
   primary: MenuAction
   signedIn: boolean
@@ -65,6 +70,29 @@ export function useAccountStatus(signIn: () => void): {
             run: () => sync.show({ kind: 'replaced', count: view.pending }),
           }
         : { label: t('sync.now'), icon: RefreshCw, run: () => void sync.syncNow({ asked: true }) }
+  const network = useNetworkMessage(signedIn && view.state === 'offline' ? view.localNetwork : null)
   const update = notice?.kind === 'update' ? notice.version : null
-  return { shown, version, update, primary, signedIn }
+  return { shown, version, network, update, primary, signedIn }
+}
+
+function useNetworkMessage(closed: SyncView['localNetwork']): MenuMessage | null {
+  const t = useT()
+  const sync = useSync()
+  if (!closed) return null
+  const openSettings = () =>
+    void shell()
+      ?.askLocalNetwork()
+      .catch((error: unknown) => reportFailure(t, error))
+  return {
+    title: t('sync.localNetwork'),
+    body: t('sync.localNetworkBody'),
+    action:
+      closed === 'ask'
+        ? {
+            label: t('sync.localNetworkAllow'),
+            icon: Wifi,
+            run: () => void sync.syncNow({ asked: true }),
+          }
+        : { label: t('settings.reminders.openSettings'), icon: Wifi, run: openSettings },
+  }
 }

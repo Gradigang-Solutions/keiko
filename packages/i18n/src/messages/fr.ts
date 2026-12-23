@@ -2253,6 +2253,10 @@ export const fr: Catalog = {
   'sync.appBehind': 'Mettez Keiko à jour pour synchroniser',
   'sync.appBehindBody':
     'Les modifications restent sur cet appareil et se synchroniseront une fois Keiko mis à jour.',
+  'sync.localNetwork': 'Autorisez le réseau local pour synchroniser',
+  'sync.localNetworkBody':
+    'Votre serveur est sur un réseau local. Android a besoin de votre autorisation pour que Keiko y accède.',
+  'sync.localNetworkAllow': 'Autoriser',
   'server.current': 'Serveur : {host}',
   'server.change': 'Changer',
   'server.title': 'Choisir un serveur',

@@ -13,7 +13,7 @@ export function AccountStatus({ variant = 'sidebar' }: { variant?: StatusVariant
   const [others, setOthers] = useState<Library[]>([])
   const [dialog, setDialog] = useState<null | 'signIn' | 'add'>(null)
   const [open, setOpen] = useState(false)
-  const { shown, version, update, primary } = useAccountStatus(() => setDialog('signIn'))
+  const { shown, version, network, update, primary } = useAccountStatus(() => setDialog('signIn'))
   useEffect(() => {
     if (open && update) markVersionSeen(update)
   }, [open, update])
@@ -38,6 +38,7 @@ export function AccountStatus({ variant = 'sidebar' }: { variant?: StatusVariant
           variant={variant}
           shown={shown}
           version={version}
+          network={network}
           primary={primary}
           others={others}
           onAdd={() => setDialog('add')}

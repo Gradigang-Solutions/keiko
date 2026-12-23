@@ -1,4 +1,5 @@
 import type { WebDevice } from '../device'
+import { askForLocalNetwork } from '../native/localNetwork'
 import { createDailyVersion } from './dailyVersion'
 import { keepRefusal } from './keptRefusal'
 import { createLiveChannel } from './liveChannel'
@@ -30,7 +31,10 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
     get: store.get,
     subscribe: store.subscribe,
     start: () => startTriggers(device, store, runner, live, askVersion),
-    syncNow: runner.syncNow,
+    async syncNow(options: Parameters<typeof runner.syncNow>[0] = {}) {
+      if (options.asked) await askForLocalNetwork()
+      await runner.syncNow(options)
+    },
     refresh: runner.refresh,
     show(dialog: SyncView['dialog']) {
       set({ dialog })

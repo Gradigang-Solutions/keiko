@@ -2204,6 +2204,10 @@ export const en = {
     'This server runs an older Keiko. Changes stay on this device and sync once it’s updated.',
   'sync.appBehind': 'Update Keiko to sync',
   'sync.appBehindBody': 'Changes stay on this device and sync once Keiko is updated.',
+  'sync.localNetwork': 'Allow the local network to sync',
+  'sync.localNetworkBody':
+    'Your server is on a local network. Android needs your permission for Keiko to reach it.',
+  'sync.localNetworkAllow': 'Allow',
   'server.current': 'Server: {host}',
   'server.change': 'Change',
   'server.title': 'Choose a server',

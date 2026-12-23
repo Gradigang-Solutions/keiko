@@ -2188,6 +2188,10 @@ export const ja: Catalog = {
     'このサーバーは古い Keiko を使っています。変更はこの端末に残り、更新後に同期されます。',
   'sync.appBehind': '同期するには Keiko を更新してください',
   'sync.appBehindBody': '変更はこの端末に残り、Keiko を更新すると同期されます。',
+  'sync.localNetwork': '同期するにはローカルネットワークを許可してください',
+  'sync.localNetworkBody':
+    'サーバーはローカルネットワーク上にあります。Keiko が接続するには、Android の許可が必要です。',
+  'sync.localNetworkAllow': '許可',
   'server.current': 'サーバー：{host}',
   'server.change': '変更',
   'server.title': 'サーバーを選択',

@@ -1,9 +1,15 @@
 import { DropdownMenuItem, DropdownMenuLabel } from '@keiko/ui-web/components/dropdown-menu'
 import { cn } from '@keiko/ui-web/lib/utils'
-import type { VersionMessage } from '../../hooks/useVersionMessage'
+import type { MenuAction } from './AccountMenu'
 import { MenuIcon } from './MenuIcon'
 
-export function VersionNotice({ message, warn }: { message: VersionMessage; warn: boolean }) {
+export interface MenuMessage {
+  title: string
+  body: string
+  action: MenuAction | null
+}
+
+export function MenuNotice({ message, warn }: { message: MenuMessage; warn: boolean }) {
   const { title, body, action } = message
   return (
     <>

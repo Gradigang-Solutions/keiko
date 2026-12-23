@@ -1,4 +1,5 @@
 import type { SyncProgress } from '@keiko/data'
+import type { ClosedLocalNetwork } from '../native/localNetwork'
 
 export interface SyncView {
   /** `blocked`: stored sync data this app can't read (update Keiko). */
@@ -16,6 +17,7 @@ export interface SyncView {
   behind: { version: string | null } | null
   outdated: boolean
   newer: string | null
+  localNetwork: ClosedLocalNetwork | null
   dialog:
     | null
     | { kind: 'replaced'; count: number }
@@ -46,6 +48,7 @@ export function createViewStore() {
     behind: null,
     outdated: false,
     newer: null,
+    localNetwork: null,
     dialog: null,
     watching: false,
     synced: null,

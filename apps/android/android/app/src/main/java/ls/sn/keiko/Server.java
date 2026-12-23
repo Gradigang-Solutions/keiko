@@ -74,7 +74,7 @@ final class Server {
         String host = uri.getHost();
         if (host == null || host.isEmpty()) throw new Refusal("unreachable", "No host in the address");
         try {
-            String name = IDN.toASCII(host).toLowerCase(Locale.ROOT);
+            String name = IDN.toASCII(host.replaceFirst("\\.$", "")).toLowerCase(Locale.ROOT);
             if (!NAME.matcher(name).matches() && !IPV4.matcher(name).matches()) {
                 throw new Refusal("unreachable", "Not a host name");
             }
@@ -138,9 +138,11 @@ final class Server {
         return context.getSharedPreferences("keiko", Context.MODE_PRIVATE);
     }
 
-    private static boolean isLocal(String url) {
+    static boolean isLocal(String url) {
+        String host = Uri.parse(url).getHost();
+        if (host != null && host.endsWith(".local")) return true;
         try {
-            for (InetAddress address : InetAddress.getAllByName(Uri.parse(url).getHost())) {
+            for (InetAddress address : InetAddress.getAllByName(host)) {
                 if (isLocal(address)) return true;
             }
         } catch (UnknownHostException e) {

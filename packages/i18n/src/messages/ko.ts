@@ -2157,6 +2157,10 @@ export const ko: Catalog = {
     '이 서버는 이전 버전의 Keiko를 사용합니다. 변경 사항은 이 기기에 남아 있다가 업데이트 후 동기화됩니다.',
   'sync.appBehind': '동기화하려면 Keiko를 업데이트하세요',
   'sync.appBehindBody': '변경 사항은 이 기기에 남아 있다가 Keiko를 업데이트하면 동기화됩니다.',
+  'sync.localNetwork': '동기화하려면 로컬 네트워크를 허용하세요',
+  'sync.localNetworkBody':
+    '서버가 로컬 네트워크에 있습니다. Keiko가 연결하려면 Android의 허용이 필요합니다.',
+  'sync.localNetworkAllow': '허용',
   'server.current': '서버: {host}',
   'server.change': '변경',
   'server.title': '서버 선택',

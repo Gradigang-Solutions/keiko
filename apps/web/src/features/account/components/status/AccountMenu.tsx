@@ -12,11 +12,10 @@ import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { libraryLabel, type Library } from '@/shared/lib/account/library'
 import { Meter } from '@/shared/ui/figures/Meter'
-import type { VersionMessage } from '../../hooks/useVersionMessage'
 import { Avatar } from '../Avatar'
 import { MenuIcon } from './MenuIcon'
+import { MenuNotice, type MenuMessage } from './MenuNotice'
 import type { StatusShown, StatusVariant } from './StatusTrigger'
-import { VersionNotice } from './VersionNotice'
 
 export interface MenuAction {
   label: string
@@ -28,13 +27,15 @@ export function AccountMenu({
   variant,
   shown,
   version,
+  network,
   primary,
   others,
   onAdd,
 }: {
   variant: StatusVariant
   shown: StatusShown
-  version: VersionMessage | null
+  version: MenuMessage | null
+  network: MenuMessage | null
   primary: MenuAction
   others: Library[]
   onAdd: () => void
@@ -57,7 +58,8 @@ export function AccountMenu({
           )}
         </DropdownMenuLabel>
       )}
-      {version && <VersionNotice message={version} warn={shown.outline?.tone === 'warn'} />}
+      {network && <MenuNotice message={network} warn />}
+      {version && <MenuNotice message={version} warn={shown.outline?.tone === 'warn'} />}
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={primary.run}>
         <MenuIcon icon={primary.icon} />

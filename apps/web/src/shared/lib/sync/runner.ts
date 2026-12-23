@@ -3,7 +3,7 @@ import type { WebDevice } from '../device'
 import { leavingLibrary } from '../account/leaving'
 import { settleOfflineSwitch } from '../account/switchAccount'
 import { signInUnderway } from '../account/auth/startSignIn'
-import { failure, heldBack, refusedAccount } from './failure'
+import { failedView, heldBack, refusedAccount } from './failure'
 import type { ViewStore } from './view'
 import { versionNotice } from './versionNotice'
 import { newerThanApp } from './versions'
@@ -67,7 +67,7 @@ export function createSyncRunner(
       return
     }
     const again = settled === 'active' ? await attempt(merge) : error
-    if (again) set(failure(again))
+    if (again) set(await failedView(again))
   }
 
   async function attempt(merge: boolean): Promise<SyncHttpError | undefined> {
@@ -89,7 +89,7 @@ export function createSyncRunner(
         ask = await mustAsk()
       } catch (error) {
         if (refusedAccount(error)) return error as SyncHttpError
-        set(failure(error))
+        set(await failedView(error))
         await noteServer()
         return
       }
@@ -128,7 +128,7 @@ export function createSyncRunner(
         return error as SyncHttpError
       }
       if (heldBack(error)) held = true
-      set(failure(error))
+      set(await failedView(error))
     } finally {
       await Promise.all([refresh(), noteServer()]).catch(() => {})
     }

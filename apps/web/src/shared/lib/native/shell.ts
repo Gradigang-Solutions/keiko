@@ -20,6 +20,10 @@ export interface ReminderAccess {
   exact: boolean
 }
 
+export interface LocalNetworkAccess {
+  access: 'granted' | 'ask' | 'denied'
+}
+
 export interface Shell {
   info(): Promise<ShellInfo>
   checkServer(options: { url: string }): Promise<ServerRelease & { url: string }>
@@ -37,6 +41,8 @@ export interface Shell {
   reminderAccess(): Promise<ReminderAccess>
   askNotifications(): Promise<void>
   askExact(): Promise<void>
+  localNetworkAccess(): Promise<LocalNetworkAccess>
+  askLocalNetwork(): Promise<void>
   addListener(event: 'signInLink' | 'back', listener: () => void): unknown
   addListener(event: 'reminder', listener: (tapped: { library: string }) => void): unknown
 }
