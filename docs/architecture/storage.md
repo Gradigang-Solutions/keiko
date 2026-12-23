@@ -1,6 +1,6 @@
 # Storage
 
-How Keiko stores its data on every platform (web, mobile, server), what syncs and what stays on a device, the library file, and the budgets the storage is held to.
+How Keiko stores its data on every platform (web, Android, server), what syncs and what stays on a device, the library file, and the budgets the storage is held to.
 
 Related: [data.md](data.md) · [sync.md](sync.md) · [import.md](import.md) · [server.md](server.md) · [i18n.md](i18n.md).
 
@@ -26,13 +26,12 @@ On a mid-range Android phone (the owner's), production build:
 
 | Platform | Driver | Where it runs |
 |---|---|---|
-| Web | `@sqlite.org/sqlite-wasm`, on OPFS through `opfs-sahpool` | a dedicated worker ([The web app's device in a worker](#4-the-web-apps-device-in-a-worker)) |
-| Mobile | `expo-sqlite` (`withTransactionSync`), not built yet | the app's JavaScript thread |
+| Web, Android | `@sqlite.org/sqlite-wasm`, on OPFS through `opfs-sahpool` | a dedicated worker ([The web app's device in a worker](#4-the-web-apps-device-in-a-worker)), the browser's or the Android app's WebView's |
 | Server, MCP | Node's `node:sqlite` (`DatabaseSync`) | the server process: the users' files, and each user's MCP library (`apps/mcp`, [Sessions and devices](server.md#33-sessions-and-devices)) |
 | Tests | `node:sqlite`, in memory | Vitest |
 
 - **Web**: `opfs-sahpool` works only in a worker, needs no COOP/COEP headers, and runs on every major browser since Safari 16.4. Its `oo1` API is synchronous once the pool is installed. Vite leaves the package out of dependency optimisation (`optimizeDeps.exclude`).
-- **Mobile**: `expo-sqlite` has synchronous calls and a synchronous transaction. On mobile, synchronous SQL runs on the JavaScript thread, so long work (an import step, a rebuild) goes in short transactions, as on the web.
+- **Android**: the app (`apps/android`) is the web app's build in a WebView (Chromium 111 or later), opened at the chosen server's address. That address is the storage's origin, so each server has libraries of its own on the phone.
 - **Node**: `node:sqlite` needs no flag on Node 24. Synchronous transactions, `VACUUM INTO`, user functions and aggregates work; its `backup()` is asynchronous, which suits a job. It has no custom collations: sort keys are computed in JavaScript.
 
 **The driver is synchronous.** Store transactions keep an asynchronous API (commands await `ctx.store`), and the store runs them **one at a time per database**, in a queue: a transaction is a SQLite transaction, and nothing else touches the database until it commits or rolls back. A transaction never waits on the network ([Transactions and reads](data.md#3-transactions-and-reads)). Reads from outside an open transaction wait for it; inside, the callback reads through the transaction. A long run (a recalculation) gives other work its turn at each progress report, so a cancel reaches it.
@@ -44,9 +43,9 @@ On a mid-range Android phone (the owner's), production build:
 - **Rows read are kept decoded.** Reading and decoding rows was most of a query's time, so the store keeps each row it reads or writes, decoded and frozen (readers share them), except the history (reviews, schedule changes, interactions) and the media list, which are read in windows and would take most of the memory. A table read whole stays whole. Every write goes through the same layer, inside a transaction too, so what's kept is what the database holds; a transaction that rolls back lets go of the tables it wrote, and one writing more than 1,000 rows of a table lets go of that table, read again when asked for. Index and range reads take the ids from the index, then the kept rows. On the web, the worker lets go of them all when the page is hidden: a phone reclaims a hidden tab's memory first. On the owner's library (5,972 cards), cards, notes and schedules kept take about 25 MB; in Node, Home went from 28 to 5 ms and a topic page from 93 to 20 ms.
 - **Rebuilds** of the derived tables run in one SQLite transaction ([Rebuilds](data.md#7-rebuilds)).
 - **One SQLite module per platform.** The Anki reader opens packages through its own SQLite interface (read-only, from bytes, asynchronous, import.md), its openers built on the platform's driver: the web ships one SQLite.
-- **Media** are files by their SHA-256, kept apart from the library's database: Garage on the server; on a device, a files database of the library's own lists every file (its id and size) and holds a small one's bytes (up to 1 MB, media as a rule), while a larger one (a PDF) is a file of its own (OPFS on the web, the app's files on mobile), listed once flushed. Only what's listed is on the device: a file an interruption left half written has no row. A row per file, not a file to open, flush and close: storing an import's thousands of media was most of its time on a phone. The library's database holds the `media` rows, never the bytes. A file stored for a transaction that rolls back stays, unreferenced, until the clean-up of unreferenced files. That clean-up (after a deletion for good) goes 200 files at a time, and gives their space back with SQLite's incremental vacuum a few pages at a time, the worker answering other work between steps: one VACUUM of 160 MB of media after each deck deleted held a phone's worker for minutes, a sync tapped meanwhile showing nothing.
+- **Media** are files by their SHA-256, kept apart from the library's database: Garage on the server; on a device, a files database of the library's own lists every file (its id and size) and holds a small one's bytes (up to 1 MB, media as a rule), while a larger one (a PDF) is a file of its own in OPFS, listed once flushed. Only what's listed is on the device: a file an interruption left half written has no row. A row per file, not a file to open, flush and close: storing an import's thousands of media was most of its time on a phone. The library's database holds the `media` rows, never the bytes. A file stored for a transaction that rolls back stays, unreferenced, until the clean-up of unreferenced files. That clean-up (after a deletion for good) goes 200 files at a time, and gives their space back with SQLite's incremental vacuum a few pages at a time, the worker answering other work between steps: one VACUUM of 160 MB of media after each deck deleted held a phone's worker for minutes, a sync tapped meanwhile showing nothing.
 
-**On the web:**
+**In a browser:**
 
 - **One tab at a time.** `opfs-sahpool` opens the database exclusively; Keiko runs in one tab at a time (the `keiko:app` Web Lock), and a second tab shows "Keiko is open in another tab".
 - **Safari** 16.4 and later. The larger iOS risk is eviction: the app asks for persistent storage and tells the user when it's refused.
@@ -73,10 +72,10 @@ On a mid-range Android phone (the owner's), production build:
 
 ## 4. The web app's device in a worker
 
-`opfs-sahpool` only works in a worker, so on the web the **device** (the store, the bus, the sync engine, and the services that need no DOM: AI providers, files, the Anki reader) runs there. The page keeps React, the router, the keyboard, and what needs the window: WebAuthn sign-in, file pickers, audio playback, notifications. Mobile has no such split; the store is the shared part, not where it runs.
+`opfs-sahpool` only works in a worker, so the **device** (the store, the bus, the sync engine, and the services that need no DOM: AI providers, files, the Anki reader) runs there. The page keeps React, the router, the keyboard, and what needs the window: WebAuthn sign-in, file pickers, audio playback, notifications, and the Android app's native side.
 
 - **The bus is reached by messages.** `execute` and `query` take and return plain data, so they cross `postMessage` as they are. Files the user picks travel as `File` objects; progress and cancel cross as a call id.
-- **Screens read through queries only** (`useQueries`), which ask again when the worker says a table one of them read changed. Mobile's screens read through the same queries.
+- **Screens read through queries only** (`useQueries`), which ask again when the worker says a table one of them read changed.
 - **Invalidation is by table**: a grade writes reviews and schedules, so every mounted query reading either asks again.
 - **Accounts.** The web app signs in with cookies on its own origin, several accounts' sessions held, one active (Better Auth's multi-session). Ceremonies stay on the page (WebAuthn needs the window), and the worker's same-origin requests carry the same cookies, so sync in the worker is signed in with no token passed. The page tells the worker which account is active, and the worker closes one account's database and opens the other's, only between its own operations.
 - **`ui.*` actions** go from the worker's bus back to the page.
