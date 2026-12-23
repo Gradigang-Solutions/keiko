@@ -1,11 +1,11 @@
-import type { SyncHttpError } from '@keiko/data'
+import { compareVersions, type SyncHttpError } from '@keiko/data'
 import type { WebDevice } from '../device'
 import { leavingLibrary } from '../account/leaving'
 import { settleOfflineSwitch } from '../account/switchAccount'
 import { signInUnderway } from '../account/auth/startSignIn'
 import { failure, heldBack, refusedAccount } from './failure'
 import type { ViewStore } from './view'
-import { APP_VERSION, compareVersions } from './versions'
+import { APP_VERSION } from './versions'
 
 const MERGE_CHOSEN = 'attachMerge'
 
@@ -21,6 +21,7 @@ export function createSyncRunner(
   let asked = false
   /** A failure was shown and no sync worked since: the next ones fail quietly. */
   let failing = false
+  let refused: 'app' | 'server' | null = null
   let wasFull = false
   let finished: { incoming: number } | null = null
   let quiet = false
@@ -93,9 +94,10 @@ export function createSyncRunner(
     set({ state: 'syncing', reason: null })
     try {
       const result = await bus.execute('sync.run')
-      set({ state: 'idle', expired: false, full: (result.filesWaiting ?? 0) > 0, behind: null })
+      const full = (result.filesWaiting ?? 0) > 0
+      set({ state: 'idle', expired: false, full, behind: null, outdated: false })
       const server = await device.serverVersion()
-      set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 })
+      set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 ? server : null })
       if (result.status === 'synced') finished = { incoming: result.incoming }
       // Once the library is attached (it has a generation), the choice has done its work.
       if (
@@ -159,17 +161,20 @@ export function createSyncRunner(
       } else if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
       wasFull = view.full
     } else if (view.state === 'failed') {
-      if (byUser || !failing) {
+      const refusal = view.outdated ? 'app' : view.behind ? 'server' : null
+      if (byUser || !failing || (refusal && refusal !== refused)) {
         set({
           notice: {
             at,
             kind: 'failed',
             ...(view.reason ? { reason: view.reason } : {}),
             ...(view.behind ? { behind: view.behind } : {}),
+            ...(view.outdated ? { outdated: true } : {}),
           },
         })
       }
       failing = true
+      refused = refusal
     } else if (view.state === 'offline' && byUser) {
       set({ notice: { at, kind: 'offline' } })
     }

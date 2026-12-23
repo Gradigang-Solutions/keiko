@@ -50,6 +50,7 @@ Versions and changelogs come from changesets (`docs/releases.md`): every package
 
 - Every pull request that changes a package carries a changeset; CI fails one without. Write them with `pnpm exec changeset add -m "<note>" --<bump> <packages>`, never the prompt.
 - A change users notice: one changeset for `@keiko/app` saying what they notice, starting with its kind (`feature:`, `enhancement:`, `fix:` or `security:`), plus one for the packages it touches with the technical note. Internal work: `pnpm exec changeset add --empty`.
+- A change that breaks app or server for the other writes `>=next` in `release/package.json`'s `compatibility` (`docs/releases.md`).
 - Changing stored data (layout, row shapes, Postgres tables) can't be undone: say so in the app's note, add the last release's frozen copy, ship an RC first.
 - Changesets wait on `main` until I run the Release workflow, which commits the versions to the branch and tags them. Never merge a pull request, run the Release workflow or move tags yourself: releasing is my call.
 

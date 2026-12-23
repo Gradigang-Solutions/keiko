@@ -2215,6 +2215,9 @@ export const fr: Catalog = {
     'Ce serveur utilise une version plus ancienne de Keiko ({version}). Les modifications restent sur cet appareil et se synchroniseront après sa mise à jour.',
   'sync.serverBehindUnknown':
     'Ce serveur utilise une version plus ancienne de Keiko. Les modifications restent sur cet appareil et se synchroniseront après sa mise à jour.',
+  'sync.appBehind': 'Mettez Keiko à jour pour synchroniser',
+  'sync.appBehindBody':
+    'Les modifications restent sur cet appareil et se synchroniseront une fois Keiko mis à jour.',
   'app.updateAvailable': 'Une nouvelle version de Keiko est disponible',
   'app.reload': 'Recharger',
   'settings.storage': 'Stockage',

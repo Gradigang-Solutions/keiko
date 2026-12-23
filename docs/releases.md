@@ -17,12 +17,25 @@ A pull request that changes a package carries a changeset in `.changeset/`; CI f
 - The app's note starts with its kind, which picks its group in the release notes: `feature:` (something new), `enhancement:` (something that works better), `fix:` or `security:`. CI fails an app changeset without one (`pnpm run check:changesets`).
 - Internal work (refactors, tests, tooling) gets an empty one: `pnpm exec changeset add --empty`.
 - A change to stored data (the device layout, row shapes, the server's Postgres tables) says so in the app's note. Such a release can't be rolled back once devices have opened it, so it goes through a release candidate first.
+- A change that breaks app or server for the other writes `>=next` in `release/package.json` ([Breaking changes between app and server](#breaking-changes-between-app-and-server)).
+
+## Breaking changes between app and server
+
+App and server sync when each one's version is in the range the other states, whichever is newer. The ranges are in [`release/package.json`](../release/package.json), beside the version: `compatibility.server` is the servers the app works with, `compatibility.app` the apps the server accepts. They are [npm ranges](https://github.com/npm/node-semver#ranges), in which a candidate counts as a version like any other.
+
+`next` in a range stands for the release being prepared, whose number isn't known yet. A pull request that changes what app and server exchange sets the ranges in the same change:
+
+| The release | `server` | `app` |
+|---|---|---|
+| Adds an optional field, or an endpoint the app can do without | same | same |
+| Adds a table or a value of a known field, or an endpoint the app needs | `>=next` | same |
+| Changes or removes something older apps use | `>=next`, if the app can't use the old way | `>=next` |
 
 ## Releasing
 
 Changesets wait on `main` until a release. The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs by hand: Actions → Release → Run workflow (`gh workflow run release.yml --ref main`).
 
-- It applies the waiting changesets (`changeset version`) and pushes the new versions and changelogs to `main` as a **Version packages** commit, so one release gathers every change since the last.
+- It applies the waiting changesets (`changeset version`), writes the version it releases in place of `next` in `release/package.json`, and pushes the new versions and changelogs to `main` as a **Version packages** commit, so one release gathers every change since the last.
 - It creates the tags that don't exist yet and the GitHub Release for the app's version. Running it with nothing waiting changes nothing.
 - A ruleset keeps `main` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
 
@@ -40,7 +53,9 @@ A release that changes stored data is rehearsed as a candidate first:
 2. Changes keep reaching `main` as usual, and the preview follows them.
 3. To finish, a pull request exits pre-release mode (`pnpm exec changeset pre exit`), and the next release is the final version, with every changeset from the candidates.
 
-A fix production needs during a candidate can't come from `main`. It goes on a branch named `release/<version>` from the production tag (`git switch -c release/0.2 v0.2.1`), with a changeset, and the Release workflow runs on that branch (`--ref release/0.2`) to release `v0.2.2` from there. A pull request then brings the fix to `main`, with the same changeset.
+A candidate puts its own version in place of `next` (`>=0.8.0-rc.0`), which the final version satisfies too. The preview reads `next` as the current version of `main`, so a break is only detected there from the next candidate on.
+
+A fix production needs during a candidate can't come from `main`. It goes on a branch named `release/<version>` from the production tag (`git switch -c release/0.2 v0.2.1`), with a changeset, and the Release workflow runs on that branch (`--ref release/0.2`) to release `v0.2.2` from there. A pull request then brings the fix to `main`, with the same changeset; if the fix breaks app or server for the other, its range on `main` is `0.2.2 || >=next`.
 
 ## Deploying
 

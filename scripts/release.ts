@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
+import { readRelease } from '@keiko/data'
 import { rewriteSection } from './changelog/section.ts'
 
 const root = join(import.meta.dirname, '..')
@@ -87,9 +88,17 @@ function groupAppChangelog() {
   if (!version.includes('-')) rmSync(highlights, { force: true })
 }
 
+function resolveNext() {
+  const file = join(app, 'package.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  const { compatibility } = readRelease(manifest)
+  writeFileSync(file, `${JSON.stringify({ ...manifest, compatibility }, null, 2)}\n`)
+}
+
 function versionPackages() {
   run('pnpm', 'exec', 'changeset', 'version')
   groupAppChangelog()
+  resolveNext()
   git('add', '-A')
   git('commit', '-m', branch === 'main' ? 'Version packages' : `Version packages (${branch})`)
   git('push', 'origin', `HEAD:${branch}`)

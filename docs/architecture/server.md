@@ -106,7 +106,7 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 - **A lost reply** changes nothing: the rows push again, and the server keeps only versions newer than its own.
 - **Limits**: request size (devices send about 8 MB at most, the server takes 32 MB), sync requests per minute per user. Over a limit, a clear refusal the device shows; nothing is half-stored.
 - **Live sync**: `GET /sync/events` tells a user's open devices when their library changed ([Live channel](#41-live-channel)).
-- **Its release**: every reply carries the server's Keiko version in `Keiko-Version` (also `GET /version`, public). The app compares it with its own: it doesn't sync with an older server, and offers to reload when the server is newer ([Limits & edge cases](sync.md#7-limits--edge-cases)).
+- **Its version**: every reply carries the server's Keiko version in `Keiko-Version` and the range of app versions it accepts in `Keiko-Compatible-App` (both also from `GET /version`, public). The app syncs when the server's version is in the app's range and its own is in the server's, and offers to reload when the server is newer ([Limits & edge cases](sync.md#7-limits--edge-cases)).
 
 ### 4.1 Live channel
 

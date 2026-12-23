@@ -62,6 +62,7 @@ export function statusLabel(view: SyncView, since: string | null, t: T): string 
     case 'blocked':
       return t('sync.blocked')
     case 'failed':
+      if (view.outdated) return t('sync.appBehind')
       return t(view.behind ? 'sync.serverBehind' : 'sync.failed')
     case 'signedOut':
       return t(view.expired ? 'sync.signInAgain' : 'sync.signedOut')

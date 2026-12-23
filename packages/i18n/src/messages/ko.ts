@@ -2122,6 +2122,8 @@ export const ko: Catalog = {
     '이 서버는 이전 버전의 Keiko({version})를 사용합니다. 변경 사항은 이 기기에 남아 있다가 업데이트 후 동기화됩니다.',
   'sync.serverBehindUnknown':
     '이 서버는 이전 버전의 Keiko를 사용합니다. 변경 사항은 이 기기에 남아 있다가 업데이트 후 동기화됩니다.',
+  'sync.appBehind': '동기화하려면 Keiko를 업데이트하세요',
+  'sync.appBehindBody': '변경 사항은 이 기기에 남아 있다가 Keiko를 업데이트하면 동기화됩니다.',
   'app.updateAvailable': 'Keiko 새 버전이 있습니다',
   'app.reload': '새로고침',
   'settings.storage': '저장 공간',
