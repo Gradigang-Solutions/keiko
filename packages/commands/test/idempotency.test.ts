@@ -195,6 +195,10 @@ function repeatable(ids: Ids) {
         statsCardIds: fc.shuffledSubarray(['figures', 'history', 'topics'], { minLength: 1 }),
       }),
     ),
+    call(
+      'stats.layout.set',
+      fc.constant({ cards: [{ id: STATS_CARD, kind: 'answers', width: 2, height: 2 }] }),
+    ),
     call('stats.layout.reset', fc.constant(undefined)),
     call('shortcut.update', fc.constant({ commandId: 'app.undo', keys: 'Mod+Shift+U' })),
     call('shortcut.reset', fc.constant({ commandId: 'app.undo' })),

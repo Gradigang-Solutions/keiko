@@ -112,6 +112,7 @@ Other scripts (Japanese, Chinese, Korean, Arabic) take their own fonts beside th
 A grid of cards on four columns (two under `lg`, one on a phone) in 120 px rows with 16 px gaps. Cards keep the user's order and never overlap; a figure strip or table takes only the rows it needs.
 
 - Edit mode: dashed borders, and a bar on each card to move, edit or remove it; the corner resizes. Arrows on the grip move a card, Shift + arrows resize it.
+- Changes are saved as they are made. Reset puts the page back as it was when editing began, with an Undo in its message; Default layout asks first.
 - Dragging: the held card floats, the others dim and make room. Dashed outlines show where it can go, the nearest one filled in the accent; an outline covers empty space or a whole card, never part of one.
 - A new card takes the topmost gap it fits. Compact reorders the cards so the page takes the fewest rows it can find, with what stays empty at the bottom.
 - Shares (answers, stages) are bars, a donut with its total in the middle, or one split bar, each with every value written out. Rankings (decks, topics) are a table or bars. Zero shares are left out; tiny ones read "<0.01%".

@@ -209,11 +209,9 @@ export const statsCardChanges = optional(sizeSchemas).extend(
   clearable({ title, ...optionSchemas }).shape,
 )
 
-const storedCard = newStatsCard.extend({
-  id: z.string().min(1),
-  width: sizeSchemas.width,
-  height: sizeSchemas.height,
-})
+export const wholeStatsCard = newStatsCard
+  .extend({ id: z.string().min(1), width: sizeSchemas.width, height: sizeSchemas.height })
+  .strict() as unknown as z.ZodType<StatsCard, StatsCard>
 const storedLayout = z.object({ cards: z.array(z.unknown()) })
 
 export function statsCardProblem(card: StatsCard): string | null {
@@ -264,8 +262,8 @@ export interface StoredStatsCard {
 
 function readCard(raw: unknown): StoredStatsCard {
   const id = z.object({ id: z.string().min(1) }).safeParse(raw)
-  const parsed = storedCard.strict().safeParse(raw)
-  const card = parsed.success ? (parsed.data as StatsCard) : null
+  const parsed = wholeStatsCard.safeParse(raw)
+  const card = parsed.success ? parsed.data : null
   return {
     id: id.success ? id.data.id : null,
     raw,

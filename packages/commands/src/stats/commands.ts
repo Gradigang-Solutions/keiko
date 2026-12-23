@@ -11,6 +11,7 @@ import {
   STATS_LAYOUT,
   statsCardChanges,
   statsCardProblem,
+  wholeStatsCard,
   type StatsCard,
   type StoredStatsCard,
 } from './layout.ts'
@@ -148,6 +149,32 @@ const statsLayoutArrange = defineCommand({
   },
 })
 
+const statsLayoutSet = defineCommand({
+  id: 'stats.layout.set',
+  title: 'Set stats page layout',
+  schema: z.object({
+    cards: z
+      .array(wholeStatsCard)
+      .max(MAX_STATS_CARDS)
+      .refine(
+        (cards) => new Set(cards.map((card) => card.id)).size === cards.length,
+        'Each id once',
+      )
+      .describe('The whole page, as stats.layout.get gives it.'),
+  }),
+  writes: true,
+  ai: 'never',
+  async execute({ cards }, ctx) {
+    const { custom, cards: stored } = await readStatsLayout(ctx.store)
+    const next = cards.map(checked)
+    stored.forEach((card, place) => {
+      if (!card.card) next.splice(place, 0, card)
+    })
+    const raw = (list: readonly StoredStatsCard[]) => list.map((card) => card.raw)
+    if (!custom || !sameJson(raw(stored), raw(next))) await saveCards(ctx, next)
+  },
+})
+
 const statsLayoutReset = defineCommand({
   id: 'stats.layout.reset',
   title: 'Reset stats page',
@@ -166,5 +193,6 @@ export const commands = [
   statsCardMove,
   statsCardDelete,
   statsLayoutArrange,
+  statsLayoutSet,
   statsLayoutReset,
 ] as const
