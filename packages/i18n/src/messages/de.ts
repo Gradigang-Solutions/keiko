@@ -50,6 +50,10 @@ export const de: Catalog = {
   'signIn.title': 'Anmelden zum Synchronisieren',
   'signIn.body': 'Melde dich an, um diese Bibliothek auf all deinen Geräten zu haben.',
   'signIn.browser': 'Anmelden',
+  'signIn.retrying': 'Der Server ist nicht erreichbar. Keiko versucht es eine Minute lang weiter.',
+  'signIn.otherLibrary':
+    'Du bist angemeldet. Die Bibliothek dieses Kontos ist eine andere als diese.',
+  'signIn.openLibrary': 'Bibliothek öffnen',
   'signIn.passkey': 'Mit einem Passkey anmelden',
   'signIn.or': 'oder',
   'signIn.createPasskey': 'Konto mit einem Passkey erstellen',

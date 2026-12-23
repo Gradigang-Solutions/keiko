@@ -50,6 +50,10 @@ export const ja: Catalog = {
   'signIn.title': 'サインインして同期',
   'signIn.body': 'サインインすると、このライブラリをすべてのデバイスで使えます。',
   'signIn.browser': 'サインイン',
+  'signIn.retrying': 'サーバーに接続できません。Keikoは1分間、接続を試み続けます。',
+  'signIn.otherLibrary':
+    'サインインしました。そのアカウントのライブラリは、このライブラリとは別のものです。',
+  'signIn.openLibrary': 'ライブラリを開く',
   'signIn.passkey': 'パスキーでサインイン',
   'signIn.or': 'または',
   'signIn.createPasskey': 'パスキーでアカウントを作成',

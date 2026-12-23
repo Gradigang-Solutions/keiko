@@ -2,11 +2,12 @@ import { CommandError, type SignedInAccount } from '@keiko/commands'
 import type { WebDevice } from '@/shared/lib/device'
 import { currentAccount, noteSession } from '@/shared/lib/account/auth/sessions'
 import { dropInvite } from '@/shared/lib/account/auth/invite'
-import { signInSettled } from '@/shared/lib/account/auth/startSignIn'
+import { signInNote, signInSettled } from '@/shared/lib/account/auth/startSignIn'
 import { reloadLibrary } from './openLibrary'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 import { deviceName } from './deviceName'
 import { setLeaving } from '@/shared/lib/account/leaving'
+import type { Library } from '@/shared/lib/account/library'
 
 export const isAnotherLibrary = (error: unknown) =>
   error instanceof CommandError && error.data?.['reason'] === 'anotherLibrary'
@@ -14,7 +15,6 @@ export const isAnotherLibrary = (error: unknown) =>
 export async function finishSignIn(device: WebDevice, account: SignedInAccount): Promise<void> {
   const { bus } = device
   await bus.execute('account.signIn', { account })
-  signInSettled()
   dropInvite()
   await device.registry.setProfile(account.userId, {
     name: account.name,
@@ -28,10 +28,11 @@ export async function finishSignIn(device: WebDevice, account: SignedInAccount):
     .catch((error: unknown) => console.error(error))
 }
 
-export async function routeSignIn(
+export async function recordSignIn(
   device: WebDevice,
   account: SignedInAccount,
-): Promise<'here' | 'elsewhere'> {
+  note: number,
+): Promise<Library | null> {
   const { registry } = device
   noteSession()
   // The registry's: attached or renamed since the app started, perhaps.
@@ -40,7 +41,8 @@ export async function routeSignIn(
   if (own?.id === library.id || (!own && library.accountId === null)) {
     if (!own) await registry.attach(library.id, account.userId)
     await finishSignIn(device, account)
-    return 'here'
+    signInSettled(note)
+    return null
   }
   const target = own ?? (await registry.libraryFor(account.userId))
   await registry.setProfile(account.userId, {
@@ -48,10 +50,24 @@ export async function routeSignIn(
     email: account.email,
     image: account.image,
   })
-  await registry.switchTo(target.id)
-  setLeaving(true)
-  signInSettled()
+  return target
+}
+
+export async function routeSignIn(
+  device: WebDevice,
+  account: SignedInAccount,
+): Promise<'here' | 'elsewhere'> {
+  const note = signInNote()
+  const other = await recordSignIn(device, account, note)
+  if (!other) return 'here'
+  await leaveFor(device, other, note)
   return 'elsewhere'
+}
+
+export async function leaveFor(device: WebDevice, library: Library, note: number): Promise<void> {
+  await device.registry.switchTo(library.id)
+  setLeaving(true)
+  signInSettled(note)
 }
 
 export async function goToActiveAccount(device: WebDevice): Promise<void> {

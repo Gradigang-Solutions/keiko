@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { signInUnderway } from '@/shared/lib/account/auth/startSignIn'
 import { shell } from '@/shared/lib/native/shell'
 import { useSignIn } from '../../hooks/useSignIn'
@@ -14,8 +15,12 @@ export function SignInPanel({
   recovery?: boolean
 }) {
   const signIn = useSignIn(onDone)
-  if (shell())
-    return <BrowserSignInButton busy={signIn.busy} error={signIn.error} onSignIn={signIn.browser} />
+  const app = shell()
+  const { busy } = signIn
+  useEffect(() => {
+    if (app) onState?.({ view: 'main', busy })
+  }, [app, busy, onState])
+  if (app) return <BrowserSignInButton busy={busy} error={signIn.error} onSignIn={signIn.browser} />
   return (
     <SignInForm
       signIn={signIn}

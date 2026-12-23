@@ -50,6 +50,10 @@ export const es: Catalog = {
   'signIn.title': 'Inicia sesión para sincronizar',
   'signIn.body': 'Inicia sesión para tener esta biblioteca en todos tus dispositivos.',
   'signIn.browser': 'Iniciar sesión',
+  'signIn.retrying':
+    'No se puede conectar con el servidor. Keiko sigue intentándolo durante un minuto.',
+  'signIn.otherLibrary': 'Has iniciado sesión. La biblioteca de esa cuenta es distinta de esta.',
+  'signIn.openLibrary': 'Abrir biblioteca',
   'signIn.passkey': 'Iniciar sesión con una llave de acceso',
   'signIn.or': 'o',
   'signIn.createPasskey': 'Crear una cuenta con una llave de acceso',

@@ -46,10 +46,11 @@ export async function finishBrowserSignIn(link: string): Promise<BrowserSignIn> 
   const code = codeIn(link, { challenge: await challengeOf(verifier), app: name })
   if (!code) return 'ignored'
   const before = await heldSessions()
-  noteSignIn(before)
+  if (before === 'unknown') return 'unreachable'
+  const note = noteSignIn(before)
   const outcome = await redeem(code, verifier)
   if (outcome === 'signedIn') noteSignIn(before)
-  else signInSettled()
+  else signInSettled(note)
   if (outcome !== 'unreachable') dropVerifier(verifier)
   return outcome
 }

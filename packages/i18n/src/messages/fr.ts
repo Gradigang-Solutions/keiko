@@ -50,6 +50,10 @@ export const fr: Catalog = {
   'signIn.title': 'Se connecter pour synchroniser',
   'signIn.body': 'Connectez-vous pour retrouver cette bibliothèque sur tous vos appareils.',
   'signIn.browser': 'Se connecter',
+  'signIn.retrying': 'Le serveur est injoignable. Keiko réessaie pendant une minute.',
+  'signIn.otherLibrary':
+    'Vous êtes connecté. La bibliothèque de ce compte est distincte de celle-ci.',
+  'signIn.openLibrary': 'Ouvrir la bibliothèque',
   'signIn.passkey': 'Se connecter avec une clé d’accès',
   'signIn.or': 'ou',
   'signIn.createPasskey': 'Créer un compte avec une clé d’accès',

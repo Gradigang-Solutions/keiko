@@ -46,7 +46,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStop() {
         super.onStop();
-        CookieManager.getInstance().flush();
+        if (bridge != null) CookieManager.getInstance().flush();
     }
 
     private CapConfig configFor(Uri origin) {

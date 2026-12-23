@@ -28,7 +28,13 @@ const underway = 'keiko:signingIn'
 
 export const signInUnderway = () => sessionStorage.getItem(underway) !== null
 
-export const signInSettled = () => sessionStorage.removeItem(underway)
+let notes = 0
+
+export const signInNote = () => notes
+
+export function signInSettled(note = notes): void {
+  if (note === notes) sessionStorage.removeItem(underway)
+}
 
 function sessionComing() {
   noteSession()
@@ -42,9 +48,10 @@ export const heldSessions = (): Promise<HeldSessions> =>
     .then((sessions) => sessions.map((session) => session.token))
     .catch(() => 'unknown' as const)
 
-export function noteSignIn(before: HeldSessions): void {
+export function noteSignIn(before: HeldSessions): number {
   sessionStorage.setItem(underway, JSON.stringify(before))
   sessionComing()
+  return ++notes
 }
 
 export async function sessionMade(sessions: DeviceSession[]): Promise<DeviceSession | null> {

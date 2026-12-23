@@ -50,6 +50,10 @@ export const it: Catalog = {
   'signIn.title': 'Accedi per sincronizzare',
   'signIn.body': 'Accedi per avere questa libreria su tutti i tuoi dispositivi.',
   'signIn.browser': 'Accedi',
+  'signIn.retrying': 'Il server non è raggiungibile. Keiko continua a provare per un minuto.',
+  'signIn.otherLibrary':
+    'Hai effettuato l’accesso. La libreria di quell’account è separata da questa.',
+  'signIn.openLibrary': 'Apri libreria',
   'signIn.passkey': 'Accedi con una passkey',
   'signIn.or': 'oppure',
   'signIn.createPasskey': 'Crea un account con una passkey',
