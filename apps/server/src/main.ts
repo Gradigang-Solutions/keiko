@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { serve } from '@hono/node-server'
+import { readRelease, type Release } from '@keiko/data'
 import { Pool } from 'pg'
 import { z } from 'zod'
 import { REGISTRATION_MODES } from './admin/registration.ts'
@@ -96,15 +97,15 @@ function every(ms: number, task: () => Promise<void>) {
 
 const pool = new Pool({ connectionString: env.DATABASE_URL })
 
-function releaseVersion(): string | undefined {
+function ownRelease(): Release | undefined {
   try {
-    const release = new URL('../../../release/package.json', import.meta.url)
-    return (JSON.parse(readFileSync(release, 'utf8')) as { version?: string }).version
+    const manifest = new URL('../../../release/package.json', import.meta.url)
+    return readRelease(JSON.parse(readFileSync(manifest, 'utf8')) as Release)
   } catch {
     return undefined
   }
 }
-const version = releaseVersion()
+const release = ownRelease()
 
 const { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles } = createServer({
   pool,
@@ -116,7 +117,7 @@ const { app, auth, files, libraries, mcpLibraries, live, reminders, collectFiles
   trustedOrigins: env.TRUSTED_ORIGINS,
   providers: env.providers,
   ...(env.REGISTRATION ? { registration: env.REGISTRATION } : {}),
-  ...(version ? { version } : {}),
+  ...(release ? { release } : {}),
   files: {
     endpoint: env.S3_ENDPOINT,
     publicEndpoint: env.S3_PUBLIC_ENDPOINT,

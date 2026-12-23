@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readRelease, type Release } from '../../packages/data/src/sync/compatibility.ts'
 
 const conditions = ['@keiko/source', 'module', 'browser', 'development|production']
 
@@ -18,12 +19,17 @@ const workerBuild = (name: string) =>
     'index.js',
   )
 
-const app = JSON.parse(
-  readFileSync(new URL('../../release/package.json', import.meta.url), 'utf8'),
-) as { version: string }
+const release = readRelease(
+  JSON.parse(
+    readFileSync(new URL('../../release/package.json', import.meta.url), 'utf8'),
+  ) as Release,
+)
 
 export default defineConfig({
-  define: { 'import.meta.env.KEIKO_VERSION': JSON.stringify(app.version) },
+  define: {
+    'import.meta.env.KEIKO_VERSION': JSON.stringify(release.version),
+    'import.meta.env.KEIKO_COMPATIBILITY': JSON.stringify(release.compatibility),
+  },
   resolve: {
     conditions,
     alias: {

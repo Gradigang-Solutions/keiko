@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { createSyncService, OLDEST_APP, PROTOCOL } from '@keiko/data'
+import { createSyncService, type Release } from '@keiko/data'
 import { createMcpLibraries } from '@keiko/mcp'
 import { createSqliteLibraries } from '@keiko/store-sqlite/server'
 import { getMigrations } from 'better-auth/db/migration'
@@ -41,7 +41,7 @@ export interface ServerConfig extends Omit<
   publicPerMinute?: number
   /** Without it, no reminders are sent. */
   push?: PushSender
-  version?: string
+  release?: Release
 }
 
 // Set by the proxy in front, overwriting what the client sent; without one, every client shares one limit.
@@ -95,9 +95,9 @@ export function createServer(config: ServerConfig) {
   const app = new Hono()
   app.use('*', async (c, next) => {
     await next()
-    if (config.version) c.res.headers.set('Keiko-Version', config.version)
-    c.res.headers.set('Keiko-Protocol', String(PROTOCOL))
-    c.res.headers.set('Keiko-Oldest-App', String(OLDEST_APP))
+    if (!config.release) return
+    c.res.headers.set('Keiko-Version', config.release.version)
+    c.res.headers.set('Keiko-Compatible-App', config.release.compatibility.app)
   })
   app.use('*', sameAccount(auth))
 
@@ -112,7 +112,10 @@ export function createServer(config: ServerConfig) {
     }
   })
   app.get('/version', (c) =>
-    c.json({ version: config.version ?? null, protocol: PROTOCOL, oldestApp: OLDEST_APP }),
+    c.json({
+      version: config.release?.version ?? null,
+      app: config.release?.compatibility.app ?? null,
+    }),
   )
   // Better Auth matches requests on its public path: a proxy serving the API under a path strips
   // it, so it's put back.

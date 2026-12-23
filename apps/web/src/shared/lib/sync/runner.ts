@@ -1,11 +1,11 @@
-import type { SyncHttpError } from '@keiko/data'
+import { compareVersions, type SyncHttpError } from '@keiko/data'
 import type { WebDevice } from '../device'
 import { leavingLibrary } from '../account/leaving'
 import { settleOfflineSwitch } from '../account/switchAccount'
 import { signInUnderway } from '../account/auth/startSignIn'
 import { failure, heldBack, refusedAccount } from './failure'
 import type { ViewStore } from './view'
-import { APP_VERSION, compareVersions } from './versions'
+import { APP_VERSION } from './versions'
 
 const MERGE_CHOSEN = 'attachMerge'
 
