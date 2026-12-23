@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { afterEach, expect, test, vi } from 'vitest'
+import { pool } from './syncBackend.ts'
 import { testServer, URL as SERVER } from './testServer.ts'
 
 const server = testServer({ google: true })
@@ -129,4 +130,33 @@ test('a provider’s return is kept apart too', async () => {
   expect(made.split('; ').filter((cookie) => !cookie.startsWith(prefix))).toEqual([])
   expect(await userOf(made, apart)).toBe(userId)
   expect(await userOf(browser)).toBe(userId)
+})
+
+test('a malformed challenge is refused and leaves the browser signed in', async () => {
+  const subject = randomUUID()
+  const { userId } = await server.signUp(subject)
+  const browser = await signIn(subject)
+
+  const refused = await request('/auth/sign-in/social', {
+    cookie: browser,
+    headers: { 'x-keiko-app-sign-in': 'short' },
+    body: { provider: 'google', idToken: { token: subject } },
+  })
+
+  expect(refused.status).toBe(400)
+  expect(refused.headers.getSetCookie()).toEqual([])
+  expect(await userOf(browser)).toBe(userId)
+})
+
+test('a sign-in older than ten minutes gives no code', async () => {
+  const subject = randomUUID()
+  const { userId } = await server.signUp(subject)
+  const made = await signIn(subject, '', apart)
+  await pool.query(
+    `UPDATE session SET "createdAt" = "createdAt" - interval '11 minutes' WHERE "userId" = $1`,
+    [userId],
+  )
+  expect(await userOf(made, apart)).toBe(userId)
+
+  expect((await askCode(made)).status).toBe(401)
 })
