@@ -57,8 +57,13 @@ public class KeikoShell extends Plugin {
 
     @PluginMethod
     public void openBrowser(PluginCall call) {
+        Uri url = Uri.parse(call.getString("url", "")).normalizeScheme();
+        if (!"https".equals(url.getScheme()) || url.getHost() == null || url.getHost().isEmpty()) {
+            call.reject("Not an https address", "insecure");
+            return;
+        }
         try {
-            new CustomTabsIntent.Builder().build().launchUrl(getActivity(), Uri.parse(call.getString("url", "")));
+            new CustomTabsIntent.Builder().build().launchUrl(getActivity(), url);
             call.resolve();
         } catch (ActivityNotFoundException e) {
             call.reject("No browser on this phone");
@@ -68,13 +73,16 @@ public class KeikoShell extends Plugin {
     private void check(PluginCall call, boolean mayAsk) {
         try {
             String url = Server.addressOf(call.getString("url", ""));
-            if (mayAsk && localNetworkClosed() && Server.isLocal(url)) {
+            JSObject found = Server.check(url, mayAsk && localNetworkClosed());
+            if (found == null) {
                 requestPermissionForAlias(LOCAL_NETWORK, call, "localNetworkAnswered");
             } else {
-                call.resolve(Server.check(url));
+                call.resolve(found);
             }
         } catch (Server.Refusal refusal) {
             call.reject(refusal.getMessage(), refusal.code);
+        } catch (RuntimeException e) {
+            call.reject(String.valueOf(e.getMessage()), "unreachable");
         }
     }
 

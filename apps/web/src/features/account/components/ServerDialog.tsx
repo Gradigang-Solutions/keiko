@@ -25,7 +25,7 @@ export function ServerDialog({
           <DialogTitle>{t('server.title')}</DialogTitle>
           <DialogDescription>{t('server.body')}</DialogDescription>
         </DialogHeader>
-        <ServerForm leaving={leaving} onClose={onClose} />
+        <ServerForm open={open} leaving={leaving} onClose={onClose} />
       </DialogContent>
     </Dialog>
   )

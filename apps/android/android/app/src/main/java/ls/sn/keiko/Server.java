@@ -14,6 +14,12 @@ import java.net.URL;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 import javax.net.ssl.SSLException;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -33,7 +39,11 @@ final class Server {
     private static final String NONE = "https://keiko.invalid";
     private static final String CHOSEN = "server";
     private static final int TIMEOUT_MS = 5_000;
+    private static final int LIMIT_MS = 10_000;
     private static final int LONGEST_ANSWER = 64 * 1024;
+
+    private static final Pattern NAME = Pattern.compile("(?:[a-z0-9_-]+\\.)*[a-z][a-z0-9_-]*");
+    private static final Pattern IPV4 = Pattern.compile("(?:(?:0|[1-9]\\d{0,2})\\.){3}(?:0|[1-9]\\d{0,2})");
 
     private Server() {}
 
@@ -57,33 +67,46 @@ final class Server {
         String host = uri.getHost();
         if (host == null || host.isEmpty()) throw new Refusal("unreachable", "No host in the address");
         try {
+            String name = IDN.toASCII(host).toLowerCase(Locale.ROOT);
+            if (!NAME.matcher(name).matches() && !IPV4.matcher(name).matches()) {
+                throw new Refusal("unreachable", "Not a host name");
+            }
             String port = uri.getPort() == -1 || uri.getPort() == 443 ? "" : ":" + uri.getPort();
-            return "https://" + IDN.toASCII(host).toLowerCase(Locale.ROOT) + port;
+            return "https://" + name + port;
         } catch (IllegalArgumentException e) {
             throw new Refusal("unreachable", "Not a host name");
         }
     }
 
-    static boolean isLocal(String url) {
+    static JSObject check(String url, boolean stopIfLocal) throws Refusal {
+        AtomicReference<HttpURLConnection> connection = new AtomicReference<>();
+        FutureTask<JSObject> answer = new FutureTask<>(() -> stopIfLocal && isLocal(url) ? null : ask(url, connection));
+        new Thread(answer).start();
         try {
-            for (InetAddress address : InetAddress.getAllByName(Uri.parse(url).getHost())) {
-                if (isLocal(address)) return true;
-            }
-        } catch (UnknownHostException e) {
-            return false;
+            return answer.get(LIMIT_MS, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw new Refusal("unreachable", "No answer in time");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof Refusal) throw (Refusal) e.getCause();
+            throw new Refusal("unreachable", String.valueOf(e.getCause()));
+        } catch (InterruptedException e) {
+            throw new Refusal("unreachable", "Interrupted");
+        } finally {
+            HttpURLConnection opened = connection.get();
+            if (opened != null) opened.disconnect();
         }
-        return false;
     }
 
-    static JSObject check(String url) throws Refusal {
-        HttpURLConnection connection = null;
+    private static JSObject ask(String url, AtomicReference<HttpURLConnection> opened) throws Refusal {
         try {
-            connection = (HttpURLConnection) new URL(url + "/api/version").openConnection();
+            HttpURLConnection connection = (HttpURLConnection) new URL(url + "/api/version").openConnection();
+            opened.set(connection);
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
-            if (connection.getResponseCode() != 200) throw new Refusal("notKeiko", "Answered " + connection.getResponseCode());
+            int status = connection.getResponseCode();
+            if (status != 200) throw new Refusal(status >= 500 ? "unreachable" : "notKeiko", "Answered " + status);
             JSONObject answer = new JSONObject(read(connection.getInputStream()));
             if (!answer.has("version")) throw new Refusal("notKeiko", "No version in the answer");
             JSObject found = new JSObject();
@@ -95,15 +118,24 @@ final class Server {
             throw new Refusal("insecure", e.getMessage());
         } catch (IOException e) {
             throw new Refusal("unreachable", e.getMessage());
-        } catch (JSONException e) {
+        } catch (JSONException | StackOverflowError e) {
             throw new Refusal("notKeiko", "Not JSON");
-        } finally {
-            if (connection != null) connection.disconnect();
         }
     }
 
     private static SharedPreferences preferences(Context context) {
         return context.getSharedPreferences("keiko", Context.MODE_PRIVATE);
+    }
+
+    private static boolean isLocal(String url) {
+        try {
+            for (InetAddress address : InetAddress.getAllByName(Uri.parse(url).getHost())) {
+                if (isLocal(address)) return true;
+            }
+        } catch (UnknownHostException e) {
+            return false;
+        }
+        return false;
     }
 
     private static boolean isLocal(InetAddress address) {

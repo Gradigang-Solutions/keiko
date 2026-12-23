@@ -44,9 +44,12 @@ export interface SignUpState {
 }
 
 export async function signUpState(): Promise<SignUpState | null> {
-  const response = await apiFetch('/account/registration', {
-    signal: AbortSignal.timeout(ANSWER_MS),
-  }).catch(() => null)
-  if (!response?.ok) return null
-  return (await response.json()) as SignUpState
+  try {
+    const response = await apiFetch('/account/registration', {
+      signal: AbortSignal.timeout(ANSWER_MS),
+    })
+    return response.ok ? ((await response.json()) as SignUpState) : null
+  } catch {
+    return null
+  }
 }

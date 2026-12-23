@@ -13,11 +13,19 @@ import org.json.JSONObject;
 public class MainActivity extends BridgeActivity {
 
     private static final int OLDEST_CHROMIUM = 111;
+    private static final String PLUGINS = """
+        {
+          "SystemBars": { "initialViewportFitValueHint": "cover" },
+          "CapacitorHttp": { "disabled": true },
+          "CapacitorCookies": { "disabled": true }
+        }
+        """;
     private static final Pattern CHROMIUM = Pattern.compile("Chrome/(\\d+)");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(KeikoShell.class);
+        registerPlugin(NoWebViewPlugin.class);
         config = configFor(Uri.parse(Server.origin(this)));
         super.onCreate(null);
     }
@@ -41,7 +49,7 @@ public class MainActivity extends BridgeActivity {
                 .setResolveServiceWorkerRequests(false)
                 .setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
                 .setLoggingEnabled(BuildConfig.DEBUG)
-                .setPluginsConfiguration(new JSONObject("{\"SystemBars\":{\"initialViewportFitValueHint\":\"cover\"}}"))
+                .setPluginsConfiguration(new JSONObject(PLUGINS))
                 .create();
         } catch (JSONException e) {
             throw new IllegalStateException(e);

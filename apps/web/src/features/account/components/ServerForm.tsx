@@ -2,7 +2,7 @@ import { compatibility, type ServerRelease } from '@keiko/data'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { reportFailure, useBusy } from '@/shared/hooks/device/useRun'
 import { useShellInfo } from '@/shared/hooks/device/useShellInfo'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -14,15 +14,18 @@ import { FormError } from '@/shared/ui/forms/FormError'
 type Found = ServerRelease & { url: string }
 
 export function ServerForm({
+  open = true,
   leaving,
   onClose,
 }: {
+  open?: boolean
   leaving?: string | undefined
   onClose?: () => void
 }) {
   const t = useT()
   const [typed, setTyped] = useState('')
   const { busy, refusal, found, check, use, reset } = useServerChoice(
+    open,
     leaving !== undefined,
     onClose,
   )
@@ -77,12 +80,19 @@ export function ServerForm({
   )
 }
 
-function useServerChoice(confirms: boolean, onClose: (() => void) | undefined) {
+function useServerChoice(open: boolean, confirms: boolean, onClose: (() => void) | undefined) {
   const t = useT()
   const info = useShellInfo()
   const [busy, during] = useBusy()
   const [refusal, setRefusal] = useState<ServerRefusal | null>(null)
   const [found, setFound] = useState<Found | null>(null)
+  const closing = useRef(new AbortController())
+  useEffect(() => {
+    if (!open) return
+    const controller = new AbortController()
+    closing.current = controller
+    return () => controller.abort()
+  }, [open])
   const failed = (error: unknown) => {
     const refused = serverRefusal(error)
     if (refused) setRefusal(refused)
@@ -95,13 +105,17 @@ function useServerChoice(confirms: boolean, onClose: (() => void) | undefined) {
   const use = (url: string) => void during(async () => shell()?.useServer({ url }), failed)
   const check = (url: string) => {
     reset()
-    void during(async () => {
-      const server = await shell()?.checkServer({ url })
-      if (!server) return
-      if (server.url === info?.server) return onClose?.()
-      if (confirms || compatibility(server, APP_RELEASE) !== 'compatible') return setFound(server)
-      await shell()?.useServer({ url: server.url })
-    }, failed)
+    const { signal } = closing.current
+    void during(
+      async () => {
+        const server = await shell()?.checkServer({ url })
+        if (!server || signal.aborted) return
+        if (server.url === info?.server) return onClose?.()
+        if (confirms || compatibility(server, APP_RELEASE) !== 'compatible') return setFound(server)
+        await shell()?.useServer({ url: server.url })
+      },
+      (error) => !signal.aborted && failed(error),
+    )
   }
   return { busy, refusal, found, check, use, reset }
 }
