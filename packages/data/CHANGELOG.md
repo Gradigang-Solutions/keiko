@@ -1,5 +1,11 @@
 # @keiko/data
 
+## 0.4.0-rc.1
+
+### Patch Changes
+
+- The sync engine saves the files waiting for room before it marks the rows that refer to them as pushed
+
 ## 0.4.0-rc.0
 
 ### Minor Changes

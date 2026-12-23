@@ -1,5 +1,9 @@
 # @keiko/server
 
+## 0.3.0-rc.4
+
+No changes in this release.
+
 ## 0.3.0-rc.3
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @keiko/app
 
+## 0.7.0-rc.4
+
+### 🐛 Fixes
+
+- Files that wait for room in a full account are still sent when Keiko closes in the middle of a sync by @sleiphir in #243
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.7.0-rc.3...v0.7.0-rc.4
+
 ## 0.7.0-rc.3
 
 ### 🐛 Fixes
