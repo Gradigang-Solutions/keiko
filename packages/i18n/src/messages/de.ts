@@ -1254,6 +1254,11 @@ export const de: Catalog = {
   'stats.addCardBody': 'Was sie zeigt, lässt sich auf der Seite ändern.',
   'stats.compactPage': 'Lücken schließen',
   'stats.resetPage': 'Zurücksetzen',
+  'stats.pageReset': 'Änderungen zurückgesetzt',
+  'stats.defaultLayout': 'Standardlayout',
+  'stats.defaultConfirm': 'Zum Standardlayout zurückkehren?',
+  'stats.defaultConfirmBody':
+    'Deine Kacheln, ihre Einstellungen und ihre Reihenfolge gehen verloren.',
   'stats.doneEditing': 'Fertig',
   'stats.moveCard': '{name} verschieben, {place}',
   'stats.moveOrResizeCard':
@@ -1894,6 +1899,7 @@ export const de: Catalog = {
   'command.stats.card.move': 'Statistik-Kachel verschieben',
   'command.stats.card.delete': 'Statistik-Kachel entfernen',
   'command.stats.layout.arrange': 'Statistikseite anordnen',
+  'command.stats.layout.set': 'Statistikseite festlegen',
   'command.stats.layout.reset': 'Statistikseite zurücksetzen',
   'command.settings.general.language.set': 'Sprache der Oberfläche',
   'command.settings.general.weekStart.set': 'Woche beginnt am',

@@ -1273,6 +1273,10 @@ export const ru: Catalog = {
   'stats.addCardBody': 'Содержимое можно настроить, когда блок появится на странице.',
   'stats.compactPage': 'Уплотнить',
   'stats.resetPage': 'Сбросить',
+  'stats.pageReset': 'Изменения сброшены',
+  'stats.defaultLayout': 'Макет по умолчанию',
+  'stats.defaultConfirm': 'Вернуться к макету по умолчанию?',
+  'stats.defaultConfirmBody': 'Добавленные блоки, их настройки и порядок будут потеряны.',
   'stats.doneEditing': 'Готово',
   'stats.moveCard': 'Переместить: {name}, {place}',
   'stats.moveOrResizeCard':
@@ -1924,6 +1928,7 @@ export const ru: Catalog = {
   'command.stats.card.move': 'Переместить блок статистики',
   'command.stats.card.delete': 'Убрать блок статистики',
   'command.stats.layout.arrange': 'Упорядочить страницу статистики',
+  'command.stats.layout.set': 'Задать макет страницы статистики',
   'command.stats.layout.reset': 'Сбросить страницу статистики',
   'command.settings.general.language.set': 'Язык интерфейса',
   'command.settings.general.weekStart.set': 'Неделя начинается с',

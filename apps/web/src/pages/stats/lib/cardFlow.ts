@@ -34,27 +34,44 @@ interface Slot {
   gap: boolean
 }
 
-export function flowed(spans: readonly Span[], columns: number): Slot[] {
-  const taken = new Set<number>()
-  let row = 0
-  let column = 0
-  const cellsOf = (span: Span) =>
-    Array.from(
-      { length: span.rows * span.columns },
-      (_, i) => (row + Math.floor(i / span.columns)) * columns + column + (i % span.columns),
-    )
-  return spans.map((span) => {
-    let gap = false
-    while (column + span.columns > columns || cellsOf(span).some((cell) => taken.has(cell))) {
-      gap ||= !taken.has(row * columns + column)
-      column++
-      if (column >= columns) {
-        column = 0
-        row++
-      }
+export interface Flow {
+  row: number
+  column: number
+  bottoms: readonly number[]
+  empty: number
+}
+
+export const startOf = (columns: number): Flow => ({
+  row: 0,
+  column: 0,
+  bottoms: Array.from({ length: columns }, () => 0),
+  empty: 0,
+})
+
+export function after({ row, column, bottoms, empty }: Flow, span: Span): Flow {
+  const blocked = () =>
+    column + span.columns > bottoms.length ||
+    bottoms.slice(column, column + span.columns).some((bottom) => bottom > row)
+  while (blocked()) {
+    if (bottoms[column]! <= row) empty++
+    column++
+    if (column >= bottoms.length) {
+      column = 0
+      row++
     }
-    for (const cell of cellsOf(span)) taken.add(cell)
-    return { row, column, gap }
+  }
+  const filled = bottoms.map((bottom, i) =>
+    i >= column && i < column + span.columns ? row + span.rows : bottom,
+  )
+  return { row, column, bottoms: filled, empty }
+}
+
+export function flowed(spans: readonly Span[], columns: number): Slot[] {
+  let flow = startOf(columns)
+  return spans.map((span) => {
+    const { empty } = flow
+    flow = after(flow, span)
+    return { row: flow.row, column: flow.column, gap: flow.empty > empty }
   })
 }
 

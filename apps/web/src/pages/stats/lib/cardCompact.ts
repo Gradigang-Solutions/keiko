@@ -1,4 +1,6 @@
-import { flowed, type Span } from './cardFlow'
+import { after, flowed, startOf, type Flow, type Span } from './cardFlow'
+
+const MAX_STEPS = 20_000
 
 interface Item {
   id: string
@@ -29,18 +31,55 @@ function improved(items: readonly Item[], columns: number): Item[] | null {
   return null
 }
 
+function raised(items: readonly Item[], columns: number): readonly Item[] {
+  let best = items
+  for (let next = improved(best, columns); next; next = improved(best, columns)) best = next
+  return best
+}
+
+function packed(items: readonly Item[], columns: number): readonly Item[] {
+  const area = items.reduce((sum, { span }) => sum + span.columns * span.rows, 0)
+  const least = Math.max(Math.ceil(area / columns), ...items.map(({ span }) => span.rows))
+  let steps = 0
+
+  function within(rows: number): Item[] | null {
+    const failed = new Set<string>()
+    const search = (flow: Flow, left: readonly Item[]): Item[] | null => {
+      if (left.length === 0) return []
+      const shapes = left.map(({ span }) => `${span.columns}x${span.rows}`)
+      const state = [flow.row, flow.column, flow.bottoms, shapes.toSorted()].join()
+      if (failed.has(state)) return null
+      for (const [i, item] of left.entries()) {
+        if (shapes.indexOf(shapes[i]!) < i) continue
+        if (++steps > MAX_STEPS) return null
+        const next = after(flow, item.span)
+        if (next.row + item.span.rows > rows || next.empty > rows * columns - area) continue
+        const rest = search(next, left.toSpliced(i, 1))
+        if (rest) return [item, ...rest]
+      }
+      failed.add(state)
+      return null
+    }
+    return search(startOf(columns), items)
+  }
+
+  let best = items
+  for (let { rows } = measured(items, columns); rows > least; rows = measured(best, columns).rows) {
+    const shorter = within(rows - 1)
+    if (!shorter) break
+    best = shorter
+  }
+  return best
+}
+
 export function compacted(
   ids: readonly string[],
   spans: readonly Span[],
   columns: number,
 ): string[] | null {
-  let items = ids.map((id, i) => ({ id, span: spans[i]! }))
-  let changed = false
-  for (let next = improved(items, columns); next; next = improved(items, columns)) {
-    items = next
-    changed = true
-  }
-  return changed ? items.map((item) => item.id) : null
+  const items = ids.map((id, i) => ({ id, span: spans[i]! }))
+  const next = raised(packed(raised(items, columns), columns), columns)
+  return next.some((item, i) => item.id !== ids[i]) ? next.map((item) => item.id) : null
 }
 
 export interface GridLayout {

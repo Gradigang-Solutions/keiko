@@ -74,9 +74,10 @@ Notes:
 | `stats.card.move` | Move stats card | writes, ai: propose |
 | `stats.card.delete` | Remove stats card | writes, ai: propose |
 | `stats.layout.arrange` | Arrange stats page | writes, ai: propose |
+| `stats.layout.set` | Set stats page layout | writes, ai: never |
 | `stats.layout.reset` | Reset stats page | writes, ai: propose |
 
-The Stats page is a list of cards, each of a kind with its own size and options, laid out in order on four columns. A card follows the page's range and deck or topic unless it has its own. The list is one synced row of settings, so the later change wins whole; until the first change there is none, and the default cards show (fewer on a phone). A card this version doesn't know (its kind or an option) isn't shown, and edits to the others keep it as it is.
+The Stats page is a list of cards, each of a kind with its own size and options, laid out in order on four columns. A card follows the page's range and deck or topic unless it has its own. The list is one synced row of settings, so the later change wins whole; until the first change there is none, and the default cards show (fewer on a phone). A card this version doesn't know (its kind or an option) isn't shown, and edits to the others keep it as it is. `stats.layout.set` puts back a whole page read earlier; `stats.layout.reset` goes back to the default cards.
 
 ## onboarding
 

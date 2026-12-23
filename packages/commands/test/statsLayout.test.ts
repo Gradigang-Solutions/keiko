@@ -107,6 +107,29 @@ describe('the stats page', () => {
     })
   })
 
+  test('a layout read earlier is put back whole, keeping cards from a newer version', async () => {
+    const { bus, store, clock } = await seededApp()
+    const newer = { id: 'newer', kind: 'orbits', width: 2, height: 2, spin: 3 }
+    const known = { id: 'known', kind: 'answers', width: 2, height: 2 }
+    const value = { cards: [known, newer, { ...known, id: 'other', title: 'Mine' }] }
+    await store.transaction((tx) => tx.put('settings', { id: 'stats.layout', value }), {
+      hlc: formatHlc({ ms: clock.now(), counter: 0, node: 'newer' }),
+    })
+    const { cards } = await bus.query('stats.layout.get')
+
+    await bus.execute('stats.card.update', { statsCardId: 'other', width: 4, title: null })
+    await bus.execute('stats.card.add', { kind: 'stages' })
+    await bus.execute('stats.layout.set', { cards })
+    expect((await store.get('settings', 'stats.layout'))?.value).toEqual(value)
+
+    await bus.execute('app.undo')
+    expect((await bus.query('stats.layout.get')).cards).toHaveLength(3)
+    const wide = cards.map((card) => ({ ...card, height: 6 }))
+    await expect(bus.execute('stats.layout.set', { cards: wide })).rejects.toMatchObject({
+      code: 'failed',
+    })
+  })
+
   test('hours, stages, intervals and hardest cards count the reviews and cards in scope', async () => {
     const app = await seededApp()
     const { bus, ids } = app
