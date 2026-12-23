@@ -9,6 +9,8 @@ import { adminRoutes } from './admin/routes.ts'
 import { createRegistration, type RegistrationMode } from './admin/registration.ts'
 import { createLimits } from './admin/limits.ts'
 import { createSettings } from './admin/settings.ts'
+import { apart } from './auth/apart.ts'
+import { appSignInRoutes } from './auth/appSignIn.ts'
 import { signInMethodRoutes } from './auth/methods.ts'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
@@ -93,6 +95,7 @@ export function createServer(config: ServerConfig) {
     mcpResource: `${apiUrl}/mcp`,
   })
   const app = new Hono()
+  app.use('*', apart())
   app.use('*', async (c, next) => {
     await next()
     if (!config.release) return
@@ -165,6 +168,7 @@ export function createServer(config: ServerConfig) {
     }),
   )
   app.route('/', signInMethodRoutes(pool, auth))
+  app.route('/', appSignInRoutes({ auth, tokens }))
   app.get('/account/storage', async (c) => {
     const session = await sessionOf(auth, c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)
