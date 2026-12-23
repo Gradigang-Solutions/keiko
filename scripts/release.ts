@@ -100,7 +100,7 @@ function versionPackages() {
   groupAppChangelog()
   resolveNext()
   git('add', '-A')
-  git('commit', '-m', branch === 'main' ? 'Version packages' : `Version packages (${branch})`)
+  git('commit', '-m', `Release ${appVersion()}`)
   git('push', 'origin', `HEAD:${branch}`)
 }
 

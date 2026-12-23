@@ -35,7 +35,7 @@ App and server sync when each one's version is in the range the other states, wh
 
 Changesets wait on `main` until a release. The Release workflow (`.github/workflows/release.yml`, `scripts/release.ts`) runs by hand: Actions → Release → Run workflow (`gh workflow run release.yml --ref main`).
 
-- It applies the waiting changesets (`changeset version`), writes the version it releases in place of `next` in `release/package.json`, and pushes the new versions and changelogs to `main` as a **Version packages** commit, so one release gathers every change since the last.
+- It applies the waiting changesets (`changeset version`), writes the version it releases in place of `next` in `release/package.json`, and pushes the new versions and changelogs to `main` as a **Release x.y.z** commit, so one release gathers every change since the last.
 - It creates the tags that don't exist yet and the GitHub Release for the app's version, publishes the Docker images, then builds the [Android app](#android-app) from the tag. Running it with nothing waiting only adds what the release is missing.
 - A ruleset keeps `main` from being deleted or force-pushed; it requires no checks, since the version commit carries code that passed CI in its own pull request.
 
