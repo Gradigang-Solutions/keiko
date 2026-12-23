@@ -38,7 +38,8 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix '.dev'
-            manifestPlaceholders = [appName: 'Keiko dev']
+            manifestPlaceholders = [appName: 'Keiko dev', linkScheme: 'keiko-dev']
+            buildConfigField 'String', 'APP', '"keiko-dev"'
         }
         release {
             minifyEnabled false

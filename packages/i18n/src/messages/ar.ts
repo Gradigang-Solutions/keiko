@@ -49,6 +49,7 @@ export const ar: Catalog = {
   'signIn.promise': 'تكرار متباعد يعمل دون اتصال، على كل أجهزتك.',
   'signIn.title': 'سجّل الدخول للمزامنة',
   'signIn.body': 'سجّل الدخول لتبقى هذه المكتبة على كل أجهزتك.',
+  'signIn.browser': 'تسجيل الدخول',
   'signIn.passkey': 'تسجيل الدخول بمفتاح مرور',
   'signIn.or': 'أو',
   'signIn.createPasskey': 'إنشاء حساب بمفتاح مرور',
@@ -1095,6 +1096,8 @@ export const ar: Catalog = {
   'fresh.title': 'تأكد أنه أنت',
   'fresh.body':
     'سجّل الدخول مجددًا للمتابعة: يلزم تسجيل دخول من الدقائق الأخيرة. مع مزوّد خارجي، تعود إلى هنا وتحاول مجددًا.',
+  'fresh.bodyBrowser':
+    'سجّل الدخول من جديد للمتابعة: يتطلب هذا تسجيل دخول خلال الدقائق الأخيرة. ثم عُد إلى هنا وحاول مرة أخرى.',
   'fresh.otherAccount': 'مفتاح المرور هذا لحساب آخر.',
   'shortcuts.filter': 'صفِّ الاختصارات…',
   'shortcuts.global': 'في كل مكان',
@@ -2010,6 +2013,7 @@ export const ar: Catalog = {
   'settings.addSignIn': 'إضافة طريقة لتسجيل الدخول',
   'settings.addSignInBody':
     'أيٌّ منها يسجّل الدخول إلى هذا الحساب على أي جهاز. تتطلب إضافة طريقة تسجيل دخول حديثًا.',
+  'settings.addSignInBrowser': 'فتح في المتصفح',
   'settings.addPasskey': 'إضافة مفتاح مرور',
   'settings.linkProvider': 'ربط {provider}',
   'settings.passkeyAdded': 'أُضيف مفتاح المرور',

@@ -2,6 +2,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useState } from 'react'
 import { isAnotherLibrary } from '@/features/account'
 import { signUpRefused } from '../startup/boot'
+import { onBrowserSignInFailure } from '../startup/browserReturn'
 import { finishUnderway, resumeSession } from './resume'
 import type { WebDevice } from '@/shared/lib/device'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -19,6 +20,16 @@ export function useAccountSync(device: WebDevice) {
   useEffect(() => {
     if (signUpRefused) toast.error(t(`signIn.${signUpRefused}`), { id: 'signUpRefused' })
   }, [t])
+
+  useEffect(
+    () =>
+      onBrowserSignInFailure((failure) =>
+        toast.error(t(failure === 'refused' ? 'appSignIn.expired' : 'admin.unreachable'), {
+          id: 'browserSignIn',
+        }),
+      ),
+    [t],
+  )
 
   useEffect(() => {
     const onOnline = () => {

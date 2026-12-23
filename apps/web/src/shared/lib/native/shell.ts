@@ -2,7 +2,7 @@ import type { ServerRelease } from '@keiko/data'
 
 export interface ShellInfo {
   server: string | null
-  app: 'keiko' | 'keiko-rc'
+  app: 'keiko' | 'keiko-rc' | 'keiko-dev'
   version: string
 }
 
@@ -13,6 +13,8 @@ export interface Shell {
   checkServer(options: { url: string }): Promise<ServerRelease & { url: string }>
   useServer(options: { url: string }): Promise<void>
   openBrowser(options: { url: string }): Promise<void>
+  takeSignInLink(): Promise<{ link: string | null }>
+  addListener(event: 'signInLink', listener: () => void): unknown
 }
 
 interface Capacitor {

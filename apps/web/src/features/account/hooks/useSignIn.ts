@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { isAnotherLibrary, routeSignIn } from '../lib/finishSignIn'
 import { recover, signUpWithPasskey } from '../lib/passkeyAccount'
 import { signInWithPasskey, signInWithProvider } from '@/shared/lib/account/auth/startSignIn'
+import { signInWithBrowser } from '@/shared/lib/native/browserSignIn'
 import type { Provider } from '@/shared/lib/account/auth/authClient'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { messageOf } from '@/shared/lib/errors'
@@ -82,6 +83,11 @@ export function useSignIn(onDone?: () => void) {
     provider: (provider: Provider) =>
       void attempt(
         () => signInWithProvider(provider).then(() => null),
+        () => {},
+      ),
+    browser: () =>
+      void attempt(
+        () => signInWithBrowser().then(() => null),
         () => {},
       ),
     create: () =>

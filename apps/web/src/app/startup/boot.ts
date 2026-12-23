@@ -3,10 +3,11 @@ import { act } from '@/shared/hooks/device/useUiAction'
 import type { WebDevice } from '@/shared/lib/device'
 import { viewsFor } from '@/shared/lib/screen/views'
 import { CONNECT_PATH } from '@/features/account'
-import { APP_SIGN_IN_PATH } from '@/pages/appSignIn/lib/request'
+import { APP_SIGN_IN_PATH } from '@/shared/lib/native/signInLink'
 import { keepInvite, takeSignUpRefusal } from '@/shared/lib/account/auth/invite'
 import { startDevice } from '../device/startDevice'
 import { createAppRouter, routerUi, type AppRouter } from '../router/createAppRouter'
+import { finishBrowserReturn } from './browserReturn'
 import { holdTab, OpenElsewhere } from './tabLock'
 
 // Made once per page, outside React: StrictMode runs effects twice, and two starts would rebuild
@@ -33,6 +34,7 @@ function boot(): Boot {
     ? new Promise<WebDevice>(() => {})
     : holdTab().then(async (mine) => {
         if (!mine) throw new OpenElsewhere()
+        await finishBrowserReturn()
         const device = await startDevice({
           ui: {
             ...routerUi(router),

@@ -49,6 +49,7 @@ export const it: Catalog = {
   'signIn.promise': 'Ripetizione dilazionata che funziona offline, su tutti i tuoi dispositivi.',
   'signIn.title': 'Accedi per sincronizzare',
   'signIn.body': 'Accedi per avere questa libreria su tutti i tuoi dispositivi.',
+  'signIn.browser': 'Accedi',
   'signIn.passkey': 'Accedi con una passkey',
   'signIn.or': 'oppure',
   'signIn.createPasskey': 'Crea un account con una passkey',
@@ -1113,6 +1114,8 @@ export const it: Catalog = {
   'fresh.title': 'Conferma che sei tu',
   'fresh.body':
     'Accedi di nuovo per continuare: serve un accesso degli ultimi minuti. Con un provider torni qui e riprovi.',
+  'fresh.bodyBrowser':
+    'Accedi di nuovo per continuare: serve un accesso degli ultimi minuti. Poi torna qui e riprova.',
   'fresh.otherAccount': 'Questa passkey appartiene a un altro account.',
   'shortcuts.filter': 'Filtra le scorciatoie…',
   'shortcuts.global': 'Ovunque',
@@ -2027,6 +2030,7 @@ export const it: Catalog = {
   'settings.addSignIn': 'Aggiungi un metodo di accesso',
   'settings.addSignInBody':
     'Ognuno accede a questo account, su qualsiasi dispositivo. Per aggiungerne uno serve un accesso recente.',
+  'settings.addSignInBrowser': 'Apri nel browser',
   'settings.addPasskey': 'Aggiungi passkey',
   'settings.linkProvider': 'Collega {provider}',
   'settings.passkeyAdded': 'Passkey aggiunta',

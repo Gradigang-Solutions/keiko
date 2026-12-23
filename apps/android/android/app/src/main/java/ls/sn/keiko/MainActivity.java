@@ -1,7 +1,9 @@
 package ls.sn.keiko;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.CookieManager;
 import android.webkit.WebSettings;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.CapConfig;
@@ -27,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(KeikoShell.class);
         registerPlugin(NoWebViewPlugin.class);
         config = configFor(Uri.parse(Server.origin(this)));
+        if (savedInstanceState != null || isFromRecents(getIntent())) setIntent(new Intent());
         super.onCreate(null);
     }
 
@@ -38,6 +41,12 @@ public class MainActivity extends BridgeActivity {
         }
         super.load();
         bridge.setWebViewClient(new KeikoWebViewClient(bridge));
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        CookieManager.getInstance().flush();
     }
 
     private CapConfig configFor(Uri origin) {
@@ -54,6 +63,10 @@ public class MainActivity extends BridgeActivity {
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static boolean isFromRecents(Intent intent) {
+        return (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
     }
 
     private int chromium() {

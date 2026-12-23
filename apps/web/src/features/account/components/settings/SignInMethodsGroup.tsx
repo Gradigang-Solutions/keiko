@@ -14,10 +14,12 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useServiceQuery } from '@/shared/hooks/read/useServiceQuery'
 import type { Provider } from '@/shared/lib/account/auth/authClient'
+import { shell } from '@/shared/lib/native/shell'
 import { metaLine } from '@/shared/lib/metaLine'
 import { useFreshSignIn } from '../../hooks/useFreshSignIn'
 import { linkFailure } from '../../lib/signInMethods'
 import { providerNames, providerStyle } from '../signIn/providers'
+import { AddInBrowserRow } from './AddInBrowserRow'
 import { AddSignInRow } from './AddSignInRow'
 import { SignInMethodMenu } from './SignInMethodMenu'
 
@@ -30,6 +32,7 @@ export function SignInMethodsGroup() {
   const device = useDevice()
   const minute = useMinute()
   const fresh = useFreshSignIn()
+  const app = shell()
   const { data: methods, failed, reload } = useServiceQuery('account.signInMethod.list', undefined)
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null)
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
@@ -77,7 +80,10 @@ export function SignInMethodsGroup() {
           />
         )
       })}
-      {methods && <AddSignInRow linked={methods.map((method) => method.kind)} onAdded={reload} />}
+      {methods && app && <AddInBrowserRow app={app} onReturn={reload} />}
+      {methods && !app && (
+        <AddSignInRow linked={methods.map((method) => method.kind)} onAdded={reload} />
+      )}
       <NameDialog
         open={renaming !== null}
         title={t('settings.renamePasskey')}

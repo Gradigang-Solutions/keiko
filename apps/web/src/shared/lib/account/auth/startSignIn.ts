@@ -35,10 +35,14 @@ function sessionComing() {
   knownTokens.clear()
 }
 
-export async function noteSignIn(): Promise<void> {
-  const before = await deviceSessions()
+type HeldSessions = string[] | 'unknown'
+
+export const heldSessions = (): Promise<HeldSessions> =>
+  deviceSessions()
     .then((sessions) => sessions.map((session) => session.token))
     .catch(() => 'unknown' as const)
+
+export function noteSignIn(before: HeldSessions): void {
   sessionStorage.setItem(underway, JSON.stringify(before))
   sessionComing()
 }
@@ -46,7 +50,7 @@ export async function noteSignIn(): Promise<void> {
 export async function sessionMade(sessions: DeviceSession[]): Promise<DeviceSession | null> {
   const noted = sessionStorage.getItem(underway)
   if (noted === null) return null
-  const before = JSON.parse(noted) as string[] | 'unknown'
+  const before = JSON.parse(noted) as HeldSessions
   if (before !== 'unknown')
     return sessions.find((session) => !before.includes(session.token)) ?? null
   const active = await currentAccount().catch(() => null)
@@ -59,7 +63,7 @@ export async function signInWithProvider(
 ): Promise<void> {
   await beginSignIn()
   // Back on a page of its own (connecting an app), the sign-in isn't the app's to route.
-  if (!returnTo) await noteSignIn()
+  if (!returnTo) noteSignIn(await heldSessions())
   const result = await askProvider(provider, returnTo ?? location.origin)
   if (result.error && !returnTo) signInSettled()
   unwrap(result)

@@ -49,6 +49,7 @@ export const ko: Catalog = {
   'signIn.promise': '오프라인에서도, 모든 기기에서 쓰는 간격 반복 학습.',
   'signIn.title': '로그인하여 동기화',
   'signIn.body': '로그인하면 모든 기기에서 이 라이브러리를 쓸 수 있습니다.',
+  'signIn.browser': '로그인',
   'signIn.passkey': '패스키로 로그인',
   'signIn.or': '또는',
   'signIn.createPasskey': '패스키로 계정 만들기',
@@ -1061,6 +1062,8 @@ export const ko: Catalog = {
   'fresh.title': '본인 확인',
   'fresh.body':
     '계속하려면 다시 로그인하세요. 최근 몇 분 안의 로그인이 필요해요. 외부 서비스로 로그인하면 여기로 돌아와 다시 시도하세요.',
+  'fresh.bodyBrowser':
+    '계속하려면 다시 로그인하세요. 최근 몇 분 이내의 로그인이 필요합니다. 그런 다음 여기로 돌아와 다시 시도하세요.',
   'fresh.otherAccount': '그 패스키는 다른 계정의 것이에요.',
   'shortcuts.filter': '단축키 필터…',
   'shortcuts.global': '어디서나',
@@ -1954,6 +1957,7 @@ export const ko: Catalog = {
   'settings.addSignIn': '로그인 방법 추가',
   'settings.addSignInBody':
     '어느 방법으로든 모든 기기에서 이 계정에 로그인할 수 있습니다. 추가하려면 최근 로그인이 필요합니다.',
+  'settings.addSignInBrowser': '브라우저에서 열기',
   'settings.addPasskey': '패스키 추가',
   'settings.linkProvider': '{provider} 연결',
   'settings.passkeyAdded': '패스키를 추가했습니다',

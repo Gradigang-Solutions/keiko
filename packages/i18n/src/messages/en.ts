@@ -67,6 +67,7 @@ export const en = {
   'signIn.promise': 'Spaced repetition that works offline, on all your devices.',
   'signIn.title': 'Sign in to sync',
   'signIn.body': 'Sign in to keep this library on all your devices.',
+  'signIn.browser': 'Sign in',
   'signIn.passkey': 'Sign in with a passkey',
   'signIn.or': 'or',
   'signIn.createPasskey': 'Create an account with a passkey',
@@ -1237,6 +1238,7 @@ export const en = {
   'settings.addSignIn': 'Add a way to sign in',
   'settings.addSignInBody':
     'Any of them signs in to this account, on any device. Adding one needs a fresh sign-in.',
+  'settings.addSignInBrowser': 'Open in the browser',
   'settings.addPasskey': 'Add passkey',
   'settings.linkProvider': 'Link {provider}',
   'settings.passkeyAdded': 'Passkey added',
@@ -1364,6 +1366,8 @@ export const en = {
   'fresh.title': 'Confirm it’s you',
   'fresh.body':
     'Sign in again to continue: this needs a sign-in from the last few minutes. With a provider, you come back here and try again.',
+  'fresh.bodyBrowser':
+    'Sign in again to continue: this needs a sign-in from the last few minutes. Then come back here and try again.',
   'fresh.otherAccount': 'That passkey belongs to another account.',
   'shortcuts.inTab':
     'In a browser tab, the browser takes {first} to {last} to switch tabs before Keiko sees them. Install Keiko as an app to use them, or record other keys here.',

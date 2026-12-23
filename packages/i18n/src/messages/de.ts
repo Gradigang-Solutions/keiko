@@ -49,6 +49,7 @@ export const de: Catalog = {
   'signIn.promise': 'Verteilte Wiederholung, die offline funktioniert, auf all deinen Geräten.',
   'signIn.title': 'Anmelden zum Synchronisieren',
   'signIn.body': 'Melde dich an, um diese Bibliothek auf all deinen Geräten zu haben.',
+  'signIn.browser': 'Anmelden',
   'signIn.passkey': 'Mit einem Passkey anmelden',
   'signIn.or': 'oder',
   'signIn.createPasskey': 'Konto mit einem Passkey erstellen',
@@ -1119,6 +1120,8 @@ export const de: Catalog = {
   'fresh.title': 'Bestätige, dass du es bist',
   'fresh.body':
     'Melde dich erneut an: dafür braucht es eine Anmeldung aus den letzten Minuten. Mit einem Anbieter kommst du hierher zurück und versuchst es erneut.',
+  'fresh.bodyBrowser':
+    'Melde dich erneut an, um fortzufahren: Dafür ist eine Anmeldung aus den letzten Minuten nötig. Komm danach hierher zurück und versuche es noch einmal.',
   'fresh.otherAccount': 'Dieser Passkey gehört zu einem anderen Konto.',
   'shortcuts.filter': 'Tastenkürzel filtern…',
   'shortcuts.global': 'Überall',
@@ -2038,6 +2041,7 @@ export const de: Catalog = {
   'settings.addSignIn': 'Anmeldemethode hinzufügen',
   'settings.addSignInBody':
     'Jede davon meldet dich auf jedem Gerät bei diesem Konto an. Zum Hinzufügen ist eine frische Anmeldung nötig.',
+  'settings.addSignInBrowser': 'Im Browser öffnen',
   'settings.addPasskey': 'Passkey hinzufügen',
   'settings.linkProvider': '{provider} verknüpfen',
   'settings.passkeyAdded': 'Passkey hinzugefügt',

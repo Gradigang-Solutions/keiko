@@ -49,6 +49,7 @@ export const fr: Catalog = {
   'signIn.promise': 'La répétition espacée qui fonctionne hors ligne, sur tous vos appareils.',
   'signIn.title': 'Se connecter pour synchroniser',
   'signIn.body': 'Connectez-vous pour retrouver cette bibliothèque sur tous vos appareils.',
+  'signIn.browser': 'Se connecter',
   'signIn.passkey': 'Se connecter avec une clé d’accès',
   'signIn.or': 'ou',
   'signIn.createPasskey': 'Créer un compte avec une clé d’accès',
@@ -1122,6 +1123,8 @@ export const fr: Catalog = {
   'fresh.title': 'Confirmez que c’est vous',
   'fresh.body':
     'Reconnectez-vous pour continuer : il faut une connexion de ces dernières minutes. Avec un fournisseur, vous revenez ici et réessayez.',
+  'fresh.bodyBrowser':
+    'Reconnectez-vous pour continuer : il faut une connexion de ces dernières minutes. Revenez ensuite ici et réessayez.',
   'fresh.otherAccount': 'Cette clé d’accès appartient à un autre compte.',
   'shortcuts.filter': 'Filtrer les raccourcis…',
   'shortcuts.global': 'Partout',
@@ -2044,6 +2047,7 @@ export const fr: Catalog = {
   'settings.addSignIn': 'Ajouter un moyen de connexion',
   'settings.addSignInBody':
     'Chacun connecte à ce compte, sur n’importe quel appareil. En ajouter un demande une connexion récente.',
+  'settings.addSignInBrowser': 'Ouvrir dans le navigateur',
   'settings.addPasskey': 'Ajouter une clé d’accès',
   'settings.linkProvider': 'Lier {provider}',
   'settings.passkeyAdded': 'Clé d’accès ajoutée',

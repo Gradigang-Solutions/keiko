@@ -102,7 +102,7 @@ function areasUsing(file: string, seen: Set<string>): Set<string> {
   return areas
 }
 const lonely = [...files(shared)]
-  .filter((file) => /\.tsx?$/.test(file))
+  .filter((file) => /\.tsx?$/.test(file) && !file.endsWith('.test.ts'))
   .flatMap((file) => {
     const areas = [...areasUsing(file, new Set())]
     return areas.length < 2 ? [`${relative(root, file)}: ${areas.join(', ') || 'unused'}`] : []

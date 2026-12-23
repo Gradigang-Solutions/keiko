@@ -9,7 +9,12 @@ import {
 } from '@/shared/lib/account/auth/authClient'
 import { heldInvite } from '@/shared/lib/account/auth/invite'
 import { currentAccountWithin } from '@/shared/lib/account/auth/sessions'
-import { beginSignIn, noteSignIn, signInSettled } from '@/shared/lib/account/auth/startSignIn'
+import {
+  beginSignIn,
+  heldSessions,
+  noteSignIn,
+  signInSettled,
+} from '@/shared/lib/account/auth/startSignIn'
 
 export interface NewAccount {
   account: SignedInAccount
@@ -37,7 +42,7 @@ async function registerApart(context: string): Promise<NewAccount | null> {
 
 async function registerWithGrant(context: string): Promise<NewAccount | null> {
   await beginSignIn()
-  await noteSignIn()
+  noteSignIn(await heldSessions())
   let added
   try {
     added = await makePasskey(context)

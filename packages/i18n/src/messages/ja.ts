@@ -49,6 +49,7 @@ export const ja: Catalog = {
   'signIn.promise': 'オフラインでも、すべてのデバイスで使える間隔反復。',
   'signIn.title': 'サインインして同期',
   'signIn.body': 'サインインすると、このライブラリをすべてのデバイスで使えます。',
+  'signIn.browser': 'サインイン',
   'signIn.passkey': 'パスキーでサインイン',
   'signIn.or': 'または',
   'signIn.createPasskey': 'パスキーでアカウントを作成',
@@ -1077,6 +1078,8 @@ export const ja: Catalog = {
   'fresh.title': 'ご本人の確認',
   'fresh.body':
     '続けるにはもう一度サインインしてください。直近数分以内のサインインが必要です。外部サービスの場合は、ここに戻ってもう一度お試しください。',
+  'fresh.bodyBrowser':
+    '続けるにはもう一度サインインしてください。数分以内のサインインが必要です。その後ここに戻って、もう一度お試しください。',
   'fresh.otherAccount': 'そのパスキーは別のアカウントのものです。',
   'shortcuts.filter': 'ショートカットを絞り込む…',
   'shortcuts.global': 'どこでも',
@@ -1982,6 +1985,7 @@ export const ja: Catalog = {
   'settings.addSignIn': 'サインイン方法を追加',
   'settings.addSignInBody':
     'どれを使っても、どのデバイスからでもこのアカウントにサインインできます。追加するには直近のサインインが必要です。',
+  'settings.addSignInBrowser': 'ブラウザで開く',
   'settings.addPasskey': 'パスキーを追加',
   'settings.linkProvider': '{provider}を連携',
   'settings.passkeyAdded': 'パスキーを追加しました',

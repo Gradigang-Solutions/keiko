@@ -2,6 +2,7 @@ package ls.sn.keiko;
 
 import android.Manifest;
 import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import androidx.browser.customtabs.CustomTabsIntent;
@@ -13,6 +14,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONObject;
 
 @CapacitorPlugin(
@@ -23,6 +25,8 @@ public class KeikoShell extends Plugin {
 
     static final String LOCAL_NETWORK = "localNetwork";
     private static final int ANDROID_17 = 37;
+
+    private final AtomicReference<String> signInLink = new AtomicReference<>();
 
     @PluginMethod
     public void info(PluginCall call) {
@@ -68,6 +72,23 @@ public class KeikoShell extends Plugin {
         } catch (ActivityNotFoundException e) {
             call.reject("No browser on this phone");
         }
+    }
+
+    @PluginMethod
+    public void takeSignInLink(PluginCall call) {
+        String link = signInLink.getAndSet(null);
+        JSObject taken = new JSObject();
+        taken.put("link", link == null ? JSONObject.NULL : link);
+        call.resolve(taken);
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        Uri link = intent.getData();
+        if (!Intent.ACTION_VIEW.equals(intent.getAction()) || link == null) return;
+        if (!BuildConfig.APP.equals(link.getScheme()) || !"signed-in".equals(link.getHost())) return;
+        signInLink.set(link.toString());
+        notifyListeners("signInLink", new JSObject());
     }
 
     private void check(PluginCall call, boolean mayAsk) {

@@ -49,6 +49,7 @@ export const es: Catalog = {
   'signIn.promise': 'Repetición espaciada que funciona sin conexión, en todos tus dispositivos.',
   'signIn.title': 'Inicia sesión para sincronizar',
   'signIn.body': 'Inicia sesión para tener esta biblioteca en todos tus dispositivos.',
+  'signIn.browser': 'Iniciar sesión',
   'signIn.passkey': 'Iniciar sesión con una llave de acceso',
   'signIn.or': 'o',
   'signIn.createPasskey': 'Crear una cuenta con una llave de acceso',
@@ -1110,6 +1111,8 @@ export const es: Catalog = {
   'fresh.title': 'Confirma que eres tú',
   'fresh.body':
     'Vuelve a iniciar sesión: hace falta un inicio de sesión de los últimos minutos. Con un proveedor, vuelves aquí e intentas de nuevo.',
+  'fresh.bodyBrowser':
+    'Inicia sesión de nuevo para continuar: hace falta un inicio de sesión de los últimos minutos. Después vuelve aquí e inténtalo otra vez.',
   'fresh.otherAccount': 'Esa llave de acceso pertenece a otra cuenta.',
   'shortcuts.filter': 'Filtrar atajos…',
   'shortcuts.global': 'En todas partes',
@@ -2023,6 +2026,7 @@ export const es: Catalog = {
   'settings.addSignIn': 'Añadir una forma de iniciar sesión',
   'settings.addSignInBody':
     'Cualquiera de ellas inicia sesión en esta cuenta, en cualquier dispositivo. Añadir una requiere un inicio de sesión reciente.',
+  'settings.addSignInBrowser': 'Abrir en el navegador',
   'settings.addPasskey': 'Añadir llave de acceso',
   'settings.linkProvider': 'Vincular {provider}',
   'settings.passkeyAdded': 'Llave de acceso añadida',
