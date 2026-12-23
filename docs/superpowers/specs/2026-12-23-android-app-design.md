@@ -90,7 +90,13 @@ Today an app refuses to sync with any server older than itself, though most rele
 - **Outside the range**, Keiko works offline, keeps its changes, and says which side to update: "Server needs an update" or "Update Keiko to sync". A server that's too old can still be chosen, with that warning (owner's decision).
 - **Data the app can't read**: an older app syncs until it meets a row of a kind it doesn't know, then says "Update Keiko to sync" (owner's decision).
 - The web app follows the same rule.
-- The app has `@keiko/app`'s version. It offers an update when its server runs a newer one, linking to that version's GitHub Release *(my call)*: a final version for the app, a candidate for Keiko RC.
+- The app has `@keiko/app`'s version. The update it offers is the version its server runs, linking to that version's GitHub Release *(my call)*: a final version for the app, a candidate for Keiko RC.
+- **Versions are told on the profile picture and in its menu, not in toasts** (owner's decision), on the web too, where the button is Reload instead of Download:
+  - *Can't sync* (app too old, server too old, or data this app can't read): an amber outline until it's fixed, and a warning in the menu saying which side to update.
+  - *A newer compatible version*: an outline in the theme's colour until the menu has been opened once for that version, and an information line in the menu that stays. Nobody is reminded again until a newer one comes.
+  - *An app newer than its server, still compatible*: nothing, since the user has nothing to update.
+  - Asking for a sync by hand still answers with a toast when the versions stop it.
+- **Without an account**, the app asks its server for its version at most once a day, when online (owner's decision). The request carries nothing about the user or the library.
 
 ### Releases
 

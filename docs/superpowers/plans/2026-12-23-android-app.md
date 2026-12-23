@@ -214,11 +214,29 @@ Shell.askExact(): Promise<void>
 ### Task 8: Updates and releases
 
 **Files:**
-- Modify: `SyncScreens.tsx`, `apps/web/src/shared/lib/sync/versions.ts`, `.github/workflows/release.yml`, `.github/workflows/ci.yml`, `apps/android/build.ts`, `app/build.gradle`, `docs/releases.md`, catalogs
+- Create: `apps/web/src/shared/lib/sync/versionNotice.ts` and its test, `apps/web/src/features/account/components/status/VersionNotice.tsx`, `apps/web/src/shared/lib/sync/dailyVersion.ts`
+- Modify: `SyncScreens.tsx`, `runner.ts`, `useAccountStatus.ts`, `StatusTrigger.tsx`, `AccountMenu.tsx`, `AccountStatus.tsx`, `apps/web/src/shared/lib/sync/versions.ts`, `docs/architecture/sync.md` §7, `.github/workflows/release.yml`, `.github/workflows/ci.yml`, `apps/android/build.ts`, `app/build.gradle`, `docs/releases.md`, catalogs
 
-**Interfaces (produced):** `updateFor(server: string, app: string): string | null`, the GitHub Release's address when the server is newer and both are candidates or both are finals.
+**Interfaces (produced):**
 
-- [ ] In the shell, the update notice and `sync.appBehind` have **Download**, which opens that address in the browser. `sync.appBehind` with no match opens the releases page. The engine's "newer version" message gets the same action.
+```ts
+export function updateFor(server: string, app: string): string | null
+export type VersionNotice =
+  | { kind: 'appTooOld'; version: string | null }
+  | { kind: 'serverTooOld'; version: string | null }
+  | { kind: 'update'; version: string; unseen: boolean }
+export function versionNotice(view: SyncView, seen: string | null): VersionNotice | null
+```
+
+`updateFor` is the GitHub Release's address when the server is newer and both are candidates or both are finals.
+
+- [ ] Tests for `updateFor` (newer final, newer candidate, a candidate for a final app, older, equal) and `versionNotice` (each kind; a refusal wins over an update; `unseen` only until that version is seen; nothing when the app is the newer one).
+- [ ] `versionNotice`: `appTooOld` from `outdated` or the `blocked` state, `serverTooOld` from `behind`, `update` from `newer`. In the shell, `update` needs `updateFor` to have an address.
+- [ ] `StatusTrigger` draws the outline around the picture in every variant: amber for the two refusals, the brand colour for an unseen update. The amber dot stays for other failures, and never shows with an outline. The accessible name says what the outline means.
+- [ ] `AccountMenu` shows `VersionNotice` under the status line: title, one sentence and the button (Download in the shell, Reload on the web, none for `serverTooOld`). Opening the menu marks the update's version as seen, in `localStorage`, per device. `appTooOld` with no matching release opens the releases page.
+- [ ] Remove the update toast. A refusal by version shows a toast only when the user asked for the sync, with the same button.
+- [ ] `dailyVersion`, in the shell only: with no account signed in, at start and when back online, asks `/api/version` if the last answer is more than 24 hours old, and sets `newer`. A failure is silent and tried again at the next start.
+- [ ] Look at every state on a phone, on the web's sidebar, rail and phone bar, in a light and a dark theme, and right to left.
 - [ ] CI: an `android` job (JDK 21, SDK 37) builds the APK unsigned on pull requests.
 - [ ] Release: an `android` job after `release`, on the tag. It does nothing when the release already has the APK. Otherwise it builds, signs with `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`, checks with `apksigner verify`, and uploads `keiko-<version>.apk` and its `.sha256`. The Docker images don't wait for it. The job fails when the key is missing.
 - [ ] `docs/releases.md`: the APK, the key (how it's made, where it's kept, what losing it means), Keiko RC, and the checklist on a phone, which is the spec's "Done when".
