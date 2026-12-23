@@ -1,7 +1,7 @@
 import { post, SignInError } from '../account/auth/authClient'
 import { beginSignIn, heldSessions, noteSignIn, signInSettled } from '../account/auth/startSignIn'
 import { shell } from './shell'
-import { addressOf, codeIn } from './signInLink'
+import { codeIn, startOf } from './signInLink'
 
 const VERIFIER = 'keiko:appSignIn'
 
@@ -31,7 +31,7 @@ export async function signInWithBrowser(): Promise<void> {
   const request = { challenge: await challengeOf(verifier), app: name }
   localStorage.setItem(VERIFIER, verifier)
   try {
-    await app.openBrowser({ url: `${location.origin}${addressOf(request)}` })
+    await app.openBrowser({ url: `${location.origin}${startOf(request)}` })
   } catch (error) {
     dropVerifier(verifier)
     throw error

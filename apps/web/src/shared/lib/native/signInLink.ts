@@ -1,6 +1,7 @@
 import type { ShellInfo } from './shell'
 
 export const APP_SIGN_IN_PATH = '/app-sign-in'
+const START_PATH = '/api/app/sign-in'
 
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/
 const CODE = /^[A-Za-z0-9_-]{1,1900}\.[A-Za-z0-9_-]{43}$/
@@ -19,8 +20,12 @@ export function requestIn(search: string): AppSignInRequest | null {
   return app && CHALLENGE.test(challenge) ? { challenge, app } : null
 }
 
-export const addressOf = ({ challenge, app }: AppSignInRequest) =>
-  `${APP_SIGN_IN_PATH}?${new URLSearchParams({ challenge, app }).toString()}`
+const query = ({ challenge, app }: AppSignInRequest) =>
+  new URLSearchParams({ challenge, app }).toString()
+
+export const addressOf = (request: AppSignInRequest) => `${APP_SIGN_IN_PATH}?${query(request)}`
+
+export const startOf = (request: AppSignInRequest) => `${START_PATH}?${query(request)}`
 
 const returnTo = (app: ShellInfo['app']) => `${app}://signed-in?`
 
