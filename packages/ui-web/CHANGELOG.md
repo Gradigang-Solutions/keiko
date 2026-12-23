@@ -1,5 +1,13 @@
 # @keiko/ui-web
 
+## 0.1.6-rc.0
+
+### Patch Changes
+
+- Toasts take presses while a dialog or a sheet is open, without closing it, and stay clear of the status bar
+- Popovers, and the sheets that show menus and selects on a phone, mark themselves as holding nothing the user could lose
+- `pb-safe` pads the bottom by the system bar's height
+
 ## 0.1.5
 
 ### Patch Changes

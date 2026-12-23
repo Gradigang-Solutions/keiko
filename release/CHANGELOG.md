@@ -1,5 +1,28 @@
 # @keiko/app
 
+## 0.7.0-rc.2
+
+### 🚀 Features
+
+- Keiko for Android: an APK on each release's GitHub page. It works offline, its reminders need no connection, the system's bars and launch screen follow your theme, and it connects to the server you choose by @sleiphir in #241
+
+### 🌟 Enhancements
+
+- A new version no longer shows a message: your profile picture is outlined until you open its menu, where the update waits. An amber outline means Keiko can't sync until Keiko or the server is updated by @sleiphir in #241
+- Compact on the Stats page finds tighter layouts, moving cards aside when that lets others fit by @sleiphir in #240
+- Reset on the Stats page goes back to how it was before you started editing; the default layout has its own button, which asks first by @sleiphir in #240
+- Keiko syncs with a slightly older or newer server when nothing between them has changed by @sleiphir in #238
+
+### 🐛 Fixes
+
+- Choosing a file that isn't a Keiko library or an Anki package says so, in your language, before anything else is asked by @sleiphir in #241
+- When Keiko's server can't be reached, sync says so instead of that it failed by @sleiphir in #241
+- "Use offline" shows on the sign-in page when the server hangs or something else answers in its place, such as a Wi-Fi login page by @sleiphir in #241
+- A message's button, such as Undo, can be pressed while a dialog or a sheet is open by @sleiphir in #241
+- Sync now tries again after your account held something this version of Keiko couldn't read, without a restart by @sleiphir in #241
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.7.0-rc.1...v0.7.0-rc.2
+
 ## 0.7.0-rc.1
 
 ### 🌟 Enhancements

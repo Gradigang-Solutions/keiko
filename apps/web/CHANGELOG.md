@@ -1,5 +1,28 @@
 # @keiko/web
 
+## 0.4.0-rc.2
+
+### Minor Changes
+
+- The `/app-sign-in` page signs someone in for the Android app, apart from the browser's sessions, and returns through its link with a one-time code. `signInApart` marks every auth and account request with `x-keiko-app-sign-in`; `SignInForm` is `SignInPanel` without the device
+- Every file is saved through `saveBlob`: a link on the web, the shell's dialog in the Android app, where a cancelled save shows no message. In the app, back leaves the focused field, closes what's open (`pressBack`), then does what the screen set with `useBack`, then goes back in the history; an edited preset asks before it closes. The shell is told of each theme applied
+- Version notices are worked out by `versionNotice` and shown on the profile picture and in its menu instead of toasts; a refusal by version shows a toast only for a sync the user asked for, and is kept on the device (`keptRefusal`) until the server answers otherwise or the app is updated. In the Android app without an account, the server is asked for its version once a day (`dailyVersion`). Full-screen windows keep clear of the system bars
+- In the Android app, reminders are worked out on the device for the next 14 study days and handed to the phone instead of the server; signing out and removing a library withdraw them first. A tapped reminder closes every window that holds nothing before it shows the review, and offers it from a message when something could be lost
+- In the Android app, signing in opens `/app-sign-in` in the browser and exchanges the code its link brings back, before the device starts or while it runs (`shared/lib/native/browserSignIn.ts`); a sign-in that finishes late is recorded without a reload. The link also carries the challenge, so a code only reaches the sign-in and the server it was made for, and the page accepts `keiko-dev`
+- In the Android app, the sign-in page and Settings show the server and change it, through `shared/lib/native/shell.ts`; `KEIKO_NATIVE=1` builds without the service worker and the duplicate fonts
+
+### Patch Changes
+
+- Compact searches card orders for the fewest rows, after filling gaps
+- The sign-in page takes a server that doesn't answer within five seconds, or answers with something other than JSON, for one that can't be reached
+- The connect page doesn't follow an address that would run or show content in the page (`javascript:`, `data:`, `file:`…); custom schemes and http://localhost still work
+- A picked file's kind is read from its zip directory (`fileKind`) before it's opened
+- `iconLogos` holds the logo's colours for Keiko, Keiko RC and Keiko dev, beside the cards' geometry (`logoCards`): the Android icons are drawn from them, and with `KEIKO_BUILD` set to `rc` or `dev` the web app's logo keeps them in every theme
+- A sync the user asks for runs again on a library stopped by rows the app can't read. In the Android app, a server on a local network that Android keeps closed is told in the account menu, which asks for the permission or opens Android's settings (`shared/lib/native/localNetwork.ts`)
+- A request the worker can't send is told apart from a fault by name (`serverFetch`), so an unreachable server counts as offline
+- stats.layout.set puts back a whole Stats page
+- App and server sync while each one's version is in the other's range, set in `release/package.json`: `compatibility` in `@keiko/data`, and `Keiko-Version` and `Keiko-Compatible-App` on every server reply and on `GET /version`
+
 ## 0.4.0-rc.1
 
 ### Patch Changes

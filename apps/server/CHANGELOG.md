@@ -1,5 +1,12 @@
 # @keiko/server
 
+## 0.3.0-rc.2
+
+### Minor Changes
+
+- Browser sign-ins for the Android app: requests with `x-keiko-app-sign-in` are kept apart from the browser's sessions, `POST /app/code` turns one into a one-time code and `POST /auth/app/redeem` turns the code into the app's session
+- App and server sync while each one's version is in the other's range, set in `release/package.json`: `compatibility` in `@keiko/data`, and `Keiko-Version` and `Keiko-Compatible-App` on every server reply and on `GET /version`
+
 ## 0.2.5-rc.1
 
 ### Patch Changes

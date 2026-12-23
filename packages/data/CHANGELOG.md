@@ -1,5 +1,15 @@
 # @keiko/data
 
+## 0.4.0-rc.0
+
+### Minor Changes
+
+- App and server sync while each one's version is in the other's range, set in `release/package.json`: `compatibility` in `@keiko/data`, and `Keiko-Version` and `Keiko-Compatible-App` on every server reply and on `GET /version`
+
+### Patch Changes
+
+- `NEWER_APP`, the reason a sync stops on rows from a newer Keiko, is exported
+
 ## 0.3.0
 
 ### Minor Changes
