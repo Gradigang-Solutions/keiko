@@ -33,13 +33,14 @@ export function StatusTrigger({
   const meaning = outline && outline.meaning !== line ? outline.meaning : null
   const spoken = [name, line, meaning].filter(Boolean).join(' · ')
   const ring = outline && cn('rounded-full outline-2 outline-offset-2', outlines[outline.tone])
-  const dot = outline ? null : warn ? (
-    <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
-  ) : (
-    busy && (
-      <span className="absolute -end-0.5 -top-0.5 size-2 animate-pulse rounded-full border border-surface bg-brand" />
+  const dot =
+    outline?.tone === 'warn' ? null : warn ? (
+      <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
+    ) : (
+      busy && (
+        <span className="absolute -end-0.5 -top-0.5 size-2 animate-pulse rounded-full border border-surface bg-brand" />
+      )
     )
-  )
   if (variant === 'avatar')
     return (
       <button

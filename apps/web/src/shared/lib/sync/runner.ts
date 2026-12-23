@@ -34,7 +34,9 @@ export function createSyncRunner(
       pending: status.pending,
       lastSyncedAt: status.lastSyncedAt,
       phase: status.state,
-      ...(blocked ? { state: 'blocked', reason: status.reason ?? null } : {}),
+      ...(blocked
+        ? { state: 'blocked', reason: status.reason ?? null, behind: null, outdated: true }
+        : {}),
       ...(status.state === 'replaced'
         ? { dialog: { kind: 'replaced', count: status.pending } }
         : {}),
@@ -93,7 +95,7 @@ export function createSyncRunner(
       }
     }
     if (ask !== null) {
-      set({ dialog: { kind: 'attach', count: ask } })
+      set({ dialog: { kind: 'attach', count: ask }, behind: null, outdated: false })
       return
     }
     if (store.get().state === 'blocked') return

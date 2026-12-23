@@ -83,18 +83,18 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: android
     permissions:
-      contents: write
-    env:
-      GH_REPO: ${{ github.repository }}
-      TAG: v${{ needs.release.outputs.version }}
-      APK: keiko-${{ needs.release.outputs.version }}.apk
+      contents: read
+    outputs:
+      missing: ${{ steps.release.outputs.missing }}
     steps:
       - id: release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.release.outputs.version }}
+          APK: keiko-${{ needs.release.outputs.version }}.apk
         run: |
           files=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
           has() { grep -qxF "$1" <<< "$files"; }
@@ -107,11 +107,6 @@ jobs:
           fi
           echo "Missing from $TAG: $missing"
           echo "missing=$missing" >> "$GITHUB_OUTPUT"
-      - if: steps.release.outputs.missing == 'checksum'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download "$TAG" --pattern "$APK" --dir "$RUNNER_TEMP"
       - if: steps.release.outputs.missing == 'apk'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -131,14 +126,46 @@ jobs:
       - name: Build
         if: steps.release.outputs.missing == 'apk'
         shell: bash
-        env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;36.0.0'
           pnpm install --frozen-lockfile
           pnpm --filter @keiko/android run build
+          cp apps/android/android/app/build/outputs/apk/*/release/*-release-unsigned.apk unsigned.apk
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-apk
+          path: unsigned.apk
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  android-sign:
+    needs: [release, android]
+    if: needs.android.outputs.missing != 'nothing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: android
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.release.outputs.version }}
+      APK: keiko-${{ needs.release.outputs.version }}.apk
+      MISSING: ${{ needs.android.outputs.missing }}
+    steps:
+      - if: needs.android.outputs.missing == 'apk'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: unsigned-apk
+          path: ${{ runner.temp }}/unsigned
+      - name: Tools
+        if: needs.android.outputs.missing == 'apk'
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
       - name: Sign
-        if: steps.release.outputs.missing == 'apk'
+        if: needs.android.outputs.missing == 'apk'
         shell: bash
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
@@ -156,15 +183,20 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" sign --ks "$key" --ks-key-alias keiko \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out "$RUNNER_TEMP/$APK" \
-            apps/android/android/app/build/outputs/apk/*/release/*-release-unsigned.apk
+            "$RUNNER_TEMP/unsigned/unsigned.apk"
           "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/$APK"
-      - if: steps.release.outputs.missing != 'nothing'
+      - name: Upload
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          MISSING: ${{ steps.release.outputs.missing }}
         run: |
           cd "$RUNNER_TEMP"
+          if [ "$MISSING" = apk ]; then
+            files=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+            if grep -qxF "$APK.sha256" <<< "$files"; then gh release delete-asset "$TAG" "$APK.sha256" --yes; fi
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release download "$TAG" --pattern "$APK"
+          fi
           sha256sum "$APK" > "$APK.sha256"
-          if [ "$MISSING" = apk ]; then gh release upload "$TAG" "$APK" --clobber; fi
           gh release upload "$TAG" "$APK.sha256" --clobber

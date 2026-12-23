@@ -38,6 +38,8 @@ export function useAccountStatus(signIn: () => void): {
   const signedOutLine =
     account?.offline && library.accountId === null ? t('sync.thisDeviceOnly') : t('sync.signedOut')
   const share = signedIn ? syncShare(current) : null
+  const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
+  const unseen = notice?.kind === 'update' && notice.unseen && !warn
   const shown: StatusShown = {
     name: account?.name || libraryLabel(library, t('library.unnamed')),
     image: account?.image ?? library.profile?.image,
@@ -45,11 +47,11 @@ export function useAccountStatus(signIn: () => void): {
     label: signedIn ? statusLabel(current, since, t) : signedOutLine,
     percent: share === null ? null : format.percent(share),
     reason: refused ? null : view.reason,
-    warn: view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts',
+    warn,
     busy: signedIn && (view.state === 'syncing' || view.watching || view.media !== null),
     share,
     outline:
-      version && (refused || (notice?.kind === 'update' && notice.unseen))
+      version && (refused || unseen)
         ? { tone: refused ? 'warn' : 'update', meaning: version.title }
         : null,
   }

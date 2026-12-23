@@ -62,7 +62,7 @@ A fix production needs during a candidate can't come from `main`. It goes on a b
 Every GitHub Release carries `keiko-<version>.apk` and its SHA-256 (`keiko-<version>.apk.sha256`). The app's version is `@keiko/app`'s, and its version code is worked out from it, so it always grows.
 
 - A final version is **Keiko** (`ls.sn.keiko`). A candidate is **Keiko RC** (`ls.sn.keiko.rc`), a separate app with its own icon and libraries, installed beside Keiko. It asks for a server first: give it the preview's.
-- The `android` job of the Release workflow builds the APK once the release and its images are out, so a failure there leaves them as they are. Run the job again to finish: it only adds the files the release lacks.
+- Once the release and its images are out, the Release workflow's `android` job builds the APK and `android-sign` signs and uploads it, so a failure in either leaves them as they are. Run the failed job again to finish: only the files the release lacks are added.
 - Pull requests build the APK without signing it. On your machine, `pnpm --filter @keiko/android run build` does the same (JDK 21, Android SDK 37); `--debug` makes Keiko dev, `--flavor keiko` or `rc` picks the app.
 
 ### Signing key
@@ -73,7 +73,7 @@ Android installs an update only when it's signed with the same key as the app it
 keytool -genkeypair -keystore keiko.jks -alias keiko -keyalg RSA -keysize 4096 -validity 36500
 ```
 
-The Release workflow reads it from two secrets of the repository's `android` environment, which only `main` and `release/*` can use: `ANDROID_KEYSTORE`, the file in base64, and `ANDROID_KEYSTORE_PASSWORD`. Without them the `android` job fails and says so.
+The Release workflow reads it from two secrets of the repository's `android` environment, which only `main` and `release/*` can use: `ANDROID_KEYSTORE`, the file in base64, and `ANDROID_KEYSTORE_PASSWORD`. Only the `android-sign` job reads them, and it runs none of the repository's code. Without them it fails and says so.
 
 GitHub never gives a secret back, so an encrypted backup of the file and its password is kept outside this repository. If both are lost, no installed app can be updated: people would have to export their library, uninstall Keiko and install one signed with a new key. If the key leaks, anyone can sign an app that Android takes for an update of Keiko.
 
