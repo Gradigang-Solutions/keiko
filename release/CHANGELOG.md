@@ -1,5 +1,13 @@
 # @keiko/app
 
+## 0.7.0-rc.3
+
+### 🐛 Fixes
+
+- Signing in from the Android app no longer ends in the browser when that browser still holds an older Keiko by @sleiphir in #242
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.7.0-rc.2...v0.7.0-rc.3
+
 ## 0.7.0-rc.2
 
 ### 🚀 Features

@@ -1,5 +1,11 @@
 # @keiko/web
 
+## 0.4.0-rc.3
+
+### Patch Changes
+
+- In the Android app, signing in opens `/api/app/sign-in` in the browser instead of `/app-sign-in`
+
 ## 0.4.0-rc.2
 
 ### Minor Changes
