@@ -2,7 +2,7 @@
   "name": "@keiko/app",
   "version": "0.7.0-rc.1",
   "compatibility": {
-    "server": ">=0.7.0-rc.1",
+    "server": ">=next",
     "app": ">=0.7.0-rc.1"
   },
   "private": true,
