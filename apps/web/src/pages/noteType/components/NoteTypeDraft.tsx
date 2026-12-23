@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useBusy } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import {
   changesOf,
@@ -64,6 +65,7 @@ export function NoteTypeDraft({
   const saved = type ? draftOf(type) : null
   const edited = draft ?? saved
   const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved))
+  useOpenWork(dirty)
   useEffect(() => {
     if (draft && saved && JSON.stringify(draft) === JSON.stringify(saved)) setDraft(null)
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- by value

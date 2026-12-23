@@ -33,6 +33,7 @@ export interface Shell {
   finishSave(options: { id: string; name: string }): Promise<{ saved: boolean }>
   dropSave(options: { id: string }): Promise<void>
   setReminders(options: { library: string; reminders: PhoneReminder[] }): Promise<void>
+  hideReminders(options: { library: string }): Promise<void>
   reminderAccess(): Promise<ReminderAccess>
   askNotifications(): Promise<void>
   askExact(): Promise<void>

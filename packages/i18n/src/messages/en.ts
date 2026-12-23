@@ -188,6 +188,7 @@ export const en = {
   'reminder.daily.body': '{count, plural, one {# review today} other {# reviews today}}',
   'reminder.streak.title': 'Keep your streak going',
   'reminder.streak.body': 'You haven’t reviewed today yet.',
+  'reminder.waiting': 'Your review is ready. Opening it closes what you have open here.',
   'home.dueTotal': '{cards, plural, one {card} other {cards}} · ~{minutes} min',
   'home.kind.review': 'Review',
   'home.kind.learning': 'Learning',

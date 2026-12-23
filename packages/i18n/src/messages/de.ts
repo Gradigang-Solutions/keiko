@@ -171,6 +171,8 @@ export const de: Catalog = {
     '{count, plural, one {# Wiederholung heute} other {# Wiederholungen heute}}',
   'reminder.streak.title': 'Halte deine Serie',
   'reminder.streak.body': 'Du hast heute noch nicht wiederholt.',
+  'reminder.waiting':
+    'Deine Wiederholung ist bereit. Wenn du sie öffnest, wird geschlossen, was hier offen ist.',
   'home.dueTotal': '{cards, plural, one {Karte} other {Karten}} · ~{minutes} Min.',
   'home.kind.review': 'Wiederholung',
   'home.kind.learning': 'Lernen',

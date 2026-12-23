@@ -1,20 +1,53 @@
 import { shell, type PhoneReminder } from './shell'
 
-const sent = new Map<string, PhoneReminder[]>()
+export interface PlannedReminder extends PhoneReminder {
+  day: string
+}
+
+export interface ReminderPlan {
+  reminders: PlannedReminder[]
+  until: number
+  timeZone: string
+}
+
+const keyOf = (library: string) => `keiko.phoneReminders.${library}`
+
 let changes = 0
 let ending = false
 
-const send = async (library: string, reminders: PhoneReminder[]) => {
-  await shell()?.setReminders({ library, reminders })
-  sent.set(library, reminders)
+export function sentPlan(library: string): ReminderPlan | null {
+  try {
+    return JSON.parse(localStorage.getItem(keyOf(library)) ?? 'null') as ReminderPlan | null
+  } catch {
+    return null
+  }
 }
 
-export function reminderSender(library: string): (reminders: PhoneReminder[]) => Promise<boolean> {
+function keepPlan(library: string, plan: ReminderPlan | null) {
+  try {
+    if (plan) localStorage.setItem(keyOf(library), JSON.stringify(plan))
+    else localStorage.removeItem(keyOf(library))
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+async function send(library: string, plan: ReminderPlan | null) {
+  const reminders = (plan?.reminders ?? []).map(({ kind, at, title, body }) => ({
+    kind,
+    at,
+    title,
+    body,
+  }))
+  await shell()?.setReminders({ library, reminders })
+  keepPlan(library, plan)
+}
+
+export function reminderSender(library: string): (plan: ReminderPlan) => Promise<void> {
   const started = changes
-  return async (reminders) => {
-    if (ending || started !== changes) return false
-    await send(library, reminders)
-    return true
+  return async (plan) => {
+    if (ending || started !== changes) throw new Error('The library’s reminders ended meanwhile')
+    await send(library, plan)
   }
 }
 
@@ -24,11 +57,11 @@ export async function endReminders<T>(
   end: () => Promise<T>,
 ): Promise<T> {
   if (!shell()) return end()
-  const before = sent.get(library) ?? []
+  const before = sentPlan(library)
   changes++
   ending = true
   try {
-    await send(library, [])
+    await send(library, null)
     const result = await end()
     ending = forGood
     return result

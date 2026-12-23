@@ -171,6 +171,7 @@ export const fr: Catalog = {
     '{count, plural, one {# révision aujourd’hui} other {# révisions aujourd’hui}}',
   'reminder.streak.title': 'Gardez votre série',
   'reminder.streak.body': 'Vous n’avez pas encore révisé aujourd’hui.',
+  'reminder.waiting': 'Votre révision est prête. L’ouvrir ferme ce que vous avez ouvert ici.',
   'home.dueTotal': '{cards, plural, one {carte} other {cartes}} · ~{minutes} min',
   'home.kind.review': 'Révision',
   'home.kind.learning': 'Apprentissage',

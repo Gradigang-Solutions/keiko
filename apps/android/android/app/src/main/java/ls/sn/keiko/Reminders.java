@@ -41,7 +41,6 @@ final class Reminders {
     private static final int LONGEST_TITLE = 100;
     private static final int LONGEST_BODY = 200;
     private static final Duration LATEST = Duration.ofHours(2);
-    private static final Duration JUST_NOW = Duration.ofMinutes(1);
 
     private record Reminder(String library, String kind, LocalDateTime at, String title, String body) {
         static Reminder of(String library, JSONObject given) throws JSONException {
@@ -66,7 +65,7 @@ final class Reminders {
         }
 
         String tag() {
-            return library + ":" + kind;
+            return tagOf(library, kind);
         }
     }
 
@@ -79,16 +78,12 @@ final class Reminders {
             NotificationManager.IMPORTANCE_DEFAULT
         );
         notifications(context).createNotificationChannel(channel);
-        setAlarms(context, LATEST);
-    }
-
-    static void again(Context context) {
-        setAlarms(context, JUST_NOW);
+        setAlarms(context);
     }
 
     static void serverChanged(Context context) {
         notifications(context).cancelAll();
-        again(context);
+        setAlarms(context);
     }
 
     static boolean allowed(Context context) {
@@ -119,8 +114,7 @@ final class Reminders {
             List<Reminder> coming = listOf(library, given);
             if (coming.isEmpty()) {
                 write(kept.edit().remove(key));
-                notifications(context).cancel(library + ":daily", 0);
-                notifications(context).cancel(library + ":streak", 0);
+                hide(context, library);
             } else {
                 if (!kept.contains(key) && librariesOf(kept, server).size() >= MOST_LIBRARIES) {
                     throw new IllegalArgumentException("Too many libraries");
@@ -132,7 +126,12 @@ final class Reminders {
         } catch (JSONException | DateTimeException e) {
             throw new IllegalArgumentException("Not a list of reminders");
         }
-        setAlarms(context, LATEST);
+        setAlarms(context);
+    }
+
+    static void hide(Context context, String library) {
+        if (library == null || !LIBRARY.matcher(library).matches()) throw new IllegalArgumentException("Not a library");
+        for (String kind : List.of("daily", "streak")) notifications(context).cancel(tagOf(library, kind), 0);
     }
 
     static synchronized void showDue(Context context) {
@@ -160,13 +159,13 @@ final class Reminders {
         }
         write(edit);
         for (Reminder reminder : due) show(context, reminder);
-        setAlarms(context, LATEST);
+        setAlarms(context);
     }
 
-    private static synchronized void setAlarms(Context context, Duration late) {
+    static synchronized void setAlarms(Context context) {
         SharedPreferences kept = preferences(context);
         SharedPreferences.Editor edit = kept.edit();
-        Instant oldest = Instant.now().minus(late);
+        Instant oldest = Instant.now().minus(LATEST);
         String chosen = keyOf(Server.chosen(context));
         List<Instant> times = new ArrayList<>();
         try {
@@ -266,6 +265,10 @@ final class Reminders {
         List<String> keys = new ArrayList<>(kept.getAll().keySet());
         keys.removeIf(key -> !key.startsWith(keyOf(server)));
         return keys;
+    }
+
+    private static String tagOf(String library, String kind) {
+        return library + ":" + kind;
     }
 
     private static String keyOf(String server) {

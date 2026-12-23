@@ -9,6 +9,7 @@ import { MarkdownField } from '@/shared/ui/markdownField/MarkdownField'
 import { Panel } from '@/shared/ui/panel/Panel'
 import { Section } from '@/shared/ui/panel/Section'
 import { useAskAi } from '@/features/ai'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { Topic } from '../../hooks/useTopic'
 import { useTopicEdits } from '@/features/topics'
@@ -17,6 +18,7 @@ export function TopicSummary({ topic, phone = false }: { topic: Topic; phone?: b
   const t = useT()
   const edits = useTopicEdits()
   const [draft, setDraft] = useState<string | null>(null)
+  useOpenWork(draft !== null)
   const [full, setFull] = useState(false)
   const askAi = useAskAi()
   const save = () => {

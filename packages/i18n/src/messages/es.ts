@@ -169,6 +169,7 @@ export const es: Catalog = {
   'reminder.daily.body': '{count, plural, one {# repaso hoy} other {# repasos hoy}}',
   'reminder.streak.title': 'Mantén tu racha',
   'reminder.streak.body': 'Todavía no has repasado hoy.',
+  'reminder.waiting': 'Tu repaso está listo. Al abrirlo se cierra lo que tienes abierto aquí.',
   'home.dueTotal': '{cards, plural, one {tarjeta} other {tarjetas}} · ~{minutes} min',
   'home.kind.review': 'Repaso',
   'home.kind.learning': 'Aprendiendo',

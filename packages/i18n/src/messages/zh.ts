@@ -155,6 +155,7 @@ export const zh: Catalog = {
   'reminder.daily.body': '{count, plural, other {今天有 # 张待复习}}',
   'reminder.streak.title': '保持连续天数',
   'reminder.streak.body': '你今天还没有复习。',
+  'reminder.waiting': '复习已准备好。打开后，这里正在编辑的内容会被关闭。',
   'home.dueTotal': '{cards, plural, other {张卡片}} · 约 {minutes} 分钟',
   'home.kind.review': '复习',
   'home.kind.learning': '学习中',

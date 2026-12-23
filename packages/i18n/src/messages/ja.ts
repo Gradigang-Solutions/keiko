@@ -164,6 +164,7 @@ export const ja: Catalog = {
   'reminder.daily.body': '{count, plural, other {今日の復習 # 件}}',
   'reminder.streak.title': '連続記録を続けましょう',
   'reminder.streak.body': '今日はまだ復習していません。',
+  'reminder.waiting': '復習の準備ができました。開くと、ここで開いているものは閉じられます。',
   'home.dueTotal': '{cards, plural, other {枚}} · 約{minutes}分',
   'home.kind.review': '復習',
   'home.kind.learning': '学習中',

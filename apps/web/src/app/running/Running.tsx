@@ -21,6 +21,7 @@ import { Rebuilding } from '../startup/Rebuilding'
 import { SplashUntilDrawn } from '../startup/SplashUntilDrawn'
 import { useAccountSync } from './useAccountSync'
 import { useFirstScreen } from './useFirstScreen'
+import { useKeepRegistered } from './useKeepRegistered'
 
 export function Running({ device }: { device: WebDevice }) {
   const theme = useThemeFromSettings()
@@ -28,6 +29,7 @@ export function Running({ device }: { device: WebDevice }) {
   const { sync, resumed } = useAccountSync(device)
   const { screen, splash } = useFirstScreen(device, sync, resumed)
   useKeepReminders(device, sync)
+  useKeepRegistered(device, sync)
   useKeepPhoneReminders(device, useReviewing())
   useReminderTaps(device, reminderAddress)
   useBackButton(screen === 'app')
@@ -57,14 +59,18 @@ export function Running({ device }: { device: WebDevice }) {
   )
 }
 
-const REVIEW = /^\/review\/(?!caught-up)/
+const REVIEW = /^\/review\/(?!caught-up)([^/]+)/
 
 const useReviewing = () =>
   useRouterState({ router, select: ({ location }) => REVIEW.test(location.pathname) })
 
 const reminderAddress = {
-  show: (library: string) => void router.navigate({ to: '/', search: { library } as never }),
-  clear: () => void router.navigate({ to: '/', search: {}, replace: true }),
+  review: () => {
+    const id = REVIEW.exec(router.state.location.pathname)?.[1]
+    return id ? decodeURIComponent(id) : null
+  },
+  show: (library: string) => router.navigate({ to: '/', search: { library } as never }),
+  clear: () => router.navigate({ to: '/', search: {}, replace: true }),
 }
 
 function useBackButton(routed: boolean) {

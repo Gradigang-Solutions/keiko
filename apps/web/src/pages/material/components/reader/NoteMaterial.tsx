@@ -5,6 +5,7 @@ import { MarkdownView } from '@/shared/ui/MarkdownView'
 import { MarkdownField } from '@/shared/ui/markdownField/MarkdownField'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { MaterialOf } from '../../hooks/useMaterialItem'
 
@@ -12,6 +13,7 @@ export function NoteMaterial({ material }: { material: MaterialOf<'note'> }) {
   const t = useT()
   const { bus } = useDevice()
   const [draft, setDraft] = useState<string | null>(null)
+  useOpenWork(draft !== null)
   const markdown = material.markdown
   if (draft !== null) {
     return (

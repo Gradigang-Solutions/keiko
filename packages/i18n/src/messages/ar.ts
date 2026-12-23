@@ -166,6 +166,7 @@ export const ar: Catalog = {
     '{count, plural, zero {لا مراجعات اليوم} one {مراجعة واحدة اليوم} two {مراجعتان اليوم} few {# مراجعات اليوم} many {# مراجعة اليوم} other {# مراجعة اليوم}}',
   'reminder.streak.title': 'حافظ على سلسلتك',
   'reminder.streak.body': 'لم تراجع اليوم بعد.',
+  'reminder.waiting': 'مراجعتك جاهزة. فتحها يغلق ما هو مفتوح هنا.',
   'home.dueTotal': '{cards, plural, other {بطاقة}} · ~{minutes} د',
   'home.kind.review': 'مراجعة',
   'home.kind.learning': 'قيد التعلم',

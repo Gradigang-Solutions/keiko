@@ -2,6 +2,7 @@ import { phoneStatsCards } from '@keiko/commands'
 import { sameJson } from '@keiko/core'
 import { useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@/shared/hooks/read/useQuery'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useBack } from '@/shared/hooks/screen/useBack'
 import { usePhone } from '@/shared/hooks/usePhone'
 import type { GridLayout } from '../../lib/cardCompact'
@@ -14,6 +15,7 @@ export function StatsEditorProvider({ children }: { children: ReactNode }) {
   const [added, setAdded] = useState<string | null>(null)
   const [compacted, setCompacted] = useState<readonly string[] | null>(null)
   useBack(editing, () => setEditing(false))
+  useOpenWork(editing)
   const grid = useRef<GridLayout | null>(null)
   const layout = useQuery('stats.layout.get', undefined)
   const short = phone && !editing && layout?.custom === false

@@ -5,7 +5,7 @@ import { dropInvite } from '@/shared/lib/account/auth/invite'
 import { signInNote, signInSettled } from '@/shared/lib/account/auth/startSignIn'
 import { reloadLibrary } from './openLibrary'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
-import { deviceName } from './deviceName'
+import { registerDevice } from './registerDevice'
 import { setLeaving } from '@/shared/lib/account/leaving'
 import type { Library } from '@/shared/lib/account/library'
 
@@ -23,9 +23,7 @@ export async function finishSignIn(device: WebDevice, account: SignedInAccount):
   })
   await reloadLibrary(device)
   // Not waited for: a device that isn't registered still syncs.
-  void bus
-    .execute('device.register', { deviceId: device.deviceId, name: deviceName(), platform: 'web' })
-    .catch((error: unknown) => console.error(error))
+  void registerDevice(device).catch((error: unknown) => console.error(error))
 }
 
 export async function recordSignIn(

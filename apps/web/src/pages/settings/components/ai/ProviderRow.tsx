@@ -8,6 +8,7 @@ import { Confirm } from '@/shared/ui/dialogs/Confirm'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useBusy } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 
@@ -24,6 +25,7 @@ export function ProviderRow({
   const phone = usePhone()
   const { bus } = useDevice()
   const [key, setKey] = useState('')
+  useOpenWork(key !== '')
   const [busy, during] = useBusy()
   const [disconnecting, setDisconnecting] = useState(false)
   const name = providerNames[provider]

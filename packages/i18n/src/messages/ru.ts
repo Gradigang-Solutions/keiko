@@ -171,6 +171,7 @@ export const ru: Catalog = {
     '{count, plural, one {# повторение сегодня} few {# повторения сегодня} many {# повторений сегодня} other {# повторения сегодня}}',
   'reminder.streak.title': 'Не прерывайте серию',
   'reminder.streak.body': 'Вы ещё не повторяли сегодня.',
+  'reminder.waiting': 'Повторение готово. Если открыть его, закроется то, что открыто здесь.',
   'home.dueTotal':
     '{cards, plural, one {карточка} few {карточки} many {карточек} other {карточки}} · ~{minutes} мин',
   'home.kind.review': 'Повторение',

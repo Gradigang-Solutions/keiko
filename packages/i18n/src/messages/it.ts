@@ -170,6 +170,7 @@ export const it: Catalog = {
   'reminder.daily.body': '{count, plural, one {# ripasso oggi} other {# ripassi oggi}}',
   'reminder.streak.title': 'Mantieni la tua serie',
   'reminder.streak.body': 'Oggi non hai ancora ripassato.',
+  'reminder.waiting': 'Il tuo ripasso è pronto. Aprendolo si chiude ciò che hai aperto qui.',
   'home.dueTotal': '{cards, plural, one {scheda} other {schede}} · ~{minutes} min',
   'home.kind.review': 'Ripasso',
   'home.kind.learning': 'In apprendimento',

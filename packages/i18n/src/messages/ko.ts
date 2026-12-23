@@ -161,6 +161,7 @@ export const ko: Catalog = {
   'reminder.daily.body': '{count, plural, other {오늘 복습 #개}}',
   'reminder.streak.title': '연속 기록을 이어가세요',
   'reminder.streak.body': '오늘 아직 복습하지 않았습니다.',
+  'reminder.waiting': '복습할 준비가 됐습니다. 열면 여기에 열려 있는 항목이 닫힙니다.',
   'home.dueTotal': '{cards, plural, other {장}} · 약 {minutes}분',
   'home.kind.review': '복습',
   'home.kind.learning': '학습 중',

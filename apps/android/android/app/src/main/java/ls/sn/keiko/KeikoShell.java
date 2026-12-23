@@ -58,6 +58,7 @@ public class KeikoShell extends Plugin {
 
     @PluginMethod
     public void useServer(PluginCall call) {
+        String before = Server.chosen(getContext());
         try {
             Server.choose(getContext(), Server.addressOf(call.getString("url", "")));
             Reminders.serverChanged(getContext());
@@ -65,6 +66,9 @@ public class KeikoShell extends Plugin {
             getActivity().runOnUiThread(() -> getActivity().recreate());
         } catch (Server.Refusal refusal) {
             call.reject(refusal.getMessage(), refusal.code);
+        } catch (IllegalStateException e) {
+            Server.choose(getContext(), before);
+            call.reject(e.getMessage());
         }
     }
 
@@ -160,6 +164,16 @@ public class KeikoShell extends Plugin {
             );
             call.resolve();
         } catch (IllegalArgumentException | IllegalStateException e) {
+            call.reject(e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void hideReminders(PluginCall call) {
+        try {
+            Reminders.hide(getContext(), call.getString("library"));
+            call.resolve();
+        } catch (IllegalArgumentException e) {
             call.reject(e.getMessage());
         }
     }
