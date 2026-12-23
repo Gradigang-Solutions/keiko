@@ -73,7 +73,7 @@ Android installs an update only when it's signed with the same key as the app it
 keytool -genkeypair -keystore keiko.jks -alias keiko -keyalg RSA -keysize 4096 -validity 36500
 ```
 
-The Release workflow reads it from two secrets of the repository's `android` environment, which only `main` and `release/*` can use: `ANDROID_KEYSTORE`, the file in base64, and `ANDROID_KEYSTORE_PASSWORD`. Only the `android-sign` job reads them, and it runs none of the repository's code. Without them it fails and says so.
+The Release workflow reads it from two secrets of the repository's `android` environment, which only `main` and `release/*` can use: `ANDROID_KEYSTORE`, the file in base64, and `ANDROID_KEYSTORE_PASSWORD`. Only the `android-sign` job reads them, and it runs none of the repository's code. The workflow holds the SHA-256 of the key's certificate, which every APK shows, and uploads nothing signed with another key; without the secrets it fails and says so.
 
 GitHub never gives a secret back, so an encrypted backup of the file and its password is kept outside this repository. If both are lost, no installed app can be updated: people would have to export their library, uninstall Keiko and install one signed with a new key. If the key leaks, anyone can sign an app that Android takes for an update of Keiko.
 

@@ -170,6 +170,7 @@ jobs:
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CERTIFICATE: ce64cb688bef20c67ffc21be170b1f3a5256fb1ec0c63d8b47611338e1a21564
         run: |
           if [ -z "$ANDROID_KEYSTORE" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
             echo '::error title=The signing key is missing::Add ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD to the android environment (docs/releases.md, Signing key), then run this job again.'
@@ -184,7 +185,14 @@ jobs:
           "$tools/apksigner" sign --ks "$key" --ks-key-alias keiko \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out "$RUNNER_TEMP/$APK" \
             "$RUNNER_TEMP/unsigned/unsigned.apk"
-          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/$APK"
+          found=$("$tools/apksigner" verify --print-certs "$RUNNER_TEMP/$APK" |
+            sed -n 's/.*certificate SHA-256 digest: //p') || found=
+          echo "Expected certificate: $CERTIFICATE"
+          echo "The APK's certificate: ${found:-unreadable}"
+          if [ -z "$found" ] || [ "$found" != "$CERTIFICATE" ]; then
+            echo "::error title=Not Keiko's signing key::The APK must be signed once, with the certificate this workflow expects. Nothing was uploaded."
+            exit 1
+          fi
       - name: Upload
         shell: bash
         env:
