@@ -80,7 +80,7 @@ function TrendChart({ intent }: { intent: Extract<ChatIntent, { kind: 'explainSt
   const max = Math.max(intent.goal + 0.05, ...known.map((v) => Math.ceil(v * 20) / 20))
   return (
     <ChartBox
-      title={t(intent.bucket === 'week' ? 'stats.retentionWeek' : 'stats.retentionMonth')}
+      title={t(intent.bucket === 'week' ? 'stats.retentionBy.week' : 'stats.retentionBy.month')}
       detail={t('stats.goalLine', { goal: format.percent(intent.goal) })}
     >
       <LineSeries

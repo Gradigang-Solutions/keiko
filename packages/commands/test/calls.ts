@@ -34,6 +34,7 @@ export const INTERACTION = '0199a000-0000-7000-8000-000000000008'
 export const TOPIC = '0199a000-0000-7000-8000-000000000009'
 export const FORGET = '0199a000-0000-7000-8000-00000000000a'
 export const DUE = '0199a000-0000-7000-8000-00000000000b'
+export const STATS_CARD = '0199a000-0000-7000-8000-00000000000c'
 export const BLOB = 'blob-doc'
 
 /** Refusals by the data (a name clash, a deleted target): outcomes, not failures. */

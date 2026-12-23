@@ -75,7 +75,7 @@ export function usePages<K extends PagedQueryId, Row>(
             rowsOf as (page: PageOf<K>) => readonly Row[],
             pages * pageSize,
           ),
-    [id, key, pages],
+    [id, key, pages, pageSize],
     refresh,
     keep && params !== null ? `pages:${id}:${key}:${pages}:${pageSize}` : undefined,
   )

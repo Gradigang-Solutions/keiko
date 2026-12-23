@@ -16,7 +16,7 @@ export function BarSeries({
   points: readonly ChartPoint[]
   color: string
   colors?: readonly string[]
-  height?: number
+  height?: number | 'fill'
   ticks?: 'some' | 'all' | 'none'
   values?: boolean
   minHeight?: number

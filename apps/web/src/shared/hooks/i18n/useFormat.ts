@@ -29,6 +29,13 @@ export function useFormat() {
     return intl.formatList(parts, { type: 'unit', style: 'narrow' })
   }
 
+  const percent = (share: number, digits = 0) =>
+    intl.formatNumber(share, {
+      style: 'percent',
+      maximumFractionDigits: digits,
+      minimumFractionDigits: digits,
+    })
+
   return {
     /** Powers of 1,000. */
     bytes(bytes: number): string {
@@ -55,7 +62,8 @@ export function useFormat() {
       return hoursAndMinutes(Math.max(1, Math.ceil(ms / MINUTE)))
     },
     duration(ms: number): string {
-      return hoursAndMinutes(Math.round(ms / MINUTE))
+      const minutes = Math.round(ms / MINUTE)
+      return hoursAndMinutes(minutes < 100 * 60 ? minutes : Math.round(minutes / 60) * 60)
     },
     inDays(days: number): string {
       return intl.formatRelativeTime(days, 'day', { numeric: 'auto' })
@@ -72,12 +80,13 @@ export function useFormat() {
       if (minutes < 24 * 60) return intl.formatRelativeTime(-Math.round(minutes / 60), 'hour')
       return intl.formatRelativeTime(-Math.round(minutes / (24 * 60)), 'day')
     },
-    percent(share: number, digits = 0): string {
-      return intl.formatNumber(share, {
-        style: 'percent',
-        maximumFractionDigits: digits,
-        minimumFractionDigits: digits,
-      })
+    percent,
+    partOfWhole(share: number): string {
+      if (share <= 0 || share >= 1) return percent(share)
+      if (share < 0.0001) return `<${percent(0.0001, 2)}`
+      if (share < 0.001) return percent(share, 2)
+      if (share < 0.01) return percent(share, 1)
+      return share > 0.99 ? percent(Math.floor(share * 1000) / 1000, 1) : percent(share)
     },
     number(value: number): string {
       return intl.formatNumber(value)

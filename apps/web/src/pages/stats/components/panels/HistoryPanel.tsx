@@ -5,10 +5,9 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { useLastAnswer } from '@/shared/hooks/read/useLastAnswer'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useQuery, useQueryOrNull } from '@/shared/hooks/read/useQuery'
-import { Panel } from '@/shared/ui/panel/Panel'
-import { PanelTitle } from '@/shared/ui/panel/PanelTitle'
 import { Pending } from '@/shared/ui/panel/Pending'
 import { useStatsFilter } from '@/features/stats'
+import { StatsPanel } from './StatsPanel'
 import { Heatmap } from './Heatmap'
 
 export function HistoryPanel() {
@@ -45,10 +44,5 @@ export function HistoryPanel() {
       />
     )
   }
-  return (
-    <Panel as="section" pad="normal">
-      <PanelTitle title={t('stats.history')} />
-      {body}
-    </Panel>
-  )
+  return <StatsPanel title={t('stats.history')}>{body}</StatsPanel>
 }

@@ -65,6 +65,19 @@ Notes:
 - `library.export` writes the whole library as a library file (`.keiko`, [The library file](../architecture/storage.md#7-the-library-file)): its rows, and unless left out the files they refer to that this device holds, for the interface to hand over. `library.import` replaces the library with one: the user types `replace`; the file is untrusted (each row is checked against its table's shape, timestamps more than a day ahead refused; its files must hash to their names and are kept only once the rows pass; nothing derived is read from it) and refused whole if anything in it is wrong. The library it replaces is backed up on the device. When the library is an account's, the account's on the server is replaced in the same step, as a new generation (the server keeps the library it replaced as a backup, as after a restore), so it needs a connection; a library that has synced with an account can't be replaced on the device alone. The file's files are stored only once every check that needs none has passed. It reports its progress and can be cancelled until the server switches; importing the file the library already is (on the account: what the server holds) changes nothing, and says so. It's not undoable, and clears the undo history.
 - Before the library is replaced on a device (a download, a library file, a restore), the device keeps a copy of it, the last three: its **earlier versions** (`library.version.list`: when, and what replaced it). `library.version.restore` makes one the library again, as `library.import` does a library file's (typed `replace`; with `account`, the server's too, as a new generation every device follows), the library replaced kept first as an earlier version in turn. There are no backups on the server.
 
+## stats
+
+| Command | Title | Properties |
+|---|---|---|
+| `stats.card.add` | Add stats card | writes, ai: propose |
+| `stats.card.update` | Edit stats card | writes, ai: propose |
+| `stats.card.move` | Move stats card | writes, ai: propose |
+| `stats.card.delete` | Remove stats card | writes, ai: propose |
+| `stats.layout.arrange` | Arrange stats page | writes, ai: propose |
+| `stats.layout.reset` | Reset stats page | writes, ai: propose |
+
+The Stats page is a list of cards, each of a kind with its own size and options, laid out in order on four columns. A card follows the page's range and deck or topic unless it has its own. The list is one synced row of settings, so the later change wins whole; until the first change there is none, and the default cards show (fewer on a phone). A card this version doesn't know (its kind or an option) isn't shown, and edits to the others keep it as it is.
+
 ## onboarding
 
 | Command | Title | Properties |

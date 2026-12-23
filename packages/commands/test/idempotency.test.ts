@@ -14,6 +14,7 @@ import {
   refusals,
   REVIEW,
   SESSION,
+  STATS_CARD,
   targets,
   TOPIC,
 } from './calls.ts'
@@ -163,6 +164,38 @@ function repeatable(ids: Ids) {
     ),
     call('doc.highlight.update', fc.constant({ highlightId: HIGHLIGHT, note: 'why' })),
     call('doc.highlight.delete', fc.constant({ highlightId: HIGHLIGHT })),
+    call(
+      'stats.card.add',
+      fc.record({
+        kind: fc.constant('hours'),
+        statsCardId: fc.constant(STATS_CARD),
+        beforeId: fc.constantFrom('time', undefined),
+      }),
+    ),
+    call(
+      'stats.card.update',
+      fc.record({
+        statsCardId: fc.constantFrom('time', STATS_CARD),
+        width: fc.constantFrom(1, 4),
+        title: fc.constantFrom('Mine', null),
+        scope: deck.map((deckId) => ({ deckId })),
+      }),
+    ),
+    call(
+      'stats.card.move',
+      fc.record({
+        statsCardId: fc.constantFrom('time', 'topics', STATS_CARD),
+        beforeId: fc.constantFrom('figures', 'time', null),
+      }),
+    ),
+    call('stats.card.delete', fc.record({ statsCardId: fc.constantFrom('time', STATS_CARD) })),
+    call(
+      'stats.layout.arrange',
+      fc.record({
+        statsCardIds: fc.shuffledSubarray(['figures', 'history', 'topics'], { minLength: 1 }),
+      }),
+    ),
+    call('stats.layout.reset', fc.constant(undefined)),
     call('shortcut.update', fc.constant({ commandId: 'app.undo', keys: 'Mod+Shift+U' })),
     call('shortcut.reset', fc.constant({ commandId: 'app.undo' })),
     call('review.start', fc.constant({ scope: { kind: 'all' }, sessionId: SESSION })),
