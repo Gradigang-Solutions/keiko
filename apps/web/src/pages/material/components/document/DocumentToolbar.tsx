@@ -14,10 +14,11 @@ import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { BackLink } from '@/shared/ui/page/BackLink'
 import { HeaderBar } from '@/shared/ui/page/HeaderBar'
 import { useDevice } from '@/shared/hooks/device/useDevice'
-import { useRun } from '@/shared/hooks/device/useRun'
+import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
+import { openBlob } from '@/shared/lib/native/saveBlob'
 import type { ViewedDocument } from '../../lib/types'
 
 export function DocumentToolbar({
@@ -45,12 +46,10 @@ export function DocumentToolbar({
   const phone = usePhone()
   const { files } = useDevice()
   const openOriginal = () =>
-    void files.get(doc.blobId).then((blob) => {
-      if (!blob) return
-      const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
-      window.open(url, '_blank', 'noopener')
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    })
+    void files
+      .get(doc.blobId)
+      .then((blob) => blob && openBlob(new Blob([blob], { type: 'application/pdf' }), pdfName(doc)))
+      .catch((error: unknown) => reportFailure(t, error))
   const toggle = !phone && treeToggle
   return (
     <HeaderBar border className={cn(toggle && 'ps-2')}>
@@ -127,6 +126,8 @@ export function DocumentToolbar({
     </HeaderBar>
   )
 }
+
+const pdfName = ({ title }: ViewedDocument) => (/\.pdf$/i.test(title) ? title : `${title}.pdf`)
 
 function PageField({
   page,

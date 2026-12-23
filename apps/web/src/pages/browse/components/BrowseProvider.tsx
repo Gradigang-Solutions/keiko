@@ -7,6 +7,7 @@ import { readPages } from '@/shared/hooks/read/usePages'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import { useSettled } from '@/shared/hooks/useSettled'
 import { saveView } from '@/shared/lib/screen/views'
+import { useBack } from '@/shared/hooks/screen/useBack'
 import { useView } from '@/shared/hooks/screen/useView'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
@@ -152,15 +153,15 @@ function useBrowseKeys(
   step: (by: 1 | -1) => void,
 ) {
   const run = useRun()
+  const choosing = selected.size > 0 || selecting
+  useBack(choosing, () => run('ui.browse.selection.clear'))
   useScreenKeys(
     'browse',
     {
       'ui.browse.selection.set': () => run('ui.browse.selection.set'),
       'ui.browse.selection.all': () => run('ui.browse.selection.all'),
       'ui.browse.selection.clear': () =>
-        selected.size > 0 || selecting
-          ? run('ui.browse.selection.clear')
-          : editorOpen && run('ui.cardEditor.close'),
+        choosing ? run('ui.browse.selection.clear') : editorOpen && run('ui.cardEditor.close'),
     },
     {
       ArrowDown: () => step(1),

@@ -14,7 +14,13 @@ export interface Shell {
   useServer(options: { url: string }): Promise<void>
   openBrowser(options: { url: string }): Promise<void>
   takeSignInLink(): Promise<{ link: string | null }>
-  addListener(event: 'signInLink', listener: () => void): unknown
+  setTheme(options: { id: string; paper: string; dark: boolean }): Promise<void>
+  leave(): Promise<void>
+  startSave(): Promise<{ id: string }>
+  addToSave(options: { id: string; piece: string }): Promise<void>
+  finishSave(options: { id: string; name: string }): Promise<{ saved: boolean }>
+  dropSave(options: { id: string }): Promise<void>
+  addListener(event: 'signInLink' | 'back', listener: () => void): unknown
 }
 
 interface Capacitor {

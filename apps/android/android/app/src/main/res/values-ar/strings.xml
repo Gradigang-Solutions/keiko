@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="no_webview_text">حدّث Android System WebView لاستخدام Keiko</string>
+    <string name="save_failed">تعذّر حفظ الملف</string>
 </resources>

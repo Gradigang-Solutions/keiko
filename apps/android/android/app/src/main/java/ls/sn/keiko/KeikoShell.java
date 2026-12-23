@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import androidx.activity.OnBackPressedCallback;
 import androidx.browser.customtabs.CustomTabsIntent;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -14,6 +15,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.io.IOException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONObject;
 
@@ -82,6 +84,80 @@ public class KeikoShell extends Plugin {
         call.resolve(taken);
     }
 
+    @PluginMethod
+    public void setTheme(PluginCall call) {
+        Boolean dark = call.getBoolean("dark");
+        if (dark == null) {
+            call.reject("Not a theme");
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                AppliedTheme.choose(getActivity(), call.getString("id", ""), call.getString("paper", ""), dark).show(
+                    getActivity(),
+                    getBridge().getWebView()
+                );
+                call.resolve();
+            } catch (IllegalArgumentException e) {
+                call.reject(e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void leave(PluginCall call) {
+        getActivity().runOnUiThread(() -> getActivity().moveTaskToBack(true));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void startSave(PluginCall call) {
+        try {
+            JSObject started = new JSObject();
+            started.put("id", saves().start());
+            call.resolve(started);
+        } catch (IOException e) {
+            call.reject(e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void addToSave(PluginCall call) {
+        try {
+            saves().add(call.getString("id"), call.getString("piece", ""));
+            call.resolve();
+        } catch (IOException | IllegalArgumentException e) {
+            call.reject(e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void finishSave(PluginCall call) {
+        getActivity().runOnUiThread(() -> saves().choosePlace(call, call.getString("id"), call.getString("name", "")));
+    }
+
+    @PluginMethod
+    public void dropSave(PluginCall call) {
+        saves().drop(call.getString("id", ""));
+        call.resolve();
+    }
+
+    @Override
+    public void load() {
+        getActivity()
+            .getOnBackPressedDispatcher()
+            .addCallback(
+                getActivity(),
+                new OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        if (hasListeners("back")) notifyListeners("back", new JSObject());
+                        else getActivity().moveTaskToBack(true);
+                    }
+                }
+            );
+    }
+
     @Override
     protected void handleOnNewIntent(Intent intent) {
         Uri link = intent.getData();
@@ -89,6 +165,10 @@ public class KeikoShell extends Plugin {
         if (!BuildConfig.APP.equals(link.getScheme()) || !"signed-in".equals(link.getHost())) return;
         signInLink.set(link.toString());
         notifyListeners("signInLink", new JSObject());
+    }
+
+    private Saves saves() {
+        return ((MainActivity) getActivity()).saves();
     }
 
     private void check(PluginCall call, boolean mayAsk) {

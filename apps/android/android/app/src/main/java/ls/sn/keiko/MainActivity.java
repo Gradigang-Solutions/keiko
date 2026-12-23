@@ -1,10 +1,12 @@
 package ls.sn.keiko;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.WebSettings;
+import androidx.core.view.WindowCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.CapConfig;
 import java.util.regex.Matcher;
@@ -24,13 +26,17 @@ public class MainActivity extends BridgeActivity {
         """;
     private static final Pattern CHROMIUM = Pattern.compile("Chrome/(\\d+)");
 
+    private Saves saves;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        saves = new Saves(this, savedInstanceState);
         registerPlugin(KeikoShell.class);
         registerPlugin(NoWebViewPlugin.class);
         config = configFor(Uri.parse(Server.origin(this)));
         if (savedInstanceState != null || isFromRecents(getIntent())) setIntent(new Intent());
         super.onCreate(null);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     }
 
     @Override
@@ -41,12 +47,43 @@ public class MainActivity extends BridgeActivity {
         }
         super.load();
         bridge.setWebViewClient(new KeikoWebViewClient(bridge));
+        bridge.getWebView().setWebChromeClient(new KeikoWebChromeClient(bridge));
+        showTheme();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration changed) {
+        super.onConfigurationChanged(changed);
+        if (bridge != null) showTheme();
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        saves.keep(state);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request == Saves.DIALOG) saves.placeChosen(result == RESULT_OK && data != null ? data.getData() : null);
+        else super.onActivityResult(request, result, data);
     }
 
     @Override
     public void onStop() {
         super.onStop();
         if (bridge != null) CookieManager.getInstance().flush();
+    }
+
+    Saves saves() {
+        return saves;
+    }
+
+    private void showTheme() {
+        AppliedTheme theme = AppliedTheme.last(this);
+        if (theme == null) return;
+        theme.show(this, bridge.getWebView());
+        bridge.executeOnMainThread(() -> theme.show(this, bridge.getWebView()));
     }
 
     private CapConfig configFor(Uri origin) {

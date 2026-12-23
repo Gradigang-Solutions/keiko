@@ -4,6 +4,7 @@ import { CheckCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
+import { useBack } from '@/shared/hooks/screen/useBack'
 import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
 import { LogoMark } from '@/shared/ui/page/LogoMark'
 import { FullScreen } from '@/shared/ui/page/FullScreen'
@@ -46,6 +47,7 @@ export function DoneScreen({
   const phone = usePhone()
   const style = kinds[kind]
   useScreenKeys('review', { 'review.end': onHome })
+  useBack(true, onHome)
   return (
     <FullScreen>
       <SessionBar

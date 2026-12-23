@@ -4,6 +4,7 @@ import { Label } from '@keiko/ui-web/components/label'
 import { Check, Copy, Download } from 'lucide-react'
 import { useState } from 'react'
 import { RequiredDialog } from '@/shared/ui/dialogs/RequiredDialog'
+import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { closeRecoveryKey, downloadRecoveryKey, useRecoveryKey } from '../hooks/useRecoveryKey'
 
@@ -40,7 +41,11 @@ export function RecoveryKeyDialog() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => downloadRecoveryKey(key, t('recoveryKey.file'))}
+          onClick={() =>
+            void downloadRecoveryKey(key, t('recoveryKey.file')).catch((error: unknown) =>
+              reportFailure(t, error),
+            )
+          }
         >
           <Download />
           {t('recoveryKey.download')}

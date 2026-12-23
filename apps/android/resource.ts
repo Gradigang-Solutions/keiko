@@ -8,4 +8,6 @@ export function writeResource(path: string, content: string): void {
 
 export const color = (name: string, value: string) => `    <color name="${name}">${value}</color>`
 
+export const bool = (name: string, value: boolean) => `    <bool name="${name}">${value}</bool>`
+
 export const values = (lines: string[]) => ['<resources>', ...lines, '</resources>'].join('\n')

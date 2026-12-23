@@ -44,7 +44,7 @@ export function ExportForm({
     during(async () => {
       if (kind === 'keiko') {
         const file = await bus.execute('library.export', { media })
-        await saveFile(exports, file)
+        if (!(await saveFile(exports, file))) return
         toast.success(t('settings.libraryExported', { name: file.name }))
       } else {
         const file = await bus.execute('export.run', {
@@ -52,7 +52,7 @@ export function ExportForm({
           format: kind,
           history,
         })
-        await saveFile(exports, file)
+        if (!(await saveFile(exports, file))) return
         toast.success(t('settings.exported', { name: file.name, notes: format.number(file.notes) }))
       }
       onDone?.()
