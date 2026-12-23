@@ -1,5 +1,18 @@
 # @keiko/web
 
+## 0.4.0-rc.0
+
+### Minor Changes
+
+- Stats page cards kept as a synced layout, with their commands and the queries behind the new kinds.
+
+### Patch Changes
+
+- Startup asks for sessions and the reminders key only when an account can be signed in.
+- Shrink the Android icon's cards again, under a new file name so installed apps pick it up.
+- Stats figures sized to their longest value; durations of 100 hours and more without minutes.
+- Sign-out runs on the page, where a session still to be ended can be remembered.
+
 ## 0.3.5
 
 ### Patch Changes

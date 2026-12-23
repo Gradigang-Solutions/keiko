@@ -1,5 +1,23 @@
 # @keiko/app
 
+## 0.7.0-rc.0
+
+### 🚀 Features
+
+- Arrange the Stats page your way: move, resize, edit, add and remove its cards, synced across your devices (those on 0.6.3 or earlier keep the standard page) by @sleiphir in #234
+
+### 🌟 Enhancements
+
+- Keiko no longer asks the server about sessions and reminders at startup when no account is signed in by @sleiphir in #235
+
+### 🐛 Fixes
+
+- Signing out while the server can't be reached no longer signs you back in later by @sleiphir in #235
+- Long study times on the Stats page stay on one line, in whole hours from 100 by @sleiphir in #234
+- the cards on the installed app's Android icon no longer crowd its edges by @sleiphir in #233
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.6.3...v0.7.0-rc.0
+
 ## 0.6.3
 
 ### 🌟 Enhancements

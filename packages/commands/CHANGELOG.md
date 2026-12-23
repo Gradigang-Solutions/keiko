@@ -1,5 +1,11 @@
 # @keiko/commands
 
+## 0.4.0-rc.0
+
+### Minor Changes
+
+- Stats page cards kept as a synced layout, with their commands and the queries behind the new kinds.
+
 ## 0.3.3
 
 No changes in this release.

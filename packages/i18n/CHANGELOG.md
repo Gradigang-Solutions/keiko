@@ -1,5 +1,11 @@
 # @keiko/i18n
 
+## 0.3.3-rc.0
+
+### Patch Changes
+
+- Stats page cards kept as a synced layout, with their commands and the queries behind the new kinds.
+
 ## 0.3.2
 
 ### Patch Changes
