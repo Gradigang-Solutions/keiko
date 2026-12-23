@@ -256,6 +256,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
     await sendFiles([...new Set(rows.flatMap((row) => filesOf(row.table, row.row)))])
   }
 
+  const keepWaiting = () => updateMeta({ filesWaiting: [...waiting] })
+
   async function withWaitingFiles<T>(operation: () => Promise<T>): Promise<T> {
     waiting = new Set((await readMeta()).filesWaiting)
     noRoom = false
@@ -264,7 +266,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       if (await sendFiles(before)) for (const id of before) waiting.delete(id)
       return await operation()
     } finally {
-      await updateMeta({ filesWaiting: [...waiting] })
+      await keepWaiting()
     }
   }
 
@@ -304,6 +306,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
           const state = { generation, cursor }
           await marking
           marking = (async () => {
+            await keepWaiting()
             await store.pushed(sent)
             await updateMeta(state)
           })()
@@ -337,6 +340,7 @@ export function createSyncEngine(options: SyncEngineOptions) {
       if (!result.ok) throw new SyncError(`The server refused this library: ${result.message}`)
       sent += page.length
       if (result.done) {
+        await keepWaiting()
         await store.pushedUpTo(startedAt)
         await updateMeta({
           generation: result.generation,

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'vitest'
+import { afterAll, describe, expect, test, vi } from 'vitest'
 import {
   formatHlc,
   parseHlc,
@@ -8,7 +8,7 @@ import {
   type Store,
   type TableName,
 } from '@keiko/core'
-import type { TestSyncServer } from '@keiko/data'
+import { createHttpFiles, type TestSyncServer } from '@keiko/data'
 import * as fc from 'fast-check'
 import { createTestApp, restart, type TestApp } from '../../src/testing/index.ts'
 import { seed } from '../fixture.ts'
@@ -426,6 +426,54 @@ export function syncSuite(backend: SyncSuiteBackend) {
 
       expect(await mac.bus.execute('sync.run')).toMatchObject({ status: 'synced' })
       expect([...onServer]).toEqual(['blob-krebs'])
+    })
+
+    test('files the account had no room for still go up after the app dies in the middle of a sync', async () => {
+      const server = await backend.create()
+      const blobIds = ['a'.repeat(64), 'b'.repeat(64)]
+      const full = createHttpFiles({
+        url: 'https://keiko.test',
+        fetch: async () => ({
+          ok: false,
+          status: 413,
+          json: async () => ({ reason: 'storageFull' }),
+          arrayBuffer: async () => new ArrayBuffer(0),
+        }),
+      })
+      const stored = new Set<string>()
+      let room = false
+      const files = {
+        async upload(sent: readonly string[]) {
+          if (!room) await full.upload(new Uint8Array([1]))
+          for (const id of sent) stored.add(id)
+        },
+      }
+      let holding = false
+      const stalled = through(server, (inner) => ({
+        push: async (request) => {
+          if (holding) return new Promise<never>(() => {})
+          holding = request.rows.some((row) => row.table === 'media')
+          return inner.push(request)
+        },
+      }))
+      const mac = createTestApp({
+        server: stalled,
+        deviceId: 'mac',
+        sync: { pushBytes: 1, files },
+      })
+      await seed(mac)
+      for (const blobId of blobIds) {
+        mac.files.upload(blobId)
+        await mac.bus.execute('media.add', { name: `${blobId[0]}.png`, blobId, size: 1 })
+      }
+      void mac.bus.execute('sync.run').catch(() => undefined)
+      await vi.waitFor(async () => expect(await mac.store.pendingCount()).toBe(1))
+
+      const reopened = await restart(mac)
+      holding = false
+      room = true
+      await reopened.bus.execute('sync.run')
+      expect([...stored].toSorted()).toEqual(blobIds)
     })
 
     test('a sync never starts during a review session, unless it was left on a previous day', async () => {
