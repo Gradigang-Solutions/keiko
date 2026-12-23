@@ -14,6 +14,7 @@ import type { Pool } from 'pg'
 import { passkeyEmail, UNNAMED_ACCOUNT } from '@keiko/commands'
 import { refusalMessages, type Refusal, type Registration } from '../admin/registration.ts'
 import { deleteServerData } from '../schema.ts'
+import { appSignIn } from './appSignIn.ts'
 import type { Tokens } from './tokens.ts'
 
 /** @public Named in the declarations emitted for what returns it. */
@@ -301,6 +302,7 @@ export function createAuth(config: AuthConfig) {
       },
     },
     plugins: [
+      appSignIn(tokens),
       bearer(),
       // MCP clients sign in with OAuth 2.1 through the app's connect page. Signs their access
       // tokens only: a JWT on every session read would make sign-in depend on the signing keys.

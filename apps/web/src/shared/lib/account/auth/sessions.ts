@@ -3,7 +3,9 @@ import { accountOf, client, LIMIT_MS, SignInError } from './authClient'
 
 export async function currentAccount(): Promise<SignedInAccount | null> {
   const { data, error } = await client.getSession()
-  if (error) throw new SignInError(error.message ?? 'The session couldn’t be read')
+  if (error) {
+    throw new SignInError(error.message ?? 'The session couldn’t be read', null, error.status)
+  }
   return data ? accountOf(data.user) : null
 }
 

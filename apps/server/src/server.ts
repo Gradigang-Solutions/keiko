@@ -9,6 +9,8 @@ import { adminRoutes } from './admin/routes.ts'
 import { createRegistration, type RegistrationMode } from './admin/registration.ts'
 import { createLimits } from './admin/limits.ts'
 import { createSettings } from './admin/settings.ts'
+import { apart } from './auth/apart.ts'
+import { appSignInRoutes } from './auth/appSignIn.ts'
 import { signInMethodRoutes } from './auth/methods.ts'
 import { accountRoutes } from './auth/routes.ts'
 import { syncRoutes } from './sync/routes.ts'
@@ -99,6 +101,7 @@ export function createServer(config: ServerConfig) {
     c.res.headers.set('Keiko-Version', config.release.version)
     c.res.headers.set('Keiko-Compatible-App', config.release.compatibility.app)
   })
+  app.use('*', apart())
   app.use('*', sameAccount(auth))
 
   // The host restarts what isn't up.
@@ -165,6 +168,7 @@ export function createServer(config: ServerConfig) {
     }),
   )
   app.route('/', signInMethodRoutes(pool, auth))
+  app.route('/', appSignInRoutes({ auth, tokens }))
   app.get('/account/storage', async (c) => {
     const session = await sessionOf(auth, c.req.raw)
     if (!session) return c.json({ error: 'Sign in first' }, 401)

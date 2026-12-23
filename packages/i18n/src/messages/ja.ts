@@ -1949,6 +1949,18 @@ export const ja: Catalog = {
   'connect.allowed': '接続しました。{app} に戻ります…',
   'connect.refused': '接続しませんでした。{app} に戻ります…',
   'connect.later': '「設定 › 接続済みのアプリ」でいつでも接続を解除できます。',
+  'appSignIn.title': 'Keiko アプリにサインイン',
+  'appSignIn.ready': '{name} としてサインインしています',
+  'appSignIn.readyUnnamed': 'サインインしています',
+  'appSignIn.open': 'Keiko を開く',
+  'appSignIn.again': 'あと少しです。もう一度ボタンを押してください。',
+  'appSignIn.done': 'このタブは閉じてかまいません。',
+  'appSignIn.invalid': 'このサインインリンクは無効です。アプリからもう一度やり直してください。',
+  'appSignIn.cancelled':
+    'サインインがキャンセルされたか、完了しませんでした。もう一度お試しください。',
+  'appSignIn.expired': 'このサインインは期限切れです。もう一度サインインしてください。',
+  'appSignIn.providerFailed':
+    'そのプロバイダーではサインインできませんでした。もう一度お試しください。',
   'settings.connectedApps': '接続済みのアプリ',
   'settings.group.signIn': 'サインイン方法',
   'settings.signInOffline': 'オフラインではサインイン方法を一覧表示できません。',

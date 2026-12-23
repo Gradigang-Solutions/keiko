@@ -1,4 +1,4 @@
-import { api } from './authClient'
+import { apiFetch } from './authClient'
 
 const KEY = 'keiko:invite'
 const JOIN = /^\/join\/([A-Za-z0-9-]{1,100})\/?$/
@@ -43,7 +43,7 @@ export interface SignUpState {
 }
 
 export async function signUpState(): Promise<SignUpState | null> {
-  const response = await fetch(`${api}/account/registration`).catch(() => null)
+  const response = await apiFetch('/account/registration').catch(() => null)
   if (!response?.ok) return null
   return (await response.json()) as SignUpState
 }

@@ -14,6 +14,10 @@ export const hasPasskeys = () => typeof window !== 'undefined' && 'PublicKeyCred
 
 export async function signInWithPasskey(): Promise<SignedInAccount | null> {
   await beginSignIn()
+  return askPasskey()
+}
+
+export async function askPasskey(): Promise<SignedInAccount | null> {
   const data = unwrap(await asNewSignIn(() => client.signIn.passkey()))
   return data ? accountOf(data.user) : null
 }
@@ -56,16 +60,22 @@ export async function signInWithProvider(
   await beginSignIn()
   // Back on a page of its own (connecting an app), the sign-in isn't the app's to route.
   if (!returnTo) await noteSignIn()
-  const back = returnTo ?? location.origin
+  const result = await askProvider(provider, returnTo ?? location.origin)
+  if (result.error && !returnTo) signInSettled()
+  unwrap(result)
+}
+
+export const goToProvider = async (provider: Provider, back: string) =>
+  unwrap(await askProvider(provider, back))
+
+function askProvider(provider: Provider, back: string) {
   const invite = heldInvite()
-  const result = await client.signIn.social({
+  return client.signIn.social({
     provider,
     callbackURL: back,
     errorCallbackURL: back,
     ...(invite ? { additionalData: { invite } } : {}),
   })
-  if (result.error && !returnTo) signInSettled()
-  unwrap(result)
 }
 
 // The server's limit.
