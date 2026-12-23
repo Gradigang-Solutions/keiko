@@ -4,7 +4,6 @@ import { createUuidV7Ids, picturePath } from '@keiko/core'
 import { createHttpAccountService, createHttpAdminService, createHttpSyncServer } from '@keiko/data'
 import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite } from '@keiko/store-sqlite/web'
-import { authService } from '@/shared/lib/account/auth/signOut'
 import { afterRuns } from './afterRuns'
 import { deviceApi } from './deviceApi'
 import { openDeviceFiles } from './files/deviceFiles'
@@ -56,7 +55,7 @@ export async function openWorkerDevice() {
     undoHistory,
     services: {
       ui,
-      auth: authService,
+      auth: { signOut: (userId) => callPage(['auth', 'signOut'], [userId]) as Promise<void> },
       account: {
         ...createHttpAccountService(api),
         async pictureUrl(userId, hash) {
