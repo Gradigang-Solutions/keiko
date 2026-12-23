@@ -3,6 +3,8 @@ import {
   currentAccount,
   deviceSessions,
   makeActive,
+  noSessionHeld,
+  noteSessions,
   type DeviceSession,
 } from '@/shared/lib/account/auth/sessions'
 import { sessionMade, signInSettled, signInUnderway } from '@/shared/lib/account/auth/startSignIn'
@@ -26,15 +28,22 @@ export async function finishUnderway(device: WebDevice): Promise<boolean> {
   return true
 }
 
+async function sessionExpected(device: WebDevice): Promise<boolean> {
+  if (signInUnderway() || (await device.bus.query('account.get'))?.userId) return true
+  return device.library.accountId !== null && !noSessionHeld()
+}
+
 async function resume(device: WebDevice): Promise<void> {
   if (!navigator.onLine) return
   await settleSignOut()
+  if (!(await sessionExpected(device))) return
   let sessions: DeviceSession[]
   try {
     sessions = await deviceSessions(10_000)
   } catch {
     return
   }
+  noteSessions(sessions)
   if (signInUnderway()) {
     const made = await sessionMade(sessions)
     if (!made) signInSettled()
