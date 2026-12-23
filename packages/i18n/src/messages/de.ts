@@ -2004,6 +2004,17 @@ export const de: Catalog = {
   'connect.allowed': 'Verbunden. Zurück zu {app}…',
   'connect.refused': 'Nicht verbunden. Zurück zu {app}…',
   'connect.later': 'Du kannst sie jederzeit unter Einstellungen › Verbundene Apps trennen.',
+  'appSignIn.title': 'Bei der Keiko-App anmelden',
+  'appSignIn.ready': 'Du bist als {name} angemeldet',
+  'appSignIn.readyUnnamed': 'Du bist angemeldet',
+  'appSignIn.open': 'Keiko öffnen',
+  'appSignIn.done': 'Du kannst diesen Tab schließen.',
+  'appSignIn.invalid': 'Dieser Anmeldelink ist ungültig. Beginne in der App noch einmal.',
+  'appSignIn.cancelled':
+    'Die Anmeldung wurde abgebrochen oder nicht abgeschlossen. Versuche es noch einmal.',
+  'appSignIn.expired': 'Diese Anmeldung ist abgelaufen. Melde dich erneut an.',
+  'appSignIn.providerFailed':
+    'Dieser Anbieter konnte dich nicht anmelden. Versuche es noch einmal.',
   'settings.connectedApps': 'Verbundene Apps',
   'settings.group.signIn': 'Anmeldemethoden',
   'settings.signInOffline': 'Die Anmeldemethoden können offline nicht angezeigt werden.',

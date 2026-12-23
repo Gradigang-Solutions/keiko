@@ -20,11 +20,25 @@ export async function asNewSignIn<T>(ceremony: () => Promise<T>): Promise<T> {
   }
 }
 
+const APART_HEADER = 'x-keiko-app-sign-in'
+let apartChallenge: string | null = null
+
+export function signInApart(challenge: string): void {
+  apartChallenge = challenge
+}
+
+export function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers)
+  if (apartChallenge) headers.set(APART_HEADER, apartChallenge)
+  return fetch(`${api}${path}`, { ...init, headers })
+}
+
 export const client = createAuthClient({
   baseURL: `${location.origin}${api}/auth`,
   plugins: [passkeyClient(), multiSessionClient()],
   fetchOptions: {
     onRequest(context) {
+      if (apartChallenge) context.headers.set(APART_HEADER, apartChallenge)
       if (startingSignIn && /\/passkey\//.test(String(context.url))) {
         context.headers.set('x-keiko-new-sign-in', '1')
       }
@@ -38,9 +52,11 @@ export type Provider = 'google' | 'github' | 'discord'
 export class SignInError extends Error {
   override name = 'SignInError'
   readonly reason: string | null
-  constructor(message: string, reason: string | null = null) {
+  readonly status: number | null
+  constructor(message: string, reason: string | null = null, status: number | null = null) {
     super(message)
     this.reason = reason
+    this.status = status
   }
 }
 
@@ -65,7 +81,7 @@ export const accountOf = (user: {
 export const LIMIT_MS = 15_000
 
 export async function post<R>(path: string, body: unknown = {}): Promise<R> {
-  const response = await fetch(`${api}${path}`, {
+  const response = await apiFetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -86,6 +102,7 @@ export async function post<R>(path: string, body: unknown = {}): Promise<R> {
     throw new SignInError(
       message ?? `The server answered ${response.status}`,
       refusalReason(answer),
+      response.status,
     )
   }
   return answer as R
@@ -94,20 +111,28 @@ export async function post<R>(path: string, body: unknown = {}): Promise<R> {
 /** Null when the user cancelled the dialog. */
 export function unwrap<T>(result: {
   data: T | null
-  error: { message?: string | undefined; code?: string | undefined } | null
+  error: {
+    message?: string | undefined
+    code?: string | undefined
+    status?: number | undefined
+  } | null
 }) {
   if (result.error) {
     // WebAuthn's own refusal: the dialog was closed or timed out.
     if (/cancel|abort|not ?allowed/i.test(`${result.error.code} ${result.error.message}`)) {
       return null
     }
-    throw new SignInError(result.error.message ?? 'Sign-in failed', refusalReason(result.error))
+    throw new SignInError(
+      result.error.message ?? 'Sign-in failed',
+      refusalReason(result.error),
+      result.error.status,
+    )
   }
   return result.data
 }
 
 export async function providers(): Promise<Provider[]> {
-  const response = await fetch(`${api}/account/providers`)
+  const response = await apiFetch('/account/providers')
   if (!response.ok) return []
   return ((await response.json()) as { providers: Provider[] }).providers
 }

@@ -3,6 +3,7 @@ import { act } from '@/shared/hooks/device/useUiAction'
 import type { WebDevice } from '@/shared/lib/device'
 import { viewsFor } from '@/shared/lib/screen/views'
 import { CONNECT_PATH } from '@/features/account'
+import { APP_SIGN_IN_PATH } from '@/pages/appSignIn/lib/request'
 import { keepInvite, takeSignUpRefusal } from '@/shared/lib/account/auth/invite'
 import { startDevice } from '../device/startDevice'
 import { createAppRouter, routerUi, type AppRouter } from '../router/createAppRouter'
@@ -18,15 +19,17 @@ interface Boot {
 }
 
 keepInvite()
-export const signUpRefused = takeSignUpRefusal()
+export const signingInApp = location.pathname === APP_SIGN_IN_PATH
+export const signUpRefused = signingInApp ? null : takeSignUpRefusal()
 
 // The connect page opens no library: it needs only the sessions, and Keiko may be open in another tab.
 export const connecting = location.pathname === CONNECT_PATH
+const ownPage = connecting || signingInApp
 
 function boot(): Boot {
   const router = createAppRouter()
   const progress: Boot['progress'] = { now: null, listeners: new Set() }
-  const starting = connecting
+  const starting = ownPage
     ? new Promise<WebDevice>(() => {})
     : holdTab().then(async (mine) => {
         if (!mine) throw new OpenElsewhere()
