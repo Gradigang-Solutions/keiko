@@ -4,14 +4,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@keiko/ui-web/components/dropdown-menu'
+import { cn } from '@keiko/ui-web/lib/utils'
 import { Settings, UserPlus, type LucideIcon } from 'lucide-react'
 import { switchAccount } from '@/shared/lib/account/switchAccount'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { libraryLabel, type Library } from '@/shared/lib/account/library'
+import { Meter } from '@/shared/ui/figures/Meter'
 import { Avatar } from '../Avatar'
-import type { StatusVariant } from './StatusTrigger'
+import type { StatusShown, StatusVariant } from './StatusTrigger'
 
 export interface MenuAction {
   label: string
@@ -21,11 +23,13 @@ export interface MenuAction {
 
 export function AccountMenu({
   variant,
+  shown,
   primary,
   others,
   onAdd,
 }: {
   variant: StatusVariant
+  shown: StatusShown
   primary: MenuAction
   others: Library[]
   onAdd: () => void
@@ -39,6 +43,14 @@ export function AccountMenu({
       align={variant === 'avatar' ? 'end' : 'start'}
       className="w-64"
     >
+      <DropdownMenuLabel className="text-caption font-normal text-ink-3">
+        <span className={cn('block tabular-nums', shown.warn && 'text-amber')}>{shown.line}</span>
+        {shown.reason && <span className="block text-ink-4">{shown.reason}</span>}
+        {shown.share !== null && (
+          <Meter value={shown.share} fill="bg-brand" round="full" className="mt-1.5" />
+        )}
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={primary.run}>
         <MenuIcon icon={primary.icon} />
         {primary.label}

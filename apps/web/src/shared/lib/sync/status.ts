@@ -14,10 +14,17 @@ export function stepShare(progress: SyncProgress): number {
   return progress.total ? Math.min(1, progress.done / progress.total) : 0
 }
 
-export function syncShare(view: SyncView): number | null {
-  if (view.state === 'syncing' && view.progress) return stepShare(view.progress)
-  if (view.media) return view.media.done / view.media.total
+function activity(view: SyncView) {
+  const { state, phase, progress, media } = view
+  if (state === 'syncing' && progress) return { ...progress, label: stepLabels[progress.step] }
+  if (media && (state === 'syncing' || (state === 'idle' && phase !== 'replaced')))
+    return { ...media, label: 'sync.downloadingMedia' as const }
   return null
+}
+
+export function syncShare(view: SyncView): number | null {
+  const current = activity(view)
+  return current?.total ? Math.min(1, current.done / current.total) : null
 }
 
 type T = ReturnType<typeof useT>
@@ -40,9 +47,16 @@ export function statusLine(
   t: T,
   number: (value: number) => string = String,
 ): string {
+  const current = activity(view)
+  return `${statusLabel(view, since, t)}${current ? countOf(current, t, number) : ''}`
+}
+
+export function statusLabel(view: SyncView, since: string | null, t: T): string {
+  const current = activity(view)
+  if (current) return t(current.label)
   switch (view.state) {
     case 'syncing':
-      return view.progress ? progressLine(view.progress, t, number) : t('sync.syncing')
+      return t('sync.syncing')
     case 'offline':
       return t('sync.offline')
     case 'blocked':
@@ -53,7 +67,6 @@ export function statusLine(
       return t(view.expired ? 'sync.signInAgain' : 'sync.signedOut')
   }
   if (view.phase === 'replaced') return t('sync.replaced')
-  if (view.media) return `${t('sync.downloadingMedia')}${countOf(view.media, t, number)}`
   if (view.full) return t('sync.storageFull')
   if (view.pending > 0) return t('sync.waiting', { count: view.pending })
   return since ? t('sync.synced', { when: since }) : t('sync.notYet')

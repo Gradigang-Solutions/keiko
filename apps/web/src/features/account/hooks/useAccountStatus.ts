@@ -3,7 +3,7 @@ import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { libraryLabel } from '@/shared/lib/account/library'
 import { useSync } from '@/shared/hooks/sync/useSync'
-import { statusLine, syncShare } from '@/shared/lib/sync/status'
+import { statusLabel, statusLine, syncShare } from '@/shared/lib/sync/status'
 import { useSince } from '@/shared/hooks/sync/useSince'
 import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 import type { MenuAction } from '../components/status/AccountMenu'
@@ -23,24 +23,21 @@ export function useAccountStatus(signIn: () => void): {
   const since = useSince(view.lastSyncedAt)
   const { account, signedIn } = useAccount()
   const library = useOpenLibrary()
-  const line = signedIn
-    ? statusLine(
-        view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view,
-        since,
-        t,
-        format.number,
-      )
-    : account?.offline && library.accountId === null
-      ? t('sync.thisDeviceOnly')
-      : t('sync.signedOut')
+  const current: typeof view =
+    view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view
+  const signedOutLine =
+    account?.offline && library.accountId === null ? t('sync.thisDeviceOnly') : t('sync.signedOut')
+  const share = signedIn ? syncShare(current) : null
   const shown: StatusShown = {
     name: account?.name || libraryLabel(library, t('library.unnamed')),
     image: account?.image ?? library.profile?.image,
-    line,
+    line: signedIn ? statusLine(current, since, t, format.number) : signedOutLine,
+    label: signedIn ? statusLabel(current, since, t) : signedOutLine,
+    percent: share === null ? null : format.percent(share),
     reason: view.reason,
     warn: view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts',
     busy: signedIn && (view.state === 'syncing' || view.watching || view.media !== null),
-    share: signedIn ? syncShare(view) : null,
+    share,
   }
   const primary: MenuAction =
     !signedIn || view.expired

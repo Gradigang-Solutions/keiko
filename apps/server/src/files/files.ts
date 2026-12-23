@@ -39,6 +39,8 @@ const keyOf = (userId: string, hash: string) => `${prefixOf(userId)}blobs/${hash
 const UPLOAD_TTL_S = 15 * 60
 const DOWNLOAD_TTL_S = 5 * 60
 
+const withoutDelayedAcks = { httpAgent: { keepAlive: false } }
+
 const isNotFound = (error: unknown) =>
   (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404
 
@@ -54,6 +56,7 @@ export function createFiles(config: FilesConfig) {
       endpoint,
       region: config.region,
       forcePathStyle: true,
+      requestHandler: withoutDelayedAcks,
       credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
       // Non-AWS stores: checksums only where S3 requires them (and where we sign them).
       requestChecksumCalculation: 'WHEN_REQUIRED',
