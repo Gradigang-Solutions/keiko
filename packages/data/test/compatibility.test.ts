@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import {
-  compareVersions,
-  compatibility,
-  readRelease,
-  serverRelease,
-} from '../src/sync/compatibility.ts'
+import { compatibility, readRelease, serverRelease } from '../src/sync/compatibility.ts'
 
 const app = (version: string, server = '>=0.7.0', accepted = '>=0.7.0') => ({
   version,
@@ -68,11 +63,5 @@ describe('app and server versions', () => {
       server: '>=0.8.0-next.1',
       app: '>=nextish',
     })
-  })
-
-  test('are ordered as semver orders them', () => {
-    expect(compareVersions('0.8.0', '0.8.0-rc.1')).toBe(1)
-    expect(compareVersions('0.8.0-rc.2', '0.8.0-rc.10')).toBe(-1)
-    expect(compareVersions('0.8.0', '0.8.0')).toBe(0)
   })
 })

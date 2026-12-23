@@ -55,7 +55,7 @@ A release that changes stored data is rehearsed as a candidate first:
 
 A candidate puts its own version in place of `next` (`>=0.8.0-rc.0`), which the final version satisfies too. The preview reads `next` as the current version of `main`, so a break is only detected there from the next candidate on.
 
-A fix production needs during a candidate can't come from `main`. It goes on a branch named `release/<version>` from the production tag (`git switch -c release/0.2 v0.2.1`), with a changeset, and the Release workflow runs on that branch (`--ref release/0.2`) to release `v0.2.2` from there. A pull request then brings the fix to `main`, with the same changeset.
+A fix production needs during a candidate can't come from `main`. It goes on a branch named `release/<version>` from the production tag (`git switch -c release/0.2 v0.2.1`), with a changeset, and the Release workflow runs on that branch (`--ref release/0.2`) to release `v0.2.2` from there. A pull request then brings the fix to `main`, with the same changeset; if the fix breaks app or server for the other, its range on `main` is `0.2.2 || >=next`.
 
 ## Deploying
 
