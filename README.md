@@ -1,6 +1,6 @@
 # Keiko
 
-Keiko is an offline-first spaced repetition app, compatible with Anki. It's a PWA, so it runs on any platform with a browser, and an Android app. With an account, the library syncs across devices.
+Keiko is an offline-first spaced repetition app, compatible with Anki. It's a PWA, so it runs on any platform with a browser, and there is an Android app. With an account, the library syncs across devices.
 
 [Host your own](#hosting) · [Documentation](docs/README.md)
 

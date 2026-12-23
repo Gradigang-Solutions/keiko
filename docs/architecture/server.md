@@ -120,7 +120,7 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 
 ### 4.2 Reminders
 
-The daily and streak reminders (`general.dailyReminder`, `general.streakReminder`: device settings, a switch and a time each) are sent to a browser by the server and by the Android app itself. The web can't schedule a notification on the device: a browser that's offline at the time gets nothing, and there a library without an account has none. The app needs neither a connection nor an account. Settings says which applies. Someone who uses both is reminded by each: they are two devices.
+The daily and streak reminders (`general.dailyReminder`, `general.streakReminder`: device settings, a switch and a time each) come from the server in a browser, and from the phone itself in the Android app. The web can't schedule a notification on the device: a browser that's offline at the time gets nothing, and there a library without an account has none. The app needs neither a connection nor an account. Settings says which applies. Someone who uses both is reminded by each: they are two devices.
 
 **In a browser**
 
