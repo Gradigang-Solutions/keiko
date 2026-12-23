@@ -4,7 +4,7 @@
 
 **Goal:** Keiko as an Android app attached to each release, with offline reminders, themed system bars and a choice of server.
 
-**Architecture:** A Capacitor shell in `apps/android` serves the bundled web app at the chosen server's address and lets only `/api`, `/files` and `/.well-known` reach the network. The web app reaches native code through one module, `shared/lib/native/shell.ts`. Sign-in happens on a web page in the browser and comes back as a one-time code. A protocol number with a range on each side replaces the comparison of release numbers.
+**Architecture:** A Capacitor shell in `apps/android` serves the bundled web app at the chosen server's address and lets only `/api`, `/files` and `/.well-known` reach the network. The web app reaches native code through one module, `shared/lib/native/shell.ts`. Sign-in happens on a web page in the browser and comes back as a one-time code. Version ranges in `release/package.json`, one for servers and one for apps, replace the comparison of release numbers.
 
 **Tech Stack:** Capacitor 9.2 (core, android, cli, app), Java, Gradle, JDK 21, Better Auth, Hono, React, Vitest.
 
@@ -34,57 +34,42 @@
 
 ## Pull request A: compatibility ranges
 
-### Task 1: Ranges instead of release numbers
+### Task 1: Ranges instead of a comparison
 
 **Files:**
 - Create: `packages/data/src/sync/compatibility.ts`, `packages/data/test/compatibility.test.ts`
-- Modify: `packages/data/src/sync/index.ts`, `apps/server/src/server.ts`, `apps/web/src/worker/serverVersion.ts`, `apps/web/src/shared/lib/sync/{versions,failure,view,runner,status}.ts`, `apps/web/src/features/sync/components/SyncScreens.tsx`, `packages/i18n/src/messages/*.ts`
+- Modify: `release/package.json`, `scripts/release.ts`, `apps/server/src/{main,server}.ts`, `apps/web/vite.config.ts`, `apps/web/src/worker/serverVersion.ts`, `apps/web/src/shared/lib/sync/{versions,failure,view,runner,status}.ts`, `SyncScreens.tsx`, `packages/i18n/src/messages/*.ts`, `flake.nix` (the hash)
 - Docs: `docs/architecture/server.md` §4, `docs/architecture/sync.md` §7, `docs/releases.md`
 
 **Interfaces (produced):**
 
 ```ts
-export const PROTOCOL = 1
-export const OLDEST_SERVER = 1
-export const OLDEST_APP = 1
-export interface ServerRange { protocol: number; oldestApp: number }
-export interface AppRange { protocol: number; oldestServer: number }
+export interface Release { version: string; compatibility: { server: string; app: string } }
+export interface ServerRelease { version: string | null; app: string | null }
 export type Compatibility = 'compatible' | 'serverTooOld' | 'appTooOld'
-export function serverRange(headers: { get(name: string): string | null }): ServerRange
-export function compatibility(server: ServerRange, app?: AppRange): Compatibility
+export function readRelease(manifest: Release): Release
+export function serverRelease(headers: { get(name: string): string | null }): ServerRelease
+export function compatibility(server: ServerRelease, app: Release): Compatibility
+export function compareVersions(a: string, b: string): number
 ```
 
-- Headers `Keiko-Protocol` and `Keiko-Oldest-App` on every reply, beside `Keiko-Version`. `GET /version` answers `{ version, protocol, oldestApp }`.
-- `SyncView.newer` becomes `string | null` (the server's version). `SyncView.outdated: boolean` is new.
+- `release/package.json` holds `"compatibility": { "server": ">=0.7.0-rc.1", "app": ">=0.7.0-rc.1" }`: nothing between app and server has broken since that release.
+- Ranges are npm's, read with the `semver` package, candidates included (`includePrerelease`). `readRelease` puts the manifest's own version in place of `next`. `compareVersions` is semver's.
+- Every reply has `Keiko-Version` and `Keiko-Compatible-App` (the range). `GET /version` answers `{ version, app }`.
+- `SyncView.newer` is `string | null` (the server's version). `SyncView.outdated: boolean` is new.
 
-- [ ] Write the test:
+- [ ] Tests: app and server sync while each is in the other's range, both ways and with either newer; a candidate is in `>=` its own final's predecessor and `>=0.8.0-rc.0` includes `0.8.0`; a hotfix in `0.7.3 || >=0.8.0`; no version is too old; no range, or an unreadable one, accepts the app; `next` is the manifest's version.
+- [ ] `watchServerVersion` throws `SERVER_BEHIND` or `APP_BEHIND`; status and toast say which side to update.
+- [ ] `scripts/release.ts` replaces `next` in `release/package.json` with the version it releases, in the same commit. A manifest with an unreadable range fails `pnpm check:changesets`.
+- [ ] Docs: `docs/releases.md` says when to write `>=next`:
 
-```ts
-test('app and server sync while each is in the other’s range', () => {
-  const app = { protocol: 5, oldestServer: 3 }
-  expect(compatibility({ protocol: 5, oldestApp: 5 }, app)).toBe('compatible')
-  expect(compatibility({ protocol: 3, oldestApp: 1 }, app)).toBe('compatible')
-  expect(compatibility({ protocol: 9, oldestApp: 5 }, app)).toBe('compatible')
-  expect(compatibility({ protocol: 2, oldestApp: 1 }, app)).toBe('serverTooOld')
-  expect(compatibility({ protocol: 9, oldestApp: 6 }, app)).toBe('appTooOld')
-  expect(serverRange(new Headers())).toEqual({ protocol: 0, oldestApp: 0 })
-})
-```
+| The release | `server` | `app` |
+|---|---|---|
+| Adds an optional field, or an endpoint the app can do without | same | same |
+| Adds a table or a value of a known field, or an endpoint the app needs | `>=next` | same |
+| Changes or removes something older apps use | `>=next`, if the app can't use the old way | `>=next` |
 
-- [ ] Run `pnpm vitest run packages/data/test/compatibility.test.ts`: fails, module missing.
-- [ ] Implement the module. A missing or malformed header counts as 0. The test passes.
-- [ ] Server: send both headers and the new `/version` fields.
-- [ ] `watchServerVersion`: `serverTooOld` throws the existing `SERVER_BEHIND` error; `appTooOld` throws `SyncHttpError(409, version ?? '', APP_BEHIND)` with `APP_BEHIND = 'appBehind'`. A failed reply without `Keiko-Version` still passes through. `compareVersions` now only decides `newer`.
-- [ ] `failure`: `APP_BEHIND` gives `{ state: 'failed', reason: null, outdated: true }`; a finished sync clears it. Status and toast show the new string `sync.appBehind`, "Update Keiko to sync", and `sync.appBehindBody`, "Changes stay on this device and sync once Keiko is updated." The toast's action is the one the update notice has (reload).
-- [ ] Docs: rewrite the release paragraph of `server.md` §4 and the older/newer rows of `sync.md` §7. Add "Breaking changes between app and server" to `docs/releases.md` with this table:
-
-| The release | `PROTOCOL` | `OLDEST_SERVER` | `OLDEST_APP` |
-|---|---|---|---|
-| Adds an optional field, or an endpoint the app can do without | same | same | same |
-| Adds a table or a value of a known field, or an endpoint the app needs | +1 | the new number | same |
-| Changes or removes something older apps use | +1 | the new number, if the app can't use the old way | the new number |
-
-- [ ] Changesets: `@keiko/app` "enhancement: Keiko syncs with a slightly older or newer server when nothing between them has changed", plus `@keiko/data`, `@keiko/server`, `@keiko/web`, `@keiko/i18n`. Run every check, commit `Sync within a compatibility range`, open the pull request.
+- [ ] Changesets, every check, commit, pull request.
 
 ---
 
@@ -148,7 +133,7 @@ How `apart` works:
 export interface ShellInfo { server: string | null; app: 'keiko' | 'keiko-rc'; version: string }
 export interface Shell {
   info(): Promise<ShellInfo>
-  checkServer(o: { url: string }): Promise<{ url: string; version: string | null; protocol: number; oldestApp: number }>
+  checkServer(o: { url: string }): Promise<{ url: string; version: string | null; app: string | null }>
   useServer(o: { url: string }): Promise<void>
   openBrowser(o: { url: string }): Promise<void>
 }

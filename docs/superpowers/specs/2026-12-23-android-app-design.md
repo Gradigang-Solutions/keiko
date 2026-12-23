@@ -83,8 +83,9 @@ Decided with the owner unless marked *(my call)*.
 
 Today an app refuses to sync with any server older than itself, though most releases change nothing between the two. A bundled app and self-hosted servers update at different times, so each side states the range it works with instead (owner's decision, after Immich's app, which works with the current and the previous major server version).
 
-- **A protocol number**, apart from the release number *(my call)*: it goes up only when a release breaks something between app and server. Keiko's releases are 0.x, so their numbers can't say that.
-- **Two ranges**: the app has the oldest server protocol it works with, and the server says the oldest app protocol it accepts. Inside both, they sync, whichever is newer. A server that states no protocol predates this and is too old.
+- **Version ranges, as in npm** (owner's decision): `release/package.json` states, beside the version, which servers the app works with and which apps the server accepts: `"compatibility": { "server": ">=0.7.0-rc.1", "app": ">=0.7.0-rc.1" }`. Each side is checked against the other's range, whichever is newer. A candidate counts as a version like any other.
+- **`next`** stands for the release being prepared, whose number isn't known yet: a breaking change writes `>=next`, and the release replaces it with its version.
+- **A server that states no range** predates this and accepts every app; its version still has to be in the app's range.
 - **What counts as breaking**: a new table or a new value of a known field (an older server refuses such rows), an endpoint the app can't do without, and changing or removing anything the other side uses. A new optional field, or an endpoint the app can do without, doesn't count.
 - **Outside the range**, Keiko works offline, keeps its changes, and says which side to update: "Server needs an update" or "Update Keiko to sync". A server that's too old can still be chosen, with that warning (owner's decision).
 - **Data the app can't read**: an older app syncs until it meets a row of a kind it doesn't know, then says "Update Keiko to sync" (owner's decision).
