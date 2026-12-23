@@ -9,6 +9,8 @@ export interface StatusShown {
   name: string
   image: string | null | undefined
   line: string
+  label: string
+  percent: string | null
   reason: string | null
   warn: boolean
   busy: boolean
@@ -24,7 +26,7 @@ export function StatusTrigger({
   shown,
   ...props
 }: { variant: StatusVariant; shown: StatusShown } & ComponentProps<'button'>) {
-  const { name, image, line, reason, warn, busy, share } = shown
+  const { name, image, line, label, percent, reason, warn, busy, share } = shown
   const dot = warn ? (
     <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
   ) : (
@@ -75,10 +77,11 @@ export function StatusTrigger({
         <span dir="auto" className="truncate text-ui font-medium">
           {name}
         </span>
-        <span
-          className={warn ? 'truncate text-caption text-amber' : 'truncate text-caption text-ink-4'}
-        >
-          {line}
+        <span className={cn('flex gap-1.5 text-caption', warn ? 'text-amber' : 'text-ink-4')}>
+          <span className="min-w-0 truncate">{variant === 'row' ? line : label}</span>
+          {variant !== 'row' && percent && (
+            <span className="ms-auto shrink-0 tabular-nums">{percent}</span>
+          )}
         </span>
         {share !== null && (
           <Meter value={share} fill="bg-brand" height="hairline" round="full" className="mt-1" />

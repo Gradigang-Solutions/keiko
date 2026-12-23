@@ -3,8 +3,10 @@ import type { createHttpFiles } from '@keiko/data'
 import { hashOf, type FileStore } from './fileStore'
 
 const PARALLEL_UPLOADS = 4
+const PARALLEL_DOWNLOADS = 4
 
 type Progress = (progress: { done: number; total: number }) => void
+type Wanted = { hash: string; size: number }
 
 export function fileTransfer(store: FileStore, server: ReturnType<typeof createHttpFiles>) {
   const fetching = new Map<string, Promise<Blob | null>>()
@@ -28,6 +30,70 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
       .finally(() => fetching.delete(hash))
     fetching.set(hash, download)
     return download
+  }
+
+  let downloading: Promise<void> | null = null
+  let askedAgain = false
+
+  async function missing(reads: ReadTables): Promise<Wanted[]> {
+    const wanted = new Map<string, number>()
+    for (const material of await reads.all('materials')) {
+      if (!material.deleted && material.blobId) wanted.set(material.blobId, Infinity)
+    }
+    for (const media of await reads.all('media')) {
+      if (!media.deleted) wanted.set(media.blobId, media.size)
+    }
+    const here = await store.ids()
+    return [...wanted].flatMap(([hash, size]) => (here.has(hash) ? [] : [{ hash, size }]))
+  }
+
+  async function fetchSmall(batch: readonly Wanted[]): Promise<boolean> {
+    const found = await server.fetchBatch(batch).catch(() => null)
+    if (!found) return false
+    const asked = new Set(batch.map((file) => file.hash))
+    const checked = await Promise.all(
+      found.map(async (file) => {
+        const bytes = new Uint8Array(file.bytes)
+        // Content-addressed: bytes that aren't the file asked for aren't kept.
+        const kept = asked.has(file.hash) && (await hashOf(bytes)) === file.hash
+        return kept ? [{ hash: file.hash, bytes }] : []
+      }),
+    )
+    await store.putMany(checked.flat())
+    return true
+  }
+
+  async function downloadMissing(reads: ReadTables, onProgress?: Progress) {
+    const tried = new Set<string>()
+    do {
+      askedAgain = false
+      const rest = (await missing(reads)).filter((file) => !tried.has(file.hash))
+      const total = tried.size + rest.length
+      const finished = (files: readonly Wanted[]) => {
+        for (const { hash } of files) tried.add(hash)
+        onProgress?.({ done: tried.size, total })
+      }
+      if (rest.length > 0) finished([])
+      const batches = inBatches(rest.filter((file) => file.size <= SMALL_FILE))
+      let stopped = false
+      const lane = async () => {
+        for (let batch = batches.shift(); batch && !stopped; batch = batches.shift()) {
+          try {
+            if (await fetchSmall(batch)) finished(batch)
+            else stopped = true
+          } catch (error) {
+            stopped = true
+            throw error
+          }
+        }
+      }
+      const lanes = await Promise.allSettled(Array.from({ length: PARALLEL_DOWNLOADS }, lane))
+      for (const result of lanes) if (result.status === 'rejected') throw result.reason
+      for (const file of stopped ? [] : rest.filter(({ size }) => size > SMALL_FILE)) {
+        await fetchFile(file.hash)
+        finished([file])
+      }
+    } while (askedAgain)
   }
 
   return {
@@ -86,62 +152,28 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
       await send()
       await Promise.all(sending)
     },
-    async download(reads: ReadTables, onProgress?: Progress) {
-      const wanted = new Map<string, number>()
-      for (const material of await reads.all('materials')) {
-        if (!material.deleted && material.blobId) wanted.set(material.blobId, Infinity)
-      }
-      for (const media of await reads.all('media')) {
-        if (!media.deleted) wanted.set(media.blobId, media.size)
-      }
-      const here = await store.ids()
-      let rest: { hash: string; size: number }[] = []
-      for (const [hash, size] of wanted) if (!here.has(hash)) rest.push({ hash, size })
-      const total = rest.length
-      let done = 0
-      if (total > 0) onProgress?.({ done, total })
-      for (const { hash } of rest.filter((file) => file.size > SMALL_FILE)) {
-        await fetchFile(hash)
-        onProgress?.({ done: ++done, total })
-      }
-      rest = rest.filter((file) => file.size <= SMALL_FILE)
-      // A batch answers the files that fit, in order; one it had room for and left out isn't stored
-      // (yet) and waits for a later sync. A failed batch leaves the rest to the next one.
-      while (rest.length > 0) {
-        const asked = rest.slice(0, BATCH_FILES)
-        const found = await server.fetchBatch(asked).catch(() => null)
-        if (!found) return
-        const askedHashes = new Set(asked.map((file) => file.hash))
-        const received = new Set<string>()
-        const keep: { hash: string; bytes: Uint8Array }[] = []
-        for (const file of found) {
-          if (!askedHashes.has(file.hash) || received.has(file.hash)) continue
-          const bytes = new Uint8Array(file.bytes)
-          // Content-addressed: bytes that aren't the file asked for aren't kept.
-          if ((await hashOf(bytes)) !== file.hash) continue
-          keep.push({ hash: file.hash, bytes })
-          received.add(file.hash)
-        }
-        await store.putMany(keep)
-        const answered = answeredCount(asked)
-        rest = [
-          ...asked.slice(answered).filter((file) => !received.has(file.hash)),
-          ...rest.slice(asked.length),
-        ]
-        done += answered
-        onProgress?.({ done, total })
-      }
+    download(reads: ReadTables, onProgress?: Progress): Promise<void> {
+      askedAgain = downloading !== null
+      downloading ??= downloadMissing(reads, onProgress).finally(() => {
+        downloading = null
+      })
+      return downloading
     },
   }
 }
 
-function answeredCount(asked: readonly { size: number }[]): number {
-  let total = 0
-  let count = 0
-  for (const { size } of asked) {
-    if (total + size > BATCH_BYTES) break
-    total += size
-    count++
+function inBatches(files: readonly Wanted[]): Wanted[][] {
+  const batches: Wanted[][] = []
+  let bytes = 0
+  for (const file of files) {
+    const last = batches.at(-1)
+    if (last && last.length < BATCH_FILES && bytes + file.size <= BATCH_BYTES) {
+      last.push(file)
+      bytes += file.size
+    } else {
+      batches.push([file])
+      bytes = file.size
+    }
   }
-  return Math.max(count, 1)
+  return batches
 }

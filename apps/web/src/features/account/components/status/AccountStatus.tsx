@@ -26,6 +26,7 @@ export function AccountStatus({ variant = 'sidebar' }: { variant?: StatusVariant
         </DropdownMenuTrigger>
         <AccountMenu
           variant={variant}
+          shown={shown}
           primary={primary}
           others={others}
           onAdd={() => setDialog('add')}
