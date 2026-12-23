@@ -115,7 +115,6 @@ export const ko: Catalog = {
   'sync.notYet': '아직 동기화되지 않음',
   'sync.waiting': '변경 사항 {count}개 대기 중',
   'sync.offline': '오프라인',
-  'sync.blocked': '동기화를 계속하려면 Keiko를 업데이트하세요',
   'sync.failed': '동기화 실패',
   'sync.done': '동기화됨',
   'sync.offlineNow': '오프라인입니다. 다시 온라인이 되면 Keiko가 동기화합니다.',
@@ -2173,6 +2172,8 @@ export const ko: Catalog = {
   'server.leaving':
     '새 서버의 라이브러리가 열립니다. 지금 라이브러리는 {host}의 라이브러리로 이 휴대전화에 남습니다. 옮겨지지 않으며 알림도 더 이상 오지 않습니다.',
   'app.updateAvailable': 'Keiko 새 버전이 있습니다',
+  'app.updateBody': '{version} 버전이 나왔습니다. 원할 때 업데이트하세요.',
+  'app.download': '다운로드',
   'app.reload': '새로고침',
   'settings.storage': '저장 공간',
   'settings.storageLimitInfo': '한도를 넘으면 미디어는 공간이 생길 때까지 이 기기에 남습니다.',

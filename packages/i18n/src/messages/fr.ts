@@ -122,7 +122,6 @@ export const fr: Catalog = {
   'sync.waiting':
     '{count, plural, one {# modification en attente} other {# modifications en attente}}',
   'sync.offline': 'Hors ligne',
-  'sync.blocked': 'Mettez Keiko à jour pour continuer à synchroniser',
   'sync.failed': 'Échec de la synchronisation',
   'sync.done': 'Synchronisé',
   'sync.offlineNow': 'Vous êtes hors ligne : Keiko se synchronisera dès votre retour en ligne.',
@@ -2269,6 +2268,8 @@ export const fr: Catalog = {
   'server.leaving':
     'Keiko ouvrira les bibliothèques du nouveau serveur. Celle-ci reste sur ce téléphone avec {host} : elle n’est pas déplacée et ses rappels s’arrêtent.',
   'app.updateAvailable': 'Une nouvelle version de Keiko est disponible',
+  'app.updateBody': 'La version {version} est sortie. Mettez à jour quand vous voulez.',
+  'app.download': 'Télécharger',
   'app.reload': 'Recharger',
   'settings.storage': 'Stockage',
   'settings.storageLimitInfo':

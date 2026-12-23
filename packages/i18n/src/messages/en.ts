@@ -136,7 +136,6 @@ export const en = {
   'sync.notYet': 'Not synced yet',
   'sync.waiting': '{count, plural, one {# change waiting} other {# changes waiting}}',
   'sync.offline': 'Offline',
-  'sync.blocked': 'Update Keiko to keep syncing',
   'sync.failed': 'Sync failed',
   'sync.done': 'Synced',
   'sync.offlineNow': 'You’re offline: Keiko syncs once you’re back online.',
@@ -2219,6 +2218,8 @@ export const en = {
   'server.leaving':
     'Keiko will open the libraries of the new server. This one stays on this phone with {host}: it isn’t moved, and it stops reminding you.',
   'app.updateAvailable': 'A new version of Keiko is available',
+  'app.updateBody': 'Version {version} is out. Update whenever you like.',
+  'app.download': 'Download',
   'app.reload': 'Reload',
   'settings.storage': 'Storage',
   'settings.storageLimitInfo': 'Past the limit, media wait on this device until there’s room.',

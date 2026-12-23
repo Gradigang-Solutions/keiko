@@ -38,7 +38,7 @@ export function LauncherDialog({
           'flex flex-col gap-0 overflow-hidden p-0 transition-opacity',
           peek && 'pointer-events-none opacity-0',
           phone
-            ? 'inset-0 h-dvh max-w-none translate-0 rounded-none border-0 pt-safe'
+            ? 'inset-0 h-dvh max-w-none translate-0 rounded-none border-0 pt-safe pb-safe'
             : 'top-24 max-h-[min(720px,calc(100dvh-8rem))] translate-y-0 sm:max-w-review',
         )}
         {...(onEscapeKeyDown && { onEscapeKeyDown })}

@@ -77,7 +77,7 @@ export function ModalFrame({
         <DialogContent
           showCloseButton={false}
           // A column: the dialog's grid would share the height with the header.
-          className="inset-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0"
+          className="inset-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none p-0 pt-safe pb-safe"
         >
           {body}
         </DialogContent>

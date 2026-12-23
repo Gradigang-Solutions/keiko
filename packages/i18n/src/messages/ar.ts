@@ -117,7 +117,6 @@ export const ar: Catalog = {
   'sync.waiting':
     '{count, plural, zero {لا تغيير} one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييرًا} other {# تغيير}} في الانتظار',
   'sync.offline': 'غير متصل',
-  'sync.blocked': 'حدّث Keiko لمواصلة المزامنة',
   'sync.failed': 'فشلت المزامنة',
   'sync.done': 'تمت المزامنة',
   'sync.offlineNow': 'أنت غير متصل: سيزامن Keiko بمجرد عودتك إلى الاتصال.',
@@ -2209,7 +2208,7 @@ export const ar: Catalog = {
   'admin.overLimitInfo': 'حسابات لم تعد ملفاتها تُرفع',
   'sync.serverBehind': 'الخادم يحتاج إلى تحديث',
   'sync.serverBehindBody':
-    'يعمل هذا الخادم بإصدار أقدم من Keiko ({version}). تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
+    'يعمل هذا الخادم بإصدار أقدم من Keiko (\u2066{version}\u2069). تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
   'sync.serverBehindUnknown':
     'يعمل هذا الخادم بإصدار أقدم من Keiko. تبقى التغييرات على هذا الجهاز وتُزامَن بعد تحديثه.',
   'sync.appBehind': 'حدّث Keiko للمزامنة',
@@ -2229,6 +2228,8 @@ export const ar: Catalog = {
   'server.leaving':
     'سيفتح Keiko مكتبات الخادم الجديد. تبقى هذه المكتبة على هذا الهاتف مع {host}: لا تُنقل، وتتوقف تذكيراتها.',
   'app.updateAvailable': 'يتوفر إصدار جديد من Keiko',
+  'app.updateBody': 'صدر الإصدار \u2066{version}\u2069. حدّث متى شئت.',
+  'app.download': 'تنزيل',
   'app.reload': 'إعادة التحميل',
   'settings.storage': 'التخزين',
   'settings.storageLimitInfo': 'بعد تجاوز الحد، تبقى الوسائط على هذا الجهاز حتى تتوفر مساحة.',

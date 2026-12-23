@@ -193,6 +193,9 @@
 @utility pt-safe-frame {
   padding-top: max(env(safe-area-inset-top), 1.25rem);
 }
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
 @utility pb-safe-bar {
   padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
 }

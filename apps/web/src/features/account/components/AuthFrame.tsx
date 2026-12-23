@@ -18,7 +18,7 @@ export function AuthFrame({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-4 pt-[max(env(safe-area-inset-top),--spacing(12))] pb-[max(env(safe-area-inset-bottom),--spacing(12))]">
       <div className="flex w-full max-w-[440px] flex-col gap-7">
         <div className="flex flex-col items-center gap-4 text-center">
           <LogoMark size="lg" />

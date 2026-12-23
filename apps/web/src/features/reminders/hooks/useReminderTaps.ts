@@ -61,7 +61,7 @@ export function useReminderTaps(device: WebDevice, sync: SyncController, address
   const follow = useEffectEvent(async (library: string) => {
     const shown = address.review()
     const here = library === own && shown && (await reviewUnderway(device.bus)) === shown
-    if (here && !document.querySelector(OPEN_WINDOW)) return
+    if (here && !document.querySelector(OPEN_WINDOW)) return void toast.dismiss(TOAST)
     if (await workIsOpen(running)) return void offer(library)
     toast.dismiss(TOAST)
     if (library === own) sync.hideProgress()

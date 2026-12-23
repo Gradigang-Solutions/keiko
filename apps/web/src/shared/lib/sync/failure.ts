@@ -11,7 +11,9 @@ export const heldBack = (error: unknown) =>
   error instanceof CommandError && error.code === 'unavailable'
 
 export function failure(error: unknown): Partial<SyncView> {
-  return { behind: null, outdated: false, ...outcome(error) }
+  const found = outcome(error)
+  const unanswered = found.state === 'offline' || heldBack(error)
+  return unanswered ? found : { behind: null, outdated: false, ...found }
 }
 
 function outcome(error: unknown): Partial<SyncView> {

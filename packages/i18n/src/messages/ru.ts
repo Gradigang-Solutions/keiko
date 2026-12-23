@@ -121,7 +121,6 @@ export const ru: Catalog = {
   'sync.waiting':
     '{count, plural, one {# изменение ждёт} few {# изменения ждут} many {# изменений ждут} other {# изменения ждут}}',
   'sync.offline': 'Нет сети',
-  'sync.blocked': 'Обновите Keiko, чтобы продолжить синхронизацию',
   'sync.failed': 'Ошибка синхронизации',
   'sync.done': 'Синхронизировано',
   'sync.offlineNow': 'Нет подключения: Keiko синхронизируется, когда вы снова будете в сети.',
@@ -2290,6 +2289,8 @@ export const ru: Catalog = {
   'server.leaving':
     'Keiko откроет библиотеки нового сервера. Эта останется на этом телефоне с {host}: она не переносится, и напоминания от неё прекратятся.',
   'app.updateAvailable': 'Доступна новая версия Keiko',
+  'app.updateBody': 'Вышла версия {version}. Обновите, когда будет удобно.',
+  'app.download': 'Скачать',
   'app.reload': 'Перезагрузить',
   'settings.storage': 'Хранилище',
   'settings.storageLimitInfo':

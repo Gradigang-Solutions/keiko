@@ -14,7 +14,7 @@ export function FullScreen({
     <div
       className={cn(
         'flex h-dvh overflow-hidden bg-paper px-safe pt-safe',
-        !row && 'flex-col',
+        row ? 'pb-safe' : 'flex-col',
         className,
       )}
     >

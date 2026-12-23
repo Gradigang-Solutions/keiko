@@ -18,6 +18,7 @@ export function startTriggers(
   store: ViewStore,
   runner: SyncRunner,
   live: LiveChannel,
+  askVersion: () => Promise<void>,
 ): () => void {
   const { auto, autoAfter } = runner
   let writes: ReturnType<typeof setTimeout> | undefined
@@ -44,6 +45,7 @@ export function startTriggers(
   }
   const onOnline = () => {
     void auto()
+    void askVersion()
     live.reopen()
   }
   const onOffline = () => store.set({ state: 'offline' })
@@ -62,6 +64,7 @@ export function startTriggers(
     if (record.effects.includes('liveSync')) void live.update()
   })
   void auto()
+  void askVersion()
   live.start()
   return () => {
     live.stop()

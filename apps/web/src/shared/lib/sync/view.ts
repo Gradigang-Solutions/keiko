@@ -25,11 +25,9 @@ export interface SyncView {
   synced: null | { at: number; incoming: number }
   notice: null | {
     at: number
-    kind: 'synced' | 'failed' | 'offline' | 'reviewing'
+    kind: 'synced' | 'failed' | 'offline' | 'reviewing' | 'refused'
     reason?: string
     full?: true
-    behind?: { version: string | null }
-    outdated?: true
   }
 }
 

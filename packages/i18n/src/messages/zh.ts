@@ -110,7 +110,6 @@ export const zh: Catalog = {
   'sync.notYet': '尚未同步',
   'sync.waiting': '{count} 项更改等待同步',
   'sync.offline': '离线',
-  'sync.blocked': '请更新 Keiko 以继续同步',
   'sync.failed': '同步失败',
   'sync.done': '已同步',
   'sync.offlineNow': '你已离线：恢复联网后 Keiko 会自动同步。',
@@ -2115,6 +2114,8 @@ export const zh: Catalog = {
   'server.leaving':
     'Keiko 将打开新服务器的资料库。当前资料库会随 {host} 保留在此手机上：不会被迁移，也不再发送提醒。',
   'app.updateAvailable': 'Keiko 有新版本',
+  'app.updateBody': '版本 {version} 已发布，你可以随时更新。',
+  'app.download': '下载',
   'app.reload': '重新加载',
   'settings.storage': '存储',
   'settings.storageLimitInfo': '超过上限后，媒体文件留在此设备上，有空间后再上传。',

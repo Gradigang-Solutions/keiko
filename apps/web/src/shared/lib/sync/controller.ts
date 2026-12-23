@@ -1,4 +1,5 @@
 import type { WebDevice } from '../device'
+import { createDailyVersion } from './dailyVersion'
 import { createLiveChannel } from './liveChannel'
 import { createSyncRunner } from './runner'
 import { startTriggers } from './triggers'
@@ -10,6 +11,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   device.onSyncProgress((progress) => set({ progress }))
   device.files.onDownload((media) => set({ media: media.done < media.total ? media : null }))
   const runner = createSyncRunner(device, store, signedIn, accountChanged)
+  const askVersion = createDailyVersion(store, signedIn)
   const live = createLiveChannel(device, signedIn, () => runner.autoAfter(true))
 
   async function accountChanged() {
@@ -20,7 +22,7 @@ export function createSyncController(device: WebDevice, signedIn: () => Promise<
   return {
     get: store.get,
     subscribe: store.subscribe,
-    start: () => startTriggers(device, store, runner, live),
+    start: () => startTriggers(device, store, runner, live, askVersion),
     syncNow: runner.syncNow,
     refresh: runner.refresh,
     show(dialog: SyncView['dialog']) {

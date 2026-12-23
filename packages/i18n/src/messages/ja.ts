@@ -117,7 +117,6 @@ export const ja: Catalog = {
   'sync.notYet': 'まだ同期していません',
   'sync.waiting': '{count} 件の変更が待機中',
   'sync.offline': 'オフライン',
-  'sync.blocked': '同期を続けるには Keiko を更新してください',
   'sync.failed': '同期に失敗しました',
   'sync.done': '同期しました',
   'sync.offlineNow': 'オフラインです。オンラインに戻ると Keiko が同期します。',
@@ -2205,6 +2204,8 @@ export const ja: Catalog = {
   'server.leaving':
     '新しいサーバーのライブラリを開きます。今のライブラリは {host} のものとしてこの端末に残ります。移動はされず、リマインダーは届かなくなります。',
   'app.updateAvailable': 'Keiko の新しいバージョンがあります',
+  'app.updateBody': 'バージョン {version} が公開されました。都合のよいときに更新できます。',
+  'app.download': 'ダウンロード',
   'app.reload': '再読み込み',
   'settings.storage': 'ストレージ',
   'settings.storageLimitInfo':

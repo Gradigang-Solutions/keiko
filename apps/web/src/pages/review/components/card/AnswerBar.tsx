@@ -31,7 +31,7 @@ export function AnswerBar({
       className={
         phone
           ? 'absolute inset-x-0 bottom-0 bg-paper/95 px-2 pt-2 pb-safe-bar'
-          : 'absolute inset-x-6 bottom-8'
+          : 'absolute inset-x-6 bottom-[max(env(safe-area-inset-bottom),--spacing(8))]'
       }
     >
       <div className="mx-auto max-w-review">

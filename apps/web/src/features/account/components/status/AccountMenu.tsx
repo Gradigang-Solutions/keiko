@@ -12,8 +12,11 @@ import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { libraryLabel, type Library } from '@/shared/lib/account/library'
 import { Meter } from '@/shared/ui/figures/Meter'
+import type { VersionMessage } from '../../hooks/useVersionMessage'
 import { Avatar } from '../Avatar'
+import { MenuIcon } from './MenuIcon'
 import type { StatusShown, StatusVariant } from './StatusTrigger'
+import { VersionNotice } from './VersionNotice'
 
 export interface MenuAction {
   label: string
@@ -24,12 +27,14 @@ export interface MenuAction {
 export function AccountMenu({
   variant,
   shown,
+  version,
   primary,
   others,
   onAdd,
 }: {
   variant: StatusVariant
   shown: StatusShown
+  version: VersionMessage | null
   primary: MenuAction
   others: Library[]
   onAdd: () => void
@@ -43,13 +48,16 @@ export function AccountMenu({
       align={variant === 'avatar' ? 'end' : 'start'}
       className="w-64"
     >
-      <DropdownMenuLabel className="text-caption font-normal text-ink-3">
-        <span className={cn('block tabular-nums', shown.warn && 'text-amber')}>{shown.line}</span>
-        {shown.reason && <span className="block text-ink-4">{shown.reason}</span>}
-        {shown.share !== null && (
-          <Meter value={shown.share} fill="bg-brand" round="full" className="mt-1.5" />
-        )}
-      </DropdownMenuLabel>
+      {shown.line !== version?.title && (
+        <DropdownMenuLabel className="text-caption font-normal text-ink-3">
+          <span className={cn('block tabular-nums', shown.warn && 'text-amber')}>{shown.line}</span>
+          {shown.reason && <span className="block text-ink-4">{shown.reason}</span>}
+          {shown.share !== null && (
+            <Meter value={shown.share} fill="bg-brand" round="full" className="mt-1.5" />
+          )}
+        </DropdownMenuLabel>
+      )}
+      {version && <VersionNotice message={version} warn={shown.outline?.tone === 'warn'} />}
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={primary.run}>
         <MenuIcon icon={primary.icon} />
@@ -109,13 +117,5 @@ export function AccountMenu({
         </>
       )}
     </DropdownMenuContent>
-  )
-}
-
-function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <span aria-hidden className="flex w-[26px] shrink-0 justify-center">
-      <Icon />
-    </span>
   )
 }
