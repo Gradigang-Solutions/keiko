@@ -2,9 +2,10 @@ import type { SettingValue } from '@keiko/commands'
 import type { InterfaceLanguage } from '@keiko/core'
 import { deviceName } from '@/features/account'
 import type { WebDevice } from '@/shared/lib/device'
+import type { PhoneState } from './phoneAccess'
 import { pushSubscription, pushSupport, type PushSupport } from './push'
 
-export type ReminderState = PushSupport | 'noAccount' | 'noServer'
+export type ReminderState = PushSupport | PhoneState | 'noAccount' | 'noServer'
 
 type Reminder = SettingValue<'general.dailyReminder'>
 

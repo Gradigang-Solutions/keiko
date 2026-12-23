@@ -1141,6 +1141,13 @@ export const en = {
   'settings.reminders.denied.title': 'Notifications are blocked',
   'settings.reminders.denied':
     'Your browser blocks Keiko’s notifications. Allow them in its site settings, then come back here.',
+  'settings.reminders.captionPhone': 'Sent by this phone, with or without a connection.',
+  'settings.reminders.deniedOnPhone':
+    'Allow them in Android’s settings for Keiko, then come back here.',
+  'settings.reminders.openSettings': 'Open settings',
+  'settings.reminders.late.title': 'Reminders may be up to an hour late',
+  'settings.reminders.late': 'Android needs your permission for Keiko to remind you on time.',
+  'settings.reminders.allowExact': 'Allow exact times',
   'settings.reminders.needsHomeScreen.title': 'Add Keiko to your Home Screen',
   'settings.reminders.needsHomeScreen':
     'On iPhone and iPad, reminders only reach Keiko opened from the Home Screen: Share › Add to Home Screen.',

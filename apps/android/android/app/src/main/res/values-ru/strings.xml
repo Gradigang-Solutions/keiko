@@ -2,4 +2,5 @@
 <resources>
     <string name="no_webview_text">Обновите Android System WebView, чтобы пользоваться Keiko</string>
     <string name="save_failed">Не удалось сохранить файл</string>
+    <string name="reminders">Напоминания</string>
 </resources>

@@ -930,6 +930,14 @@ export const fr: Catalog = {
   'settings.reminders.denied.title': 'Les notifications sont bloquées',
   'settings.reminders.denied':
     'Votre navigateur bloque les notifications de Keiko. Autorisez-les dans les réglages du site, puis revenez ici.',
+  'settings.reminders.captionPhone': 'Envoyés par ce téléphone, avec ou sans connexion.',
+  'settings.reminders.deniedOnPhone':
+    'Autorisez-les pour Keiko dans les paramètres d’Android, puis revenez ici.',
+  'settings.reminders.openSettings': 'Ouvrir les paramètres',
+  'settings.reminders.late.title': 'Les rappels peuvent avoir jusqu’à une heure de retard',
+  'settings.reminders.late':
+    'Android a besoin de votre autorisation pour que Keiko vous rappelle à l’heure.',
+  'settings.reminders.allowExact': 'Autoriser l’heure exacte',
   'settings.reminders.needsHomeScreen.title': 'Ajoutez Keiko à votre écran d’accueil',
   'settings.reminders.needsHomeScreen':
     'Sur iPhone et iPad, les rappels n’arrivent qu’à Keiko ouvert depuis l’écran d’accueil : Partager › Sur l’écran d’accueil.',

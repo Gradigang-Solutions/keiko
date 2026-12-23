@@ -856,6 +856,12 @@ export const zh: Catalog = {
   'settings.reminders.needsPermission': '允许通知，提醒才能送达此设备。',
   'settings.reminders.denied.title': '通知已被屏蔽',
   'settings.reminders.denied': '你的浏览器屏蔽了 Keiko 的通知。请在网站设置中允许，然后回到这里。',
+  'settings.reminders.captionPhone': '由此手机发送，有无网络都可以。',
+  'settings.reminders.deniedOnPhone': '请在 Android 设置中允许 Keiko 的通知，然后回到这里。',
+  'settings.reminders.openSettings': '打开设置',
+  'settings.reminders.late.title': '提醒最多可能晚到一小时',
+  'settings.reminders.late': '需要你在 Android 中授权，Keiko 才能准时提醒。',
+  'settings.reminders.allowExact': '允许准时提醒',
   'settings.reminders.needsHomeScreen.title': '将 Keiko 添加到主屏幕',
   'settings.reminders.needsHomeScreen':
     '在 iPhone 和 iPad 上，只有从主屏幕打开的 Keiko 才能收到提醒：分享 › 添加到主屏幕。',

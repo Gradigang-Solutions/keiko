@@ -920,6 +920,12 @@ export const ar: Catalog = {
   'settings.reminders.denied.title': 'الإشعارات محظورة',
   'settings.reminders.denied':
     'يحظر متصفحك إشعارات Keiko. اسمح بها من إعدادات الموقع، ثم عد إلى هنا.',
+  'settings.reminders.captionPhone': 'يرسلها هذا الهاتف، مع اتصال أو بدونه.',
+  'settings.reminders.deniedOnPhone': 'اسمح بها لتطبيق Keiko في إعدادات Android، ثم عد إلى هنا.',
+  'settings.reminders.openSettings': 'فتح الإعدادات',
+  'settings.reminders.late.title': 'قد تتأخر التذكيرات حتى ساعة',
+  'settings.reminders.late': 'يحتاج Android إلى إذنك ليذكّرك Keiko في الوقت المحدد.',
+  'settings.reminders.allowExact': 'السماح بالأوقات الدقيقة',
   'settings.reminders.needsHomeScreen.title': 'أضف Keiko إلى الشاشة الرئيسية',
   'settings.reminders.needsHomeScreen':
     'على iPhone وiPad، لا تصل التذكيرات إلا إلى Keiko المفتوح من الشاشة الرئيسية: مشاركة › إضافة إلى الشاشة الرئيسية.',

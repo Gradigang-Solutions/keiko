@@ -5,6 +5,7 @@ import { receiveError } from '@/worker/errors'
 import type { DeviceInfo, FromWorker, ToWorker } from '@/worker/messages'
 import { deviceBus } from './deviceBus'
 import { deviceProxies } from './deviceProxies'
+import { endingReminders } from './endingReminders'
 import { pageServices } from './pageServices'
 import { sharedQueries } from './sharedQueries'
 import { workerCalls } from './workerCalls'
@@ -69,7 +70,7 @@ export async function startDevice(options: {
   send({ type: 'start' })
   const { deviceId, library } = await started
 
-  return {
+  return endingReminders({
     bus: deviceBus(call, events),
     query: queries.query,
     async preview(id, params) {
@@ -81,5 +82,5 @@ export async function startDevice(options: {
     ...proxies,
     deviceId,
     library,
-  }
+  })
 }

@@ -921,6 +921,13 @@ export const es: Catalog = {
   'settings.reminders.denied.title': 'Las notificaciones están bloqueadas',
   'settings.reminders.denied':
     'Tu navegador bloquea las notificaciones de Keiko. Permítelas en la configuración del sitio y vuelve aquí.',
+  'settings.reminders.captionPhone': 'Los envía este teléfono, con o sin conexión.',
+  'settings.reminders.deniedOnPhone':
+    'Permítelas para Keiko en los ajustes de Android y vuelve aquí.',
+  'settings.reminders.openSettings': 'Abrir ajustes',
+  'settings.reminders.late.title': 'Los recordatorios pueden llegar hasta una hora tarde',
+  'settings.reminders.late': 'Android necesita tu permiso para que Keiko te avise a la hora.',
+  'settings.reminders.allowExact': 'Permitir hora exacta',
   'settings.reminders.needsHomeScreen.title': 'Añade Keiko a la pantalla de inicio',
   'settings.reminders.needsHomeScreen':
     'En iPhone y iPad, los recordatorios solo llegan a Keiko abierto desde la pantalla de inicio: Compartir › Añadir a pantalla de inicio.',

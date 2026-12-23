@@ -2,4 +2,5 @@
 <resources>
     <string name="no_webview_text">Aggiorna Android System WebView per usare Keiko</string>
     <string name="save_failed">Keiko non è riuscito a salvare il file</string>
+    <string name="reminders">Promemoria</string>
 </resources>

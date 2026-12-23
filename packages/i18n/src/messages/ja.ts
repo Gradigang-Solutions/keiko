@@ -891,6 +891,13 @@ export const ja: Catalog = {
   'settings.reminders.denied.title': '通知がブロックされています',
   'settings.reminders.denied':
     'ブラウザが Keiko の通知をブロックしています。サイトの設定で許可してから、ここに戻ってください。',
+  'settings.reminders.captionPhone': 'このスマートフォンから送信されます。接続の有無は問いません。',
+  'settings.reminders.deniedOnPhone':
+    'Android の設定で Keiko の通知を許可してから、ここに戻ってください。',
+  'settings.reminders.openSettings': '設定を開く',
+  'settings.reminders.late.title': 'リマインダーは最大 1 時間遅れることがあります',
+  'settings.reminders.late': 'Keiko が時刻どおりにお知らせするには、Android の許可が必要です。',
+  'settings.reminders.allowExact': '正確な時刻を許可',
   'settings.reminders.needsHomeScreen.title': 'Keiko をホーム画面に追加してください',
   'settings.reminders.needsHomeScreen':
     'iPhone と iPad では、ホーム画面から開いた Keiko にだけリマインダーが届きます：共有 › ホーム画面に追加。',

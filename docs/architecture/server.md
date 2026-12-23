@@ -120,7 +120,9 @@ HTTP endpoints matching the `SyncServer` interface (`packages/data/src/sync/type
 
 ### 4.2 Reminders
 
-The daily and streak reminders (`general.dailyReminder`, `general.streakReminder`: device settings, a switch and a time each) are web push notifications the server sends: the web can't schedule a notification on the device, so a device that's offline at the time gets nothing, and a library without an account has none. Settings says both.
+The daily and streak reminders (`general.dailyReminder`, `general.streakReminder`: device settings, a switch and a time each) are sent to a browser by the server and by the Android app itself. The web can't schedule a notification on the device: a browser that's offline at the time gets nothing, and there a library without an account has none. The app needs neither a connection nor an account. Settings says which applies. Someone who uses both is reminded by each: they are two devices.
+
+**In a browser**
 
 - **What a device hands over.** `device.reminders.set` (`PUT /devices/:id/reminders`, a device of the signed-in account): its push subscription, both times (null when off), its time zone and its interface language, or no subscription when it takes none. The device sends it again at each start, sync and change of the settings, one at a time, each reading the settings afresh, so a laptop that travels is reminded at local time. The switch is the user's wish: the AI, MCP, the palette and undo can turn it on; the device subscribes when it can push (permission granted) and otherwise shows "Allow notifications", and nothing is sent until then. A subscription made with keys the server no longer has is made again.
 - **What the server keeps.** A row per device (`keiko_reminders`, Postgres, beside `keiko_devices`), removed with the device (`device.remove`), with the account, when the device's session is gone (signed out or expired) or when the push service no longer takes the subscription (403, 404, 410).
@@ -128,6 +130,14 @@ The daily and streak reminders (`general.dailyReminder`, `general.streakReminder
 - **What it says.** From the user's library on the server (the MCP library, [Sessions and devices](#33-sessions-and-devices)), synced first, read in the device's zone (queries take a zone: `QueryOptions.timeZone`): the daily reminder the number of reviews today's limits hold (`review.queue.get`), and nothing when there are none; the streak reminder only when no review was done that study day. A review on a device that hasn't synced yet doesn't count: a device that receives a push is online, and was probably online for the review too. Texts in the device's language (`packages/i18n`).
 - **On the device.** The service worker (`reminders-sw.js`, imported by the generated one) shows it, one per account and kind, a newer one replacing the one still showing; a tap opens `/?reminder=<account>`, which switches to that account's library if another is open and starts a review.
 - **Keys.** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` ([Deployment](#11-deployment)); without them reminders are off (`device.pushKey.get` answers null) and Settings says so. On iPhone and iPad, push only reaches the web app added to the Home Screen (iOS 16.4+).
+
+**In the Android app**
+
+- **What is scheduled.** The open library's next 14 study days, as local times without a zone, worked out again after a change to what they were read from (a review, a sync, the settings), a new language, time zone or study day, and at each start. The daily reminder says what `review.queue.get` answers for that day, and there is none on a day with nothing due; the streak reminder is left out once the study day has a review. A time before `general.dayStart` belongs to the study day that began the evening before. During a review only today's reminders are withdrawn; the rest waits until the review is left or the app is. Someone who doesn't open the app for two weeks stops being reminded.
+- **What the phone keeps.** Each library's list, by server, and an alarm for each reminder of the chosen server. A reminder leaves the list as it's shown. The alarms are set again after a restart, an update of the app and a change of clock or time zone, without those already past. A time that the clocks skip is moved to the moment they change, and one that comes twice counts once.
+- **Punctuality.** Exact alarms when the user allows them ("Alarms & reminders"), otherwise Android may deliver one up to an hour late, and Settings says so. An inexact alarm backs up the next reminder, since Android removes exact ones when the permission is withdrawn.
+- **When it ends.** Signing out and removing the library withdraw its reminders before anything else; choosing another server silences the previous one's until it's chosen again.
+- **On a tap.** `/?library=<id>` switches to that library if another is open and starts a review. The app never sends `device.reminders.set`.
 
 ## 5. Files
 

@@ -1,6 +1,6 @@
 import { TooltipProvider } from '@keiko/ui-web/components/tooltip'
 import { useEffect } from 'react'
-import { RouterProvider } from '@tanstack/react-router'
+import { RouterProvider, useRouterState } from '@tanstack/react-router'
 import type { WebDevice } from '@/shared/lib/device'
 import { shell } from '@/shared/lib/native/shell'
 import { useBack } from '@/shared/hooks/screen/useBack'
@@ -9,7 +9,7 @@ import { SyncContext } from '@/shared/hooks/sync/useSync'
 import { useAppearanceFromSettings } from '@/theme/appearance'
 import { ThemeContext, useThemeFromSettings } from '@/theme/theme'
 import { LongChangesProvider } from './LongChangesProvider'
-import { useKeepReminders } from '@/features/reminders'
+import { useKeepPhoneReminders, useKeepReminders, useReminderTaps } from '@/features/reminders'
 import { SyncScreens } from '@/features/sync'
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage'
 import { SignInPage } from '@/pages/signIn/SignInPage'
@@ -28,6 +28,8 @@ export function Running({ device }: { device: WebDevice }) {
   const { sync, resumed } = useAccountSync(device)
   const { screen, splash } = useFirstScreen(device, sync, resumed)
   useKeepReminders(device, sync)
+  useKeepPhoneReminders(device, useReviewing())
+  useReminderTaps(device, reminderAddress)
   useBackButton(screen === 'app')
   return (
     <SyncContext.Provider value={sync}>
@@ -53,6 +55,16 @@ export function Running({ device }: { device: WebDevice }) {
       </ThemeContext.Provider>
     </SyncContext.Provider>
   )
+}
+
+const REVIEW = /^\/review\/(?!caught-up)/
+
+const useReviewing = () =>
+  useRouterState({ router, select: ({ location }) => REVIEW.test(location.pathname) })
+
+const reminderAddress = {
+  show: (library: string) => void router.navigate({ to: '/', search: { library } as never }),
+  clear: () => void router.navigate({ to: '/', search: {}, replace: true }),
 }
 
 function useBackButton(routed: boolean) {

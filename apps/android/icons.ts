@@ -70,8 +70,29 @@ function monochrome(build: Build): string {
   return vector(build === 'rc' ? [...shapes, shape(dot, { fillColor: '#FFFFFF' })] : shapes)
 }
 
+function small(): string {
+  const points = cards.flatMap(({ visible }) => visible)
+  const across = points.map(([x]) => x)
+  const down = points.map(([, y]) => y)
+  const [left, right] = [Math.min(...across), Math.max(...across)]
+  const [top, bottom] = [Math.min(...down), Math.max(...down)]
+  const side = Math.max(right - left, bottom - top) * (24 / 20)
+  return `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="${side.toFixed(2)}"
+    android:viewportHeight="${side.toFixed(2)}">
+    <group
+        android:translateX="${((side - left - right) / 2).toFixed(2)}"
+        android:translateY="${((side - top - bottom) / 2).toFixed(2)}">
+${cards.map(({ visible }) => shape(visible, { fillColor: '#FFFFFF' })).join('\n')}
+    </group>
+</vector>`
+}
+
 export function writeIcons(sources: string): void {
   writeResource(join(sources, 'main/res/drawable/ic_mark.xml'), mark)
+  writeResource(join(sources, 'main/res/drawable/ic_reminder.xml'), small())
   for (const build of Object.keys(folders) as Build[]) {
     const res = join(sources, folders[build], 'res')
     const { tile, front, middle, back } = iconLogos[build]

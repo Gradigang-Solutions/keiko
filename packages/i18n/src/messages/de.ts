@@ -927,6 +927,14 @@ export const de: Catalog = {
   'settings.reminders.denied.title': 'Mitteilungen sind blockiert',
   'settings.reminders.denied':
     'Dein Browser blockiert die Mitteilungen von Keiko. Erlaube sie in den Website-Einstellungen und komm dann hierher zurück.',
+  'settings.reminders.captionPhone': 'Von diesem Telefon gesendet, mit oder ohne Verbindung.',
+  'settings.reminders.deniedOnPhone':
+    'Erlaube sie für Keiko in den Android-Einstellungen und komm dann hierher zurück.',
+  'settings.reminders.openSettings': 'Einstellungen öffnen',
+  'settings.reminders.late.title': 'Erinnerungen können bis zu einer Stunde später kommen',
+  'settings.reminders.late':
+    'Android braucht deine Erlaubnis, damit Keiko dich pünktlich erinnert.',
+  'settings.reminders.allowExact': 'Genaue Zeiten erlauben',
   'settings.reminders.needsHomeScreen.title': 'Füge Keiko zum Home-Bildschirm hinzu',
   'settings.reminders.needsHomeScreen':
     'Auf iPhone und iPad erreichen Erinnerungen Keiko nur, wenn es vom Home-Bildschirm geöffnet wird: Teilen › Zum Home-Bildschirm.',

@@ -21,12 +21,11 @@ export function ReminderRow({
   const t = useT()
   const [stored, set] = useSetting(setting)
   const reminder = stored ?? settingDefault(setting)
-  const { state, allow } = useReminderState()
+  const { turnOn } = useReminderState()
   const id = `setting-${setting}`
   const choose = (value: string) => {
     if (value === OFF) return set({ ...reminder, enabled: false })
-    // The browser asks only from the user's own action, before anything is awaited.
-    if (state === 'needsPermission') void allow()
+    turnOn()
     set({ enabled: true, time: value })
   }
   const hours = HOURS.includes(reminder.time) ? HOURS : [reminder.time, ...HOURS]

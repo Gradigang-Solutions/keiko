@@ -5,9 +5,11 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import androidx.activity.OnBackPressedCallback;
 import androidx.browser.customtabs.CustomTabsIntent;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.Logger;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -21,11 +23,15 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(
     name = "KeikoShell",
-    permissions = @Permission(alias = KeikoShell.LOCAL_NETWORK, strings = Manifest.permission.ACCESS_LOCAL_NETWORK)
+    permissions = {
+        @Permission(alias = KeikoShell.LOCAL_NETWORK, strings = Manifest.permission.ACCESS_LOCAL_NETWORK),
+        @Permission(alias = KeikoShell.NOTIFICATIONS, strings = Manifest.permission.POST_NOTIFICATIONS)
+    }
 )
 public class KeikoShell extends Plugin {
 
     static final String LOCAL_NETWORK = "localNetwork";
+    static final String NOTIFICATIONS = "notifications";
     private static final int ANDROID_17 = 37;
 
     private final AtomicReference<String> signInLink = new AtomicReference<>();
@@ -54,6 +60,7 @@ public class KeikoShell extends Plugin {
     public void useServer(PluginCall call) {
         try {
             Server.choose(getContext(), Server.addressOf(call.getString("url", "")));
+            Reminders.serverChanged(getContext());
             call.resolve();
             getActivity().runOnUiThread(() -> getActivity().recreate());
         } catch (Server.Refusal refusal) {
@@ -142,8 +149,70 @@ public class KeikoShell extends Plugin {
         call.resolve();
     }
 
+    @PluginMethod
+    public void setReminders(PluginCall call) {
+        try {
+            Reminders.set(
+                getContext(),
+                "https://" + getBridge().getConfig().getHostname(),
+                call.getString("library"),
+                call.getArray("reminders", null)
+            );
+            call.resolve();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            call.reject(e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void reminderAccess(PluginCall call) {
+        JSObject access = new JSObject();
+        access.put("notifications", notificationAccess());
+        access.put("exact", Reminders.exact(getContext()));
+        call.resolve(access);
+    }
+
+    @PluginMethod
+    public void askNotifications(PluginCall call) {
+        String access = notificationAccess();
+        if ("ask".equals(access)) {
+            requestPermissionForAlias(NOTIFICATIONS, call, "notificationsAnswered");
+            return;
+        }
+        if ("denied".equals(access)) {
+            openSettings(
+                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(
+                    Settings.EXTRA_APP_PACKAGE,
+                    getContext().getPackageName()
+                )
+            );
+        }
+        call.resolve();
+    }
+
+    @PermissionCallback
+    private void notificationsAnswered(PluginCall call) {
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void askExact(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Reminders.exact(getContext())) {
+            Uri keiko = Uri.fromParts("package", getContext().getPackageName(), null);
+            openSettings(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, keiko));
+        }
+        call.resolve();
+    }
+
     @Override
     public void load() {
+        new Thread(() -> {
+            try {
+                Reminders.start(getContext().getApplicationContext());
+            } catch (RuntimeException e) {
+                Logger.error("Reminders failed", e);
+            }
+        }).start();
         getActivity()
             .getOnBackPressedDispatcher()
             .addCallback(
@@ -160,11 +229,35 @@ public class KeikoShell extends Plugin {
 
     @Override
     protected void handleOnNewIntent(Intent intent) {
+        String library = Reminders.tappedLibrary(intent);
+        if (library != null) {
+            JSObject tapped = new JSObject();
+            tapped.put("library", library);
+            notifyListeners("reminder", tapped, true);
+            return;
+        }
         Uri link = intent.getData();
         if (!Intent.ACTION_VIEW.equals(intent.getAction()) || link == null) return;
         if (!BuildConfig.APP.equals(link.getScheme()) || !"signed-in".equals(link.getHost())) return;
         signInLink.set(link.toString());
         notifyListeners("signInLink", new JSObject());
+    }
+
+    private String notificationAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            PermissionState state = getPermissionState(NOTIFICATIONS);
+            if (state == PermissionState.DENIED) return "denied";
+            if (state != PermissionState.GRANTED) return "ask";
+        }
+        return Reminders.allowed(getContext()) ? "granted" : "denied";
+    }
+
+    private void openSettings(Intent settings) {
+        try {
+            getActivity().startActivity(settings);
+        } catch (ActivityNotFoundException e) {
+            Logger.warn("These settings aren't on this phone");
+        }
     }
 
     private Saves saves() {

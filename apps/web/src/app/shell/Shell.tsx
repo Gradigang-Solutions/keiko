@@ -72,7 +72,7 @@ function useStartScreen() {
     if (started) return
     started = true
     // A tapped reminder opens its review instead.
-    if (launchedOn !== '/' || pathname !== '/' || searchStr.includes('reminder=')) return
+    if (launchedOn !== '/' || pathname !== '/' || /[?&](reminder|library)=/.test(searchStr)) return
     void bus.query('settings.get', { section: 'general' }).then((general) => {
       const choice = general['general.startScreen'] as SettingValue<'general.startScreen'>
       if (choice === 'lastScreen') {

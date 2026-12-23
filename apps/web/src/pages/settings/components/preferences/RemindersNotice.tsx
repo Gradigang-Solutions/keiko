@@ -8,7 +8,19 @@ import { useT } from '@/shared/hooks/i18n/useT'
 type Blocked = Exclude<ReminderState, 'ready'>
 
 // Amber when the fix is in the user's hands, quiet when it isn't.
-const yours: ReadonlySet<Blocked> = new Set(['needsPermission', 'denied', 'needsHomeScreen'])
+const yours: ReadonlySet<Blocked> = new Set([
+  'needsPermission',
+  'denied',
+  'deniedOnPhone',
+  'late',
+  'needsHomeScreen',
+])
+
+const actions: Partial<Record<Blocked, MessageKey>> = {
+  needsPermission: 'settings.reminders.allow',
+  deniedOnPhone: 'settings.reminders.openSettings',
+  late: 'settings.reminders.allowExact',
+}
 
 const texts: Record<Blocked, { title: MessageKey; body: MessageKey }> = {
   needsPermission: {
@@ -16,6 +28,11 @@ const texts: Record<Blocked, { title: MessageKey; body: MessageKey }> = {
     body: 'settings.reminders.needsPermission',
   },
   denied: { title: 'settings.reminders.denied.title', body: 'settings.reminders.denied' },
+  deniedOnPhone: {
+    title: 'settings.reminders.denied.title',
+    body: 'settings.reminders.deniedOnPhone',
+  },
+  late: { title: 'settings.reminders.late.title', body: 'settings.reminders.late' },
   needsHomeScreen: {
     title: 'settings.reminders.needsHomeScreen.title',
     body: 'settings.reminders.needsHomeScreen',
@@ -34,6 +51,7 @@ export function RemindersNotice() {
   const { state, allow } = useReminderState()
   if (!state || state === 'ready') return null
   const warn = yours.has(state)
+  const action = actions[state]
   return (
     <div
       role="status"
@@ -52,9 +70,9 @@ export function RemindersNotice() {
           <span className="text-ui text-ink-2">{t(texts[state].body)}</span>
         </div>
       </div>
-      {state === 'needsPermission' && (
-        <Button size="sm" className="ms-auto" onClick={() => void allow()}>
-          {t('settings.reminders.allow')}
+      {action && (
+        <Button size="sm" className="ms-auto" onClick={allow}>
+          {t(action)}
         </Button>
       )}
     </div>

@@ -35,8 +35,10 @@ public class MainActivity extends BridgeActivity {
         saves = new Saves(this, savedInstanceState);
         registerPlugin(KeikoShell.class);
         registerPlugin(NoWebViewPlugin.class);
-        config = configFor(Uri.parse(Server.origin(this)));
         if (savedInstanceState != null || isFromRecents(getIntent())) setIntent(new Intent());
+        String library = Reminders.tappedLibrary(getIntent());
+        if (library != null) setIntent(new Intent());
+        config = configFor(Uri.parse(Server.origin(this)), library == null ? null : "/?library=" + library);
         super.onCreate(null);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
     }
@@ -96,11 +98,12 @@ public class MainActivity extends BridgeActivity {
         bridge.executeOnMainThread(() -> theme.show(this, bridge.getWebView()));
     }
 
-    private CapConfig configFor(Uri origin) {
+    private CapConfig configFor(Uri origin, String startPath) {
         try {
             return new CapConfig.Builder(this)
                 .setAndroidScheme(origin.getScheme())
                 .setHostname(origin.getAuthority())
+                .setStartPath(startPath)
                 .setHTML5mode(true)
                 .setResolveServiceWorkerRequests(false)
                 .setWebContentsDebuggingEnabled(BuildConfig.DEBUG)

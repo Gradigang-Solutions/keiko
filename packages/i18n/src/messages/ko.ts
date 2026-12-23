@@ -883,6 +883,13 @@ export const ko: Catalog = {
   'settings.reminders.denied.title': '알림이 차단되어 있습니다',
   'settings.reminders.denied':
     '브라우저가 Keiko의 알림을 차단하고 있습니다. 사이트 설정에서 허용한 뒤 여기로 돌아오세요.',
+  'settings.reminders.captionPhone': '이 휴대전화가 연결 여부와 관계없이 보냅니다.',
+  'settings.reminders.deniedOnPhone':
+    'Android 설정에서 Keiko의 알림을 허용한 뒤 여기로 돌아오세요.',
+  'settings.reminders.openSettings': '설정 열기',
+  'settings.reminders.late.title': '알림이 최대 1시간 늦을 수 있습니다',
+  'settings.reminders.late': 'Keiko가 제시간에 알리려면 Android의 허용이 필요합니다.',
+  'settings.reminders.allowExact': '정확한 시간 허용',
   'settings.reminders.needsHomeScreen.title': 'Keiko를 홈 화면에 추가하세요',
   'settings.reminders.needsHomeScreen':
     'iPhone과 iPad에서는 홈 화면에서 연 Keiko에만 알림이 도착합니다: 공유 › 홈 화면에 추가.',

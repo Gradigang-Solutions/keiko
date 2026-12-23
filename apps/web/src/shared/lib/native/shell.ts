@@ -8,6 +8,18 @@ export interface ShellInfo {
 
 export type ServerRefusal = 'unreachable' | 'notKeiko' | 'insecure'
 
+export interface PhoneReminder {
+  kind: 'daily' | 'streak'
+  at: string
+  title: string
+  body: string
+}
+
+export interface ReminderAccess {
+  notifications: 'granted' | 'ask' | 'denied'
+  exact: boolean
+}
+
 export interface Shell {
   info(): Promise<ShellInfo>
   checkServer(options: { url: string }): Promise<ServerRelease & { url: string }>
@@ -20,7 +32,12 @@ export interface Shell {
   addToSave(options: { id: string; piece: string }): Promise<void>
   finishSave(options: { id: string; name: string }): Promise<{ saved: boolean }>
   dropSave(options: { id: string }): Promise<void>
+  setReminders(options: { library: string; reminders: PhoneReminder[] }): Promise<void>
+  reminderAccess(): Promise<ReminderAccess>
+  askNotifications(): Promise<void>
+  askExact(): Promise<void>
   addListener(event: 'signInLink' | 'back', listener: () => void): unknown
+  addListener(event: 'reminder', listener: (tapped: { library: string }) => void): unknown
 }
 
 interface Capacitor {

@@ -55,8 +55,12 @@ const scopeOf = (scope: { deckId?: string | undefined } | undefined) =>
 
 const DEFAULT_SECONDS_PER_CARD = 10
 
-/** What today's limits let a session of each deck hold (`undefined`: every deck), in order. */
-export async function todayQueues(ctx: QueryContext, deckIds: readonly (string | undefined)[]) {
+/** What a day's limits let a session of each deck hold (`undefined`: every deck), in order. */
+export async function todayQueues(
+  ctx: QueryContext,
+  deckIds: readonly (string | undefined)[],
+  at = ctx.now,
+) {
   const buckets = await ctx.store.range('reviewBuckets', 'start', { from: ctx.now - 30 * DAY_MS })
   const reviewed = buckets.reduce((sum, b) => sum + b.reviews, 0)
   const seconds = reviewed
@@ -66,7 +70,7 @@ export async function todayQueues(ctx: QueryContext, deckIds: readonly (string |
     deckIds.map(async (deckId) => {
       // From the due and new-card indexes, never every card.
       const scope = scopeOf({ deckId })
-      const view = await studyView(ctx, { today: true, scope })
+      const view = await studyView({ ...ctx, now: at }, { today: true, scope })
       const order = deckId ? view.settingsOf(deckId).order : 'reviewsFirst'
       const { counts } = buildDailyQueue(view, cardsInScope(view, scope), order)
       const total = counts.review + counts.learning + counts.new
@@ -79,12 +83,28 @@ export type TodayQueue = Awaited<ReturnType<typeof todayQueues>>[number]
 const reviewQueueGet = defineQuery({
   id: 'review.queue.get',
   title: 'Due today',
-  schema: z.object({ scope: deckScope }),
-  async run({ scope }, ctx) {
-    const [today] = await todayQueues(ctx, [scope?.deckId])
-    return today!
+  schema: z.object({
+    scope: deckScope,
+    day: z.iso
+      .date()
+      .optional()
+      .describe(
+        'A study day, today or later: it starts at general.dayStart in the device’s time zone. A later day is counted as it starts, with nothing reviewed before. Today when left out.',
+      ),
+  }),
+  async run({ scope, day }, ctx) {
+    const [queue] = await todayQueues(ctx, [scope?.deckId], await readingTime(ctx, day))
+    return queue!
   },
 })
+
+async function readingTime(ctx: QueryContext, day: string | undefined): Promise<number> {
+  if (day === undefined) return ctx.now
+  const dayStart = await ctx.settings.get('general.dayStart')
+  const today = studyDay(ctx.now, ctx.timeZone, dayStart)
+  if (day < today) throw new CommandError('invalidParams', `${day} is over: today is ${today}`)
+  return day === today ? ctx.now : studyDayStart(day, ctx.timeZone, dayStart)
+}
 
 export const reviewForecastGet = defineQuery({
   id: 'review.forecast.get',

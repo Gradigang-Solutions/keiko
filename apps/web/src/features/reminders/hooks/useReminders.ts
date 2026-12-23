@@ -6,8 +6,16 @@ import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 import { useSyncView } from '@/shared/hooks/sync/useSyncView'
 import type { WebDevice } from '@/shared/lib/device'
+import { shell } from '@/shared/lib/native/shell'
 import type { SyncController } from '@/shared/lib/sync/controller'
 import { keepReminders, type ReminderState } from '../lib/keepReminders'
+import {
+  askAsRemindersStart,
+  askOnPhone,
+  onPhoneAccess,
+  phoneAccess,
+  phoneState,
+} from '../lib/phoneAccess'
 import { askPermission, pushSupport } from '../lib/push'
 
 let state: ReminderState | null = null
@@ -53,7 +61,7 @@ export function useKeepReminders(device: WebDevice, sync: SyncController) {
   const userId = account === undefined ? undefined : (account?.userId ?? null)
   const wanted = JSON.stringify([daily, streak])
   useEffect(() => {
-    if (userId !== undefined) void refresh(device, language)
+    if (userId !== undefined && !shell()) void refresh(device, language)
   }, [device, language, wanted, lastSyncedAt, userId])
 }
 
@@ -61,8 +69,22 @@ export function useKeepReminders(device: WebDevice, sync: SyncController) {
 export function useReminderState() {
   const device = useDevice()
   const language = useIntl().locale as InterfaceLanguage
+  const pushed = useSyncExternalStore(subscribe, () => state)
+  const access = useSyncExternalStore(onPhoneAccess, phoneAccess)
+  const daily = useSettingValue('general.dailyReminder')
+  const streak = useSettingValue('general.streakReminder')
+  if (shell()) {
+    const reminding = Boolean(daily?.enabled || streak?.enabled)
+    return {
+      state: access && phoneState(access, reminding),
+      allow: () => void askOnPhone().catch(console.error),
+      turnOn: () => void askAsRemindersStart().catch(console.error),
+    }
+  }
+  const allow = () => void askPermission().then(() => refresh(device, language))
   return {
-    state: useSyncExternalStore(subscribe, () => state),
-    allow: () => askPermission().then(() => refresh(device, language)),
+    state: pushed,
+    allow,
+    turnOn: () => pushed === 'needsPermission' && allow(),
   }
 }

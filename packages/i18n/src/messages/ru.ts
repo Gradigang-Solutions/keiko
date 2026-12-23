@@ -941,6 +941,13 @@ export const ru: Catalog = {
   'settings.reminders.denied.title': 'Уведомления заблокированы',
   'settings.reminders.denied':
     'Браузер блокирует уведомления Keiko. Разрешите их в настройках сайта и вернитесь сюда.',
+  'settings.reminders.captionPhone': 'Их отправляет этот телефон, с подключением или без него.',
+  'settings.reminders.deniedOnPhone':
+    'Разрешите их для Keiko в настройках Android и вернитесь сюда.',
+  'settings.reminders.openSettings': 'Открыть настройки',
+  'settings.reminders.late.title': 'Напоминания могут опаздывать на час',
+  'settings.reminders.late': 'Чтобы Keiko напоминал вовремя, нужно ваше разрешение в Android.',
+  'settings.reminders.allowExact': 'Разрешить точное время',
   'settings.reminders.needsHomeScreen.title': 'Добавьте Keiko на экран «Домой»',
   'settings.reminders.needsHomeScreen':
     'На iPhone и iPad напоминания приходят только в Keiko, открытый с экрана «Домой»: Поделиться › На экран «Домой».',

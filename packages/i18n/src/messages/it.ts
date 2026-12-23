@@ -923,6 +923,14 @@ export const it: Catalog = {
   'settings.reminders.denied.title': 'Le notifiche sono bloccate',
   'settings.reminders.denied':
     'Il browser blocca le notifiche di Keiko. Consentile nelle impostazioni del sito, poi torna qui.',
+  'settings.reminders.captionPhone': 'Inviati da questo telefono, con o senza connessione.',
+  'settings.reminders.deniedOnPhone':
+    'Consentile per Keiko nelle impostazioni di Android, poi torna qui.',
+  'settings.reminders.openSettings': 'Apri impostazioni',
+  'settings.reminders.late.title': 'I promemoria possono arrivare con un’ora di ritardo',
+  'settings.reminders.late':
+    'Android richiede la tua autorizzazione perché Keiko ti avvisi in orario.',
+  'settings.reminders.allowExact': 'Consenti orari esatti',
   'settings.reminders.needsHomeScreen.title': 'Aggiungi Keiko alla schermata Home',
   'settings.reminders.needsHomeScreen':
     'Su iPhone e iPad i promemoria arrivano solo a Keiko aperto dalla schermata Home: Condividi › Aggiungi alla schermata Home.',
