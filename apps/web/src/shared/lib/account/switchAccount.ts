@@ -1,5 +1,5 @@
 import type { WebDevice } from '../device'
-import { deviceSessions, makeActive } from './auth/sessions'
+import { deviceSessions, makeActive, noteSession } from './auth/sessions'
 import type { Library } from './library'
 import { reloadIntoSplash } from '../screen/splash'
 import { setLeaving, SWITCHED_OFFLINE } from './leaving'
@@ -20,6 +20,7 @@ export async function switchAccount(device: WebDevice, library: Library): Promis
         (s) => s.account.userId === library.accountId,
       )
       if (session) {
+        noteSession()
         active = await makeActive(session.token, SWITCH_MS).then(
           () => true,
           () => false,

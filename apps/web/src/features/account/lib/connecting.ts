@@ -2,6 +2,7 @@ import type { SignedInAccount } from '@keiko/commands'
 import {
   currentAccount,
   deviceSessions,
+  noteSession,
   type DeviceSession,
 } from '@/shared/lib/account/auth/sessions'
 import { signOutOwed } from '@/shared/lib/account/auth/signOut'
@@ -20,6 +21,7 @@ export async function signedIn(): Promise<{
     currentAccount().catch(() => null),
   ])
   if (!active) return null
+  noteSession()
   const mine = sessions.find((session) => session.account.userId === active.userId)
   // Signed out on this device, the server not told yet: unusable meanwhile.
   if (mine && signOutOwed(mine)) return null

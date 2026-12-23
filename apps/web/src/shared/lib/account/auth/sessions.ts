@@ -21,14 +21,13 @@ export interface DeviceSession {
   account: SignedInAccount
 }
 
-const noSessions = 'keiko:noSessions'
+const sessionNoted = 'keiko:sessionMade'
 
-export const noSessionHeld = () => localStorage.getItem(noSessions) !== null
+export const sessionMayBeHeld = () => localStorage.getItem(sessionNoted) !== null
 
-export const sessionMayBeHeld = () => localStorage.removeItem(noSessions)
+export const noteSession = () => localStorage.setItem(sessionNoted, '1')
 
-export const noteSessions = (sessions: readonly DeviceSession[]) =>
-  sessions.length === 0 ? localStorage.setItem(noSessions, '1') : sessionMayBeHeld()
+export const forgetSession = () => localStorage.removeItem(sessionNoted)
 
 export const knownTokens = new Map<string, string>()
 

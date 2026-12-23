@@ -1,7 +1,13 @@
 import type { SignedInAccount } from '@keiko/commands'
 import { accountOf, asNewSignIn, client, SignInError, unwrap, type Provider } from './authClient'
 import { heldInvite } from './invite'
-import { currentAccount, deviceSessions, sessionMayBeHeld, type DeviceSession } from './sessions'
+import {
+  currentAccount,
+  deviceSessions,
+  knownTokens,
+  noteSession,
+  type DeviceSession,
+} from './sessions'
 import { settleSignOut, signOutUnresolved } from './signOut'
 
 export const hasPasskeys = () => typeof window !== 'undefined' && 'PublicKeyCredential' in window
@@ -20,12 +26,17 @@ export const signInUnderway = () => sessionStorage.getItem(underway) !== null
 
 export const signInSettled = () => sessionStorage.removeItem(underway)
 
+function sessionComing() {
+  noteSession()
+  knownTokens.clear()
+}
+
 export async function noteSignIn(): Promise<void> {
   const before = await deviceSessions()
     .then((sessions) => sessions.map((session) => session.token))
     .catch(() => 'unknown' as const)
   sessionStorage.setItem(underway, JSON.stringify(before))
-  sessionMayBeHeld()
+  sessionComing()
 }
 
 export async function sessionMade(sessions: DeviceSession[]): Promise<DeviceSession | null> {
@@ -75,5 +86,5 @@ export async function beginSignIn(): Promise<void> {
       `${MAXIMUM_SESSIONS} accounts are signed in on this browser. Sign out of one first.`,
     )
   }
-  sessionMayBeHeld()
+  sessionComing()
 }
