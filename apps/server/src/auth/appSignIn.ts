@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { APART_SECONDS, challengeOf, isSessionCookie } from './apart.ts'
 import type { Auth } from './auth.ts'
 import { sessionOf } from './signedIn.ts'
+import { signInStart } from './signInStart.ts'
 import type { Tokens } from './tokens.ts'
 
 const CODE_MS = 60_000
@@ -66,6 +67,7 @@ export function appSignIn(tokens: Tokens): BetterAuthPlugin {
 
 export function appSignInRoutes({ auth, tokens }: { auth: Auth; tokens: Tokens }) {
   const app = new Hono()
+  app.get('/app/sign-in', (c) => c.html(signInStart, 200, NO_STORE))
   app.post('/app/code', async (c) => {
     c.header('cache-control', 'no-store')
     const challenge = challengeOf(c.req.raw)
