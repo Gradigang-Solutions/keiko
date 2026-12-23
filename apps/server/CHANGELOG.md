@@ -1,5 +1,11 @@
 # @keiko/server
 
+## 0.2.5-rc.1
+
+### Patch Changes
+
+- Requests to the file store open a new connection each: on loopback a reused one waited about 40 ms for a delayed ACK on every file read
+
 ## 0.2.5-rc.0
 
 No changes in this release.

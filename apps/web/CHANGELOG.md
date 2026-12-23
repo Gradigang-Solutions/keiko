@@ -1,5 +1,11 @@
 # @keiko/web
 
+## 0.4.0-rc.1
+
+### Patch Changes
+
+- One media download runs at a time, four batches at once; a sync during it makes it look again. The sidebar status shows a percentage, the account menu the whole line
+
 ## 0.4.0-rc.0
 
 ### Minor Changes

@@ -1,5 +1,17 @@
 # @keiko/app
 
+## 0.7.0-rc.1
+
+### 🌟 Enhancements
+
+- The account menu shows the full sync status and media download progress by @sleiphir in #237
+
+### 🐛 Fixes
+
+- Media downloads much faster after a sync, and its progress no longer jumps back by @sleiphir in #237
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.7.0-rc.0...v0.7.0-rc.1
+
 ## 0.7.0-rc.0
 
 ### 🚀 Features
