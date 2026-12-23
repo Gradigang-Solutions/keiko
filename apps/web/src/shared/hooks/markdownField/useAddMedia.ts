@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view'
 import { FILE_MAX_SIZE, mediaNameOf, type FieldFormat } from '@keiko/core'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef } from 'react'
+import { whileSaving } from '@/shared/lib/screen/openWork'
 import { useDevice } from '../device/useDevice'
 import { useFormat } from '../i18n/useFormat'
 import { useT } from '../i18n/useT'
@@ -36,7 +37,7 @@ export function useAddMedia(format: FieldFormat) {
         )
         continue
       }
-      const blobId = await files.put(file)
+      const blobId = await whileSaving(files.put(file))
       const { name } = await bus.execute('media.add', {
         name: mediaNameOf(file.name, file.type),
         blobId,

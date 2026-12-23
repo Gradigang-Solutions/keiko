@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { reportFailure, useBusy } from '@/shared/hooks/device/useRun'
 import { useShellInfo } from '@/shared/hooks/device/useShellInfo'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { serverRefusal, shell, type ServerRefusal } from '@/shared/lib/native/shell'
 import { APP_RELEASE } from '@/shared/lib/sync/versions'
 import { Notice } from '@/shared/ui/feedback/Notice'
@@ -24,6 +25,7 @@ export function ServerForm({
 }) {
   const t = useT()
   const [typed, setTyped] = useState('')
+  useOpenWork(typed !== '')
   const { busy, refusal, found, check, use, reset } = useServerChoice(
     open,
     leaving !== undefined,

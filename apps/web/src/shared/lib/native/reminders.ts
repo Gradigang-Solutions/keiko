@@ -32,6 +32,11 @@ function keepPlan(library: string, plan: ReminderPlan | null) {
   }
 }
 
+const coming = (plan: ReminderPlan): ReminderPlan => ({
+  ...plan,
+  reminders: plan.reminders.filter(({ at }) => Date.parse(at) > Date.now()),
+})
+
 async function send(library: string, plan: ReminderPlan | null) {
   const reminders = (plan?.reminders ?? []).map(({ kind, at, title, body }) => ({
     kind,
@@ -67,7 +72,7 @@ export async function endReminders<T>(
     return result
   } catch (error) {
     ending = false
-    await send(library, before).catch(console.error)
+    await send(library, before && coming(before)).catch(console.error)
     throw error
   } finally {
     changes++

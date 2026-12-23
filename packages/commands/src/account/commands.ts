@@ -234,6 +234,7 @@ const deviceRegister = defineCommand({
   writes: false,
   ai: 'never',
   long: true,
+  background: true,
   execute: (device, ctx) => account(ctx.services, (a) => a.registerDevice(device)),
 })
 
@@ -244,6 +245,7 @@ const deviceRemindersSet = defineCommand({
   writes: false,
   ai: 'never',
   long: true,
+  background: true,
   execute: (reminders, ctx) => account(ctx.services, (a) => a.setReminders(reminders)),
 })
 

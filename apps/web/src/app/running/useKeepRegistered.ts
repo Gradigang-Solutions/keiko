@@ -8,10 +8,20 @@ import type { SyncController } from '@/shared/lib/sync/controller'
 
 export function useKeepRegistered(device: WebDevice, sync: SyncController) {
   const { lastSyncedAt } = useSyncView(sync)
-  const userId = useQuery('account.get', undefined)?.userId
+  const userId = useQuery('account.get', undefined)?.userId ?? null
   const registered = useRef<string | null>(null)
   useEffect(() => {
-    if (!shell() || !userId || registered.current === userId) return
-    registerDevice(device).then(() => (registered.current = userId), console.error)
+    if (!shell() || registered.current === userId) return
+    registered.current = null
+    if (!userId) return
+    let current = true
+    registerDevice(device)
+      .then(() => {
+        if (current) registered.current = userId
+      })
+      .catch(console.error)
+    return () => {
+      current = false
+    }
   }, [device, userId, lastSyncedAt])
 }

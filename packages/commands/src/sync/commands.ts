@@ -30,6 +30,7 @@ const syncRun = defineCommand({
   writes: false,
   ai: 'never',
   long: true,
+  background: true,
   isEnabled: notReviewing,
   execute: (_params, ctx) => engine(ctx.services, (sync) => sync.run()),
 })

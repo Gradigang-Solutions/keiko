@@ -233,6 +233,7 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   readonly confirm?: true
   readonly ai: AiAccess
   readonly long?: true
+  readonly background?: true
   readonly keys?: string
   readonly keysScope?: KeysScope
   readonly location?: string

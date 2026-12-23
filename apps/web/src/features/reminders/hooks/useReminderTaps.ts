@@ -1,3 +1,4 @@
+import { commands } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useEffect, useEffectEvent } from 'react'
 import { reviewUnderway } from '@/features/review'
@@ -16,6 +17,7 @@ interface Address {
   clear(): Promise<void>
 }
 
+const background = new Set<string>(commands.filter((c) => c.background).map((c) => c.id))
 const running = new Set<number>()
 let tapped: ((library: string) => void) | null = null
 let listening = false
@@ -23,7 +25,10 @@ let listening = false
 function listen(device: WebDevice) {
   if (listening) return
   listening = true
-  device.bus.onActivity(({ key, done }) => (done ? running.delete(key) : running.add(key)))
+  device.bus.onActivity(({ key, commandId, done }) => {
+    if (done) running.delete(key)
+    else if (!background.has(commandId)) running.add(key)
+  })
   shell()?.addListener('reminder', ({ library }) => tapped?.(library))
 }
 
