@@ -11,6 +11,7 @@ import { messageOf } from '@/shared/lib/errors'
 import { signUpRefusal } from '@/shared/lib/account/auth/invite'
 import { SignInError } from '@/shared/lib/account/auth/authClient'
 import { useBusy } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 import { useSync } from '@/shared/hooks/sync/useSync'
@@ -22,6 +23,7 @@ export function useSignIn(onDone?: () => void) {
   const device = useDevice()
   const sync = useSync()
   const [busy, during] = useBusy()
+  useOpenWork(busy)
   const [error, setError] = useState<string | null>(null)
 
   async function complete(

@@ -3,6 +3,7 @@ import { toast } from '@keiko/ui-web/components/sonner'
 import { KeyRound } from 'lucide-react'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { reportFailure, useBusy } from '@/shared/hooks/device/useRun'
+import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { hasPasskeys } from '@/shared/lib/account/auth/startSignIn'
 import { useFreshSignIn } from '../../hooks/useFreshSignIn'
@@ -20,6 +21,7 @@ export function AddSignInRow({
   const t = useT()
   const fresh = useFreshSignIn()
   const [busy, during] = useBusy()
+  useOpenWork(busy)
   const unlinked = useProviders().filter((provider) => !linked.includes(provider))
   const passkey = () =>
     during(async () => {

@@ -109,7 +109,7 @@ The first account that signs in attaches the library made without an account ([O
 
 | Screen | What it shows |
 |---|---|
-| Syncing | An overlay with progress while a large library (1,000 rows or more) comes down; the commands themselves never wait on it |
+| Syncing | An overlay with progress while a large library (1,000 rows or more) comes down, but not over a review; no command waits |
 | Synced | A toast when changes came in |
 | Library replaced | Upload or Download, when the account's library was replaced while this device has changes |
 | Sync & account | Sync now, Sync automatically, Sync media, and Troubleshooting (Upload, Download) |

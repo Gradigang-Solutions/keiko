@@ -14,6 +14,7 @@ import { SyncScreens } from '@/features/sync'
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage'
 import { SignInPage } from '@/pages/signIn/SignInPage'
 import { Notices } from '../notices/Notices'
+import { renewScreens } from '../router/renewScreens'
 import { listenForBack } from '../startup/backButton'
 import { router } from '../startup/boot'
 import { FirstDownload } from '../startup/FirstDownload'
@@ -74,6 +75,7 @@ const reminderAddress = {
     return id ? decodeURIComponent(id) : null
   },
   show: (library: string) => void router.navigate({ to: '/', search: { library } as never }),
+  renew: renewScreens,
   clear: () => router.navigate({ to: '/', search: {}, replace: true }),
 }
 

@@ -8,13 +8,14 @@ import { switchAccount } from '@/shared/lib/account/switchAccount'
 import type { WebDevice } from '@/shared/lib/device'
 import { shell } from '@/shared/lib/native/shell'
 import type { SyncController } from '@/shared/lib/sync/controller'
-import { runsByItself, workIsOpen } from '@/shared/lib/screen/openWork'
+import { OPEN_WINDOW, runsByItself, workIsOpen } from '@/shared/lib/screen/openWork'
 
 const TOAST = 'reminderTapped'
 
 interface Address {
   review(): string | null
   show(library: string): void
+  renew(): void
   clear(): Promise<void>
 }
 
@@ -59,13 +60,13 @@ export function useReminderTaps(device: WebDevice, sync: SyncController, address
     })
   const follow = useEffectEvent(async (library: string) => {
     const shown = address.review()
-    if (library === own && shown && (await reviewUnderway(device.bus)) === shown) {
-      return sync.hideProgress()
-    }
+    const here = library === own && shown && (await reviewUnderway(device.bus)) === shown
+    if (here && !document.querySelector(OPEN_WINDOW)) return
     if (await workIsOpen(running)) return void offer(library)
     toast.dismiss(TOAST)
     if (library === own) sync.hideProgress()
-    await open(library)
+    address.renew()
+    if (!here) await open(library)
   })
   const start = useEffectEvent((library: string) => {
     if (library !== own) attempt(open(library))

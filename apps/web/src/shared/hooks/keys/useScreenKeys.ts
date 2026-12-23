@@ -4,7 +4,7 @@ import { pressedKeys } from '@/shared/lib/keyNames'
 import { useShortcuts } from './useShortcuts'
 
 // Radix marks its open dialogs and menus with data-state.
-export const OPEN_OVERLAY = ['dialog', 'alertdialog', 'menu']
+const OPEN_OVERLAY = ['dialog', 'alertdialog', 'menu']
   .map((role) => `[role="${role}"][data-state="open"]`)
   .join(', ')
 

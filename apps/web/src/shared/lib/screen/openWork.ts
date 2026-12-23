@@ -1,6 +1,8 @@
-const DIALOG = ['dialog', 'alertdialog']
-  .map((role) => `[role="${role}"][data-state="open"]:not([data-holds="nothing"])`)
-  .join()
+const openAs = (roles: string[], but = '') =>
+  roles.map((role) => `[role="${role}"][data-state="open"]${but}`).join()
+
+export const OPEN_WINDOW = openAs(['dialog', 'alertdialog', 'menu', 'listbox'])
+const HOLDING = openAs(['dialog', 'alertdialog'], ':not([data-holds="nothing"])')
 const SAVING_MS = 1_000
 const LOOK_MS = 50
 
@@ -34,7 +36,7 @@ export const runsByItself = (commandId: string) => byItself.has(commandId)
 
 export async function workIsOpen(running: ReadonlySet<number>): Promise<boolean> {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  const editing = () => editors.size > 0 || document.querySelector(DIALOG) !== null
+  const editing = () => editors.size > 0 || document.querySelector(HOLDING) !== null
   const saving = () => saves.size > 0 || running.size > 0
   const until = performance.now() + SAVING_MS
   do await new Promise((resolve) => setTimeout(resolve, LOOK_MS))

@@ -1,5 +1,6 @@
 import { finishBrowserSignIn, type BrowserSignIn } from '@/shared/lib/native/browserSignIn'
 import { shell, type Shell } from '@/shared/lib/native/shell'
+import { holdWork, whileSaving } from '@/shared/lib/screen/openWork'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 
 const PROMPT_MS = 4_000
@@ -42,7 +43,7 @@ function markLate(exchange: Exchange | null) {
 }
 
 async function finish(exchange: Exchange, again = false): Promise<void> {
-  const outcome = await finishBrowserSignIn(exchange.link)
+  const outcome = await whileSaving(finishBrowserSignIn(exchange.link))
   if (outcome === 'ignored') return
   if (outcome === 'signedIn') {
     if (exchange.late) report(outcome)
@@ -52,7 +53,8 @@ async function finish(exchange: Exchange, again = false): Promise<void> {
   if (outcome === 'refused' || !again) report(outcome)
   if (outcome === 'unreachable' && Date.now() + RETRY_MS < exchange.until) {
     markLate(exchange)
-    setTimeout(() => void finish(exchange, true).catch(console.error), RETRY_MS)
+    const release = holdWork()
+    setTimeout(() => void finish(exchange, true).catch(console.error).finally(release), RETRY_MS)
   }
 }
 

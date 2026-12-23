@@ -1,9 +1,7 @@
-import { OPEN_OVERLAY } from '@/shared/hooks/keys/useScreenKeys'
 import { pressBack, runBack } from '@/shared/lib/native/back'
 import { shell } from '@/shared/lib/native/shell'
+import { OPEN_WINDOW } from '@/shared/lib/screen/openWork'
 import type { AppRouter } from '../router/createAppRouter'
-
-const OPEN = `${OPEN_OVERLAY}, [role="listbox"][data-state="open"]`
 
 let listening = false
 
@@ -12,7 +10,7 @@ export function listenForBack(router: AppRouter, home: () => void): void {
   if (!app || listening) return
   listening = true
   app.addListener('back', () =>
-    pressBack(OPEN, () => {
+    pressBack(OPEN_WINDOW, () => {
       if (runBack()) return
       if (router.state.location.pathname === '/') void app.leave().catch(console.error)
       else if (router.history.canGoBack()) router.history.back()

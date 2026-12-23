@@ -98,7 +98,7 @@ export function SelectSheetContent({ children }: { children?: React.ReactNode })
         <RegisterContext value>{children}</RegisterContext>
       </div>
       <Drawer open={sheet.open} onOpenChange={sheet.setOpen}>
-        <DrawerContent aria-describedby={undefined}>
+        <DrawerContent data-holds="nothing" aria-describedby={undefined}>
           <DrawerTitle className="sr-only" />
           <div role="listbox" className="flex min-h-0 flex-col overflow-y-auto pb-1">
             {children}

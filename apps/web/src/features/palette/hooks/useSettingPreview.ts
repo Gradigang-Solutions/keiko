@@ -22,6 +22,7 @@ export function useSettingPreview(
     else run('ui.settingPreview.set', { key, value })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the option highlighted
   }, [options, active, text])
+  useEffect(() => () => setPreview(null), [])
   useUiAction('settingPreview.set', ({ key, value }) => setPreview({ key, value }))
   useUiAction('settingPreview.clear', () => setPreview(null))
 
