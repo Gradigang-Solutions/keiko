@@ -51,6 +51,7 @@ export function useConnect() {
     answer: (app: ConnectingApp, accepted: boolean) =>
       attempt(async () => {
         const next = await answerApp(signedQuery(), accepted)
+        if (!next) return setState({ step: 'invalid' })
         setState({ step: 'leaving', app, accepted })
         location.assign(next)
       }),

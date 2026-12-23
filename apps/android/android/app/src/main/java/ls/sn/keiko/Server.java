@@ -18,6 +18,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import javax.net.ssl.SSLException;
@@ -80,7 +81,8 @@ final class Server {
 
     static JSObject check(String url, boolean stopIfLocal) throws Refusal {
         AtomicReference<HttpURLConnection> connection = new AtomicReference<>();
-        FutureTask<JSObject> answer = new FutureTask<>(() -> stopIfLocal && isLocal(url) ? null : ask(url, connection));
+        AtomicBoolean over = new AtomicBoolean();
+        FutureTask<JSObject> answer = new FutureTask<>(() -> stopIfLocal && isLocal(url) ? null : ask(url, connection, over));
         new Thread(answer).start();
         try {
             return answer.get(LIMIT_MS, TimeUnit.MILLISECONDS);
@@ -92,15 +94,18 @@ final class Server {
         } catch (InterruptedException e) {
             throw new Refusal("unreachable", "Interrupted");
         } finally {
+            over.set(true);
             HttpURLConnection opened = connection.get();
             if (opened != null) opened.disconnect();
         }
     }
 
-    private static JSObject ask(String url, AtomicReference<HttpURLConnection> opened) throws Refusal {
+    private static JSObject ask(String url, AtomicReference<HttpURLConnection> opened, AtomicBoolean over)
+        throws Refusal {
         try {
             HttpURLConnection connection = (HttpURLConnection) new URL(url + "/api/version").openConnection();
             opened.set(connection);
+            if (over.get()) throw new Refusal("unreachable", "No answer in time");
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
             connection.setInstanceFollowRedirects(false);
