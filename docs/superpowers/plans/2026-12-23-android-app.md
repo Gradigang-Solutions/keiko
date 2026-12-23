@@ -141,6 +141,7 @@ export const shell: () => Shell | null
 ```
 
 - [ ] Gradle: product flavors `keiko` and `rc` with the ids, names and link schemes above. Default server: `https://keiko.sn.ls` for `keiko`, none for `rc`. No signing yet. Java package `ls.sn.keiko`.
+- [ ] Launcher and splash icons per build, from the logo's own geometry: `keiko` as the web app's icon, `rc` with the cards on the logo's red, `debug` ("Keiko dev") with the cards on a light ground. Each has an adaptive icon whose cards stay inside the safe zone and a monochrome layer; the RC and dev monochrome layers carry a mark that Keiko's doesn't.
 - [ ] `build.ts` (`pnpm --filter @keiko/android run build`): reads `release/package.json`; picks the flavor `rc` when the version has a `-`; writes the splash styles; builds the web app into `www/` with `KEIKO_NATIVE=1`; runs `cap sync`; runs Gradle's `assemble<Flavor>Release` with the version name and code. Version code: `((x * 1000 + y) * 1000 + z) * 100 + (rc number, or 99 for a final)`, so `0.7.0-rc.1` is 700001 and `0.7.0` is 700099.
 - [ ] `KEIKO_NATIVE=1` leaves VitePWA out and drops emitted `.woff` and `.ttf` files that have a `woff2` twin.
 - [ ] The WebView opens the server's address, or `https://keiko.invalid` while none is chosen. Paths under `/api/`, `/files/` and `/.well-known/` go to the network; everything else comes from the APK. Other sites open in the browser. Debugging is on in debug builds only.
