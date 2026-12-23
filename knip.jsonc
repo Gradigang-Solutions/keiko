@@ -5,7 +5,7 @@
   "includeEntryExports": true,
   "workspaces": {
     "apps/android": {
-      "ignoreDependencies": ["@capacitor/cli"],
+      "ignoreDependencies": ["@capacitor/android", "@capacitor/cli", "@capacitor/core"],
     },
     "apps/web": {
       // @tailwindcss/vite's peer, imported by ui-web's globals.css.
