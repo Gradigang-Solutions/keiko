@@ -1033,6 +1033,7 @@ export const ko: Catalog = {
   'settings.libraryExported': '{name} 내보냄',
   'settings.libraryImported': '라이브러리를 가져왔습니다',
   'settings.libraryUnchanged': '이 라이브러리는 이미 파일과 같습니다. 바뀐 것이 없습니다',
+  'settings.notLibrary': 'Keiko 라이브러리가 아니거나 손상된 파일이에요.',
   'confirm.removeTitle': '이 라이브러리를 제거할까요?',
   'confirm.removeAction': '이 라이브러리 제거',
   'confirm.removeBody':
@@ -1085,6 +1086,7 @@ export const ko: Catalog = {
   'import.drop': '가져올 Anki 파일을 끌어다 놓기',
   'import.dropDetail': '.apkg 또는 .colpkg · 또는 파일 선택',
   'import.reading': '{name} 읽는 중…',
+  'import.notAnki': 'Anki 패키지가 아니거나 손상된 파일이에요.',
   'import.collection': 'Anki 컬렉션',
   'import.deckPackage': 'Anki 덱 패키지',
   'import.notes': '노트',

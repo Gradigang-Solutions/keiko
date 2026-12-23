@@ -26,6 +26,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 final class Saves {
@@ -40,6 +41,8 @@ final class Saves {
     private final Activity activity;
     private final File folder;
     private final Map<String, Long> sizes = new ConcurrentHashMap<>();
+    private final Set<PluginCall> listening = ConcurrentHashMap.newKeySet();
+    private String building;
     private String choosing;
     private PluginCall waiting;
 
@@ -61,10 +64,12 @@ final class Saves {
         state.putLong(SIZE, sizes.getOrDefault(choosing, 0L));
     }
 
-    String start() throws IOException {
+    synchronized String start() throws IOException {
+        if (building != null) drop(building);
         folder.mkdirs();
         String id = File.createTempFile("save", null, folder).getName();
         sizes.put(id, 0L);
+        building = id;
         return id;
     }
 
@@ -85,6 +90,7 @@ final class Saves {
         try {
             started(id);
             if (choosing != null) throw new IOException("Another file is being saved");
+            if (!claim(id)) throw new IOException("No such file");
             String name = plainName(suggested);
             Intent dialog = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
@@ -93,9 +99,17 @@ final class Saves {
             activity.startActivityForResult(dialog, DIALOG);
             choosing = id;
             waiting = call;
-        } catch (IOException | ActivityNotFoundException e) {
+            listening.add(call);
+        } catch (ActivityNotFoundException e) {
+            drop(id);
+            call.reject(e.getMessage());
+        } catch (IOException e) {
             call.reject(e.getMessage());
         }
+    }
+
+    void pageStarted() {
+        listening.clear();
     }
 
     void placeChosen(Uri place) {
@@ -106,16 +120,17 @@ final class Saves {
         if (id == null) return;
         if (place == null) {
             drop(id);
-            answer(call, false);
+            if (isHeard(call)) answer(call, false);
             return;
         }
         Context context = activity.getApplicationContext();
         new Thread(() -> {
             String failure = write(context.getContentResolver(), id, place);
             drop(id);
-            if (failure == null) answer(call, true);
-            else if (call != null) call.reject(failure);
-            else new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, R.string.save_failed, Toast.LENGTH_LONG).show());
+            boolean heard = isHeard(call);
+            if (heard && failure == null) answer(call, true);
+            else if (heard) call.reject(failure);
+            else if (failure != null) tell(context);
         }).start();
     }
 
@@ -133,6 +148,12 @@ final class Saves {
         }
     }
 
+    private synchronized boolean claim(String id) {
+        if (!id.equals(building)) return false;
+        building = null;
+        return true;
+    }
+
     private File started(String id) throws IOException {
         Long size = id == null ? null : sizes.get(id);
         if (size == null) throw new IOException("No such file");
@@ -141,8 +162,15 @@ final class Saves {
         return file;
     }
 
+    private boolean isHeard(PluginCall call) {
+        return call != null && listening.remove(call);
+    }
+
+    private static void tell(Context context) {
+        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(context, R.string.save_failed, Toast.LENGTH_LONG).show());
+    }
+
     private static void answer(PluginCall call, boolean saved) {
-        if (call == null) return;
         JSObject answer = new JSObject();
         answer.put("saved", saved);
         call.resolve(answer);

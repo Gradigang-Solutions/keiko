@@ -34,6 +34,8 @@ export interface PageRegistry {
   rename(libraryId: string, name: string): Promise<void>
 }
 
+export type FileKind = 'library' | 'anki'
+
 export interface QueryAnswer {
   value: unknown
   tables: ReadSource[]
@@ -52,6 +54,7 @@ export interface WebDevice {
   onSyncProgress(listener: (progress: SyncProgress | null) => void): () => void
   files: PageFiles
   exports: { take(blobId: string): Promise<Blob | undefined> }
+  fileKind(file: Blob): Promise<FileKind | null>
   libraryFiles: { pick(file: Blob): Promise<string>; drop(id: string): Promise<void> }
   deviceId: string
   library: Library

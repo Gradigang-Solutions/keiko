@@ -1067,6 +1067,7 @@ export const ar: Catalog = {
   'settings.libraryExported': 'تم تصدير {name}',
   'settings.libraryImported': 'تم استيراد المكتبة',
   'settings.libraryUnchanged': 'هذه المكتبة هي مكتبة الملف بالفعل: لم يتغير شيء',
+  'settings.notLibrary': 'هذا الملف ليس مكتبة Keiko، أو أنه تالف.',
   'confirm.removeTitle': 'هل تريد إزالة هذه المكتبة؟',
   'confirm.removeAction': 'إزالة هذه المكتبة',
   'confirm.removeBody':
@@ -1119,6 +1120,7 @@ export const ar: Catalog = {
   'import.drop': 'أفلت ملف Anki لاستيراده',
   'import.dropDetail': '.apkg أو .colpkg · أو اختر ملفًا',
   'import.reading': 'تُقرأ {name}…',
+  'import.notAnki': 'هذا الملف ليس حزمة Anki، أو أنه تالف.',
   'import.collection': 'مجموعة Anki',
   'import.deckPackage': 'حزمة رزم Anki',
   'import.notes': 'الملاحظات',

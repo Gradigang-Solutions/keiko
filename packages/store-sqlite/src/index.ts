@@ -1,4 +1,5 @@
 export {
+  holdsLibrary,
   LibraryFileError,
   libraryFileRows,
   openLibraryFile,

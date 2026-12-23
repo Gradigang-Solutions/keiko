@@ -1,5 +1,5 @@
 export * from './model.ts'
-export { openAnkiPackage, type AnkiPackage } from './package.ts'
+export { holdsAnkiCollection, openAnkiPackage, type AnkiPackage } from './package.ts'
 
 export type { ByteSource, OpenSqlite, Row, SqlValue } from './source.ts'
 export { readZipDirectory, readZipEntry, type ZipEntry } from './zip.ts'

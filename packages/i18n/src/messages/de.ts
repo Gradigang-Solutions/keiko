@@ -1092,6 +1092,7 @@ export const de: Catalog = {
   'settings.libraryExported': '{name} exportiert',
   'settings.libraryImported': 'Bibliothek importiert',
   'settings.libraryUnchanged': 'Diese Bibliothek ist schon die der Datei: nichts geändert',
+  'settings.notLibrary': 'Diese Datei ist keine Keiko-Bibliothek oder sie ist beschädigt.',
   'confirm.removeTitle': 'Diese Bibliothek entfernen?',
   'confirm.removeAction': 'Diese Bibliothek entfernen',
   'confirm.removeBody':
@@ -1145,6 +1146,7 @@ export const de: Catalog = {
   'import.drop': 'Anki-Datei zum Importieren ablegen',
   'import.dropDetail': '.apkg oder .colpkg · oder Datei wählen',
   'import.reading': '{name} wird gelesen…',
+  'import.notAnki': 'Diese Datei ist kein Anki-Paket oder sie ist beschädigt.',
   'import.collection': 'Anki-Sammlung',
   'import.deckPackage': 'Anki-Stapelpaket',
   'import.notes': 'Notizen',

@@ -997,6 +997,7 @@ export const zh: Catalog = {
   'settings.libraryExported': '已导出 {name}',
   'settings.libraryImported': '资料库已导入',
   'settings.libraryUnchanged': '此资料库已与文件相同：没有任何更改',
+  'settings.notLibrary': '此文件不是 Keiko 资料库，或已损坏。',
   'confirm.removeTitle': '移除此资料库？',
   'confirm.removeAction': '移除此资料库',
   'confirm.removeBody':
@@ -1047,6 +1048,7 @@ export const zh: Catalog = {
   'import.drop': '拖入要导入的 Anki 文件',
   'import.dropDetail': '.apkg 或 .colpkg · 或选择文件',
   'import.reading': '正在读取 {name}…',
+  'import.notAnki': '此文件不是 Anki 牌组包，或已损坏。',
   'import.collection': 'Anki 集合',
   'import.deckPackage': 'Anki 卡组包',
   'import.notes': '笔记',

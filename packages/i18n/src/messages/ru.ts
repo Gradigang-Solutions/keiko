@@ -1102,6 +1102,7 @@ export const ru: Catalog = {
   'settings.libraryExported': '{name}: экспорт готов',
   'settings.libraryImported': 'Библиотека импортирована',
   'settings.libraryUnchanged': 'Эта библиотека уже совпадает с файлом: ничего не изменилось',
+  'settings.notLibrary': 'Этот файл не является библиотекой Keiko или повреждён.',
   'confirm.removeTitle': 'Удалить эту библиотеку?',
   'confirm.removeAction': 'Удалить эту библиотеку',
   'confirm.removeBody':
@@ -1155,6 +1156,7 @@ export const ru: Catalog = {
   'import.drop': 'Перетащите файл Anki для импорта',
   'import.dropDetail': '.apkg или .colpkg · или выберите файл',
   'import.reading': 'Чтение {name}…',
+  'import.notAnki': 'Этот файл не является пакетом Anki или повреждён.',
   'import.collection': 'Коллекция Anki',
   'import.deckPackage': 'Пакет колод Anki',
   'import.notes': 'Заметки',

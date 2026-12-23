@@ -14,19 +14,13 @@ function pressEscape() {
   ;(document.activeElement ?? document.body).dispatchEvent(press)
 }
 
-export function closeForBack(open: string): boolean {
+export function pressBack(open: string, otherwise: () => void) {
   const top = [...document.querySelectorAll(open)].at(-1)
-  if (!top) return false
-  const field = document.activeElement
-  if (!(field instanceof HTMLInputElement)) {
-    pressEscape()
-    return true
-  }
-  field.blur()
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   setTimeout(() => {
-    if (top.isConnected && top.matches(open)) pressEscape()
+    if (!top) otherwise()
+    else if (top.isConnected && top.matches(open)) pressEscape()
   })
-  return true
 }
 
 export function onBack(handler: () => void): () => void {

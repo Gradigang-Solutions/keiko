@@ -10,14 +10,15 @@ import { useSync } from '@/shared/hooks/sync/useSync'
 
 export function ReplaceLibraryRow({ signedIn }: { signedIn: boolean }) {
   const t = useT()
-  const { bus, libraryFiles } = useDevice()
+  const { bus, fileKind, libraryFiles } = useDevice()
   const sync = useSync()
   const [busy, during] = useBusy()
   const [picked, setPicked] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const pick = (file: File) =>
     during(async () => {
-      setPicked(await libraryFiles.pick(file))
+      if ((await fileKind(file)) === 'library') setPicked(await libraryFiles.pick(file))
+      else toast.error(t('settings.notLibrary'))
     })
   const replace = async () => {
     if (!picked) return

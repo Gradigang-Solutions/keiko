@@ -6,9 +6,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
 import androidx.core.view.WindowCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.CapConfig;
+import com.getcapacitor.WebViewListener;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONException;
@@ -48,6 +50,14 @@ public class MainActivity extends BridgeActivity {
         super.load();
         bridge.setWebViewClient(new KeikoWebViewClient(bridge));
         bridge.getWebView().setWebChromeClient(new KeikoWebChromeClient(bridge));
+        bridge.addWebViewListener(
+            new WebViewListener() {
+                @Override
+                public void onPageStarted(WebView view) {
+                    saves.pageStarted();
+                }
+            }
+        );
         showTheme();
     }
 

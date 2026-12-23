@@ -1050,6 +1050,7 @@ export const ja: Catalog = {
   'settings.libraryExported': '{name} を書き出しました',
   'settings.libraryImported': 'ライブラリを読み込みました',
   'settings.libraryUnchanged': 'このライブラリはすでにファイルと同じです。何も変わっていません',
+  'settings.notLibrary': 'このファイルはKeikoのライブラリではないか、壊れています。',
   'confirm.removeTitle': 'このライブラリを削除しますか？',
   'confirm.removeAction': 'このライブラリを削除',
   'confirm.removeBody':
@@ -1103,6 +1104,7 @@ export const ja: Catalog = {
   'import.drop': 'インポートするAnkiファイルをドロップ',
   'import.dropDetail': '.apkg または .colpkg · またはファイルを選択',
   'import.reading': '{name}を読み込み中…',
+  'import.notAnki': 'このファイルはAnkiパッケージではないか、壊れています。',
   'import.collection': 'Ankiコレクション',
   'import.deckPackage': 'Ankiデッキパッケージ',
   'import.notes': 'ノート',

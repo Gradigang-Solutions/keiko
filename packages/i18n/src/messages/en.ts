@@ -1337,6 +1337,7 @@ export const en = {
   'settings.libraryExported': '{name} exported',
   'settings.libraryImported': 'Library imported',
   'settings.libraryUnchanged': 'This library already is the file’s: nothing changed',
+  'settings.notLibrary': 'This file isn’t a Keiko library, or it’s damaged.',
   'confirm.removeTitle': 'Remove this library?',
   'confirm.removeAction': 'Remove this library',
   'confirm.removeBody':
@@ -1392,6 +1393,7 @@ export const en = {
   'import.drop': 'Drop an Anki file to import',
   'import.dropDetail': '.apkg or .colpkg · or choose a file',
   'import.reading': 'Reading {name}…',
+  'import.notAnki': 'This file isn’t an Anki package, or it’s damaged.',
   'import.collection': 'Anki collection',
   'import.deckPackage': 'Anki deck package',
   'import.notes': 'Notes',
