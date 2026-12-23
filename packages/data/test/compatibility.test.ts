@@ -9,4 +9,5 @@ test('app and server sync while each is in the other’s range', () => {
   expect(compatibility({ protocol: 2, oldestApp: 1 }, app)).toBe('serverTooOld')
   expect(compatibility({ protocol: 9, oldestApp: 6 }, app)).toBe('appTooOld')
   expect(serverRange({ get: () => null })).toEqual({ protocol: 0, oldestApp: 0 })
+  expect(serverRange({ get: () => 'x' })).toEqual({ protocol: 0, oldestApp: 0 })
 })

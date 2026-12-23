@@ -21,6 +21,7 @@ export function createSyncRunner(
   let asked = false
   /** A failure was shown and no sync worked since: the next ones fail quietly. */
   let failing = false
+  let refused: 'app' | 'server' | null = null
   let wasFull = false
   let finished: { incoming: number } | null = null
   let quiet = false
@@ -90,10 +91,11 @@ export function createSyncRunner(
       return
     }
     if (store.get().state === 'blocked') return
-    set({ state: 'syncing', reason: null, behind: null, outdated: false })
+    set({ state: 'syncing', reason: null })
     try {
       const result = await bus.execute('sync.run')
-      set({ state: 'idle', expired: false, full: (result.filesWaiting ?? 0) > 0 })
+      const full = (result.filesWaiting ?? 0) > 0
+      set({ state: 'idle', expired: false, full, behind: null, outdated: false })
       const server = await device.serverVersion()
       set({ newer: server !== null && compareVersions(server, APP_VERSION) > 0 ? server : null })
       if (result.status === 'synced') finished = { incoming: result.incoming }
@@ -159,7 +161,8 @@ export function createSyncRunner(
       } else if (done.incoming === 0 && (byUser || !quiet)) set({ notice: { at, kind: 'synced' } })
       wasFull = view.full
     } else if (view.state === 'failed') {
-      if (byUser || !failing) {
+      const refusal = view.outdated ? 'app' : view.behind ? 'server' : null
+      if (byUser || !failing || (refusal && refusal !== refused)) {
         set({
           notice: {
             at,
@@ -171,6 +174,7 @@ export function createSyncRunner(
         })
       }
       failing = true
+      refused = refusal
     } else if (view.state === 'offline' && byUser) {
       set({ notice: { at, kind: 'offline' } })
     }
