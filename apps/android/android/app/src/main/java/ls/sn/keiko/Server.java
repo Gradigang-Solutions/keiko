@@ -32,7 +32,7 @@ final class Server {
 
     private static final String NONE = "https://keiko.invalid";
     private static final String CHOSEN = "server";
-    private static final int TIMEOUT_MS = 10_000;
+    private static final int TIMEOUT_MS = 5_000;
     private static final int LONGEST_ANSWER = 64 * 1024;
 
     private Server() {}

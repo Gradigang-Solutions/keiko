@@ -1,6 +1,7 @@
-import { apiFetch, LIMIT_MS } from './authClient'
+import { apiFetch } from './authClient'
 
 const KEY = 'keiko:invite'
+const ANSWER_MS = 5_000
 const JOIN = /^\/join\/([A-Za-z0-9-]{1,100})\/?$/
 
 type RegistrationMode = 'open' | 'invite' | 'closed'
@@ -44,7 +45,7 @@ export interface SignUpState {
 
 export async function signUpState(): Promise<SignUpState | null> {
   const response = await apiFetch('/account/registration', {
-    signal: AbortSignal.timeout(LIMIT_MS),
+    signal: AbortSignal.timeout(ANSWER_MS),
   }).catch(() => null)
   if (!response?.ok) return null
   return (await response.json()) as SignUpState
