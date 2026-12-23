@@ -1995,6 +1995,7 @@ export const es: Catalog = {
   'appSignIn.ready': 'Has iniciado sesión como {name}',
   'appSignIn.readyUnnamed': 'Has iniciado sesión',
   'appSignIn.open': 'Abrir Keiko',
+  'appSignIn.again': 'Ya casi está: pulsa el botón una vez más.',
   'appSignIn.done': 'Puedes cerrar esta pestaña.',
   'appSignIn.invalid':
     'Este enlace de inicio de sesión no es válido. Empieza de nuevo desde la app.',

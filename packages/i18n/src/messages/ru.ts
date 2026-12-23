@@ -2040,6 +2040,7 @@ export const ru: Catalog = {
   'appSignIn.ready': 'Вы вошли как {name}',
   'appSignIn.readyUnnamed': 'Вы вошли',
   'appSignIn.open': 'Открыть Keiko',
+  'appSignIn.again': 'Почти готово: нажмите кнопку ещё раз.',
   'appSignIn.done': 'Эту вкладку можно закрыть.',
   'appSignIn.invalid': 'Эта ссылка для входа недействительна. Начните заново из приложения.',
   'appSignIn.cancelled': 'Вход отменён или не завершён. Попробуйте ещё раз.',

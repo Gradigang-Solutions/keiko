@@ -1999,6 +1999,7 @@ export const it: Catalog = {
   'appSignIn.ready': 'Hai effettuato l’accesso come {name}',
   'appSignIn.readyUnnamed': 'Hai effettuato l’accesso',
   'appSignIn.open': 'Apri Keiko',
+  'appSignIn.again': 'Ci siamo quasi: premi il pulsante ancora una volta.',
   'appSignIn.done': 'Puoi chiudere questa scheda.',
   'appSignIn.invalid': 'Questo link di accesso non è valido. Ricomincia dall’app.',
   'appSignIn.cancelled': 'L’accesso è stato annullato o non è terminato. Riprova.',

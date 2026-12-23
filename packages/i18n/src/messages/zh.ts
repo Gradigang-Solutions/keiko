@@ -1877,6 +1877,7 @@ export const zh: Catalog = {
   'appSignIn.ready': '你已登录为 {name}',
   'appSignIn.readyUnnamed': '你已登录',
   'appSignIn.open': '打开 Keiko',
+  'appSignIn.again': '即将完成：请再按一次按钮。',
   'appSignIn.done': '你可以关闭此标签页。',
   'appSignIn.invalid': '此登录链接无效。请从应用重新开始。',
   'appSignIn.cancelled': '登录已取消或未完成。请重试。',

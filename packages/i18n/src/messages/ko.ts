@@ -1927,6 +1927,7 @@ export const ko: Catalog = {
   'appSignIn.ready': '{name}(으)로 로그인했습니다',
   'appSignIn.readyUnnamed': '로그인했습니다',
   'appSignIn.open': 'Keiko 열기',
+  'appSignIn.again': '거의 끝났습니다. 버튼을 한 번 더 누르세요.',
   'appSignIn.done': '이 탭을 닫아도 됩니다.',
   'appSignIn.invalid': '이 로그인 링크는 유효하지 않습니다. 앱에서 다시 시작하세요.',
   'appSignIn.cancelled': '로그인이 취소되었거나 완료되지 않았습니다. 다시 시도하세요.',

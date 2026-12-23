@@ -1953,6 +1953,7 @@ export const ja: Catalog = {
   'appSignIn.ready': '{name} としてサインインしています',
   'appSignIn.readyUnnamed': 'サインインしています',
   'appSignIn.open': 'Keiko を開く',
+  'appSignIn.again': 'あと少しです。もう一度ボタンを押してください。',
   'appSignIn.done': 'このタブは閉じてかまいません。',
   'appSignIn.invalid': 'このサインインリンクは無効です。アプリからもう一度やり直してください。',
   'appSignIn.cancelled':

@@ -12,7 +12,13 @@ export function AppSignInFlow() {
       {state.step === 'invalid' && <p className="text-lead text-ink-2">{t('appSignIn.invalid')}</p>}
       {state.step === 'signIn' && <SignInForm signIn={signIn} />}
       {state.step === 'ready' && (
-        <ReadyStep account={state.account} busy={signIn.busy} error={signIn.error} onOpen={open} />
+        <ReadyStep
+          account={state.account}
+          busy={signIn.busy}
+          error={signIn.error}
+          again={state.held !== undefined}
+          onOpen={open}
+        />
       )}
       {state.step === 'done' && <p className="text-lead text-ink-2">{t('appSignIn.done')}</p>}
       <RecoveryKeyDialog />

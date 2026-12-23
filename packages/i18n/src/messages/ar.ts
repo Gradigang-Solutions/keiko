@@ -1983,6 +1983,7 @@ export const ar: Catalog = {
   'appSignIn.ready': 'سجّلت الدخول باسم {name}',
   'appSignIn.readyUnnamed': 'سجّلت الدخول',
   'appSignIn.open': 'فتح Keiko',
+  'appSignIn.again': 'أوشكنا على الانتهاء: اضغط على الزر مرة أخرى.',
   'appSignIn.done': 'يمكنك إغلاق علامة التبويب هذه.',
   'appSignIn.invalid': 'رابط تسجيل الدخول هذا غير صالح. ابدأ من جديد من التطبيق.',
   'appSignIn.cancelled': 'أُلغي تسجيل الدخول أو لم يكتمل. حاول مرة أخرى.',

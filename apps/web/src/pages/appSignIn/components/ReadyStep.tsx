@@ -8,11 +8,13 @@ export function ReadyStep({
   account,
   busy,
   error,
+  again,
   onOpen,
 }: {
   account: SignedInAccount
   busy: boolean
   error: string | null
+  again: boolean
   onOpen: () => void
 }) {
   const t = useT()
@@ -35,6 +37,11 @@ export function ReadyStep({
         </span>
       </div>
       {error && <FormError>{error}</FormError>}
+      {again && (
+        <p role="status" className="text-ui text-ink-3">
+          {t('appSignIn.again')}
+        </p>
+      )}
       <Button size="xl" disabled={busy || keyShown} onClick={onOpen}>
         {t('appSignIn.open')}
       </Button>

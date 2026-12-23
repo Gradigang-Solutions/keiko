@@ -55,6 +55,7 @@ export const en = {
   'appSignIn.ready': 'You’re signed in as {name}',
   'appSignIn.readyUnnamed': 'You’re signed in',
   'appSignIn.open': 'Open Keiko',
+  'appSignIn.again': 'Almost done: press the button once more.',
   'appSignIn.done': 'You can close this tab.',
   'appSignIn.invalid': 'This sign-in link isn’t valid. Start again from the app.',
   'appSignIn.cancelled': 'Signing in was cancelled or didn’t finish. Try again.',

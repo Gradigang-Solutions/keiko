@@ -2017,6 +2017,7 @@ export const fr: Catalog = {
   'appSignIn.ready': 'Vous êtes connecté en tant que {name}',
   'appSignIn.readyUnnamed': 'Vous êtes connecté',
   'appSignIn.open': 'Ouvrir Keiko',
+  'appSignIn.again': 'C’est presque fini : appuyez encore une fois sur le bouton.',
   'appSignIn.done': 'Vous pouvez fermer cet onglet.',
   'appSignIn.invalid': 'Ce lien de connexion n’est pas valide. Recommencez depuis l’app.',
   'appSignIn.cancelled': 'La connexion a été annulée ou n’a pas abouti. Réessayez.',

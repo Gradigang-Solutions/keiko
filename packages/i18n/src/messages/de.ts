@@ -2008,6 +2008,7 @@ export const de: Catalog = {
   'appSignIn.ready': 'Du bist als {name} angemeldet',
   'appSignIn.readyUnnamed': 'Du bist angemeldet',
   'appSignIn.open': 'Keiko öffnen',
+  'appSignIn.again': 'Fast fertig: Drücke noch einmal auf die Schaltfläche.',
   'appSignIn.done': 'Du kannst diesen Tab schließen.',
   'appSignIn.invalid': 'Dieser Anmeldelink ist ungültig. Beginne in der App noch einmal.',
   'appSignIn.cancelled':

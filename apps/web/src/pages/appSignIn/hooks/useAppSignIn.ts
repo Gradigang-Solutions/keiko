@@ -15,8 +15,16 @@ import {
 import { failureText, providerFailure } from '../lib/failure'
 import { addressOf, linkTo, requestIn } from '../lib/request'
 
+const LINK_MS = 55_000
+
+interface HeldLink {
+  link: string
+  until: number
+}
+
 type AppSignInStep =
-  { step: 'loading' | 'invalid' | 'signIn' | 'done' } | { step: 'ready'; account: SignedInAccount }
+  | { step: 'loading' | 'invalid' | 'signIn' | 'done' }
+  | { step: 'ready'; account: SignedInAccount; held?: HeldLink }
 
 export function useAppSignIn() {
   const t = useT()
@@ -42,6 +50,28 @@ export function useAppSignIn() {
     void load()
   }, [request])
 
+  const held = state.step === 'ready' ? state.held : undefined
+  useEffect(() => {
+    if (!held) return
+    const timer = setTimeout(expire, held.until - Date.now())
+    return () => clearTimeout(timer)
+  }, [held])
+
+  function expire() {
+    setState({ step: 'signIn' })
+    setError(t('appSignIn.expired'))
+  }
+
+  function follow(link: string) {
+    setState({ step: 'done' })
+    location.assign(link)
+  }
+
+  function openHeld({ link, until }: HeldLink) {
+    if (Date.now() < until) follow(link)
+    else expire()
+  }
+
   function attempt(action: () => Promise<unknown>) {
     if (!navigator.onLine) return setError(t('signIn.needsConnection'))
     setError(null)
@@ -64,14 +94,15 @@ export function useAppSignIn() {
 
   async function openApp() {
     if (!request) return
+    const until = Date.now() + LINK_MS
     try {
       const { code } = await post<{ code: string }>('/app/code')
-      setState({ step: 'done' })
-      location.assign(linkTo(request, code))
+      const link = linkTo(request, code)
+      if (navigator.userActivation?.isActive ?? true) follow(link)
+      else setState((now) => (now.step === 'ready' ? { ...now, held: { link, until } } : now))
     } catch (failure) {
       if (!(failure instanceof SignInError) || failure.status !== 401) throw failure
-      setState({ step: 'signIn' })
-      setError(t('appSignIn.expired'))
+      expire()
     }
   }
 
@@ -89,5 +120,5 @@ export function useAppSignIn() {
     recover: (recoveryKey) => ceremony(() => recoverApart(recoveryKey), welcome),
   }
 
-  return { state, signIn, open: () => attempt(openApp) }
+  return { state, signIn, open: () => (held ? openHeld(held) : attempt(openApp)) }
 }
