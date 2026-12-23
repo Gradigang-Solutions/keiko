@@ -697,6 +697,9 @@ importers:
 
   release:
     dependencies:
+      '@keiko/android':
+        specifier: workspace:*
+        version: link:../apps/android
       '@keiko/mcp':
         specifier: workspace:*
         version: link:../apps/mcp

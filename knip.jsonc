@@ -22,7 +22,7 @@
       },
     },
     "release": {
-      "ignoreDependencies": ["@keiko/mcp", "@keiko/server", "@keiko/web"],
+      "ignoreDependencies": ["@keiko/android", "@keiko/mcp", "@keiko/server", "@keiko/web"],
     },
   },
 }

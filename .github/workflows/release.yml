@@ -15,6 +15,8 @@ jobs:
     if: github.ref_name == 'main' || startsWith(github.ref_name, 'release/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -76,3 +78,93 @@ jobs:
           push: true
           tags: ${{ steps.images.outputs.web }}
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: android
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.release.outputs.version }}
+      APK: keiko-${{ needs.release.outputs.version }}.apk
+    steps:
+      - id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
+          has() { grep -qxF "$1" <<< "$files"; }
+          if ! has "$APK"; then
+            missing=apk
+          elif ! has "$APK.sha256"; then
+            missing=checksum
+          else
+            missing=nothing
+          fi
+          echo "Missing from $TAG: $missing"
+          echo "missing=$missing" >> "$GITHUB_OUTPUT"
+      - if: steps.release.outputs.missing == 'checksum'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --pattern "$APK" --dir "$RUNNER_TEMP"
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: v${{ needs.release.outputs.version }}
+          persist-credentials: false
+      - if: steps.release.outputs.missing == 'apk'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - if: steps.release.outputs.missing == 'apk'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        if: steps.release.outputs.missing == 'apk'
+        shell: bash
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;36.0.0'
+          pnpm install --frozen-lockfile
+          pnpm --filter @keiko/android run build
+      - name: Sign
+        if: steps.release.outputs.missing == 'apk'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo '::error title=The signing key is missing::Add ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD to the android environment (docs/releases.md, Signing key), then run this job again.'
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/keiko.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE" | base64 --decode > "$key"
+          unset ANDROID_KEYSTORE
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias keiko \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --out "$RUNNER_TEMP/$APK" \
+            apps/android/android/app/build/outputs/apk/*/release/*-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/$APK"
+      - if: steps.release.outputs.missing != 'nothing'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MISSING: ${{ steps.release.outputs.missing }}
+        run: |
+          cd "$RUNNER_TEMP"
+          sha256sum "$APK" > "$APK.sha256"
+          if [ "$MISSING" = apk ]; then gh release upload "$TAG" "$APK" --clobber; fi
+          gh release upload "$TAG" "$APK.sha256" --clobber

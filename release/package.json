@@ -8,6 +8,7 @@
   "private": true,
   "license": "AGPL-3.0-or-later",
   "dependencies": {
+    "@keiko/android": "workspace:*",
     "@keiko/mcp": "workspace:*",
     "@keiko/server": "workspace:*",
     "@keiko/web": "workspace:*"
