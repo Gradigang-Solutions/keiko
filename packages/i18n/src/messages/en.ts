@@ -30,6 +30,11 @@ export const en = {
   'startup.elsewhere': 'Keiko is open in another tab',
   'startup.elsewhereBody':
     'Keiko runs in one tab at a time, so your changes are never split between two.',
+  'preview.title': 'Card preview',
+  'preview.expired': 'This link has expired. Ask for another preview.',
+  'preview.closed': 'This proposal was rejected or withdrawn.',
+  'preview.empty': 'These cards no longer exist.',
+  'preview.failed': 'The cards couldn’t be loaded.',
   'connect.title': 'Connect an app to Keiko',
   'connect.titleApp': 'Connect {app} to Keiko',
   'connect.loading': 'One moment…',

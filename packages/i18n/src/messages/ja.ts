@@ -1960,6 +1960,11 @@ export const ja: Catalog = {
   'review.explainHint':
     'AI がトピックの資料をもとにこのカードを解説し、覚え方も添えます。頼むまで何も送信されません。',
   'ask.recommended': 'おすすめ',
+  'preview.title': 'カードのプレビュー',
+  'preview.expired': 'このリンクは期限切れです。新しいプレビューを依頼してください。',
+  'preview.closed': 'この提案は却下されたか、取り下げられました。',
+  'preview.empty': 'これらのカードはもうありません。',
+  'preview.failed': 'カードを読み込めませんでした。',
   'connect.title': 'アプリを Keiko に接続',
   'connect.titleApp': '{app} を Keiko に接続',
   'connect.loading': '少々お待ちください…',

@@ -2008,6 +2008,11 @@ export const it: Catalog = {
   'review.explainHint':
     'L’IA spiega questa scheda dal materiale del tuo argomento, con un aiuto mnemonico. Non viene inviato nulla finché non lo chiedi.',
   'ask.recommended': 'Consigliato',
+  'preview.title': 'Anteprima delle carte',
+  'preview.expired': 'Questo link è scaduto. Chiedi un’altra anteprima.',
+  'preview.closed': 'Questa proposta è stata rifiutata o ritirata.',
+  'preview.empty': 'Queste carte non esistono più.',
+  'preview.failed': 'Impossibile caricare le carte.',
   'connect.title': 'Collega un’app a Keiko',
   'connect.titleApp': 'Collega {app} a Keiko',
   'connect.loading': 'Un momento…',

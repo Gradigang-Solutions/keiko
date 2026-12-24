@@ -1884,6 +1884,11 @@ export const zh: Catalog = {
   'review.explainHint':
     'AI 会根据你的主题资料讲解这张卡片，并附上记忆提示。在你请求之前不会发送任何内容。',
   'ask.recommended': '推荐',
+  'preview.title': '卡片预览',
+  'preview.expired': '此链接已过期。请重新获取预览。',
+  'preview.closed': '此提议已被拒绝或撤回。',
+  'preview.empty': '这些卡片已不存在。',
+  'preview.failed': '无法加载卡片。',
   'connect.title': '将应用连接到 Keiko',
   'connect.titleApp': '将 {app} 连接到 Keiko',
   'connect.loading': '请稍候…',

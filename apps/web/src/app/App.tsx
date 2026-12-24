@@ -1,9 +1,10 @@
 import { AppSignInPage } from '@/pages/appSignIn/AppSignInPage'
 import { ConnectPage } from '@/pages/connect/ConnectPage'
+import { PreviewPage } from '@/pages/preview/PreviewPage'
 import { DeviceContext } from '@/shared/hooks/device/useDevice'
 import { LanguageFromSettings, LanguageProvider } from './LanguageProvider'
 import { Running } from './running/Running'
-import { connecting, signingInApp } from './startup/boot'
+import { connecting, previewing, signingInApp } from './startup/boot'
 import { Elsewhere } from './startup/Elsewhere'
 import { Failure } from './startup/Failure'
 import { Rebuilding } from './startup/Rebuilding'
@@ -13,10 +14,10 @@ import { useStartedDevice } from './startup/useStartedDevice'
 export function App() {
   const { device, progress, failure } = useStartedDevice()
 
-  if (connecting || signingInApp) {
+  if (connecting || signingInApp || previewing) {
     return (
       <LanguageProvider setting="system">
-        {connecting ? <ConnectPage /> : <AppSignInPage />}
+        {connecting ? <ConnectPage /> : previewing ? <PreviewPage /> : <AppSignInPage />}
       </LanguageProvider>
     )
   }

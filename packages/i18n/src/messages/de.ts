@@ -2019,6 +2019,11 @@ export const de: Catalog = {
   'review.explainHint':
     'Die KI erklärt diese Karte anhand deines Themenmaterials, mit einer Eselsbrücke. Nichts wird gesendet, bevor du fragst.',
   'ask.recommended': 'Empfohlen',
+  'preview.title': 'Kartenvorschau',
+  'preview.expired': 'Dieser Link ist abgelaufen. Fordere eine neue Vorschau an.',
+  'preview.closed': 'Dieser Vorschlag wurde abgelehnt oder zurückgezogen.',
+  'preview.empty': 'Diese Karten gibt es nicht mehr.',
+  'preview.failed': 'Die Karten konnten nicht geladen werden.',
   'connect.title': 'Eine App mit Keiko verbinden',
   'connect.titleApp': '{app} mit Keiko verbinden',
   'connect.loading': 'Einen Moment…',

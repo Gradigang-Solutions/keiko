@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useCardFaces } from '@/features/cards'
-import { reviewCardScope } from './CardSides'
+import { reviewCardScope } from '../../lib/scope'
 
 /** Kept referenced so the browser keeps them decoded; the oldest go first. */
 const decoded = new Map<string, HTMLImageElement>()

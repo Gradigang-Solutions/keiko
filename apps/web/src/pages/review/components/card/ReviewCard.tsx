@@ -6,9 +6,9 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
-import { useCardFaces } from '@/features/cards'
+import { CardPaper, CardSides, useCardFaces } from '@/features/cards'
 import { FlagMenu } from '../actions/FlagMenu'
-import { CardSides, reviewCardScope } from './CardSides'
+import { reviewCardScope } from '../../lib/scope'
 import { useAutoplay } from '../../hooks/useAutoplay'
 
 export function ReviewCard({
@@ -52,19 +52,19 @@ export function ReviewCard({
           : undefined
       }
     >
-      <article
-        className={cn(
-          'mx-auto flex w-full max-w-review flex-col border border-line bg-review-card shadow-review-card',
-          phone
-            ? 'min-h-[500px] rounded-3xl px-6 pt-6 pb-6'
-            : 'min-h-[560px] rounded-2xl px-10 pt-7 pb-8',
-        )}
-      >
+      <CardPaper phone={phone}>
         <Meta cardId={cardId} showing={showing} revealed={revealed} />
         {faces === null ? (
           <p className="mt-9 text-lead text-ink-3">{t('review.missing')}</p>
         ) : faces ? (
-          <CardSides faces={faces} revealed={revealed} question={question} answer={answer} />
+          <CardSides
+            faces={faces}
+            revealed={revealed}
+            phone={phone}
+            scope={reviewCardScope}
+            question={question}
+            answer={answer}
+          />
         ) : null}
         {revealed ? (
           <div className="mt-auto flex gap-2 pt-6">
@@ -75,7 +75,7 @@ export function ReviewCard({
             {t(phone ? 'review.tapToReveal' : 'review.hint')}
           </p>
         )}
-      </article>
+      </CardPaper>
     </div>
   )
 }
