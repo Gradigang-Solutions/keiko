@@ -114,7 +114,7 @@ export async function itemOfRequest(
     const at = proposal.items.findIndex((item) => item.requestId === requestId)
     if (at < 0) continue
     const item = proposal.items[at]!
-    const required = new Set(requirementsOf(proposal, item.itemId))
+    const required = new Set(requirementsOf(proposal, new Set([item.itemId])))
     const before = proposal.items.slice(0, at)
     return {
       proposalId: proposal.id,
@@ -216,48 +216,54 @@ function names(value: unknown, ids: ReadonlySet<string>): boolean {
   return false
 }
 
-/** Later items whose params name an id it, or one of them, makes. */
-function dependentsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
-  const at = proposal.items.findIndex((item) => item.itemId === itemId)
-  if (at < 0) return []
-  const made = new Set(makesOf(proposal.items[at]!))
+/** Later items whose params name an id they, or one of them, make. */
+function dependentsOf(proposal: ProposalRow, itemIds: ReadonlySet<string>): ProposalItem[] {
+  const made = new Set<string>()
   const found: ProposalItem[] = []
-  for (const later of proposal.items.slice(at + 1)) {
-    if (made.size === 0 || !names(later.params, made)) continue
-    found.push(later)
-    for (const id of makesOf(later)) made.add(id)
+  for (const item of proposal.items) {
+    const chosen = itemIds.has(item.itemId)
+    if (!chosen && (made.size === 0 || !names(item.params, made))) continue
+    if (!chosen) found.push(item)
+    for (const id of makesOf(item)) made.add(id)
   }
   return found
 }
 
-function requirementsOf(proposal: ProposalRow, itemId: string): ProposalItem[] {
-  const at = proposal.items.findIndex((item) => item.itemId === itemId)
-  if (at < 0) return []
-  const needs = [proposal.items[at]!]
+function addValues(value: unknown, into: Set<string>) {
+  if (typeof value === 'string') into.add(value)
+  else if (value && typeof value === 'object')
+    for (const entry of Object.values(value)) addValues(entry, into)
+}
+
+function requirementsOf(proposal: ProposalRow, itemIds: ReadonlySet<string>): ProposalItem[] {
+  const named = new Set<string>()
   const found: ProposalItem[] = []
-  for (const earlier of proposal.items.slice(0, at).toReversed()) {
-    const made = new Set(makesOf(earlier))
-    if (made.size === 0 || !needs.some((item) => names(item.params, made))) continue
-    found.unshift(earlier)
-    needs.push(earlier)
+  for (const item of proposal.items.toReversed()) {
+    const chosen = itemIds.has(item.itemId)
+    if (!chosen && !makesOf(item).some((id) => named.has(id))) continue
+    if (!chosen) found.unshift(item)
+    addValues(item.params, named)
   }
   return found
 }
 
 function itemStatusCommand(status: 'accepted' | 'rejected') {
   return async (
-    { proposalId, itemId }: { proposalId: string; itemId: string },
+    { proposalId, itemId, itemIds }: z.output<typeof itemRefs>,
     ctx: CommandContext,
   ) => {
     // A repeat changes nothing, even once the proposal is applied or discarded.
-    const item = requireItem(await requireProposal(ctx, proposalId, false), itemId)
-    if (item.status === status) return
+    const stored = await requireProposal(ctx, proposalId, false)
+    const chosen = new Set(itemIds ?? [itemId!])
+    const known = new Map(stored.items.map((item) => [item.itemId, item]))
+    for (const id of chosen) if (!known.has(id)) requireItem(stored, id)
+    if ([...chosen].every((id) => known.get(id)!.status === status)) return
     const proposal = await requireProposal(ctx, proposalId)
     // Left out, what builds on it goes with it; included, what it builds on comes back with it:
     // the included items always apply together.
     const linked =
-      status === 'rejected' ? dependentsOf(proposal, itemId) : requirementsOf(proposal, itemId)
-    const changed = new Set([itemId, ...linked.map((other) => other.itemId)])
+      status === 'rejected' ? dependentsOf(proposal, chosen) : requirementsOf(proposal, chosen)
+    const changed = new Set([...chosen, ...linked.map((other) => other.itemId)])
     await ctx.store.put('proposals', {
       ...proposal,
       items: proposal.items.map((other) =>
@@ -273,10 +279,20 @@ function editedParams(params: JsonValue, patch: Record<string, JsonValue>): Json
 
 const itemRef = z.object({ proposalId: entityId, itemId: entityId })
 
+const itemRefs = z
+  .object({
+    proposalId: entityId,
+    itemId: entityId.optional(),
+    itemIds: z.array(entityId).min(1).optional(),
+  })
+  .refine((p) => (p.itemId === undefined) !== (p.itemIds === undefined), {
+    message: 'Name one change (itemId) or several (itemIds): one of the two',
+  })
+
 const proposalItemAccept = defineCommand({
   id: 'proposal.item.accept',
   title: 'Include change',
-  schema: itemRef,
+  schema: itemRefs,
   writes: true,
   undo: false,
   ai: 'never',
@@ -286,7 +302,7 @@ const proposalItemAccept = defineCommand({
 const proposalItemReject = defineCommand({
   id: 'proposal.item.reject',
   title: 'Exclude change',
-  schema: itemRef,
+  schema: itemRefs,
   writes: true,
   undo: false,
   ai: 'never',
@@ -540,7 +556,7 @@ const proposalItemWithdraw = defineCommand({
       throw new CommandError('failed', `Proposal ${proposalId} is already ${proposal.status}`)
     }
     // A later change naming what this one creates would no longer apply.
-    const [builds] = dependentsOf(proposal, itemId)
+    const [builds] = dependentsOf(proposal, new Set([itemId]))
     if (builds) {
       throw new CommandError(
         'failed',
@@ -594,6 +610,8 @@ function shortParams(params: JsonValue): JsonValue {
   )
 }
 
+const ITEMS_PAGE = { ai: 20, mcp: 50 } as const
+
 const proposalGet = defineQuery({
   id: 'proposal.get',
   title: 'Proposal',
@@ -608,7 +626,9 @@ const proposalGet = defineQuery({
       .string()
       .regex(/^\d+$/)
       .optional()
-      .describe("With itemId: the item's nextCursor, for its next cards."),
+      .describe(
+        "The reply's nextCursor, for the proposal's next changes; with itemId, the item's, for its next cards.",
+      ),
   }),
   async run({ proposalId, itemId, cursor }, ctx) {
     const proposal = await ctx.store.get('proposals', proposalId)
@@ -662,47 +682,52 @@ const proposalGet = defineQuery({
         nextCursor: from + size < named.ids.length ? String(from + size) : null,
       })
     }
-    return { ...proposal, drafts, cards, only: itemId ?? null }
+    return { ...proposal, drafts, cards, only: itemId ?? null, from: itemId ? 0 : offset }
   },
   /** Never the rows it writes, which hold every card twice. */
-  forAi: ({ items, drafts, cards, only, ...proposal }) => ({
+  forAi: ({ items, drafts, cards, only, from, ...proposal }, actor) => ({
     id: proposal.id,
     status: proposal.status,
     source: proposal.source,
     createdAt: proposal.createdAt,
     closedAt: proposal.closedAt,
     withdrawn: proposal.withdrawn,
-    items: items
-      .filter((item) => only === null || item.itemId === only)
-      .map((item) => {
-        const draft = drafts.find((d) => d.itemId === item.itemId)
-        const listed = cards.find((c) => c.itemId === item.itemId)
-        return {
-          itemId: item.itemId,
-          commandId: item.commandId,
-          status: item.status === 'accepted' ? 'included' : 'excluded',
-          // Its cards (or notes) are listed, with how many it names: not again in its params.
-          params: shortParams(
-            listed
-              ? (Object.fromEntries(
-                  Object.entries(item.params as object).filter(
-                    ([key]) => key !== (namedIds(item)?.key ?? 'cardIds'),
-                  ),
-                ) as JsonValue)
-              : item.params,
-          ),
-          writes: draft?.writes ?? {},
-          ...(draft?.error ? { fails: draft.error } : {}),
-          ...(listed
-            ? {
-                cards: {
-                  ...listed,
-                  cards: listed.cards.map(({ marked, ...card }) => ({ ...card, front: marked })),
-                },
-              }
-            : {}),
-        }
-      }),
+    total: items.length,
+    ...(only === null && from + ITEMS_PAGE[actor] < items.length
+      ? { nextCursor: String(from + ITEMS_PAGE[actor]) }
+      : {}),
+    items: (only === null
+      ? items.slice(from, from + ITEMS_PAGE[actor])
+      : items.filter((item) => item.itemId === only)
+    ).map((item) => {
+      const draft = drafts.find((d) => d.itemId === item.itemId)
+      const listed = cards.find((c) => c.itemId === item.itemId)
+      return {
+        itemId: item.itemId,
+        commandId: item.commandId,
+        status: item.status === 'accepted' ? 'included' : 'excluded',
+        // Its cards (or notes) are listed, with how many it names: not again in its params.
+        params: shortParams(
+          listed
+            ? (Object.fromEntries(
+                Object.entries(item.params as object).filter(
+                  ([key]) => key !== (namedIds(item)?.key ?? 'cardIds'),
+                ),
+              ) as JsonValue)
+            : item.params,
+        ),
+        writes: draft?.writes ?? {},
+        ...(draft?.error ? { fails: draft.error } : {}),
+        ...(listed
+          ? {
+              cards: {
+                ...listed,
+                cards: listed.cards.map(({ marked, ...card }) => ({ ...card, front: marked })),
+              },
+            }
+          : {}),
+      }
+    }),
   }),
 })
 

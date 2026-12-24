@@ -204,3 +204,163 @@ describe('note.batch.write', () => {
     expect(many.content).toContain('"added":60')
   })
 })
+
+describe('a proposal by deck', () => {
+  const BIRDS = '0193a4b0-0000-7000-8000-000000000001'
+  const FISH = '0193a4b0-0000-7000-8000-000000000002'
+
+  async function twoDecks() {
+    const app = await library()
+    const { bus, ids, batch } = app
+    const first = await bus.call('mcp', 'deck.create', {
+      name: 'Birds',
+      color: 'rose',
+      deckId: BIRDS,
+    })
+    if (first.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = first
+    await bus.call(
+      'mcp',
+      'deck.create',
+      { name: 'Fish', color: 'blue', deckId: FISH },
+      { proposalId },
+    )
+    await batch(
+      {
+        noteTypeId: 'basic',
+        notes: [
+          basic('Owl?', { deckId: BIRDS }),
+          basic('Carp?', { deckId: FISH }),
+          basic('Wren?', { deckId: BIRDS }),
+          basic('Salt?', { deckId: ids.decks.chemistry }),
+          { noteId: ids.notes.krebs, fields: { Back: '3 NADH' } },
+        ],
+      },
+      { proposalId },
+    )
+    const itemIds = (await bus.query('proposal.get', { proposalId })).items.map((i) => i.itemId)
+    return { ...app, proposalId, itemIds }
+  }
+
+  test('a deck and its notes are left out and put back in one step', async () => {
+    const { bus, proposalId, itemIds } = await twoDecks()
+    const birds = [itemIds[0]!, itemIds[2]!, itemIds[4]!]
+    const included = async () =>
+      (await bus.query('proposal.get', { proposalId })).items
+        .filter((item) => item.status === 'accepted')
+        .map((item) => item.itemId)
+
+    await bus.execute('proposal.item.reject', { proposalId, itemIds: birds })
+    expect(await included()).toEqual(itemIds.filter((id) => !birds.includes(id)))
+    await bus.execute('proposal.item.accept', { proposalId, itemIds: birds })
+    expect(await included()).toEqual(itemIds)
+    await bus.execute('proposal.item.reject', { proposalId, itemIds: birds })
+    await bus.execute('proposal.item.accept', { proposalId, itemIds: [itemIds[2]!] })
+    expect(await included()).not.toContain(itemIds[4])
+    expect(await included()).toContain(itemIds[0])
+  })
+
+  test('notes are grouped by the deck their cards land in', async () => {
+    const { bus, ids, proposalId, itemIds } = await twoDecks()
+
+    const { decks } = await bus.query('proposal.impact.get', { proposalId })
+
+    expect(decks).toMatchObject([
+      {
+        deckId: BIRDS,
+        itemId: itemIds[0],
+        name: 'Birds',
+        cards: 2,
+        added: [itemIds[2], itemIds[4]],
+      },
+      { deckId: FISH, itemId: itemIds[1], name: 'Fish', cards: 1, added: [itemIds[3]] },
+      {
+        deckId: ids.decks.chemistry,
+        itemId: null,
+        name: 'Chemistry',
+        existingCards: 2,
+        cards: 1,
+        added: [itemIds[5]],
+      },
+      { deckId: ids.decks.molecular, itemId: null, added: [], corrected: [itemIds[6]] },
+    ])
+    await bus.execute('proposal.apply', { proposalId })
+    const applied = await bus.query('proposal.impact.get', { proposalId })
+    expect(applied.decks.map((deck) => [deck.deckId, deck.itemId, deck.added.length])).toEqual(
+      decks.map((deck) => [deck.deckId, deck.itemId, deck.added.length]),
+    )
+  })
+
+  test('notes for a proposed deck that already exists show under that deck', async () => {
+    const { bus, ids, batch } = await library()
+    const deck = await bus.call('mcp', 'deck.create', {
+      name: 'Chemistry',
+      color: 'rose',
+      deckId: BIRDS,
+    })
+    if (deck.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = deck
+    await batch({ deckId: BIRDS, noteTypeId: 'basic', notes: [basic('Salt?')] }, { proposalId })
+
+    expect((await bus.query('proposal.impact.get', { proposalId })).decks).toMatchObject([
+      { deckId: ids.decks.chemistry, itemId: null, name: 'Chemistry', existingCards: 2, cards: 1 },
+    ])
+  })
+
+  test('a small proposal for a deck that exists has no deck sections', async () => {
+    const { bus, ids, batch } = await library()
+    const sections = async (n: number) => {
+      const { proposalId } = await batch({
+        deckId: ids.decks.chemistry,
+        noteTypeId: 'basic',
+        notes: Array.from({ length: n }, (_, i) => basic(`Q${i}?`)),
+      })
+      return (await bus.query('proposal.impact.get', { proposalId })).decks.length
+    }
+
+    expect(await sections(10)).toBe(0)
+    expect(await sections(11)).toBe(1)
+  })
+
+  test('a correction shows the fields it changes and the cards it removes', async () => {
+    const { bus, ids, batch } = await library()
+    const { proposalId } = await batch({
+      notes: [
+        { noteId: ids.notes.krebs, fields: { Back: '3 NADH' } },
+        { noteId: ids.notes.cloze, fields: { Text: 'The {{c1::mitochondrion}}.' } },
+      ],
+    })
+
+    const { items } = await bus.query('proposal.impact.get', { proposalId })
+
+    expect(items[0]!.note).toMatchObject({
+      changed: [{ name: 'Back', before: '3 NADH, 1 FADH2, 1 GTP', after: '3 NADH' }],
+      cardsRemoved: 0,
+    })
+    expect(items[1]!.note).toMatchObject({ changed: [{ name: 'Text' }], cardsRemoved: 1 })
+  })
+
+  test('an agent pages through a big proposal', async () => {
+    const { bus, ids, batch } = await library()
+    const { proposalId } = await batch({
+      deckId: ids.decks.chemistry,
+      noteTypeId: 'basic',
+      notes: Array.from({ length: 120 }, (_, i) => basic(`Q${i}?`)),
+    })
+    const read = async (cursor?: string) =>
+      JSON.parse(
+        (await mcpTools().run(bus, 'proposal_get', { proposalId, ...(cursor ? { cursor } : {}) }))
+          .content,
+      ) as { items: { itemId: string }[]; total: number; nextCursor?: string }
+
+    const seen = new Set<string>()
+    let page = await read()
+    expect(page.total).toBe(120)
+    for (;;) {
+      for (const item of page.items) seen.add(item.itemId)
+      if (!page.nextCursor) break
+      page = await read(page.nextCursor)
+    }
+    expect(seen.size).toBe(120)
+  })
+})

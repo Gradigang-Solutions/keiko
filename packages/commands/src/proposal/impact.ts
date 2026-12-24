@@ -9,6 +9,7 @@ import {
   type JsonValue,
   type MaterialRow,
   type NoteRow,
+  type NoteTypeRow,
   type PreviewChange,
   type ProposalItem,
   type ProposalRow,
@@ -17,7 +18,7 @@ import {
   type TopicRow,
 } from '@keiko/core'
 import { z } from 'zod'
-import { deckPath, entityId, liveDecks, liveTopics } from '../content/lookup.ts'
+import { deckPath, entityId, liveDecks, liveTopics, noteTypeOf } from '../content/lookup.ts'
 import { dueInDays } from '../content/cardQueries.ts'
 import { cardContents } from '../content/render.ts'
 import {
@@ -26,6 +27,7 @@ import {
   type ImpactKind,
   type QueryContext,
 } from '../define.ts'
+import { deckSections } from './decks.ts'
 import { CommandError } from '../errors.ts'
 import { cardEdits } from './changed.ts'
 import { currentItems } from './commands.ts'
@@ -85,7 +87,12 @@ export interface ItemImpact {
   material: { kind: MaterialRow['kind']; title: string; topic: string } | null
   text: { topic: string | null; title: string | null; before: string | null; after: string } | null
   /** As its dry run writes it, else as proposed. */
-  note: { before: string[] | null; after: string[] } | null
+  note: {
+    before: string[] | null
+    after: string[]
+    changed: { name: string; before: string; after: string }[]
+    cardsRemoved: number
+  } | null
   rows: Record<string, number>
   error: string | null
 }
@@ -223,16 +230,37 @@ async function textOf(ctx: QueryContext, item: ProposalItem, { kind, creates }: 
 const fieldValues = (row: unknown) =>
   Object.values((row as { fields?: Record<string, string> } | null)?.fields ?? {})
 
-function noteOf(item: ProposalItem): ItemImpact['note'] {
+async function noteOf(
+  ctx: QueryContext,
+  item: ProposalItem,
+  proposed: ReadonlyMap<string, NoteTypeRow>,
+): Promise<ItemImpact['note']> {
+  const cardsRemoved = item.preview.filter(
+    ({ table, before, after }) =>
+      table === 'cards' &&
+      before !== null &&
+      (after === null || (after as unknown as CardRow).deleted),
+  ).length
   const change = item.preview.find((row) => row.table === 'notes')
-  if (change?.after)
+  if (change?.after) {
+    const before = change.before as unknown as NoteRow | null
+    const after = change.after as unknown as NoteRow
+    const type = proposed.get(after.noteTypeId) ?? (await noteTypeOf(ctx.store, after.noteTypeId))
     return {
-      before: change.before ? fieldValues(change.before) : null,
-      after: fieldValues(change.after),
+      before: before ? fieldValues(before) : null,
+      after: fieldValues(after),
+      changed: before
+        ? (type?.fields ?? []).flatMap(({ id, name }) => {
+            const [was, is] = [before.fields[id] ?? '', after.fields[id] ?? '']
+            return was === is ? [] : [{ name, before: was, after: is }]
+          })
+        : [],
+      cardsRemoved,
     }
+  }
   const fields = (item.params as { fields?: unknown } | null)?.fields
   return fields && typeof fields === 'object'
-    ? { before: null, after: fieldValues({ fields }) }
+    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved }
     : null
 }
 
@@ -384,6 +412,15 @@ const proposalImpactGet = defineQuery({
       ),
     )
 
+    const proposedTypes = new Map(
+      proposal.items.flatMap((item) =>
+        item.preview.flatMap((change) =>
+          change.table === 'noteTypes' && change.after
+            ? [[change.id, change.after as unknown as NoteTypeRow] as const]
+            : [],
+        ),
+      ),
+    )
     const items: ItemImpact[] = []
     for (const item of proposal.items) {
       const description = describe(ctx, item)
@@ -498,16 +535,18 @@ const proposalImpactGet = defineQuery({
         rescheduled: item.rescheduled?.cards ?? null,
         material,
         text,
-        note: kind === 'note' ? noteOf(item) : null,
+        note: kind === 'note' ? await noteOf(ctx, item, proposedTypes) : null,
         rows,
         error: item.error,
       })
     }
     const cards = new Set(items.flatMap((item) => item.cards.lines.map((line) => line.cardId)))
+    const split = splitOf(proposal, items)
     return {
       proposal: stored,
       status: proposal.status,
-      split: splitOf(proposal, items),
+      split,
+      decks: split ? [] : await deckSections(ctx, proposal, items, decks),
       deck: await deckOf(ctx, proposal, items, decks),
       cards: Math.max(cards.size, ...items.map((item) => item.cards.total)),
       items,
