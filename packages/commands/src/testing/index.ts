@@ -7,6 +7,7 @@ import {
   sha256,
   utf8,
   type Chats,
+  type IdGenerator,
   type SyncRow,
 } from '@keiko/core'
 import {
@@ -345,6 +346,7 @@ export function createTestServer(options: SyncServiceOptions = {}): TestSyncServ
 }
 
 export interface TestAppOptions {
+  ids?: IdGenerator
   sync?: Pick<
     SyncEngineOptions,
     'pushBytes' | 'uploadBytes' | 'mergeRows' | 'largeDownload' | 'files' | 'onProgress'
@@ -393,7 +395,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     store,
     server: server.forUser(userId),
     deviceId,
-    ids: createSequentialIds(`${prefix}id`),
+    ids: options.ids ?? createSequentialIds(`${prefix}id`),
     runIds: createSequentialIds(`${prefix}run`),
     syncIds: createSequentialIds(`${prefix}sync`),
     now,

@@ -94,6 +94,30 @@ export interface ProposedChange {
  */
 const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
 
+export interface ItemOfRequest {
+  proposalId: string
+  item: ProposalItem
+  earlier: ProposalItem[]
+}
+
+export async function itemOfRequest(
+  read: ReadTables,
+  requestId: string,
+): Promise<ItemOfRequest | null> {
+  for (const proposal of await read.all('proposals')) {
+    if (proposal.status !== 'pending') continue
+    const at = proposal.items.findIndex((item) => item.requestId === requestId)
+    if (at < 0) continue
+    const item = proposal.items[at]!
+    const needed = new Set(requirementsOf(proposal, item.itemId))
+    const earlier = proposal.items
+      .slice(0, at)
+      .filter((other) => other.status === 'accepted' || needed.has(other))
+    return { proposalId: proposal.id, item, earlier }
+  }
+  return null
+}
+
 /** Replaces the command's `execute`, in its own run: the AI only ever calls regular commands. */
 export async function writeProposal(
   store: CommandStore,
@@ -101,15 +125,8 @@ export async function writeProposal(
   now: number,
   change: ProposedChange,
 ) {
-  // A retried call returns what it proposed the first time, while that proposal is pending: an id
-  // seen in one the user has closed is a new call that reuses it.
-  if (change.requestId) {
-    for (const proposal of await store.all('proposals')) {
-      if (proposal.status !== 'pending') continue
-      const item = proposal.items.find((i) => i.requestId === change.requestId)
-      if (item) return { proposalId: proposal.id, itemId: item.itemId }
-    }
-  }
+  const already = change.requestId ? await itemOfRequest(store, change.requestId) : null
+  if (already) return { already }
   const found = change.proposalId ? await store.get('proposals', change.proposalId) : undefined
   if (change.proposalId && found?.status !== 'pending' && !(found && change.startIfClosed)) {
     throw new CommandError('failed', `No pending proposal ${change.proposalId}`)
@@ -151,7 +168,7 @@ export async function writeProposal(
     )
   }
   await store.put('proposals', row)
-  return { proposalId: proposal.id, itemId }
+  return { already: null, proposalId: proposal.id, itemId }
 }
 
 const withItem = (
@@ -550,6 +567,14 @@ function namedIds(item: ProposalItem): { key: 'cardIds' | 'noteIds'; ids: string
     if (Array.isArray(ids)) return { key, ids: ids.filter((id) => typeof id === 'string') }
   }
   return null
+}
+
+export function heldBy(item: ProposalItem, params: unknown): string | undefined {
+  const named = namedIds(item)
+  if (!named || (params && typeof params === 'object' && named.key in params)) return undefined
+  const { length } = named.ids
+  const noun = named.key === 'cardIds' ? 'card' : 'note'
+  return `It holds ${length.toLocaleString('en')} ${noun}${length === 1 ? '' : 's'}.`
 }
 
 function shortParams(params: JsonValue): JsonValue {

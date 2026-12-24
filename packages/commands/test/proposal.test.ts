@@ -1,7 +1,8 @@
-import { formatHlc, queryTerm } from '@keiko/core'
+import { createUuidV7Ids, formatHlc, queryTerm } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 import { mcpTools } from '../src/index.ts'
-import { seededApp } from './fixture.ts'
+import { createTestApp } from '../src/testing/index.ts'
+import { seed, seededApp } from './fixture.ts'
 
 async function proposedCards() {
   const app = await seededApp()
@@ -109,6 +110,62 @@ describe('proposal', () => {
     expect(retry).toEqual(first)
     const { proposalId } = first as { proposalId: string }
     expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(1)
+  })
+
+  test('a retried create names the note it proposed', async () => {
+    const app = createTestApp({ ids: createUuidV7Ids() })
+    await seed(app)
+    const tools = mcpTools()
+    const run = async (name: string, input: Record<string, unknown>) => {
+      const { content, error } = await tools.run(app.bus, name, input)
+      expect(error, content).toBeFalsy()
+      return content
+    }
+    const deckId = '0193a4b0-0000-7000-8000-000000000001'
+    const deck = await run('deck_create', { name: 'Europe', color: 'green', deckId })
+    const proposalId = /proposal (\S+),/.exec(deck)![1]!
+    const note = {
+      deckId,
+      noteTypeId: 'basic',
+      fields: { Front: 'What is the capital of France?', Back: 'Paris' },
+      tags: [],
+      retryId: 'a',
+    }
+    const noteIdIn = (content: string) => /"noteId":"([^"]+)"/.exec(content)?.[1]
+
+    const first = noteIdIn(await run('note_create', { ...note, proposalId }))
+    expect(first).toBeDefined()
+    expect(noteIdIn(await run('note_create', note))).toBe(first)
+    expect(noteIdIn(await run('note_create', { ...note, proposalId }))).toBe(first)
+    const { items } = (await app.bus.query('proposal.get', { proposalId }))!
+    expect(items).toHaveLength(2)
+    expect(items[1]!.params).toMatchObject({ noteId: first })
+
+    const twin = { ...note, proposalId, retryId: 'b' }
+    const [one, other] = await Promise.all([run('note_create', twin), run('note_create', twin)])
+    expect(noteIdIn(one)).toBe(noteIdIn(other))
+    expect((await app.bus.query('proposal.get', { proposalId }))!.items).toHaveLength(3)
+
+    await app.bus.execute('proposal.item.reject', { proposalId, itemId: items[0]!.itemId })
+    expect(noteIdIn(await run('note_create', { ...note, proposalId }))).toBe(first)
+  })
+
+  test('a retried bulk change reports what it holds, not what its query finds now', async () => {
+    const { bus, ids } = await seededApp()
+    const flag = { query: 'tag:biology::cell', flag: 'red', retryId: 'a' }
+    const first = await mcpTools().run(bus, 'card_flag', flag)
+    expect(first.content).toContain('matched 2 cards')
+    await bus.execute('note.create', {
+      deckId: ids.decks.molecular,
+      noteTypeId: 'basic',
+      fields: { Front: 'What does a ribosome make?', Back: 'Proteins' },
+      tags: ['biology::cell'],
+    })
+
+    const again = await mcpTools().run(bus, 'card_flag', flag)
+
+    expect(again.content).toContain('It holds 2 cards.')
+    expect(again.content).not.toContain('matched')
   })
 
   test('a request id reused once its proposal is closed proposes a new change', async () => {

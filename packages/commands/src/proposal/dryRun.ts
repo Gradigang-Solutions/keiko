@@ -4,6 +4,7 @@ import {
   sameJson,
   type JsonValue,
   type PreviewChange,
+  type ProposalItem,
   type ProposalRow,
   type RowChange,
   type Transaction,
@@ -70,6 +71,45 @@ export interface DraftCall {
   changes: RowChange[]
 }
 
+async function replay(
+  run: DryRun,
+  items: readonly ProposalItem[],
+  redirects: Map<string, string>,
+): Promise<unknown> {
+  let result: unknown
+  for (const item of items) {
+    const def = run.commands.get(item.commandId)
+    if (!def) continue
+    try {
+      const params = redirectIds(item.params, redirects)
+      result = await run.invoke(def, validateParams(def, params))
+      for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
+    } catch (error) {
+      if (!(error instanceof CommandError)) throw error
+      throw new CommandError(
+        error.code,
+        `An earlier change in this proposal no longer applies (${item.commandId}: ${error.message})`,
+        error.issues,
+      )
+    }
+  }
+  return result
+}
+
+export async function draftedAgain(
+  run: DryRun,
+  earlier: readonly ProposalItem[],
+  item: ProposalItem,
+): Promise<{ made?: unknown }> {
+  try {
+    const { result: made } = await run.transact(() => replay(run, [...earlier, item], new Map()))
+    return made === undefined ? {} : { made }
+  } catch (error) {
+    if (!(error instanceof CommandError)) throw error
+    return {}
+  }
+}
+
 /** Previewed on top of the proposal's earlier included items, so it can build on them. */
 export async function draftCall(
   run: DryRun,
@@ -84,22 +124,8 @@ export async function draftCall(
     // A create that found the thing already there (a deck by name) returns another id; later
     // items follow it.
     const redirects = new Map<string, string>()
-    for (const item of earlier?.items ?? []) {
-      const itemDef = item.status === 'accepted' ? run.commands.get(item.commandId) : undefined
-      if (!itemDef) continue
-      try {
-        const itemParams = redirectIds(item.params, redirects)
-        const result = await run.invoke(itemDef, validateParams(itemDef, itemParams))
-        for (const [from, to] of returnedIdRedirects(itemParams, result)) redirects.set(from, to)
-      } catch (error) {
-        if (!(error instanceof CommandError)) throw error
-        throw new CommandError(
-          error.code,
-          `An earlier change in this proposal no longer applies (${item.commandId}: ${error.message})`,
-          error.issues,
-        )
-      }
-    }
+    const included = (earlier?.items ?? []).filter((item) => item.status === 'accepted')
+    await replay(run, included, redirects)
     const before = tx.changes()
     // Made exact on the library as the earlier items leave it: what's stored is what applies.
     const frozen = def.freeze ? await def.freeze(parsed, run.context(def)) : null

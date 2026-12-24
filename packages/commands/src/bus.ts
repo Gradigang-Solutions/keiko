@@ -38,8 +38,14 @@ import {
   type QueryId,
   type QueryMap,
 } from './registry.ts'
-import { writeProposal } from './proposal/commands.ts'
-import { draftCall, draftProposal, previewOf, type DryRun } from './proposal/dryRun.ts'
+import { heldBy, itemOfRequest, writeProposal, type ItemOfRequest } from './proposal/commands.ts'
+import {
+  draftCall,
+  draftedAgain,
+  draftProposal,
+  previewOf,
+  type DryRun,
+} from './proposal/dryRun.ts'
 import { createSettingsReader } from './settings/read.ts'
 import { validateParams } from './validate.ts'
 
@@ -496,6 +502,23 @@ export function createBus(options: BusOptions): Bus {
       throw new CommandError('failed', `${def.id} can't be proposed`)
     }
     const current = newRun(actor, execute)
+    const proposedAlready = async ({ proposalId, item, earlier }: ItemOfRequest) => {
+      const summary = heldBy(item, params)
+      return {
+        result: {
+          proposalId,
+          itemId: item.itemId,
+          ...(summary ? { summary } : {}),
+          ...(await draftedAgain(dryRunOf(current), earlier, item)),
+        },
+        changes: [],
+        runId: current.runId,
+      }
+    }
+    if (call.requestId && !call.dryRun) {
+      const already = await itemOfRequest(options.store, call.requestId)
+      if (already) return proposedAlready(already)
+    }
     const draft = await draftCall(dryRunOf(current), def, params, parsed, call.proposalId)
     const told = {
       ...(draft.summary ? { summary: draft.summary } : {}),
@@ -515,7 +538,7 @@ export function createBus(options: BusOptions): Bus {
         runId: current.runId,
       }
     }
-    const { result, changes } = await transact(current, async (tx) =>
+    const { result: written, changes } = await transact(current, async (tx) =>
       writeProposal(tx, options.ids, current.at, {
         proposalId: call.proposalId,
         ...(call.startIfClosed ? { startIfClosed: true } : {}),
@@ -532,11 +555,13 @@ export function createBus(options: BusOptions): Bus {
         makes: draft.makes,
       }),
     )
+    if (written.already) return proposedAlready(written.already)
+    const { proposalId, itemId } = written
     emitRecord({
       ...recordOf(current, def.id, draft.params, startedAt, changes, []),
       proposal: call,
     })
-    return { result: { ...result, ...told }, changes, runId: current.runId }
+    return { result: { proposalId, itemId, ...told }, changes, runId: current.runId }
   }
 
   function recordOf(
