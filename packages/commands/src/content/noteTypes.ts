@@ -37,6 +37,29 @@ const fieldName = z
 const templateName = z.string().trim().min(1)
 const typeName = z.string().trim().min(1)
 
+const colorChoices = z
+  .object({
+    paper: z
+      .boolean()
+      .optional()
+      .describe("Plain light backgrounds give way to the theme's; false keeps them."),
+    text: z
+      .boolean()
+      .optional()
+      .describe('Text colours are fitted to read on the theme; false keeps them.'),
+    drawings: z
+      .boolean()
+      .optional()
+      .describe(
+        'Images drawn on white turn light on dark on a dark theme; false shows them as they are.',
+      ),
+  })
+  .describe("How cards meet the app's theme, each on by default.")
+
+const autoplayChoice = z
+  .boolean()
+  .describe('False: sounds never play on their own. True, the default: as each device is set.')
+
 const lower = (name: string) => name.trim().toLowerCase()
 
 async function requireEditable(ctx: CommandContext, id: string): Promise<NoteType> {
@@ -94,6 +117,16 @@ async function addMissingCards(ctx: CommandContext, typeId: string) {
   }
 }
 
+const withColors = (
+  current: NoteTypeColors | undefined,
+  chosen: z.output<typeof colorChoices>,
+): NoteTypeColors => ({
+  ...current,
+  ...(Object.fromEntries(
+    Object.entries(chosen).filter(([, on]) => on !== undefined),
+  ) as NoteTypeColors),
+})
+
 const noteTypeCreate = defineCommand({
   id: 'noteType.create',
   title: 'New note type',
@@ -111,6 +144,8 @@ const noteTypeCreate = defineCommand({
         .min(1)
         .optional(),
       css: z.string().optional(),
+      colors: colorChoices.optional(),
+      autoplay: autoplayChoice.optional(),
       noteTypeId: newId.optional(),
     })
     .refine((p) => p.from !== undefined || (p.fields !== undefined && p.templates !== undefined), {
@@ -119,13 +154,18 @@ const noteTypeCreate = defineCommand({
   writes: true,
   ai: 'propose',
   impact: { kind: 'create', creates: 'noteTypes' },
-  async execute({ name, from, kind, fields, templates, css, noteTypeId: requested }, ctx) {
+  async execute(
+    { name, from, kind, fields, templates, css, noteTypeId: requested, ...chosen },
+    ctx,
+  ) {
     const existing = requested ? await ctx.store.get('noteTypes', requested) : undefined
     if (existing && !existing.deleted) return { noteTypeId: existing.id }
     // Identified by name, so the same note type made on two devices is one once they sync.
     const same = (await allNoteTypes(ctx.store)).find((type) => lower(type.name) === lower(name))
     if (same) return { noteTypeId: same.id }
     const base = from ? noteTypeSnapshotOf(await requireNoteType(ctx.store, from)) : null
+    const colors = chosen.colors ? withColors(base?.colors, chosen.colors) : base?.colors
+    const autoplay = chosen.autoplay ?? base?.autoplay
     const snapshot: NoteTypeSnapshot = {
       name,
       kind: kind ?? base?.kind ?? 'normal',
@@ -138,8 +178,8 @@ const noteTypeCreate = defineCommand({
       templates:
         templates?.map((template, i) => ({ id: `t${i + 1}`, ...template })) ?? base!.templates,
       css: css ?? base?.css ?? '',
-      ...(base?.colors === undefined ? {} : { colors: base.colors }),
-      ...(base?.autoplay === undefined ? {} : { autoplay: base.autoplay }),
+      ...(colors ? { colors } : {}),
+      ...(autoplay === undefined ? {} : { autoplay }),
       createdAt: ctx.clock.now(),
     }
     assertWorks(snapshot)
@@ -183,16 +223,8 @@ const noteTypeUpdate = defineCommand({
           }),
         )
         .optional(),
-      /** Each on by default; those not given stay as they are. */
-      colors: z
-        .object({
-          paper: z.boolean().optional(),
-          text: z.boolean().optional(),
-          drawings: z.boolean().optional(),
-        })
-        .optional(),
-      /** True follows each device's Review setting; false never plays. */
-      autoplay: z.boolean().optional(),
+      colors: colorChoices.optional(),
+      autoplay: autoplayChoice.optional(),
     })
     .refine(
       (p) =>
@@ -213,13 +245,10 @@ const noteTypeUpdate = defineCommand({
       if (edit.front !== undefined) template.front = edit.front
       if (edit.back !== undefined) template.back = edit.back
     }
-    const chosen = Object.fromEntries(
-      Object.entries(colors ?? {}).filter(([, on]) => on !== undefined),
-    ) as NoteTypeColors
     const changes = {
       templates,
       ...(css === undefined ? {} : { css }),
-      ...(colors === undefined ? {} : { colors: { ...type.colors, ...chosen } }),
+      ...(colors === undefined ? {} : { colors: withColors(type.colors, colors) }),
       ...(autoplay === undefined ? {} : { autoplay }),
     }
     const looks = new Set(

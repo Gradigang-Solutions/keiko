@@ -114,7 +114,6 @@ export interface RenderContext {
 export interface Rendered {
   html: string
   usesContent: boolean
-  clozes: string[]
 }
 
 function isEmptyField(value: string): boolean {
@@ -123,7 +122,6 @@ function isEmptyField(value: string): boolean {
 
 export function renderTemplate(template: string, context: RenderContext): Rendered {
   let usesContent = false
-  const clozes: string[] = []
   const valueOf = (name: string): string | undefined => {
     if (name === 'FrontSide') return context.frontSide ?? ''
     if (SPECIAL.has(name)) return context.special?.[name] ?? ''
@@ -142,14 +140,14 @@ export function renderTemplate(template: string, context: RenderContext): Render
           html += `{unknown field ${node.name}}`
           continue
         }
-        const output = applyFilters(value, node.filters, node.name, context, clozes)
+        const output = applyFilters(value, node.filters, node.name, context)
         if (!SPECIAL.has(node.name) && !isEmptyField(output)) usesContent = true
         html += output
       }
     }
     return html
   }
-  return { html: render(parseTemplate(template)), usesContent, clozes }
+  return { html: render(parseTemplate(template)), usesContent }
 }
 
 function applyFilters(
@@ -157,13 +155,12 @@ function applyFilters(
   filters: readonly string[],
   field: string,
   context: RenderContext,
-  clozes: string[],
 ) {
   // Written left to right, applied right to left: `{{text:cloze:Text}}` is cloze, then text.
   let out = value
   for (const filter of filters.toReversed()) {
     if (filter === 'text') out = plainLine(out)
-    else if (filter === 'cloze') out = renderCloze(out, context.cloze ?? 1, context.side, clozes)
+    else if (filter === 'cloze') out = renderCloze(out, context.cloze ?? 1, context.side)
     else if (filter === 'cloze-only') out = clozeOnly(out, context.cloze ?? 1)
     else if (filter === 'hint') out = hint(out, field)
     else if (filter === 'furigana') out = furigana(out, 'both')
@@ -198,7 +195,7 @@ type Cloze = { numbers: number[]; children: (string | Cloze)[]; hint: string | n
 
 const CLOZE_OPEN = /\{\{c(\d+(?:,\d+)*)::/iy
 
-function parseClozes(text: string): (string | Cloze)[] {
+function readClozes(text: string): { parts: (string | Cloze)[]; unclosed: number[] } {
   const root: (string | Cloze)[] = []
   const stack: { cloze: Cloze; parts: (string | Cloze)[] }[] = []
   const out = () => stack.at(-1)?.parts ?? root
@@ -236,12 +233,18 @@ function parseClozes(text: string): (string | Cloze)[] {
     }
   }
   flush()
+  const unclosed = stack.flatMap(({ cloze }) => cloze.numbers)
   while (stack.length > 0) {
     const { cloze } = stack.pop()!
     out().push(`{{c${cloze.numbers.join(',')}::`, ...cloze.children)
   }
-  return root
+  return { parts: root, unclosed }
 }
+
+const parseClozes = (text: string) => readClozes(text).parts
+
+export const unclosedClozes = (text: string): number[] =>
+  [...new Set(readClozes(text).unclosed)].toSorted((a, b) => a - b)
 
 export function clozeNumbersIn(text: string): number[] {
   const numbers = new Set<number>()
@@ -256,22 +259,14 @@ export function clozeNumbersIn(text: string): number[] {
   return [...numbers].toSorted((a, b) => a - b)
 }
 
-function renderCloze(
-  text: string,
-  active: number,
-  side: 'front' | 'back',
-  found: string[],
-): string {
+function renderCloze(text: string, active: number, side: 'front' | 'back'): string {
   const render = (parts: (string | Cloze)[]): string =>
     parts
       .map((part) => {
         if (typeof part === 'string') return part
         const inner = render(part.children)
         if (!part.numbers.includes(active)) return inner
-        if (side === 'back') {
-          found.push(inner)
-          return `<span class="cloze">${inner}</span>`
-        }
+        if (side === 'back') return `<span class="cloze">${inner}</span>`
         return `<span class="cloze">[${part.hint ?? '...'}]</span>`
       })
       .join('')

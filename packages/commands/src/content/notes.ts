@@ -14,7 +14,7 @@ import {
   topicPath,
   unlessDeleted,
 } from './lookup.ts'
-import { noteProblems } from './checks.ts'
+import { noteProblems, unclosedIn } from './checks.ts'
 import { searchQuery } from './search.ts'
 import {
   countOf,
@@ -79,11 +79,14 @@ export async function reconcileCards(
   const all = await ctx.store.where('cards', 'noteId', note.id)
   const live = all.filter((card) => !card.deleted)
   if (slots.length === 0 && !(options.keep && live.length > 0)) {
+    const unclosed = noteType.kind === 'cloze' ? unclosedIn(noteType, note.fields) : []
     throw new CommandError(
       'failed',
-      noteType.kind === 'cloze'
-        ? 'A cloze note needs at least one {{c1::…}} deletion'
-        : `This ${noteType.name} note would have no card: fill in a field its cards show`,
+      unclosed.length > 0
+        ? unclosed.map((problem) => problem.message).join('\n')
+        : noteType.kind === 'cloze'
+          ? 'A cloze note needs at least one {{c1::…}} deletion'
+          : `This ${noteType.name} note would have no card: fill in a field its cards show`,
     )
   }
   if (!options.keep) {
@@ -116,18 +119,23 @@ export async function reconcileCards(
   return created
 }
 
+const REFUSED =
+  "Refused only when the note can't work: it makes no card, a cloze deletion isn't closed, or cloze deletions are in a note type that isn't cloze."
+
 const noteCreate = defineCommand({
   id: 'note.create',
   title: 'New note',
-  schema: z.object({
-    deckId: entityId,
-    noteTypeId: entityId,
-    fields: fieldValues,
-    tags: tagList,
-    /** Its cards get `<noteId>.<slot>` ids, so later changes and proposal items can name them. */
-    noteId: newId.optional(),
-    source: z.object({ highlightId: entityId }).optional(),
-  }),
+  schema: z
+    .object({
+      deckId: entityId,
+      noteTypeId: entityId,
+      fields: fieldValues,
+      tags: tagList,
+      /** Its cards get `<noteId>.<slot>` ids, so later changes and proposal items can name them. */
+      noteId: newId.optional(),
+      source: z.object({ highlightId: entityId }).optional(),
+    })
+    .describe(REFUSED),
   writes: true,
   ai: 'propose',
   impact: { kind: 'note', creates: 'notes' },
@@ -179,7 +187,8 @@ const noteUpdate = defineCommand({
   title: 'Save note',
   schema: z
     .object({ noteId: entityId, fields: fieldValues })
-    .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update'),
+    .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update')
+    .describe(REFUSED),
   writes: true,
   ai: 'propose',
   impact: { kind: 'note' },

@@ -113,7 +113,7 @@ async function readQuery(
   const view = views.get(entry.id)
   const material = citing.get(entry.id)?.(result)
   return {
-    content: cut(view ? view(result) : result, actor, entry.readOn),
+    content: cut(view ? view(result, actor) : result, actor, entry.readOn),
     info: {
       kind: 'read',
       ...(Array.isArray(result) ? { count: result.length } : {}),
@@ -253,7 +253,7 @@ const DRY_RUN_PARAM = 'dryRun'
 const dryRunParam = {
   type: 'boolean',
   description:
-    "True to check the change without proposing it: the reply says what it would find (a query's cards and notes) and touch, and nothing is stored.",
+    "True to check the change without proposing it. It runs the same checks as proposing: the reply says what it would find (a query's cards and notes) and touch, and nothing is stored.",
 }
 
 function withProposalParam(parameters: Record<string, unknown>): Record<string, unknown> {

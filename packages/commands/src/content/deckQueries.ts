@@ -80,6 +80,9 @@ const deckList = defineQuery({
         ),
       ...pageParams('top-level decks (each with its subdecks)'),
     })
+    .describe(
+      "new, learning and due (review cards) are what's there whatever today's limits, suspended cards left out; matureShare is from 0 to 1.",
+    )
     .optional(),
   async run(params = {}, ctx): Promise<DeckNode[] | Page<'decks', DeckNode>> {
     // Never every card or review.

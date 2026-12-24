@@ -115,6 +115,31 @@ describe('mcp', () => {
     expect(textOf(late)).toContain('No pending proposal')
   })
 
+  test('the instructions fit what clients read, whatever the account’s name', async () => {
+    const endpoint = createMcpEndpoint({
+      libraries: createMcpLibraries({ dir: null, server: createTestServer() }),
+      identify: async () => ({
+        account: {
+          userId: 'user-test',
+          name: 'A'.repeat(200),
+          email: `${'a'.repeat(308)}@example.com`,
+          image: null,
+        },
+        client: 'Claude',
+      }),
+    })
+    const client = await connect(endpoint)
+
+    const instructions = client.getInstructions()!
+    expect(instructions.length).toBeLessThan(3800)
+    for (const said of ['isn’t closed', 'proposalId', 'The card rules'])
+      expect(instructions).toContain(said)
+    const { tools } = await client.listTools()
+    expect(tools.find((tool) => tool.name === 'note_create')?.description).toContain(
+      'makes no card',
+    )
+  })
+
   test('a retried change is proposed once, and the client withdraws its proposal', async () => {
     const server = createTestServer()
     const phone = createTestApp({ server, deviceId: 'phone' })

@@ -5,17 +5,20 @@ import { cardContents } from '../content/render.ts'
 import { defineCommand, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { aiOn, answering, chatOrFail, chatsOf, modelOf, needs, profileOf } from './chat.ts'
+import { aboveAnswer, markedText } from './views.ts'
 import { filesOf, fixReasons, titleOf, type ChatEntry, type FixReason } from './conversation.ts'
 
 const id = z.string().min(1).max(100)
 
-/** The answer is what its back shows below the answer line (a cloze's back, whole). */
+const line = (text: string) => text.replaceAll('\n', ' ')
+
 async function cardText(ctx: CommandContext, cardId: string) {
   const card = await ctx.store.get('cards', cardId)
   if (!card || card.deleted) throw await noCard(ctx.store, cardId)
   const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
-  const { front, answer } = await cardContents(ctx.store, decks)(card)
-  return { card, front: plainLine(front), back: plainLine(answer) }
+  const { front, addedAbove, answer } = await cardContents(ctx.store, decks)(card)
+  const back = [aboveAnswer(front, addedAbove), markedText(answer)].filter(Boolean).join(' ')
+  return { card, title: plainLine(front), front: line(markedText(front)), back: line(back) }
 }
 
 async function ask(
@@ -61,18 +64,18 @@ const aiCardExplain = defineCommand({
       : false
     if (answered) return { chatId: chat, cached: true, end: null }
     await modelOf(ai, profileOf('explain').feature, ctx)
-    const { card, front, back } = await cardText(ctx, cardId)
+    const { card, title, front, back } = await cardText(ctx, cardId)
     if (!here)
       await chats.create(chat, ctx.clock.now(), {
         task: 'explain',
         listed: false,
-        title: titleOf(front || cardId),
+        title: titleOf(title || cardId),
       })
     const text = `Explain this card (card id ${cardId}, note id ${card.noteId}).\nQuestion: ${front}\nAnswer: ${back}`
     const result = await ask(ctx, chat, {
       role: 'user',
       parts: [{ type: 'text', text }],
-      context: [{ kind: 'cards', ids: [cardId], label: (front || cardId).slice(0, 200) }],
+      context: [{ kind: 'cards', ids: [cardId], label: (title || cardId).slice(0, 200) }],
       intent: { kind: 'explain' },
     })
     return { chatId: chat, cached: false, end: result.end }
@@ -185,18 +188,18 @@ const aiCardFix = defineCommand({
   async execute({ cardId, reason }, ctx) {
     const { ai, chats } = needs(ctx.services)
     await modelOf(ai, profileOf('fix').feature, ctx)
-    const { card, front, back } = await cardText(ctx, cardId)
+    const { card, title, front, back } = await cardText(ctx, cardId)
     const chat = ctx.ids.next()
     await chats.create(chat, ctx.clock.now(), {
       task: 'fix',
       listed: false,
-      title: titleOf(front || cardId),
+      title: titleOf(title || cardId),
     })
     const text = `Fix this card (card id ${cardId}, note id ${card.noteId}, deck id ${card.deckId}): it's ${reasonText[reason]}.\nQuestion: ${front}\nAnswer: ${back}`
     const result = await ask(ctx, chat, {
       role: 'user',
       parts: [{ type: 'text', text }],
-      context: [{ kind: 'cards', ids: [cardId], label: (front || cardId).slice(0, 200) }],
+      context: [{ kind: 'cards', ids: [cardId], label: (title || cardId).slice(0, 200) }],
       intent: { kind: 'fix', reason },
     })
     return { chatId: chat, ...result }

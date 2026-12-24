@@ -7,7 +7,7 @@ const REFERENCE =
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
 // Kept as written when it doesn't URL-decode (`50%_off.png`), as Anki does.
-function fileOf(written: string): string | null {
+export function mediaNameIn(written: string): string | null {
   const value = written
     .trim()
     .replace(/&(amp|lt|gt|quot|apos);/gi, (_, name: string) => ENTITIES[name.toLowerCase()]!)
@@ -24,7 +24,7 @@ function* referencesIn(text: string) {
     const form = Object.keys(match.groups!).find((key) => match.groups![key] !== undefined)
     if (form === undefined) continue
     const written = match.groups![form]!
-    const name = fileOf(written)
+    const name = mediaNameIn(written)
     if (name === null) continue
     yield { name, written, at: match.indices!.groups![form]![0] }
   }

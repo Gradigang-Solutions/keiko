@@ -64,6 +64,25 @@ describe('explain and fix', () => {
     expect(await app.bus.query('ai.chat.list')).toMatchObject([{ id: first.chatId }])
   })
 
+  test('a card that is only an image is explained by its name, which its chat’s title leaves out', async () => {
+    const app = await seededApp()
+    const provider = await askAi(app)
+    const { cardIds } = await app.bus.execute('note.create', {
+      deckId: app.ids.decks.chemistry,
+      noteTypeId: 'basic',
+      fields: { Front: '![](map.png)', Back: 'Europe' },
+      tags: [],
+    })
+    provider.queue(fakeTurn({ text: 'It shows Europe.' }))
+
+    const { chatId } = await app.bus.execute('ai.card.explain', { cardId: cardIds[0]! })
+
+    expect(JSON.stringify(provider.requests[0]!.messages[0])).toContain('[image: map.png]')
+    const { chat, messages } = (await app.bus.query('ai.chat.get', { chatId }))!
+    expect(chat.title).not.toContain('map.png')
+    expect(messages[0]!.entry).toMatchObject({ context: [{ ids: cardIds, label: cardIds[0] }] })
+  })
+
   test('a passage of the user’s material is explained in a chat of its own', async () => {
     const app = await seededApp()
     const provider = await askAi(app)

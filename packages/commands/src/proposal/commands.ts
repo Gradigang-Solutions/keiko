@@ -15,7 +15,8 @@ import {
   utf8Length,
 } from '@keiko/core'
 import { z } from 'zod'
-import { LIST_TEXT, readable } from '../ai/views.ts'
+import type { ItemOfRequest } from './dryRun.ts'
+import { faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import {
@@ -50,11 +51,16 @@ export async function currentItems(
   })
 }
 
+interface CardFront {
+  front: string
+  marked: string
+}
+
 /** @public Named in the declarations emitted for what returns it. */
 export interface ItemCards {
   itemId: string
   total: number
-  cards: (({ cardId: string } | { noteId: string }) & { front: string })[]
+  cards: (({ cardId: string } | { noteId: string }) & CardFront)[]
   nextCursor: string | null
 }
 
@@ -94,6 +100,27 @@ export interface ProposedChange {
  */
 const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
 
+export async function itemOfRequest(
+  read: ReadTables,
+  requestId: string,
+): Promise<ItemOfRequest | null> {
+  for (const proposal of await read.all('proposals')) {
+    if (proposal.status !== 'pending') continue
+    const at = proposal.items.findIndex((item) => item.requestId === requestId)
+    if (at < 0) continue
+    const item = proposal.items[at]!
+    const required = new Set(requirementsOf(proposal, item.itemId))
+    const before = proposal.items.slice(0, at)
+    return {
+      proposalId: proposal.id,
+      item,
+      earlier: before.filter((other) => other.status === 'accepted' || required.has(other)),
+      needed: before.filter((other) => required.has(other)),
+    }
+  }
+  return null
+}
+
 /** Replaces the command's `execute`, in its own run: the AI only ever calls regular commands. */
 export async function writeProposal(
   store: CommandStore,
@@ -101,15 +128,8 @@ export async function writeProposal(
   now: number,
   change: ProposedChange,
 ) {
-  // A retried call returns what it proposed the first time, while that proposal is pending: an id
-  // seen in one the user has closed is a new call that reuses it.
-  if (change.requestId) {
-    for (const proposal of await store.all('proposals')) {
-      if (proposal.status !== 'pending') continue
-      const item = proposal.items.find((i) => i.requestId === change.requestId)
-      if (item) return { proposalId: proposal.id, itemId: item.itemId }
-    }
-  }
+  const already = change.requestId ? await itemOfRequest(store, change.requestId) : null
+  if (already) return { already }
   const found = change.proposalId ? await store.get('proposals', change.proposalId) : undefined
   if (change.proposalId && found?.status !== 'pending' && !(found && change.startIfClosed)) {
     throw new CommandError('failed', `No pending proposal ${change.proposalId}`)
@@ -151,7 +171,7 @@ export async function writeProposal(
     )
   }
   await store.put('proposals', row)
-  return { proposalId: proposal.id, itemId }
+  return { already: null, proposalId: proposal.id, itemId }
 }
 
 const withItem = (
@@ -552,6 +572,14 @@ function namedIds(item: ProposalItem): { key: 'cardIds' | 'noteIds'; ids: string
   return null
 }
 
+export function heldBy(item: ProposalItem, params: unknown): string | undefined {
+  const named = namedIds(item)
+  if (!named || (params && typeof params === 'object' && named.key in params)) return undefined
+  const { length } = named.ids
+  const noun = named.key === 'cardIds' ? 'card' : 'note'
+  return `It holds ${length.toLocaleString('en')} ${noun}${length === 1 ? '' : 's'}.`
+}
+
 function shortParams(params: JsonValue): JsonValue {
   if (params === null || typeof params !== 'object' || Array.isArray(params)) return params
   return Object.fromEntries(
@@ -601,25 +629,27 @@ const proposalGet = defineQuery({
       const size = itemId ? ITEM_CARDS.page : ITEM_CARDS.first
       const from = itemId ? offset : 0
       const page = named.ids.slice(from, from + size)
-      const frontOf = async (card: CardRow | null | undefined) =>
-        card && !card.deleted ? readable((await contentOf(card)).front, LIST_TEXT) : ''
+      const frontOf = async (card: CardRow | null | undefined): Promise<CardFront> => {
+        const front = card && !card.deleted ? (await contentOf(card)).front : ''
+        return { front: readable(front, LIST_TEXT), marked: faceText(front, LIST_TEXT) }
+      }
       // A retag names notes: each shows its first card's question.
       const listed =
         named.key === 'cardIds'
           ? await Promise.all(
               (await ctx.store.getMany('cards', page)).map(async (card, i) => ({
                 cardId: page[i]!,
-                front: await frontOf(card),
+                ...(await frontOf(card)),
               })),
             )
           : await Promise.all(
               (await ctx.store.whereMany('cards', 'noteId', page)).map(async (noteCards, i) => ({
                 noteId: page[i]!,
-                front: await frontOf(
+                ...(await frontOf(
                   noteCards
                     .filter((card) => !card.deleted)
                     .toSorted((a, b) => a.createdPosition - b.createdPosition)[0],
-                ),
+                )),
               })),
             )
       cards.push({
@@ -660,7 +690,14 @@ const proposalGet = defineQuery({
           ),
           writes: draft?.writes ?? {},
           ...(draft?.error ? { fails: draft.error } : {}),
-          ...(listed ? { cards: listed } : {}),
+          ...(listed
+            ? {
+                cards: {
+                  ...listed,
+                  cards: listed.cards.map(({ marked, ...card }) => ({ ...card, front: marked })),
+                },
+              }
+            : {}),
         }
       }),
   }),

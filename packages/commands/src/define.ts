@@ -260,13 +260,13 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   prepare?(params: ParamsOut<S>, ctx: PrepareContext): Promise<P>
   /**
    * Runs in the proposal's dry run, before (`result` undefined) and after; a problem found only
-   * after refuses the call.
+   * after refuses the call. A `hidden` one is there without showing: it never refuses.
    */
   checkProposal?(
     params: ParamsOut<S>,
     result: NoInfer<R> | undefined,
     read: ReadTables,
-  ): Promise<readonly { code: string; message: string; subject?: string }[]>
+  ): Promise<readonly { code: string; message: string; subject?: string; hidden?: true }[]>
   /**
    * The params the proposal stores in place of the call's, made exact in its dry run (a search
    * becomes the cards it finds now). Never writes.
@@ -310,7 +310,7 @@ export interface QueryDefinition<Id extends string, S extends Schema, R> {
   readonly sources?: readonly ('chats' | 'history')[]
   cites?(result: R): { materialId: string; title: string } | undefined
   run(params: ParamsOut<S>, ctx: QueryContext): Promise<R>
-  forAi?(result: R): unknown
+  forAi?(result: R, actor: 'ai' | 'mcp'): unknown
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any -- erased type for the heterogeneous registry
