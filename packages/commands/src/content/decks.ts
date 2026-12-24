@@ -31,7 +31,7 @@ import { removeTopicsLeftBy } from './topics.ts'
 import { markDeleted, namedId } from './writes.ts'
 
 // A `::` path finds or makes the decks along it, as Anki's; each name trimmed and NFC.
-const deckName = z.string().transform((value, ctx) => {
+export const deckName = z.string().transform((value, ctx) => {
   const names = deckPathNames(value)
   if (names.length === 0 || names.some((name) => name.length > 100)) {
     ctx.addIssue({ code: 'custom', message: 'A deck name has 1 to 100 characters' })
@@ -144,6 +144,37 @@ const deckCreate = defineCommand({
   },
 })
 
+type Making = Pick<CommandContext, 'store' | 'ids'>
+
+const newDeckId = (ctx: Making, parentId: string | null, key: string) =>
+  namedId(
+    ctx,
+    'decks',
+    `${parentId ?? ''}/${key}`,
+    (deck) => deck.parentId === parentId && deckNameKey(deck.name) === key,
+  )
+
+export async function deckPaths(ctx: Making) {
+  const at = (parentId: string | null, name: string) => `${parentId ?? ''}/${deckNameKey(name)}`
+  const known = new Map(
+    (await liveDecks(ctx.store)).map((deck) => [at(deck.parentId, deck.name), deck.id]),
+  )
+  return async (path: string) => {
+    const missing: { name: string; parentId: string | null; deckId: string }[] = []
+    let parentId: string | null = null
+    for (const name of path.split(DECK_SEPARATOR)) {
+      let deckId = known.get(at(parentId, name))
+      if (!deckId) {
+        deckId = await newDeckId(ctx, parentId, deckNameKey(name))
+        known.set(at(parentId, name), deckId)
+        missing.push({ name, parentId, deckId })
+      }
+      parentId = deckId
+    }
+    return { deckId: parentId!, missing }
+  }
+}
+
 // Found by name within its parent, so two devices making "Spanish" agree.
 async function deckNamed(
   ctx: CommandContext,
@@ -158,14 +189,7 @@ async function deckNamed(
     (d) => !d.deleted && deckNameKey(d.name) === key,
   )
   if (same) return same
-  const deckId =
-    requested ??
-    (await namedId(
-      ctx,
-      'decks',
-      `${parentId ?? ''}/${key}`,
-      (deck) => deck.parentId === parentId && deckNameKey(deck.name) === key,
-    ))
+  const deckId = requested ?? (await newDeckId(ctx, parentId, key))
   const deck: DeckRow = {
     id: deckId,
     deleted: false,

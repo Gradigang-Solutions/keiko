@@ -1,6 +1,12 @@
 import type { JsonValue, NoteType, PreviewChange, ReadTables } from '@keiko/core'
 import { z } from 'zod'
-import { defineCommand, type Batch, type BatchItem, type BatchProblem } from '../define.ts'
+import {
+  defineCommand,
+  type Batch,
+  type BatchItem,
+  type BatchProblem,
+  type CommandContext,
+} from '../define.ts'
 import { CommandError } from '../errors.ts'
 import {
   asKept,
@@ -11,6 +17,7 @@ import {
   toldImages,
   type NoteFile,
 } from './files.ts'
+import { deckName, deckPaths } from './decks.ts'
 import { entityId, requireNote, noteTypeOf, requireNoteType, topicPath } from './lookup.ts'
 import { mediaNameFor } from './media.ts'
 import { valuesById } from './notes.ts'
@@ -30,12 +37,18 @@ const schema = z
               'To correct that note: only the fields given change, and the cards that remain keep their history.',
             ),
           deckId: entityId.optional(),
+          deck: deckName.optional(),
           noteTypeId: entityId.optional(),
           tags: z.array(topicPath).optional(),
         }),
       )
       .min(1),
     deckId: entityId.optional().describe('For the new notes that name none.'),
+    deck: deckName
+      .optional()
+      .describe(
+        'In place of deckId, here or in a note: a path (Europe::France). Each deck along it is found by name, or made in the same proposal.',
+      ),
     noteTypeId: entityId.optional().describe('For the new notes that name none.'),
     tags: z.array(topicPath).optional().describe('For the new notes that give none.'),
   })
@@ -67,11 +80,11 @@ const withFiles = (files: readonly NoteFile[]) => (files.length > 0 ? { files: [
 
 async function correction(
   read: ReadTables,
-  { noteId, fields, deckId, noteTypeId, tags }: Params['notes'][number] & { noteId: string },
+  { noteId, fields, deckId, deck, noteTypeId, tags }: Params['notes'][number] & { noteId: string },
   files: readonly NoteFile[],
 ): Promise<{ noteType: NoteType; params: JsonValue | null }> {
   const elsewhere = [
-    ...(deckId ? ['its deck with card.move'] : []),
+    ...(deckId || deck ? ['its deck with card.move'] : []),
     ...(noteTypeId ? ['its note type with note.type.set'] : []),
     ...(tags ? ['its tags with note.tags.update'] : []),
   ]
@@ -89,10 +102,21 @@ async function correction(
 
 async function expand(
   params: Params,
-  read: ReadTables,
+  ctx: Pick<CommandContext, 'store' | 'ids'>,
   sent: readonly NoteFile[] = [],
 ): Promise<Batch> {
+  const read = ctx.store
   const batch: Batch = { calls: [], problems: [] }
+  const place = () => params.notes.length + batch.calls.length
+  const along = await deckPaths(ctx)
+  const deckOf = async ({ deckId, deck }: Pick<Params, 'deckId' | 'deck'>) => {
+    if (deckId && deck) throw new CommandError('failed', 'Give deckId or deck, not both')
+    if (!deck) return deckId
+    const found = await along(deck)
+    for (const made of found.missing)
+      batch.calls.push({ at: place(), commandId: 'deck.create', params: made })
+    return found.deckId
+  }
   const available = new Map(sent.map((file) => [file.name, file]))
   const used = new Set<string>()
   const shown = new Set<string>()
@@ -116,9 +140,9 @@ async function expand(
         if (change.params) batch.calls.push({ at, commandId: 'note.update', params: change.params })
         continue
       }
-      const deckId = note.deckId ?? params.deckId
+      const deckId = await deckOf(note.deckId || note.deck ? note : params)
       const noteTypeId = note.noteTypeId ?? params.noteTypeId
-      const missing = [...(deckId ? [] : ['deckId']), ...(noteTypeId ? [] : ['noteTypeId'])]
+      const missing = [...(deckId ? [] : ['deck or deckId']), ...(noteTypeId ? [] : ['noteTypeId'])]
       if (!deckId || !noteTypeId)
         throw new CommandError('failed', `Needs ${missing.join(' and ')}, its own or the batch's`)
       const noteType = types.get(noteTypeId) ?? (await noteTypeOf(read, noteTypeId))
@@ -160,7 +184,7 @@ async function expand(
     }
     if (files.length > 0)
       batch.calls.push({
-        at: params.notes.length + batch.calls.length,
+        at: place(),
         commandId: 'noteType.update',
         params: { noteTypeId: noteType.id, files },
       })
@@ -209,6 +233,7 @@ function answer(
   retried = false,
 ): {
   noteIds: (string | null)[]
+  decksAdded?: number
   added: number
   changed: number
   unchanged?: number
@@ -221,7 +246,8 @@ function answer(
   keptInTemplates?: string[]
 } {
   const noteIds = params.notes.map((note) => note.noteId ?? null)
-  const ofNotes = items.filter((item) => item.commandId !== 'noteType.update')
+  const ofNotes = items.filter((item) => item.at < params.notes.length)
+  const decks = items.filter((item) => item.commandId === 'deck.create' && !item.leftOut).length
   const kept = ofNotes.filter((item) => !item.leftOut)
   const count = (change: 'made' | 'removed') =>
     kept.reduce((total, item) => total + cardsIn(item.preview, change), 0)
@@ -231,6 +257,7 @@ function answer(
   const known = !retried || kept.every((item) => item.preview.length > 0)
   return {
     noteIds,
+    ...(decks > 0 ? { decksAdded: decks } : {}),
     added: kept.length - changed,
     changed,
     ...(retried
@@ -248,15 +275,20 @@ const noteBatchWrite = defineCommand({
   ai: 'propose',
   looks: true,
   impact: { kind: 'note' },
-  batch: { expand: (params, ctx, files) => expand(params, ctx.store, files), answer },
+  batch: { expand: (params, ctx, files) => expand(params, ctx, files), answer },
   async execute(params, ctx) {
-    const { calls, problems } = await expand(params, ctx.store)
+    const { calls, problems } = await expand(params, ctx)
     const items: BatchItem[] = []
     const cardsOf = async (noteId: string) =>
       (await ctx.store.where('cards', 'noteId', noteId)).filter((card) => !card.deleted)
     for (const call of calls) {
       const corrected = (call.params as { noteId?: string }).noteId
       try {
+        if (call.at >= params.notes.length) {
+          await ctx.execute(call.commandId, call.params)
+          items.push({ ...call, preview: [] })
+          continue
+        }
         const before = corrected ? await cardsOf(corrected) : []
         const made = (await ctx.execute(call.commandId, call.params)) as
           { noteId: string } | undefined

@@ -52,7 +52,7 @@ export async function recordScheduleChange(
 
 // From the name, so the same thing made on two devices syncs to one row; a new id when taken.
 export async function namedId<T extends 'decks' | 'topics' | 'presets' | 'noteTypes'>(
-  ctx: CommandContext,
+  ctx: Pick<CommandContext, 'store' | 'ids'>,
   table: T,
   name: string,
   isSame: (row: Row<T>) => boolean,
