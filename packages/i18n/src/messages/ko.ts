@@ -1752,6 +1752,7 @@ export const ko: Catalog = {
   'command.noteType.template.remove': '카드 제거',
   'command.note.create': '새 노트',
   'command.note.update': '노트 저장',
+  'command.note.batch.write': '노트 쓰기',
   'command.note.tags.update': '태그 변경',
   'command.note.delete': '노트 삭제',
   'command.note.type.set': '노트 유형 바꾸기',

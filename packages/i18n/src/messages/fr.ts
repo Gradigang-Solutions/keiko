@@ -1842,6 +1842,7 @@ export const fr: Catalog = {
   'command.noteType.template.remove': 'Retirer la carte',
   'command.note.create': 'Nouvelle note',
   'command.note.update': 'Enregistrer la note',
+  'command.note.batch.write': 'Écrire des notes',
   'command.note.tags.update': 'Réétiqueter',
   'command.note.delete': 'Supprimer les notes',
   'command.note.type.set': 'Changer le type de note',

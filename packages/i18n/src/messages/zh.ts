@@ -1702,6 +1702,7 @@ export const zh: Catalog = {
   'command.noteType.template.remove': '移除卡片',
   'command.note.create': '新建笔记',
   'command.note.update': '保存笔记',
+  'command.note.batch.write': '写入笔记',
   'command.note.tags.update': '重新加标签',
   'command.note.delete': '删除笔记',
   'command.note.type.set': '更改笔记类型',

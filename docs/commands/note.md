@@ -6,6 +6,7 @@ A **note** holds the content: field values and tags (topics). Its **note type** 
 |---|---|---|---|
 | `note.create` | New note | writes, ai: propose | ⌘↵ (in form) |
 | `note.update` | Save note | writes, ai: propose | |
+| `note.batch.write` | Write notes | writes, ai: propose | |
 | `note.tags.update` | Retag notes | writes, ai: propose | |
 | `note.delete` | Delete notes | writes, confirm, ai: never | |
 | `note.type.set` | Change note type | writes, ai: propose | |
@@ -30,6 +31,7 @@ Notes:
 - Tags are normalized topic paths (`Biology :: Krebs Cycle` → `biology::krebs-cycle`). New tags create their topic and its missing ancestors, in the same undo step.
 - Deleting a note deletes its cards; deleting a note's last card deletes the note. Reviews stay and count in stats.
 - `note.type.set` changes notes all of one note type (the maps name its fields and templates; a mix is refused; notes already of the new type are left as they are). It maps fields (by name, then position, unless given) and templates (by position, unless given): a card whose template is mapped keeps its history; the others are deleted and their replacements start new. Cloze to cloze keeps each cloze number's card.
+- `note.batch.write` adds and corrects many notes at once: one naming a note corrects its fields, the others are new, and what they share (deck, note type, tags) is given once. All or nothing: a refusal lists every problem by the note's place. Proposed, each note is an item of its own (`note.create` or `note.update`); a correction that changes nothing makes none.
 - AI rewrites that keep history use `note.update`; AI splits use `note.create` + `card.suspend` on the original (see `proposal.apply`).
 - A picture, sound or video pasted or dropped into a card's field is stored on the device first, then kept as the library's media by `media.add` under its file name (or a name of its own when that name holds other content), and named where the cursor is (`![](name)`, `[sound:name]`, a video element). It uploads with the next sync.
 - A note made from a document highlight ("Make card" in the document viewer) names it as its source: the highlight's cards are that note's live cards, as they are now (a card added to the note later counts, a deleted one doesn't). Highlights whose cards were listed before notes named them keep those cards' notes.

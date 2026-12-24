@@ -15,6 +15,7 @@ import {
   utf8Length,
 } from '@keiko/core'
 import { z } from 'zod'
+import { refuseReused } from './batch.ts'
 import type { ItemOfRequest } from './dryRun.ts'
 import { faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
@@ -87,11 +88,13 @@ export interface ProposedChange {
   proposalId?: string | undefined
   startIfClosed?: boolean
   source: ProposalRow['source']
-  commandId: string
-  params: JsonValue
-  preview: PreviewChange[]
-  makes: string[]
-  requestId?: string | undefined
+  items: {
+    commandId: string
+    params: JsonValue
+    preview: PreviewChange[]
+    makes: string[]
+    requestId?: string | undefined
+  }[]
 }
 
 /**
@@ -103,9 +106,11 @@ const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
 export async function itemOfRequest(
   read: ReadTables,
   requestId: string,
+  commandId: string,
 ): Promise<ItemOfRequest | null> {
   for (const proposal of await read.all('proposals')) {
     if (proposal.status !== 'pending') continue
+    refuseReused(proposal, requestId, commandId)
     const at = proposal.items.findIndex((item) => item.requestId === requestId)
     if (at < 0) continue
     const item = proposal.items[at]!
@@ -128,8 +133,6 @@ export async function writeProposal(
   now: number,
   change: ProposedChange,
 ) {
-  const already = change.requestId ? await itemOfRequest(store, change.requestId) : null
-  if (already) return { already }
   const found = change.proposalId ? await store.get('proposals', change.proposalId) : undefined
   if (change.proposalId && found?.status !== 'pending' && !(found && change.startIfClosed)) {
     throw new CommandError('failed', `No pending proposal ${change.proposalId}`)
@@ -146,20 +149,20 @@ export async function writeProposal(
       closedAt: null,
     }
   }
-  const itemId = ids.next()
+  const itemIds = change.items.map(() => ids.next())
   const row: ProposalRow = {
     ...proposal,
     items: [
       ...proposal.items,
-      {
-        itemId,
-        ...(change.requestId ? { requestId: change.requestId } : {}),
-        commandId: change.commandId,
-        params: change.params,
-        status: 'accepted',
-        preview: change.preview,
-        makes: change.makes,
-      },
+      ...change.items.map(({ requestId, commandId, params, preview, makes }, i) => ({
+        itemId: itemIds[i]!,
+        ...(requestId ? { requestId } : {}),
+        commandId,
+        params,
+        status: 'accepted' as const,
+        preview,
+        makes,
+      })),
     ],
   }
   const bytes = utf8Length(JSON.stringify(row))
@@ -167,11 +170,11 @@ export async function writeProposal(
     const mb = (n: number) => `${Math.ceil(n / (1024 * 1024))} MB`
     throw new CommandError(
       'failed',
-      `This change would make the proposal ${mb(bytes)}, past the ${mb(MAX_PROPOSAL_BYTES)} one can hold (it syncs as one row). Narrow the query, or split the change${change.proposalId ? ' and start a new proposal' : ''}.`,
+      `This change would make the proposal ${mb(bytes)}, past the ${mb(MAX_PROPOSAL_BYTES)} one can hold (it syncs as one row). Split it, or narrow its query${change.proposalId ? ' and start a new proposal' : ''}.`,
     )
   }
   await store.put('proposals', row)
-  return { already: null, proposalId: proposal.id, itemId }
+  return { proposalId: proposal.id, itemIds }
 }
 
 const withItem = (

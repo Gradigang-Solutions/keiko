@@ -1805,6 +1805,7 @@ export const ar: Catalog = {
   'command.noteType.template.remove': 'إزالة قالب بطاقة',
   'command.note.create': 'ملاحظة جديدة',
   'command.note.update': 'حفظ الملاحظة',
+  'command.note.batch.write': 'كتابة الملاحظات',
   'command.note.tags.update': 'إعادة وسم الملاحظات',
   'command.note.delete': 'حذف الملاحظات',
   'command.note.type.set': 'غيّر نوع الملاحظة',

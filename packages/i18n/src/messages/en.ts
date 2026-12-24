@@ -820,6 +820,7 @@ export const en = {
   'command.noteType.template.remove': 'Remove card template',
   'command.note.create': 'New note',
   'command.note.update': 'Save note',
+  'command.note.batch.write': 'Write notes',
   'command.note.tags.update': 'Retag notes',
   'command.note.delete': 'Delete notes',
   'command.note.type.set': 'Change note type',

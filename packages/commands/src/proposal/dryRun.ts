@@ -108,6 +108,60 @@ export async function draftedAgain(
   return {}
 }
 
+export async function replayed(
+  run: DryRun,
+  tx: Transaction,
+  proposalId: string | undefined,
+): Promise<Map<string, string>> {
+  const given = proposalId ? await tx.get('proposals', proposalId) : undefined
+  const earlier = given?.status === 'pending' ? given : undefined
+  // A create that found the thing already there (a deck by name) returns another id; later
+  // items follow it.
+  const redirects = new Map<string, string>()
+  const included = (earlier?.items ?? []).filter((item) => item.status === 'accepted')
+  await replay(run, included, redirects)
+  return redirects
+}
+
+export async function invokeChecked(
+  run: DryRun,
+  def: AnyCommand,
+  parsed: unknown,
+  tx: Transaction,
+): Promise<unknown> {
+  // Only a problem the change brings refuses the call; one that was there before (an edit to a
+  // note that already broke a rule) doesn't.
+  const check = def.checkProposal
+  const prior = check ? await check(parsed, undefined, tx) : []
+  const made: unknown = await run.invoke(def, parsed)
+  const after = check ? await check(parsed, made, tx) : []
+  const brought = after.filter(
+    (problem) =>
+      !problem.hidden &&
+      !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
+  )
+  if (brought.length > 0)
+    throw new CommandError('failed', brought.map((problem) => problem.message).join('\n'))
+  return made
+}
+
+export function draftedItem(
+  def: AnyCommand,
+  stored: JsonValue,
+  parsed: unknown,
+  made: unknown,
+  changes: RowChange[],
+): Pick<DraftCall, 'params' | 'makes' | 'changes'> {
+  // An id it made that the call didn't choose is stored with it, so applying makes that one,
+  // which later changes name, even once an edit changes what it's made from.
+  const created = new Set(changes.filter((c) => c.before === null).map((c) => c.id))
+  return {
+    params: pinnedIds(def, stored, made, created),
+    makes: [...new Set([...created, ...returnedIdRedirects(parsed as JsonValue, made).keys()])],
+    changes,
+  }
+}
+
 /** Previewed on top of the proposal's earlier included items, so it can build on them. */
 export async function draftCall(
   run: DryRun,
@@ -117,42 +171,18 @@ export async function draftCall(
   proposalId: string | undefined,
 ): Promise<DraftCall> {
   const { result: draft } = await run.transact(async (tx) => {
-    const given = proposalId ? await tx.get('proposals', proposalId) : undefined
-    const earlier = given?.status === 'pending' ? given : undefined
-    // A create that found the thing already there (a deck by name) returns another id; later
-    // items follow it.
-    const redirects = new Map<string, string>()
-    const included = (earlier?.items ?? []).filter((item) => item.status === 'accepted')
-    await replay(run, included, redirects)
+    const redirects = await replayed(run, tx, proposalId)
     tx.step()
     // Made exact on the library as the earlier items leave it: what's stored is what applies.
     const frozen = def.freeze ? await def.freeze(parsed, run.context(def)) : null
     const stored = (frozen?.params ?? params) as JsonValue
     const redirected =
       redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
-    // Only a problem the change brings refuses the call; one that was there before (an edit to a
-    // note that already broke a rule) doesn't.
-    const check = def.checkProposal
-    const prior = check ? await check(redirected, undefined, tx) : []
-    const made = await run.invoke(def, redirected)
-    const after = check ? await check(redirected, made, tx) : []
-    const brought = after.filter(
-      (problem) =>
-        !problem.hidden &&
-        !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
-    )
-    if (brought.length > 0)
-      throw new CommandError('failed', brought.map((problem) => problem.message).join('\n'))
-    const changes = tx.step()
-    // An id it made that the call didn't choose is stored with it, so applying makes that one,
-    // which later changes name, even once an edit changes what it's made from.
-    const created = new Set(changes.filter((c) => c.before === null).map((c) => c.id))
+    const made = await invokeChecked(run, def, redirected, tx)
     return {
-      params: pinnedIds(def, stored, made, created),
+      ...draftedItem(def, stored, redirected, made, tx.step()),
       ...(frozen?.summary ? { summary: frozen.summary } : {}),
       made,
-      makes: [...new Set([...created, ...returnedIdRedirects(redirected, made).keys()])],
-      changes,
     }
   })
   return draft

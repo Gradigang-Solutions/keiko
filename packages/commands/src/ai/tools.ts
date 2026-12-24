@@ -50,6 +50,21 @@ let entries: Entry[] | undefined
 const views = new Map(
   queries.flatMap((query) => (query.forAi ? [[query.id, query.forAi] as const] : [])),
 )
+const answers = new Map(
+  commands.flatMap((command) =>
+    command.forAi ? [[command.id, command.forAi as (result: unknown) => unknown] as const] : [],
+  ),
+)
+const forModel = <T extends { result?: unknown }>(id: string, outcome: T): T => {
+  const view = answers.get(id)
+  return view && outcome.result !== undefined
+    ? { ...outcome, result: view(outcome.result) }
+    : outcome
+}
+const proposalOf = (outcome: { proposalId: string; itemId: string; items?: number }) =>
+  `proposal ${outcome.proposalId}${outcome.items ? `, ${outcome.items} change${outcome.items === 1 ? '' : 's'}` : `, item ${outcome.itemId}`}`
+const closedAs = { applied: 'the user has applied it', discarded: 'it was discarded' } as const
+
 const citing = new Map(
   queries.flatMap((query) => (query.cites ? [[query.id, query.cites] as const] : [])),
 )
@@ -168,14 +183,17 @@ export function agentTools(
       const input = entry.takesParams ? call.input : undefined
       try {
         if (entry.kind === 'query') return await readQuery(bus, entry, input, actor)
-        const outcome = await bus.call(actor, entry.id, input, {
-          // The answer's proposal, while it's pending: once closed by any route, the next change
-          // starts another.
-          ...(proposalId ? { proposalId, startIfClosed: true } : {}),
-          ...(options.chatId ? { chatId: options.chatId } : {}),
-          ...(options.task ? { task: options.task } : {}),
-          requestId: call.id,
-        })
+        const outcome = forModel(
+          entry.id,
+          await bus.call(actor, entry.id, input, {
+            // The answer's proposal, while it's pending: once closed by any route, the next change
+            // starts another.
+            ...(proposalId ? { proposalId, startIfClosed: true } : {}),
+            ...(options.chatId ? { chatId: options.chatId } : {}),
+            ...(options.task ? { task: options.task } : {}),
+            requestId: call.id,
+          }),
+        )
         if (outcome.status === 'done')
           return { content: cut(outcome.result, actor), info: { kind: 'applied' } }
         // The answer's calls never ask for a dry run.
@@ -184,8 +202,12 @@ export function agentTools(
         proposalId = outcome.proposalId
         proposed = true
         return {
-          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied yet.${found(outcome)} Later changes in this answer can build on it, and go into the same proposal.`,
-          info: { kind: 'proposed', proposalId: outcome.proposalId, itemId: outcome.itemId },
+          content: `Proposed to the user for review (${proposalOf(outcome)}); not applied yet.${found(outcome)} Later changes in this answer can build on it, and go into the same proposal.`,
+          info: {
+            kind: 'proposed',
+            proposalId: outcome.proposalId,
+            itemId: outcome.itemId,
+          },
         }
       } catch (error) {
         return refused(error)
@@ -318,20 +340,27 @@ export function mcpTools(
         if (retryId !== undefined && (typeof retryId !== 'string' || retryId === '')) {
           return { content: `${RETRY_PARAM} is your id for the change, a string.`, error: true }
         }
-        const outcome = await bus.call('mcp', entry.id, entry.takesParams ? params : undefined, {
-          ...(proposalId ? { proposalId } : {}),
-          ...(client ? { client } : {}),
-          // Kept apart from the AI's tool-call ids and other clients' ids.
-          ...(retryId ? { requestId: `mcp:${client ?? ''}:${retryId}` } : {}),
-          ...(dryRun === true ? { dryRun: true } : {}),
-        })
+        const outcome = forModel(
+          entry.id,
+          await bus.call('mcp', entry.id, entry.takesParams ? params : undefined, {
+            ...(proposalId ? { proposalId } : {}),
+            ...(client ? { client } : {}),
+            // Kept apart from the AI's tool-call ids and other clients' ids.
+            ...(retryId ? { requestId: `mcp:${client ?? ''}:${retryId}` } : {}),
+            ...(dryRun === true ? { dryRun: true } : {}),
+          }),
+        )
         if (outcome.status === 'checked')
           return {
             content: `Checked, not proposed: it would change ${changeCount(outcome.changes)}.${found(outcome)}`,
           }
         if (outcome.status === 'done') return { content: cut(outcome.result, 'mcp') }
+        if (outcome.closed)
+          return {
+            content: `Already proposed (${proposalOf(outcome)}), and ${closedAs[outcome.closed]}: nothing new was proposed.${found(outcome)}`,
+          }
         return {
-          content: `Proposed to the user for review (proposal ${outcome.proposalId}, item ${outcome.itemId}); not applied until they accept it.${found(outcome)} Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
+          content: `Proposed to the user for review (${proposalOf(outcome)}); not applied until they accept it.${found(outcome)} Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
         }
       } catch (error) {
         return refused(error)

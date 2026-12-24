@@ -11,6 +11,7 @@ import * as commandQueries from './command/queries.ts'
 import * as cardQueries from './content/cardQueries.ts'
 import * as cards from './content/cards.ts'
 import * as deckQueries from './content/deckQueries.ts'
+import * as noteBatch from './content/batch.ts'
 import * as decks from './content/decks.ts'
 import * as material from './content/material.ts'
 import * as materialQueries from './content/materialQueries.ts'
@@ -59,6 +60,7 @@ const definedCommands = [
   ...shortcut.commands,
   ...noteTypes.commands,
   ...notes.commands,
+  ...noteBatch.commands,
   ...cards.commands,
   ...decks.commands,
   ...presets.commands,

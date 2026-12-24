@@ -1820,6 +1820,7 @@ export const es: Catalog = {
   'command.noteType.template.remove': 'Quitar plantilla de tarjeta',
   'command.note.create': 'Nueva nota',
   'command.note.update': 'Guardar nota',
+  'command.note.batch.write': 'Escribir notas',
   'command.note.tags.update': 'Reetiquetar notas',
   'command.note.delete': 'Eliminar notas',
   'command.note.type.set': 'Cambiar tipo de nota',

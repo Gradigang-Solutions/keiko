@@ -1,0 +1,206 @@
+import { createUuidV7Ids } from '@keiko/core'
+import { describe, expect, test } from 'vitest'
+import { mcpTools } from '../src/index.ts'
+import { createTestApp } from '../src/testing/index.ts'
+import { seed } from './fixture.ts'
+
+async function library() {
+  const app = createTestApp({ ids: createUuidV7Ids() })
+  const ids = await seed(app)
+  const batch = async (params: unknown, options: Record<string, unknown> = {}) => {
+    const outcome = await app.bus.call('mcp', 'note.batch.write', params, options)
+    if (outcome.status !== 'proposed') throw new Error('expected a proposal')
+    return outcome as typeof outcome & { result: Record<string, unknown> & { noteIds: string[] } }
+  }
+  const refusal = (params: unknown, options: Record<string, unknown> = {}) =>
+    app.bus.call('mcp', 'note.batch.write', params, options).then(
+      () => {
+        throw new Error('expected a refusal')
+      },
+      (error: { message: string; issues: string[] }) => error,
+    )
+  return { ...app, ids, batch, refusal }
+}
+
+const basic = (front: string, more: object = {}) => ({
+  fields: { Front: front, Back: 'A' },
+  ...more,
+})
+
+describe('note.batch.write', () => {
+  test('a batch becomes one item per note, applied and undone together', async () => {
+    const { bus, store, batch } = await library()
+    const deckId = '0193a4b0-0000-7000-8000-000000000001'
+    const deck = await bus.call('mcp', 'deck.create', { name: 'Europe', color: 'green', deckId })
+    if (deck.status !== 'proposed') throw new Error('expected a proposal')
+
+    const { proposalId, result } = await batch(
+      {
+        deckId,
+        noteTypeId: 'basic',
+        tags: ['geography'],
+        notes: [basic('France?'), basic('Spain?', { tags: ['iberia'] }), basic('Italy?')],
+      },
+      { proposalId: deck.proposalId },
+    )
+
+    expect(proposalId).toBe(deck.proposalId)
+    expect(result).toMatchObject({ added: 3, changed: 0, unchanged: 0, cards: 3, cardsRemoved: 0 })
+    const { items } = await bus.query('proposal.get', { proposalId })
+    expect(items.map((item) => item.commandId)).toEqual([
+      'deck.create',
+      'note.create',
+      'note.create',
+      'note.create',
+    ])
+    expect(await bus.query('card.count', { query: 'deck:Europe' })).toBe(0)
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await bus.query('card.count', { query: 'deck:Europe' })).toBe(3)
+    expect(await bus.query('card.count', { query: 'deck:Europe tag:iberia' })).toBe(1)
+    expect(await bus.query('card.count', { query: 'deck:Europe tag:geography' })).toBe(2)
+    for (const noteId of result.noteIds)
+      expect(await store.get('notes', noteId)).toMatchObject({ deleted: false })
+    await bus.execute('app.undo')
+    expect(await bus.query('card.count', { query: '' })).toBe(5)
+  })
+
+  test('a batch adds and corrects, leaving out what is already right', async () => {
+    const { bus, ids, batch } = await library()
+
+    const { proposalId, result } = await batch({
+      deckId: ids.decks.chemistry,
+      noteTypeId: 'basic',
+      notes: [
+        { noteId: ids.notes.krebs, fields: { Back: '3 NADH' } },
+        basic('What is a base?'),
+        { noteId: ids.notes.acid, fields: { back: '7' } },
+      ],
+    })
+
+    expect(result).toMatchObject({ added: 1, changed: 1, unchanged: 1, cards: 1, cardsRemoved: 0 })
+    expect(result.noteIds).toHaveLength(3)
+    expect(result.noteIds[0]).toBe(ids.notes.krebs)
+    expect(result.noteIds[2]).toBe(ids.notes.acid)
+    expect((await bus.query('proposal.get', { proposalId })).items).toHaveLength(2)
+    await bus.execute('proposal.apply', { proposalId })
+    const face = await bus.query('card.face.get', { cardId: ids.cards.krebs })
+    expect(Object.values(face!.note.fields)).toContain('3 NADH')
+  })
+
+  test('every problem is listed by its place, and nothing is proposed', async () => {
+    const { bus, ids, refusal } = await library()
+    const deckId = ids.decks.chemistry
+
+    const { issues } = await refusal({
+      noteTypeId: 'basic',
+      notes: [
+        basic('no deck'),
+        { deckId, fields: { Fronte: 'x' } },
+        basic('fine', { deckId }),
+        { noteId: 'nope', fields: { Front: 'x' } },
+        { noteId: ids.notes.krebs, fields: { Back: 'x' }, tags: ['a'] },
+        { noteId: ids.notes.acid, fields: { Back: 'x' } },
+        { noteId: ids.notes.acid, fields: { Back: 'y' } },
+        { deckId, noteTypeId: 'cloze', fields: { Text: '{{c1::a}} and {{c2::b' } },
+      ],
+    })
+
+    const at = (i: number) => issues.filter((issue) => issue.startsWith(`notes.${i}:`)).join()
+    expect(at(0)).toContain('deckId')
+    expect(at(1)).toContain('no field "Fronte"')
+    expect(at(2)).toBe('')
+    expect(at(3)).toContain('No note nope')
+    expect(at(4)).toContain('note.tags.update')
+    expect(at(5)).toBe('')
+    expect(at(6)).toContain('notes.5')
+    expect(at(7)).toContain('c2')
+    expect(await bus.query('proposal.list', {})).toEqual([])
+  })
+
+  test('a correction is refused only for a problem it brings', async () => {
+    const { bus, ids, batch, refusal } = await library()
+    const { noteId } = await bus.execute('note.create', {
+      deckId: ids.decks.molecular,
+      noteTypeId: 'cloze',
+      fields: { Text: '{{c1::a}} and {{c2::b', 'Back Extra': '' },
+      tags: [],
+    })
+
+    const extra = { notes: [{ noteId, fields: { 'Back Extra': 'more' } }] }
+    expect((await batch(extra)).result).toMatchObject({ changed: 1 })
+    const worse = await refusal({
+      notes: [{ noteId, fields: { 'Back Extra': '', Text: '{{c1::a}} {{c3::b' } }],
+    })
+    expect(worse.issues.join()).toContain('c3')
+  })
+
+  test('a correction says how many cards it removes', async () => {
+    const { ids, batch } = await library()
+
+    const { result } = await batch({
+      notes: [{ noteId: ids.notes.cloze, fields: { Text: 'The {{c1::mitochondrion}}.' } }],
+    })
+
+    expect(result).toMatchObject({ changed: 1, cards: 0, cardsRemoved: 1 })
+  })
+
+  test('a retried batch answers with the first, applied or not', async () => {
+    const { bus, ids, batch } = await library()
+    const params = {
+      deckId: ids.decks.chemistry,
+      noteTypeId: 'basic',
+      notes: [
+        basic('One?'),
+        { noteId: ids.notes.krebs, fields: { Back: '3 NADH' } },
+        basic('Two?'),
+      ],
+    }
+    const first = await batch(params, { requestId: 'a' })
+
+    expect((await batch(params, { requestId: 'a' })).result).toEqual(first.result)
+    await bus.execute('proposal.apply', { proposalId: first.proposalId })
+    const later = await batch(params, { requestId: 'a' })
+    expect(later).toMatchObject({ proposalId: first.proposalId, closed: 'applied' })
+    expect(later.result.noteIds).toEqual(first.result.noteIds)
+    expect(await bus.query('proposal.list', { status: 'pending' })).toEqual([])
+  })
+
+  test('a request id used for another change is refused', async () => {
+    const { bus, ids, batch, refusal } = await library()
+    const shared = { deckId: ids.decks.chemistry, noteTypeId: 'basic' }
+    await batch({ ...shared, notes: [basic('One?')] }, { requestId: 'a' })
+
+    const more = await refusal({ ...shared, notes: [basic('A?'), basic('B?')] }, { requestId: 'a' })
+    expect(more.message).toContain('another change')
+    await expect(
+      bus.call('mcp', 'card.flag', { cardIds: [ids.cards.krebs], flag: 'red' }, { requestId: 'a' }),
+    ).rejects.toMatchObject({ message: expect.stringContaining('another change') as string })
+  })
+
+  test('the user can run a batch too, all or nothing, in one undo step', async () => {
+    const { bus, ids } = await library()
+    const shared = { deckId: ids.decks.chemistry, noteTypeId: 'basic' }
+
+    await expect(
+      bus.execute('note.batch.write', { ...shared, notes: [basic('A?'), { fields: { No: 'x' } }] }),
+    ).rejects.toMatchObject({ issues: [expect.stringContaining('notes.1')] })
+    expect(await bus.query('card.count', { query: '' })).toBe(5)
+    await bus.execute('note.batch.write', { ...shared, notes: [basic('A?'), basic('B?')] })
+    expect(await bus.query('card.count', { query: '' })).toBe(7)
+    await bus.execute('app.undo')
+    expect(await bus.query('card.count', { query: '' })).toBe(5)
+  })
+
+  test('a batch of 60 notes answers an agent with counts, not ids', async () => {
+    const { bus, ids } = await library()
+    const notes = (n: number) => Array.from({ length: n }, (_, i) => basic(`Q${i}?`))
+    const shared = { deckId: ids.decks.chemistry, noteTypeId: 'basic' }
+
+    const few = await mcpTools().run(bus, 'note_batch_write', { ...shared, notes: notes(2) })
+    const many = await mcpTools().run(bus, 'note_batch_write', { ...shared, notes: notes(60) })
+
+    expect(few.content).toContain('noteIds')
+    expect(many.content).not.toContain('noteIds')
+    expect(many.content).toContain('"added":60')
+  })
+})

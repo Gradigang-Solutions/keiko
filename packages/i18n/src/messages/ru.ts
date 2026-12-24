@@ -1860,6 +1860,7 @@ export const ru: Catalog = {
   'command.noteType.template.remove': 'Убрать шаблон карточки',
   'command.note.create': 'Новая запись',
   'command.note.update': 'Сохранить запись',
+  'command.note.batch.write': 'Внести записи',
   'command.note.tags.update': 'Изменить теги записей',
   'command.note.delete': 'Удалить записи',
   'command.note.type.set': 'Изменить тип записи',

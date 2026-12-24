@@ -1835,6 +1835,7 @@ export const de: Catalog = {
   'command.noteType.template.remove': 'Kartenvorlage entfernen',
   'command.note.create': 'Neue Notiz',
   'command.note.update': 'Notiz speichern',
+  'command.note.batch.write': 'Notizen schreiben',
   'command.note.tags.update': 'Neu taggen',
   'command.note.delete': 'Notizen löschen',
   'command.note.type.set': 'Notiztyp ändern',

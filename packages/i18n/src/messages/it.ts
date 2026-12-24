@@ -1825,6 +1825,7 @@ export const it: Catalog = {
   'command.noteType.template.remove': 'Rimuovi modello di scheda',
   'command.note.create': 'Nuova nota',
   'command.note.update': 'Salva nota',
+  'command.note.batch.write': 'Scrivi note',
   'command.note.tags.update': 'Ritagga le note',
   'command.note.delete': 'Elimina le note',
   'command.note.type.set': 'Cambia tipo di nota',

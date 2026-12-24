@@ -1776,6 +1776,7 @@ export const ja: Catalog = {
   'command.noteType.template.remove': 'カードを削除',
   'command.note.create': '新しいノート',
   'command.note.update': 'ノートを保存',
+  'command.note.batch.write': 'ノートを書き込む',
   'command.note.tags.update': 'タグを変更',
   'command.note.delete': 'ノートを削除',
   'command.note.type.set': 'ノートタイプを変更',
