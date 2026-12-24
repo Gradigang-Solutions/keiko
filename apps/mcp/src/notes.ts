@@ -5,17 +5,29 @@ export const WRITE_NOTES = 'note_batch_write'
 
 const LISTED_PROBLEMS = 50
 
-export const imagesParam = {
-  type: 'array',
-  description:
+const IN_TEMPLATES =
+  'Images to fetch and keep under a name the templates use: <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, send them with notes of this type (note_upload_create).'
+
+const IMAGES: Readonly<Record<string, string>> = {
+  [WRITE_NOTES]:
     'Images to fetch and keep under a name the notes\' fields use: ![](map.png) or <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, note_upload_create.',
-  items: {
-    type: 'object',
-    properties: { name: { type: 'string' }, url: { type: 'string' } },
-    required: ['name', 'url'],
-    additionalProperties: false,
-  },
+  noteType_create: IN_TEMPLATES,
+  noteType_update: IN_TEMPLATES,
 }
+
+export const imagesParam = (tool: string): object | null =>
+  IMAGES[tool]
+    ? {
+        type: 'array',
+        description: IMAGES[tool],
+        items: {
+          type: 'object',
+          properties: { name: { type: 'string' }, url: { type: 'string' } },
+          required: ['name', 'url'],
+          additionalProperties: false,
+        },
+      }
+    : null
 
 function refusal(message: string, issues: readonly string[] = []): McpOutcome {
   const more = issues.length - LISTED_PROBLEMS
@@ -33,7 +45,7 @@ const refusedImages = (problems: readonly string[]) =>
     problems,
   )
 
-export async function writeNotes({
+export async function writeWithImages({
   run,
   input,
   source,
@@ -51,7 +63,7 @@ export async function writeNotes({
   const request = requestId ? { requestId } : {}
   if (source.problems.length > 0) return refusedImages(source.problems)
   if (source.names.length === 0) return run(input, request)
-  if (!files) return refusal('This server keeps no files, so notes can’t bring images')
+  if (!files) return refusal('This server keeps no files, so nothing can bring images')
   const own = { ...request, sent: source.sent }
   const dryRun = input['dryRun'] === true
   const unread = source.names.map((name) => ({ name, hash: '0'.repeat(64), size: 0 }))

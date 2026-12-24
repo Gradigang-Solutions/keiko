@@ -1,8 +1,15 @@
-import { isFileHash, mediaNamesIn, renameMedia, type NoteType, type ReadTables } from '@keiko/core'
+import {
+  isFileHash,
+  mediaNamesIn,
+  renameMedia,
+  type NoteType,
+  type NoteTypeTemplate,
+  type ReadTables,
+} from '@keiko/core'
 import { z } from 'zod'
 import type { CommandContext } from '../define.ts'
 import { withoutCode } from './checks.ts'
-import { keepMedia, mediaName, mediaNameFor } from './media.ts'
+import { hasMedia, keepMedia, mediaName, mediaNameFor } from './media.ts'
 
 const noteFile = z.object({
   name: mediaName,
@@ -60,6 +67,54 @@ export const keepFiles = (ctx: CommandContext, values: Values, files: readonly N
 
 export const asKept = (read: ReadTables, values: Values, files: readonly NoteFile[]) =>
   renamed(values, files, async ({ name, hash }) => (await mediaNameFor(read, name, hash)).name)
+
+export interface ToldImages {
+  unusedImages?: string[]
+  missingImages?: string[]
+}
+
+export const toldImages = (unused: string[], missing: string[]): ToldImages => ({
+  ...(unused.length > 0 ? { unusedImages: unused } : {}),
+  ...(missing.length > 0 ? { missingImages: missing } : {}),
+})
+
+const sidesOf = (templates: readonly NoteTypeTemplate[]): Values =>
+  Object.fromEntries(
+    templates.flatMap(({ id, front, back }) => [
+      [`front ${id}`, front],
+      [`back ${id}`, back],
+    ]),
+  )
+
+const byName = (files: readonly NoteFile[]) => new Map(files.map((file) => [file.name, file]))
+
+export const filesInTemplates = (
+  templates: readonly NoteTypeTemplate[],
+  files: readonly NoteFile[],
+): NoteFile[] => filesNamed(sidesOf(templates), byName(files)).files
+
+export async function keepTemplateFiles<T extends NoteTypeTemplate>(
+  ctx: CommandContext,
+  templates: readonly T[],
+  sent: readonly NoteFile[] = [],
+): Promise<{ templates: T[]; told: ToldImages }> {
+  const { values, files } = filesNamed(sidesOf(templates), byName(sent))
+  const kept = await keepFiles(ctx, values, files)
+  const missing: string[] = []
+  for (const name of namesIn(kept))
+    if (!name.includes('{{') && !(await hasMedia(ctx.store, name))) missing.push(name)
+  return {
+    templates: templates.map((template) => ({
+      ...template,
+      front: kept[`front ${template.id}`]!,
+      back: kept[`back ${template.id}`]!,
+    })),
+    told: toldImages(
+      sent.filter((file) => !files.includes(file)).map(({ name }) => name),
+      missing,
+    ),
+  }
+}
 
 const SHOWN =
   /\[sound:([^\]]+)\]|<(?:img|audio|video|source|image)\b[^<>]*?\b(?:src|href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>]+)/gi

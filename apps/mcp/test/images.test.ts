@@ -101,6 +101,27 @@ describe('images by address', () => {
     expect(await proposals()).toEqual([])
   })
 
+  test('a note type brings the images its templates show', async () => {
+    const net = fakeNet({ 'https://pictures.example/blank.png': png('blank') })
+    const { client, stored, proposals } = await connectTo({ net })
+    const create = (url: string) =>
+      client.callTool({
+        name: 'noteType_create',
+        arguments: {
+          name: 'Region',
+          fields: [{ name: 'Name' }],
+          templates: [{ name: 'Map', front: '<img src="blank.png">{{Name}}', back: '{{Name}}!' }],
+          images: [{ name: 'blank.png', url }],
+        },
+      })
+    expect((await create('https://pictures.example/gone.png')).isError).toBe(true)
+    expect(await proposals()).toHaveLength(0)
+    expect(textOf(await create('https://pictures.example/blank.png'))).toContain('Proposed')
+    expect(stored.size).toBe(1)
+    const [proposal] = await proposals()
+    expect(proposal!.items[0]!.params).toMatchObject({ files: [{ name: 'blank.png' }] })
+  })
+
   test('hostile images are told apart at once, and none that could run script is kept', async () => {
     const svg = (inside: string, before = '') =>
       new TextEncoder().encode(`${before}<svg xmlns="http://www.w3.org/2000/svg">${inside}</svg>`)

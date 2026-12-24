@@ -10,6 +10,14 @@ export const mediaName = z
 
 const mediaId = (name: string) => derivedId(`media:${name}`)
 
+export async function hasMedia(read: ReadTables, name: string): Promise<boolean> {
+  for (const known of new Set([name, name.normalize('NFC')])) {
+    const row = await read.get('media', mediaId(known))
+    if (row && !row.deleted) return true
+  }
+  return false
+}
+
 // A name already holding other content gets a unique one, as Anki does.
 export async function mediaNameFor(
   read: ReadTables,

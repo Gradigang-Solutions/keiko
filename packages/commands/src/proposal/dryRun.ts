@@ -163,6 +163,14 @@ export function draftedItem(
   }
 }
 
+function withoutUnused(params: JsonValue, made: unknown): JsonValue {
+  const unused = (made as { unusedImages?: string[] } | undefined)?.unusedImages
+  if (!unused || !params || typeof params !== 'object' || Array.isArray(params)) return params
+  const { files, ...rest } = params as { files?: { name: string }[] }
+  const used = (files ?? []).filter(({ name }) => !unused.includes(name))
+  return { ...rest, ...(used.length > 0 ? { files: used } : {}) } as JsonValue
+}
+
 /** Previewed on top of the proposal's earlier included items, so it can build on them. */
 export async function draftCall(
   run: DryRun,
@@ -180,7 +188,7 @@ export async function draftCall(
     const redirected =
       redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
     const made = await invokeChecked(run, def, redirected, tx)
-    const drafted = draftedItem(def, stored, redirected, made, tx.step())
+    const drafted = draftedItem(def, withoutUnused(stored, made), redirected, made, tx.step())
     const found = def.looks ? await cardProblems(tx, drafted.changes) : {}
     return {
       ...drafted,

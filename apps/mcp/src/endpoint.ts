@@ -17,7 +17,7 @@ import { addressedImages, type ImageFiles } from './images.ts'
 import type { McpLibraries } from './libraries.ts'
 import { createPreviewPage, previewCards, previewTool, type Previews } from './preview.ts'
 import { BUSY, createLink, createUploads, uploadTool, type Uploads } from './upload.ts'
-import { imagesParam, WRITE_NOTES, writeNotes } from './notes.ts'
+import { imagesParam, WRITE_NOTES, writeWithImages } from './notes.ts'
 
 const SLOW_MS = 5_000
 
@@ -75,10 +75,12 @@ function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<stri
   }
 }
 
-const withParam = (schema: Record<string, unknown>, name: string, param: object) => ({
-  ...schema,
-  properties: { ...(schema['properties'] as object), [name]: param },
-})
+function withImages(tool: string, schema: Record<string, unknown>) {
+  const images = imagesParam(tool)
+  return images
+    ? { ...schema, properties: { ...(schema['properties'] as object), images } }
+    : schema
+}
 
 // The chats are the in-app assistant's, kept outside the library.
 const leftOut = new Set(
@@ -140,13 +142,13 @@ export function createMcpEndpoint(options: {
   const sending = new Set<string>()
 
   async function callTool(caller: McpCaller, name: string, given: Record<string, unknown>) {
-    if (name !== WRITE_NOTES || !files) return runTool(caller, name, given)
+    if (!imagesParam(name) || !files) return runTool(caller, name, given)
     const { images, ...input } = given
     const { userId } = caller.account
     if (images !== undefined && sending.has(userId)) return { content: BUSY, error: true }
     if (images !== undefined) sending.add(userId)
     try {
-      return await writeNotes({
+      return await writeWithImages({
         run: (params, own) => runTool(caller, name, params, own),
         input,
         source: addressedImages(images, net),
@@ -168,11 +170,7 @@ export function createMcpEndpoint(options: {
         tool.name,
         {
           description: tool.description,
-          inputSchema: asIs(
-            tool.name === WRITE_NOTES && files
-              ? withParam(tool.inputSchema, 'images', imagesParam)
-              : tool.inputSchema,
-          ),
+          inputSchema: asIs(files ? withImages(tool.name, tool.inputSchema) : tool.inputSchema),
           annotations: {
             readOnlyHint: tool.readOnly,
             destructiveHint: false,
@@ -253,7 +251,7 @@ export function createMcpEndpoint(options: {
         net,
         sending,
         write: (caller, input, source, requestId) =>
-          writeNotes({
+          writeWithImages({
             run: (params, own) => runTool(caller, WRITE_NOTES, params, own),
             input,
             source,

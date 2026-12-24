@@ -91,6 +91,9 @@ export function validateParams(
 
 const isInternal = (schema: z.ZodType) => schema.meta()?.['internal'] === true
 
+export const takesFiles = (def: { schema?: z.ZodType | undefined }) =>
+  def.schema instanceof z.ZodObject && 'files' in def.schema.shape
+
 export function refuseInternal(
   def: { id: string; schema?: z.ZodType | undefined },
   params: unknown,

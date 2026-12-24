@@ -2,8 +2,16 @@ import type { JsonValue, NoteType, PreviewChange, ReadTables } from '@keiko/core
 import { z } from 'zod'
 import { defineCommand, type Batch, type BatchItem, type BatchProblem } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { asKept, filesNamed, imagesShown, type NoteFile } from './files.ts'
+import {
+  asKept,
+  filesInTemplates,
+  filesNamed,
+  imagesShown,
+  toldImages,
+  type NoteFile,
+} from './files.ts'
 import { entityId, requireNote, noteTypeOf, requireNoteType, topicPath } from './lookup.ts'
+import { mediaNameFor } from './media.ts'
 import { valuesById } from './notes.ts'
 
 const LISTED_PROBLEMS = 50
@@ -102,6 +110,7 @@ async function expand(
           throw new CommandError('failed', `The same note as notes.${first}: give it once`)
         corrected.set(note.noteId, at)
         const change = await correction(read, { ...note, noteId: note.noteId, fields }, files)
+        types.set(change.noteType.id, change.noteType)
         see(change.noteType, fields)
         if (change.params) batch.calls.push({ at, commandId: 'note.update', params: change.params })
         continue
@@ -132,6 +141,23 @@ async function expand(
       batch.problems.push(problemOf(at, error))
     }
   }
+  const inNotes = new Set(used)
+  for (const noteType of available.size > 0 ? types.values() : []) {
+    if (noteType.builtIn) continue
+    const files: NoteFile[] = []
+    for (const file of filesInTemplates(noteType.templates, sent)) {
+      used.add(file.name)
+      const { name, held } = await mediaNameFor(read, file.name, file.hash)
+      const free = name === file.name
+      if (free ? !held : !inNotes.has(file.name)) files.push(file)
+    }
+    if (files.length > 0)
+      batch.calls.push({
+        at: params.notes.length + batch.calls.length,
+        commandId: 'noteType.update',
+        params: { noteTypeId: noteType.id, files },
+      })
+  }
   const unknown = [...shown].filter((name) => !available.has(name))
   const known = new Set(
     unknown.length > 0
@@ -140,10 +166,7 @@ async function expand(
   )
   const unusedImages = [...available.keys()].filter((name) => !used.has(name))
   const missingImages = unknown.filter((name) => !known.has(name))
-  batch.told = {
-    ...(unusedImages.length > 0 ? { unusedImages } : {}),
-    ...(missingImages.length > 0 ? { missingImages } : {}),
-  }
+  batch.told = { ...toldImages(unusedImages, missingImages) }
   return batch
 }
 
@@ -172,7 +195,8 @@ function answer(
   missingImages?: string[]
 } {
   const noteIds = params.notes.map((note) => note.noteId ?? null)
-  const kept = items.filter((item) => !item.leftOut)
+  const ofNotes = items.filter((item) => item.commandId !== 'noteType.update')
+  const kept = ofNotes.filter((item) => !item.leftOut)
   const count = (change: 'made' | 'removed') =>
     kept.reduce((total, item) => total + cardsIn(item.preview, change), 0)
   for (const { at, params: made } of kept)
@@ -184,7 +208,7 @@ function answer(
     added: kept.length - changed,
     changed,
     ...(retried
-      ? { leftOut: items.length - kept.length }
+      ? { leftOut: ofNotes.length - kept.length }
       : { unchanged: params.notes.filter((note) => note.noteId !== undefined).length - changed }),
     ...(known ? { cards: count('made'), cardsRemoved: count('removed') } : {}),
   }
