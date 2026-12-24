@@ -64,7 +64,7 @@ export function ProposalReview({
           <div className="flex-1 overflow-y-auto px-5 py-3">
             <CommandLog proposal={data.proposal} />
           </div>
-        ) : data.impact.deck ? (
+        ) : data.impact.decks.length > 0 ? (
           <div className="flex-1 overflow-y-auto px-5 py-3">
             <DeckProposal proposal={data.proposal} impact={data.impact} onBrowse={browse} />
           </div>

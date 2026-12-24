@@ -2015,6 +2015,15 @@ export const ru: Catalog = {
   'ask.deck.unchecked': 'Снятые ({count})',
   'ask.deck.noCards': 'Здесь нет карточек.',
   'ask.deck.otherChanges': 'Другие изменения',
+  'ask.deck.newDeck': 'Новая колода',
+  'ask.deck.newCards':
+    '{count, plural, one {# новая карточка} few {# новые карточки} many {# новых карточек} other {# новой карточки}}',
+  'ask.deck.hasCards':
+    '{count, plural, one {уже # карточка} few {уже # карточки} many {уже # карточек} other {уже # карточки}}',
+  'ask.deck.leaveOut': 'Исключить {name}',
+  'ask.deck.putBack': 'Включить {name}',
+  'ask.note.removesCards':
+    '{count, plural, one {Удаляет # карточку} few {Удаляет # карточки} many {Удаляет # карточек} other {Удаляет # карточки}}',
   'ask.deck.summary':
     '{cards, plural, one {# карточка} few {# карточки} many {# карточек} other {# карточки}} · {topics, plural, =0 {без новых тем} one {# новая тема} few {# новые темы} many {# новых тем} other {# новой темы}}{documents, plural, =0 {} one { · # документ} few { · # документа} many { · # документов} other { · # документа}}',
   'ask.deck.discard': 'Отказаться',

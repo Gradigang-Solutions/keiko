@@ -1973,6 +1973,12 @@ export const es: Catalog = {
   'ask.deck.unchecked': 'Desmarcadas ({count})',
   'ask.deck.noCards': 'No hay tarjetas aquí.',
   'ask.deck.otherChanges': 'Otros cambios',
+  'ask.deck.newDeck': 'Mazo nuevo',
+  'ask.deck.newCards': '{count, plural, one {# tarjeta nueva} other {# tarjetas nuevas}}',
+  'ask.deck.hasCards': '{count, plural, one {tiene # tarjeta} other {tiene # tarjetas}}',
+  'ask.deck.leaveOut': 'Excluir {name}',
+  'ask.deck.putBack': 'Incluir {name}',
+  'ask.note.removesCards': '{count, plural, one {Elimina # tarjeta} other {Elimina # tarjetas}}',
   'ask.deck.summary':
     '{cards, plural, one {# tarjeta} other {# tarjetas}} · {topics, plural, =0 {ningún tema nuevo} one {# tema nuevo} other {# temas nuevos}}{documents, plural, =0 {} one { · # documento} other { · # documentos}}',
   'ask.deck.discard': 'Descartar',

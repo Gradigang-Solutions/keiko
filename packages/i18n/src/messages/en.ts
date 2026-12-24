@@ -2056,6 +2056,12 @@ export const en = {
   'ask.deck.unchecked': 'Unchecked {count}',
   'ask.deck.noCards': 'No cards here.',
   'ask.deck.otherChanges': 'Other changes',
+  'ask.deck.newDeck': 'New deck',
+  'ask.deck.newCards': '{count, plural, one {# new card} other {# new cards}}',
+  'ask.deck.hasCards': '{count, plural, one {has # card} other {has # cards}}',
+  'ask.deck.leaveOut': 'Leave out {name}',
+  'ask.deck.putBack': 'Include {name}',
+  'ask.note.removesCards': '{count, plural, one {Removes # card} other {Removes # cards}}',
   'ask.deck.summary':
     '{cards, plural, one {# card} other {# cards}} · {topics, plural, =0 {no new topic} one {# new topic} other {# new topics}}{documents, plural, =0 {} one { · # document} other { · # documents}}',
   'ask.deck.discard': 'Discard',

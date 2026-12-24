@@ -1905,6 +1905,12 @@ export const ko: Catalog = {
   'ask.deck.unchecked': '선택 해제 {count}',
   'ask.deck.noCards': '카드가 없습니다.',
   'ask.deck.otherChanges': '기타 변경 사항',
+  'ask.deck.newDeck': '새 덱',
+  'ask.deck.newCards': '{count, plural, other {새 카드 #장}}',
+  'ask.deck.hasCards': '{count, plural, other {기존 카드 #장}}',
+  'ask.deck.leaveOut': '{name} 제외',
+  'ask.deck.putBack': '{name} 포함',
+  'ask.note.removesCards': '{count, plural, other {카드 #장 삭제}}',
   'ask.deck.summary':
     '{cards, plural, other {카드 #장}} · {topics, plural, =0 {새 주제 없음} other {새 주제 #개}}{documents, plural, =0 {} other { · 문서 #개}}',
   'ask.deck.discard': '버리기',

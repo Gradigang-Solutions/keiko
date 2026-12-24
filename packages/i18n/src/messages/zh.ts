@@ -1854,6 +1854,12 @@ export const zh: Catalog = {
   'ask.deck.unchecked': '未勾选（{count}）',
   'ask.deck.noCards': '这里没有卡片。',
   'ask.deck.otherChanges': '其他更改',
+  'ask.deck.newDeck': '新卡组',
+  'ask.deck.newCards': '{count, plural, other {# 张新卡片}}',
+  'ask.deck.hasCards': '{count, plural, other {已有 # 张卡片}}',
+  'ask.deck.leaveOut': '排除 {name}',
+  'ask.deck.putBack': '包含 {name}',
+  'ask.note.removesCards': '{count, plural, other {移除 # 张卡片}}',
   'ask.deck.summary':
     '{cards, plural, other {# 张卡片}} · {topics, plural, =0 {没有新主题} other {# 个新主题}}{documents, plural, =0 {} other { · # 份文档}}',
   'ask.deck.discard': '放弃',

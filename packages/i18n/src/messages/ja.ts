@@ -1930,6 +1930,12 @@ export const ja: Catalog = {
   'ask.deck.unchecked': '除外（{count}）',
   'ask.deck.noCards': 'カードはありません。',
   'ask.deck.otherChanges': 'その他の変更',
+  'ask.deck.newDeck': '新しいデッキ',
+  'ask.deck.newCards': '{count, plural, other {新しいカード#枚}}',
+  'ask.deck.hasCards': '{count, plural, other {既存のカード#枚}}',
+  'ask.deck.leaveOut': '{name}を除外',
+  'ask.deck.putBack': '{name}を含める',
+  'ask.note.removesCards': '{count, plural, other {カード#枚を削除}}',
   'ask.deck.summary':
     '{cards, plural, other {#枚のカード}} · {topics, plural, =0 {新しいトピックなし} other {新しいトピック#件}}{documents, plural, =0 {} other { · 資料#件}}',
   'ask.deck.discard': '破棄',

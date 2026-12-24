@@ -1989,6 +1989,12 @@ export const de: Catalog = {
   'ask.deck.unchecked': 'Abgewählt ({count})',
   'ask.deck.noCards': 'Hier sind keine Karten.',
   'ask.deck.otherChanges': 'Weitere Änderungen',
+  'ask.deck.newDeck': 'Neuer Stapel',
+  'ask.deck.newCards': '{count, plural, one {# neue Karte} other {# neue Karten}}',
+  'ask.deck.hasCards': '{count, plural, one {enthält # Karte} other {enthält # Karten}}',
+  'ask.deck.leaveOut': '{name} auslassen',
+  'ask.deck.putBack': '{name} einschließen',
+  'ask.note.removesCards': '{count, plural, one {Entfernt # Karte} other {Entfernt # Karten}}',
   'ask.deck.summary':
     '{cards, plural, one {# Karte} other {# Karten}} · {topics, plural, =0 {kein neues Thema} one {# neues Thema} other {# neue Themen}}{documents, plural, =0 {} one { · # Dokument} other { · # Dokumente}}',
   'ask.deck.discard': 'Verwerfen',

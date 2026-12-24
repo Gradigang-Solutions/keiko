@@ -10,6 +10,7 @@ import { useDetail, useHeadline } from '../../../hooks/useDescribe'
 import { useToggle } from '../../../hooks/useProposal'
 import { AffectedCards } from './AffectedCards'
 import { ItemHeader } from './ItemHeader'
+import { NoteChanges } from './NoteChanges'
 import { NoteEdit } from './NoteEdit'
 import { NoteTags } from './NoteTags'
 
@@ -57,11 +58,6 @@ export function ItemView({
         <NoteEdit proposal={proposal} item={item} onDone={() => setEditing(false)} />
       ) : (
         <div className={cn(rejected && 'opacity-50')}>
-          {fields?.before && (
-            <div className="border-b border-line-soft px-4 py-2.5">
-              <MarkdownView source={fields.before[0] ?? ''} size="lead" tone="struck" />
-            </div>
-          )}
           <div className="flex gap-3 px-4 py-2.5">
             <Checkbox
               checked={!rejected}
@@ -71,7 +67,9 @@ export function ItemView({
               className="mt-1"
             />
             <div className={cn('flex min-w-0 flex-1 flex-col gap-1', rejected && 'line-through')}>
-              {fields ? (
+              {fields && fields.changed.length > 0 ? (
+                <NoteChanges note={fields} />
+              ) : fields ? (
                 <>
                   <MarkdownView source={fields.after[0] ?? ''} size="lead" tone="strong" />
                   {fields.after

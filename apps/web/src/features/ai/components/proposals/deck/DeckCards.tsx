@@ -1,27 +1,26 @@
-import type { ProposalItem, ProposalRow } from '@keiko/core'
-import { Checkbox } from '@keiko/ui-web/components/checkbox'
+import type { ProposalRow } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { Pencil } from 'lucide-react'
-import { useState } from 'react'
-import { IconButton } from '@/shared/ui/buttons/IconButton'
-import { MarkdownView } from '@/shared/ui/MarkdownView'
+import { useMemo, useState } from 'react'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
-import { Panel } from '@/shared/ui/panel/Panel'
 import { Section } from '@/shared/ui/panel/Section'
-import { ListRow } from '@/shared/ui/rows/ListRow'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { NoteEdit } from '../items/NoteEdit'
 import type { Impact } from '../../../lib/types'
-import { useToggle } from '../../../hooks/useProposal'
-import { isCard } from '../../../lib/deckItems'
+import { DeckNotes } from './DeckNotes'
 
 export function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact }) {
   const t = useT()
   const [only, setOnly] = useState<'all' | 'unchecked'>('all')
-  const notes = new Set(impact.items.filter(isCard).map((item) => item.itemId))
-  const cards = proposal.items.filter((item) => notes.has(item.itemId))
-  const unchecked = cards.filter((item) => item.status === 'rejected')
-  const shown = only === 'all' ? cards : unchecked
+  const items = useMemo(
+    () => new Map(proposal.items.map((item) => [item.itemId, item])),
+    [proposal.items],
+  )
+  const effects = useMemo(
+    () => new Map(impact.items.map((item) => [item.itemId, item])),
+    [impact.items],
+  )
+  const notes = impact.decks.flatMap((deck) => [...deck.added, ...deck.corrected])
+  const unchecked = notes.filter((id) => items.get(id)?.status === 'rejected').length
+  const count = { all: notes.length, unchecked }
   return (
     <Section
       title={t('ask.deck.cards')}
@@ -39,80 +38,29 @@ export function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact:
               onClick={() => setOnly(filter)}
             >
               {t(filter === 'all' ? 'ask.deck.all' : 'ask.deck.unchecked', {
-                count: filter === 'all' ? cards.length : unchecked.length,
+                count: count[filter],
               })}
             </button>
           ))}
         </div>
       }
     >
-      {shown.length === 0 ? (
+      {(only === 'unchecked' ? unchecked : impact.decks.length) === 0 ? (
         <EmptyNote align="start">{t('ask.deck.noCards')}</EmptyNote>
       ) : (
-        <Panel as="ul" clip="hidden" size="sm">
-          {shown.map((item) => (
-            <CardRow
-              key={item.itemId}
+        <div className="flex flex-col gap-5">
+          {impact.decks.map((deck) => (
+            <DeckNotes
+              key={deck.deckId}
               proposal={proposal}
-              item={item}
-              impact={impact.items.find((entry) => entry.itemId === item.itemId)}
+              deck={deck}
+              items={items}
+              effects={effects}
+              uncheckedOnly={only === 'unchecked'}
             />
           ))}
-        </Panel>
+        </div>
       )}
     </Section>
-  )
-}
-
-function CardRow({
-  proposal,
-  item,
-  impact,
-}: {
-  proposal: ProposalRow
-  item: ProposalItem
-  impact: Impact['items'][number] | undefined
-}) {
-  const t = useT()
-  const toggle = useToggle(proposal.id)
-  const [editing, setEditing] = useState(false)
-  const pending = proposal.status === 'pending'
-  const rejected = item.status === 'rejected'
-  const fields = impact?.note?.after ?? []
-  const tags = ((item.params as { tags?: unknown }).tags ?? []) as string[]
-  if (editing)
-    return (
-      <ListRow as="li">
-        <NoteEdit proposal={proposal} item={item} onDone={() => setEditing(false)} />
-      </ListRow>
-    )
-  return (
-    <ListRow as="li" className="flex gap-3 px-3.5 py-2.5">
-      <Checkbox
-        checked={!rejected}
-        disabled={!pending}
-        aria-label={t(rejected ? 'ask.include' : 'ask.reject')}
-        onCheckedChange={() => toggle(item)}
-        className="mt-1"
-      />
-      <div className={cn('flex min-w-0 flex-1 flex-col gap-1', rejected && 'opacity-50')}>
-        <MarkdownView source={fields[0] ?? ''} size="lead" tone="strong" />
-        {fields
-          .slice(1)
-          .map((value, i) =>
-            value ? <MarkdownView key={i} source={value} size="ui" tone="muted" /> : null,
-          )}
-        {tags.length > 0 && (
-          <span dir="ltr" className="self-start font-mono text-caption text-ink-4">
-            {tags.join(' ')}
-          </span>
-        )}
-      </div>
-      {pending && (
-        <IconButton size="sm" label={t('ask.edit')} onClick={() => setEditing(true)}>
-          <Pencil />
-        </IconButton>
-      )}
-    </ListRow>
   )
 }

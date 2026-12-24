@@ -1978,6 +1978,12 @@ export const it: Catalog = {
   'ask.deck.unchecked': 'Deselezionate ({count})',
   'ask.deck.noCards': 'Nessuna scheda qui.',
   'ask.deck.otherChanges': 'Altre modifiche',
+  'ask.deck.newDeck': 'Nuovo mazzo',
+  'ask.deck.newCards': '{count, plural, one {# nuova scheda} other {# nuove schede}}',
+  'ask.deck.hasCards': '{count, plural, one {contiene # scheda} other {contiene # schede}}',
+  'ask.deck.leaveOut': 'Escludi {name}',
+  'ask.deck.putBack': 'Includi {name}',
+  'ask.note.removesCards': '{count, plural, one {Rimuove # scheda} other {Rimuove # schede}}',
   'ask.deck.summary':
     '{cards, plural, one {# scheda} other {# schede}} · {topics, plural, =0 {nessun nuovo argomento} one {# nuovo argomento} other {# nuovi argomenti}}{documents, plural, =0 {} one { · # documento} other { · # documenti}}',
   'ask.deck.discard': 'Scarta',

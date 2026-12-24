@@ -20,7 +20,8 @@ export function ProposalActions({
   const t = useT()
   const run = useRun()
   const long = useLongChanges()
-  if (impact.deck) return <DeckActions proposal={proposal} deck={impact.deck} />
+  if (impact.deck && impact.decks.length <= 1)
+    return <DeckActions proposal={proposal} deck={impact.deck} />
   if (proposal.status !== 'pending') return null
   const accepted = proposal.items.filter((item) => item.status === 'accepted').length
   return (

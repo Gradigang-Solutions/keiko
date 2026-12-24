@@ -1,17 +1,24 @@
 import { DEFAULT_DECK_COLOR, type DeckColor, type ProposalRow } from '@keiko/core'
 import { Input } from '@keiko/ui-web/components/input'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { DeckSelect } from '@/features/decks'
 import { FormField } from '@/shared/ui/forms/FormField'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import type { DeckImpact } from '../../../lib/types'
+import type { DeckSection } from '../../../lib/types'
 
-export function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: DeckImpact }) {
+export function DeckFields({
+  proposal,
+  deck,
+}: {
+  proposal: ProposalRow
+  deck: DeckSection & { itemId: string }
+}) {
   const t = useT()
   const run = useRun()
   const item = proposal.items.find((i) => i.itemId === deck.itemId)
   const params = (item?.params ?? {}) as { parentId?: string | null; color?: DeckColor }
+  const id = useId()
   const [name, setName] = useState(deck.name)
   useEffect(() => setName(deck.name), [deck.name])
   const pending = proposal.status === 'pending'
@@ -23,9 +30,9 @@ export function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: De
   }
   return (
     <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-      <FormField label={t('ask.deck.name')} htmlFor="deck-proposal-name">
+      <FormField label={t('ask.deck.name')} htmlFor={`${id}-name`}>
         <Input
-          id="deck-proposal-name"
+          id={`${id}-name`}
           dir="auto"
           value={name}
           maxLength={100}
@@ -37,10 +44,10 @@ export function DeckFields({ proposal, deck }: { proposal: ProposalRow; deck: De
           }}
         />
       </FormField>
-      <FormField label={t('ask.deck.inside')} htmlFor="deck-proposal-parent">
+      <FormField label={t('ask.deck.inside')} htmlFor={`${id}-parent`}>
         {pending ? (
           <DeckSelect
-            id="deck-proposal-parent"
+            id={`${id}-parent`}
             value={params.parentId ?? null}
             none={t('newDeck.topLevel')}
             onChange={(parentId) =>
