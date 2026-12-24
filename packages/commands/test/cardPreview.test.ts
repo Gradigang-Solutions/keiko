@@ -113,6 +113,33 @@ describe('the cards of a preview', () => {
     })
   })
 
+  test('a small edit to a note type is proposed as the whole text it leaves', async () => {
+    const { bus, noteTypeId, propose } = await library()
+    await bus.execute('noteType.update', { noteTypeId, css: '.a{color:red}\n.b{color:red}' })
+    const edits = [
+      { find: '.b{color:red}', replace: '.b{color:$&}' },
+      { template: 'Region', find: '{{Capital}}', replace: '<b>{{Capital}}</b>' },
+    ]
+    const { proposalId } = await propose('noteType.update', { noteTypeId, edits })
+    const { items } = await bus.query('proposal.get', { proposalId })
+    expect(items[0]!.params).toEqual({
+      noteTypeId,
+      css: '.a{color:red}\n.b{color:$&}',
+      templates: [{ template: 'Region', front: '<b>{{Capital}}</b>' }],
+    })
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await bus.execute('noteType.update', { noteTypeId, edits })).toMatchObject({
+      restyled: 0,
+    })
+    for (const [find, says] of [
+      ['color:', '2 times'],
+      ['.c', 'not in'],
+    ] as const)
+      await expect(
+        propose('noteType.update', { noteTypeId, edits: [{ find, replace: 'x' }] }),
+      ).rejects.toMatchObject({ message: expect.stringContaining(says) })
+  })
+
   test('a file no one sent is a problem, wherever it is named', async () => {
     const { bus, batch, propose, noteTypeId } = await library()
     const { proposalId } = await batch([
