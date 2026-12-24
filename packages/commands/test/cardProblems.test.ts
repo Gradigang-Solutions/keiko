@@ -1,0 +1,130 @@
+import { describe, expect, test } from 'vitest'
+import { createTestApp } from '@keiko/commands/testing'
+
+type Field = { name: string; format?: 'markdown' | 'html' }
+
+async function library() {
+  const app = createTestApp()
+  const { deckId } = await app.bus.execute('deck.create', { name: 'Europe', color: 'green' })
+  const made = async (id: string, params: unknown, proposalId?: string) => {
+    const outcome = (await app.bus.call('mcp', id as never, params as never, {
+      client: 'Claude',
+      ...(proposalId ? { proposalId } : {}),
+    })) as { proposalId: string; result: Record<string, unknown> & { problems?: Problem[] } }
+    return { proposalId: outcome.proposalId, ...outcome.result }
+  }
+  const typeOf = async (front: string, back: string, fields: Field[], css = '') =>
+    (
+      await app.bus.execute('noteType.create', {
+        name: `Type ${front} ${back} ${css}`.slice(0, 60),
+        fields,
+        templates: [{ name: 'Map', front, back }],
+        css,
+      })
+    ).noteTypeId
+  const note = async (noteTypeId: string, fields: Record<string, string>) =>
+    (await made('note.create', { deckId, noteTypeId, fields, tags: [] })).problems
+  return { ...app, deckId, made, typeOf, note }
+}
+
+interface Problem {
+  problem: string
+  noteType: string
+  template?: string
+  cards?: number
+  noteIds?: string[]
+}
+
+const PLACE: Field[] = [{ name: 'Name' }, { name: 'Path', format: 'html' }]
+const map = (path: string) => `<svg viewBox="0 0 9 9">${path}</svg>`
+
+describe('problems told with a change', () => {
+  test('a front that draws nothing and a back that adds nothing', async () => {
+    const { typeOf, note } = await library()
+    const values = { Name: 'France', Path: 'M0 0L9 9' }
+    const hidden = await typeOf('<style>{{Name}}</style>', '{{Name}}', PLACE)
+    expect(await note(hidden, values)).toMatchObject([
+      { problem: expect.stringContaining('front shows nothing'), template: 'Map', cards: 1 },
+    ])
+    const same = await typeOf('{{Name}}', '{{FrontSide}}<hr id=answer>', PLACE)
+    expect(await note(same, values)).toMatchObject([
+      { problem: expect.stringContaining('back adds nothing'), cards: 1 },
+    ])
+  })
+
+  test('none on a map whose back only highlights, nor on the built-in types', async () => {
+    const { typeOf, note } = await library()
+    const highlighted = await typeOf(
+      map('<path d="{{Path}}"/>'),
+      map('<path d="{{Path}}" fill="red"/>'),
+      PLACE,
+    )
+    expect(await note(highlighted, { Name: 'France', Path: 'M0 0L9 9' })).toBeUndefined()
+    expect(await note('basic', { Front: 'France', Back: 'Paris' })).toBeUndefined()
+    expect(await note('cloze', { Text: '{{c1::Paris}} is in France' })).toBeUndefined()
+  })
+
+  test('what a template loses, told once and before any note uses it', async () => {
+    const { made } = await library()
+    const { problems } = await made('noteType.create', {
+      name: 'Region',
+      fields: [{ name: 'Name' }, { name: 'Path' }],
+      templates: [
+        {
+          name: 'Map',
+          front: map('<g id="map"><path d="{{Path}}" vector-effect="none"/></g>'),
+          back: '{{FrontSide}}<hr id=answer>{{Name}}',
+        },
+      ],
+      css: '.card { background: url("paper.png") } @font-face { font-family: A; src: url(a.woff) }',
+    })
+    const told = (problems ?? []).map(({ problem }) => problem).join('\n')
+    expect(told).toContain('Path')
+    expect(told).toContain('html')
+    expect(told).toContain('vector-effect')
+    expect(told).toContain('id')
+    expect(told).toContain('paper.png')
+    expect(told).not.toContain('a.woff')
+    expect(problems!.every(({ noteType }) => noteType === 'Region')).toBe(true)
+  })
+
+  test('what a field loses, told with its note', async () => {
+    const { note } = await library()
+    const problems = await note('basic', { Front: 'a <iframe src="x"></iframe>', Back: 'b' })
+    expect(problems).toMatchObject([{ problem: expect.stringContaining('<iframe>'), cards: 1 }])
+    expect(problems![0]!.problem).toContain('Front')
+    expect(
+      await note('basic', { Front: 'x[^1]\n\n[^1]: note', Back: '- [ ] $a^2$' }),
+    ).toBeUndefined()
+  })
+
+  test('a batch groups them, and a template fix is judged on the cards it changes', async () => {
+    const { bus, typeOf, made, deckId } = await library()
+    const noteTypeId = await typeOf('{{Name}}', '{{FrontSide}}<hr id=answer>{{Path}}', PLACE)
+    const names = Array.from({ length: 8 }, (_, i) => `Region ${i}`)
+    const batch = await made('note.batch.write', {
+      deckId,
+      noteTypeId,
+      notes: [
+        ...names.map((Name) => ({ fields: { Name } })),
+        { fields: { Name: 'France', Path: 'x' } },
+      ],
+    })
+    expect(batch.problems).toEqual([
+      {
+        problem: expect.stringContaining('back adds nothing'),
+        noteType: expect.any(String),
+        template: 'Map',
+        cards: 8,
+        noteIds: expect.any(Array),
+      },
+    ])
+    expect(batch.problems![0]!.noteIds).toHaveLength(5)
+
+    await bus.execute('proposal.apply', { proposalId: batch.proposalId })
+    const edit = (back: string) =>
+      made('noteType.update', { noteTypeId, templates: [{ template: 'Map', back }] })
+    expect((await edit('{{FrontSide}}<hr id=answer>{{Name}}')).problems).toBeUndefined()
+    expect((await edit('{{FrontSide}}')).problems).toMatchObject([{ cards: 9 }])
+  })
+})

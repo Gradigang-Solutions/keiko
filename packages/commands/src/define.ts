@@ -232,7 +232,7 @@ export interface BatchProblem {
 export interface Batch {
   calls: { at: number; commandId: string; params: JsonValue }[]
   problems: BatchProblem[]
-  told?: Record<string, readonly string[]>
+  told?: Record<string, unknown>
 }
 
 export interface BatchItem {
@@ -287,6 +287,8 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
     result: NoInfer<R> | undefined,
     read: ReadTables,
   ): Promise<readonly { code: string; message: string; subject?: string; hidden?: true }[]>
+  /** Its answer to a proposed call says what is wrong with the cards it makes or changes. */
+  looks?: true
   /**
    * The params the proposal stores in place of the call's, made exact in its dry run (a search
    * becomes the cards it finds now). Never writes.

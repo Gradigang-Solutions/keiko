@@ -196,6 +196,7 @@ const noteBatchWrite = defineCommand({
   schema,
   writes: true,
   ai: 'propose',
+  looks: true,
   impact: { kind: 'note' },
   batch: { expand: (params, ctx, files) => expand(params, ctx.store, files), answer },
   async execute(params, ctx) {

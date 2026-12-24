@@ -9,6 +9,7 @@ import {
   type Transaction,
 } from '@keiko/core'
 import type { AnyCommand, CommandContext, DraftItem } from '../define.ts'
+import { cardProblems } from '../content/problems.ts'
 import { CommandError } from '../errors.ts'
 import { rescheduleReach } from '../review/queries.ts'
 import { validateParams } from '../validate.ts'
@@ -179,10 +180,12 @@ export async function draftCall(
     const redirected =
       redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
     const made = await invokeChecked(run, def, redirected, tx)
+    const drafted = draftedItem(def, stored, redirected, made, tx.step())
+    const found = def.looks ? await cardProblems(tx, drafted.changes) : {}
     return {
-      ...draftedItem(def, stored, redirected, made, tx.step()),
+      ...drafted,
       ...(frozen?.summary ? { summary: frozen.summary } : {}),
-      made,
+      made: Object.keys(found).length > 0 ? { ...(made as object | undefined), ...found } : made,
     }
   })
   return draft

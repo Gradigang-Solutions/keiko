@@ -153,6 +153,7 @@ const noteTypeCreate = defineCommand({
     }),
   writes: true,
   ai: 'propose',
+  looks: true,
   impact: { kind: 'create', creates: 'noteTypes' },
   async execute(
     { name, from, kind, fields, templates, css, noteTypeId: requested, ...chosen },
@@ -236,6 +237,7 @@ const noteTypeUpdate = defineCommand({
     ),
   writes: true,
   ai: 'propose',
+  looks: true,
   async execute({ noteTypeId, css, templates: edits = [], colors, autoplay }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const templates = type.templates.map((template) => ({ ...template }))
@@ -423,6 +425,7 @@ const noteTypeTemplateAdd = defineCommand({
   }),
   writes: true,
   ai: 'propose',
+  looks: true,
   async execute({ noteTypeId, name, front, back }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     if (type.templates.some((t) => lower(t.name) === lower(name))) return
