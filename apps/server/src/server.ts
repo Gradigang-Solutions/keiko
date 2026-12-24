@@ -184,6 +184,7 @@ export function createServer(config: ServerConfig) {
     return c.json({ libraryBytes, fileBytes, usedBytes, limit })
   })
   const { storage } = libraries
+  const stopping = new AbortController()
   app.route('/', deviceRoutes(pool, auth))
   app.route('/', reminderRoutes(pool, auth, config.push?.publicKey ?? null))
   app.route(
@@ -192,6 +193,7 @@ export function createServer(config: ServerConfig) {
       auth,
       pool,
       libraries: mcpLibraries,
+      stopping: stopping.signal,
       resource: `${apiUrl}/mcp`,
       issuer: `${apiUrl}/auth`,
       appUrl: config.appUrl,
@@ -239,6 +241,10 @@ export function createServer(config: ServerConfig) {
     limits,
     mcpLibraries,
     live,
+    endStreams() {
+      live.close()
+      stopping.abort()
+    },
     reminders,
     collectFiles: collect,
   }
