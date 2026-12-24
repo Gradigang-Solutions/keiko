@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createTestApp } from '@keiko/commands/testing'
+import { TEMPLATE_EXAMPLES, TEMPLATE_REFERENCE } from '../src/content/templateReference.ts'
 
 type Field = { name: string; format?: 'markdown' | 'html' }
 
@@ -86,6 +87,24 @@ describe('problems told with a change', () => {
     expect(told).toContain('paper.png')
     expect(told).not.toContain('a.woff')
     expect(problems!.every(({ noteType }) => noteType === 'Region')).toBe(true)
+  })
+
+  test('what the template reference shows works', async () => {
+    const { made, note } = await library()
+    const { problems, ...reference } = await made('noteType.create', {
+      name: 'Reference',
+      fields: [{ name: 'Name' }, { name: 'Extra' }, { name: 'Path', format: 'html' }],
+      templates: Object.entries(TEMPLATE_EXAMPLES).map(([name, front]) => ({
+        name,
+        front: `{{Name}}${front}`,
+        back: '{{FrontSide}}<hr id=answer>{{Extra}}',
+      })),
+      css: '.card { font-size: 20px } .nightMode .place { color: white }',
+    })
+    expect(reference).toHaveProperty('noteTypeId')
+    expect(problems).toBeUndefined()
+    expect(TEMPLATE_REFERENCE).toContain(TEMPLATE_EXAMPLES.drawing)
+    expect(await note('basic', { Front: 'a', Back: 'b' })).toBeUndefined()
   })
 
   test('what a field loses, told with its note', async () => {

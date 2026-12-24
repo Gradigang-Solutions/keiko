@@ -105,6 +105,27 @@ describe('the cards of a preview', () => {
     })
   })
 
+  test('a file no one sent is a problem, wherever it is named', async () => {
+    const { bus, batch, propose, noteTypeId } = await library()
+    const { proposalId } = await batch([
+      region('![](gone.png)', 'Paris'),
+      region('`![](code.png)`', 'x'),
+    ])
+    await propose(
+      'noteType.update',
+      {
+        noteTypeId,
+        templates: [{ template: 'Region', front: '<img src="blank.svg">{{Capital}}' }],
+      },
+      proposalId,
+    )
+    const { problems } = await bus.query('card.preview.get', { proposalId })
+    expect(problems).toMatchObject([
+      { problem: expect.stringContaining('gone.png'), noteIds: [expect.any(String)] },
+      { problem: expect.stringContaining('blank.svg'), template: 'Region', cards: 2 },
+    ])
+  })
+
   test('a deck that is only proposed is refused, naming the way', async () => {
     const { bus } = await library()
     await expect(bus.query('card.preview.get', { deckId: 'nowhere' })).rejects.toThrow('proposalId')

@@ -14,6 +14,7 @@ import { faceText } from '../ai/views.ts'
 import { defineQuery, type DraftItem, type QueryContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { groupBy } from '../groupBy.ts'
+import { imagesShown } from './files.ts'
 import {
   cardsOfNote,
   deckPath,
@@ -235,6 +236,44 @@ async function drawn(read: ReadTables, shown: readonly Candidate[]): Promise<Pre
   )
 }
 
+async function missingFiles(read: ReadTables, found: readonly Candidate[]): Promise<CardProblem[]> {
+  const known = new Set(
+    (await read.all('media')).flatMap((row) => (row.deleted ? [] : [row.name.normalize('NFC')])),
+  )
+  const missing = (names: Iterable<string>) =>
+    [...names].filter((name) => !known.has(name.normalize('NFC')))
+  const inNotes = new Map<string, string[]>()
+  const seen = new Map<string, Set<string>>()
+  const problems = new Map<string, CardProblem & { cards: number }>()
+  const tell = (name: string, noteType: NoteType, template?: string) => {
+    const key = JSON.stringify([name, noteType.id, template])
+    const problem = problems.get(key) ?? {
+      problem: `${name} is neither in the library nor sent`,
+      noteType: noteType.name,
+      ...(template === undefined ? {} : { template }),
+      cards: 0,
+    }
+    problems.set(key, problem)
+    problem.cards++
+    return key
+  }
+  for (const { row, note, noteType } of found) {
+    const { name, front, back } = templateOf(noteType, row.slot)!.template
+    for (const file of missing(mediaNamesIn(`${front}\n${back}`))) tell(file, noteType, name)
+    const own = inNotes.get(note.id) ?? missing(imagesShown(noteType, note.fields))
+    inNotes.set(note.id, own)
+    for (const file of own) {
+      const key = tell(file, noteType)
+      const ids = seen.get(key) ?? new Set()
+      seen.set(key, ids.add(note.id))
+    }
+  }
+  return [...problems].map(([key, problem]) => ({
+    ...problem,
+    ...(seen.has(key) ? { noteIds: [...seen.get(key)!].slice(0, 5) } : {}),
+  }))
+}
+
 const asChanges = (found: readonly Candidate[]): ChangedRow[] => {
   const notes = new Map(found.map(({ note }) => [note.id, note]))
   const types = new Map(found.map(({ noteType }) => [noteType.id, noteType]))
@@ -257,6 +296,7 @@ async function preview(
   if (params.picked)
     return { cards: await drawn(read, found), problems: [], cardsRead: found.length }
   const { problems = [] } = await cardProblems(read, asChanges(found))
+  problems.push(...(await missingFiles(read, found)))
   const failed = (drafts ?? []).flatMap(({ itemId, error }) => {
     const item = proposal?.items.find((one) => one.itemId === itemId)
     return error ? [{ problem: `${item?.commandId} (${itemId}) can't be applied: ${error}` }] : []
