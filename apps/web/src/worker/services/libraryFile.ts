@@ -93,7 +93,7 @@ export function libraryFileService(
           copy.close()
         }
         const database = pool.read(path)
-        const ids = media ? await filesOfLibrary(store) : []
+        const ids = media ? await filesOfLibrary(store, Date.now()) : []
         const parts: Uint8Array[] = []
         await writeLibraryFile(
           database,

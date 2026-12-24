@@ -49,7 +49,7 @@ export interface ServerConfig extends Omit<
 // Set by the proxy in front, overwriting what the client sent; without one, every client shares one limit.
 const clientOf = (request: Request) => request.headers.get('x-real-ip') ?? 'direct'
 
-const USE_TABLES = ['cards', 'notes', 'noteTypes', 'media', 'materials']
+const USE_TABLES = ['cards', 'notes', 'noteTypes', 'media', 'materials', 'proposals']
 
 export function createServer(config: ServerConfig) {
   const { pool } = config
@@ -62,11 +62,6 @@ export function createServer(config: ServerConfig) {
       (await pool.query('SELECT 1 FROM "user" WHERE id = $1', [userId])).rowCount !== 0,
   })
   const live = createLiveChannel()
-  // MCP pushes come from no session, so every device hears of them.
-  const mcpLibraries = createMcpLibraries({
-    dir: join(config.dataDir, 'mcp'),
-    server: createSyncService(libraries.storage, { onChanged: live.changed }),
-  })
   const apiUrl = config.publicUrl.replace(/\/$/, '')
   const settings = createSettings(pool)
   const registration = createRegistration(pool, settings, config.registration ?? null)
@@ -76,6 +71,18 @@ export function createServer(config: ServerConfig) {
     if (tables !== 'all' && !USE_TABLES.some((table) => tables.has(table))) return
     await limits.markUsed(userId, (await libraries.filesInUse(userId)) ?? new Set())
   }
+  // MCP pushes come from no session, so every device hears of them.
+  const mcpLibraries = createMcpLibraries({
+    dir: join(config.dataDir, 'mcp'),
+    server: createSyncService(libraries.storage, {
+      onChanged(userId, head, from) {
+        live.changed(userId, head, from)
+        afterPush(userId, new Set(['proposals'])).catch((error: unknown) =>
+          console.error('Counting the files of an MCP proposal failed', error),
+        )
+      },
+    }),
+  })
   const providers = (['google', 'github', 'discord'] as const).filter(
     (name) => config.providers[name],
   )

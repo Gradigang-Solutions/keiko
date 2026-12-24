@@ -1,6 +1,7 @@
 import {
   compareHlc,
   filesOf,
+  keptFiles,
   CancelledError,
   type IdGenerator,
   type JsonValue,
@@ -332,7 +333,8 @@ export function createSyncEngine(options: SyncEngineOptions) {
       const after = keyOf(page)
       const next = after ? await store.syncedRows({ after, maxBytes: uploadBytes }) : []
       onProgress?.({ done: sent })
-      await uploadFiles(page)
+      const now = options.now()
+      await sendFiles([...new Set(page.flatMap((row) => keptFiles(row.table, row.row, now)))])
       report({ step: 'upload', done: sent, total: null })
       // Graves too: once it's done they count as pushed, and a removal must still win over an
       // older version a library merged in later brings.

@@ -1,5 +1,5 @@
 import type { BlobService } from '@keiko/commands'
-import type { ReadTables } from '@keiko/core'
+import { proposalFiles, type ReadTables } from '@keiko/core'
 import { createHttpFiles, type HttpSyncServerOptions } from '@keiko/data'
 import type { SqliteDriver } from '@keiko/store-sqlite'
 import { hashOf, openFileStore } from './fileStore'
@@ -14,6 +14,8 @@ async function referenced(reads: ReadTables) {
   for (const row of await reads.all('imports')) {
     if (row.status === 'running') keep.add(row.blobId)
   }
+  for (const proposal of await reads.all('proposals'))
+    for (const { hash } of proposalFiles(proposal, Date.now())) keep.add(hash)
   return keep
 }
 

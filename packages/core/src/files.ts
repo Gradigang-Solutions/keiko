@@ -22,7 +22,11 @@ export function pictureFileOf(image: string | null | undefined, userId?: string)
   return match[2]!
 }
 
-export const fileTables = ['media', 'materials'] as const satisfies readonly TableName[]
+export const fileTables = [
+  'media',
+  'materials',
+  'proposals',
+] as const satisfies readonly TableName[]
 
 // Uploaded before the row is pushed. An import's package stays on its device.
 export function filesOf(table: TableName, row: Row<TableName> | null): string[] {
@@ -35,12 +39,35 @@ export function filesOf(table: TableName, row: Row<TableName> | null): string[] 
   return []
 }
 
-export async function filesOfLibrary(store: Pick<Store, 'syncedRows'>): Promise<string[]> {
+export const CLOSED_FILES_MS = 30 * 24 * 60 * 60 * 1000
+
+export function proposalFiles(
+  proposal: Row<'proposals'>,
+  now: number,
+): { name: string; hash: string; size: number }[] {
+  if (proposal.closedAt !== null && proposal.closedAt + CLOSED_FILES_MS < now) return []
+  return proposal.items.flatMap(
+    ({ params }) =>
+      (params as { files?: { name: string; hash: string; size: number }[] } | null)?.files ?? [],
+  )
+}
+
+// A proposal's are the server's own: kept with the library, never sent with its row.
+export function keptFiles(table: TableName, row: Row<TableName> | null, now: number): string[] {
+  return table === 'proposals' && row
+    ? proposalFiles(row as Row<'proposals'>, now).map((file) => file.hash)
+    : filesOf(table, row)
+}
+
+export async function filesOfLibrary(
+  store: Pick<Store, 'syncedRows'>,
+  now: number,
+): Promise<string[]> {
   const ids = new Set<string>()
   let after: SyncedKey | undefined
   for (;;) {
     const page = await store.syncedRows({ ...(after ? { after } : {}), maxBytes: 1 << 20 })
-    for (const row of page) for (const id of filesOf(row.table, row.row)) ids.add(id)
+    for (const row of page) for (const id of keptFiles(row.table, row.row, now)) ids.add(id)
     const last = page.at(-1)
     if (!last) return [...ids]
     after = { table: last.table, id: last.id }
@@ -105,13 +132,17 @@ export function unpackFiles(body: Uint8Array): PackedFile[] {
   return files
 }
 
-export function filesInUse(rows: {
-  cards: readonly Row<'cards'>[]
-  notes: readonly Row<'notes'>[]
-  noteTypes: readonly Row<'noteTypes'>[]
-  media: readonly Row<'media'>[]
-  materials: readonly Row<'materials'>[]
-}): Set<string> {
+export function filesInUse(
+  rows: {
+    cards: readonly Row<'cards'>[]
+    notes: readonly Row<'notes'>[]
+    noteTypes: readonly Row<'noteTypes'>[]
+    media: readonly Row<'media'>[]
+    materials: readonly Row<'materials'>[]
+    proposals: readonly Row<'proposals'>[]
+  },
+  now: number,
+): Set<string> {
   const withCards = new Set(rows.cards.filter((card) => !card.deleted).map((card) => card.noteId))
   const named = new Set<string>()
   for (const note of rows.notes) {
@@ -128,5 +159,7 @@ export function filesInUse(rows: {
   }
   for (const material of rows.materials)
     for (const id of filesOf('materials', material)) files.add(id)
+  for (const proposal of rows.proposals)
+    for (const { hash } of proposalFiles(proposal, now)) files.add(hash)
   return files
 }
