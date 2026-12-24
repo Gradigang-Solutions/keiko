@@ -5,6 +5,7 @@ import {
   flagColors,
   hex,
   matchesSearch,
+  mediaNamesIn,
   newPositions,
   parseSearch,
   ratings as ratingOrder,
@@ -60,7 +61,7 @@ export const sortsDescending = (key: { by: string; descending?: boolean | undefi
 export const searchQuery = z
   .string()
   .describe(
-    "Anki's search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); \"a phrase\"; * any characters, _ one; case-insensitive. Plain words search the notes' text (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field's whole value (Front:*dog* holding it, Front: empty, Front:_* not). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:\"note type\", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due days until a card is due in the reviews: prop:due<=0 due today or overdue, prop:due<0 overdue; suspended and buried cards have none, as Anki; prop:pos a card's place in the new-card order, studied cards keeping theirs: numbered over the whole library, so a deck's start where earlier imports end, not 1; for a deck's first N, a bulk change's first takes them), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated), proposal:<id> (the cards a proposal changes; proposal:<id>/<itemId> one of its items). An empty query is every card.",
+    "Anki's search syntax. Terms side by side are all required; or between two takes either (and binds tighter); - negates a term or a (group); \"a phrase\"; * any characters, _ one; case-insensitive. Plain words search the notes' text and their file names (w:word a whole word, re:regex, nc:text ignoring accents). Front:dog a field's whole value (Front:*dog* holding it, Front: empty, Front:_* not; field:Flag:x when a field has a search key's name). tag:name (and its children; tag:none), deck:name (and its subdecks), preset:name, note:\"note type\", card:1 or card:Template, is:new|learn|review|due|suspended|buried|flagged, flag:0-7, prop:ivl|due|reps|lapses|ease|pos|s|d|r with < <= > >= = != (prop:due days until a card is due in the reviews: prop:due<=0 due today or overdue, prop:due<0 overdue; suspended and buried cards have none, as Anki; prop:pos a card's place in the new-card order, studied cards keeping theirs: numbered over the whole library, so a deck's start where earlier imports end, not 1; for a deck's first N, a bulk change's first takes them), added:7, rated:7 or rated:7:1 (1 Again … 4 Easy), introduced:7, resched:7, nid:, cid:, mid:, did: (ids, comma-separated), proposal:<id> (the cards a proposal changes; proposal:<id>/<itemId> one of its items). An empty query is every card.",
   )
 
 async function noteTypesByNote(store: ReadTables) {
@@ -87,6 +88,10 @@ function presetNames(view: StudyView) {
 }
 
 const noFields: ReadonlyMap<string, string> = new Map()
+const noFiles: ReadonlyMap<string, readonly string[]> = new Map()
+
+const filesIn = (sources: ReadonlyMap<string, string>) =>
+  new Map([...sources].map(([name, source]) => [name, [...mediaNamesIn(source)]]))
 
 const storedItems: ProposalItems = async (proposal) => proposal.items
 
@@ -124,6 +129,7 @@ export async function searchCards(
   contents: {
     textOf: (card: CardRow) => Promise<string>
     fieldsOf: (card: CardRow) => Promise<ReadonlyMap<string, string>>
+    sourcesOf: (card: CardRow) => Promise<ReadonlyMap<string, string>>
   },
   query: string,
   options: { proposalItems?: ProposalItems } = {},
@@ -154,6 +160,8 @@ export async function searchCards(
       noteType: type?.name ?? '',
       noteTypeId: type?.id ?? '',
       fields: kinds.has('field') ? await contents.fieldsOf(card) : noFields,
+      files:
+        kinds.has('text') || kinds.has('field') ? filesIn(await contents.sourcesOf(card)) : noFiles,
       statuses: statusesOf(view, card),
       flag: card.flag === null ? 0 : flagColors.indexOf(card.flag) + 1,
       ...(presetOf ? { preset: presetOf(card.deckId) } : {}),

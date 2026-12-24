@@ -251,6 +251,14 @@ function parseTerm(text: string): SearchTerm {
   const raw = text.slice(end + 1)
   const value = unescaped(raw)
   const lower = value.toLowerCase()
+  const inner = key === 'field' ? keyEnd(raw) : -1
+  if (inner > 0 && !/^(re|nc)$/i.test(raw.slice(0, inner))) {
+    return {
+      kind: 'field',
+      name: glob(raw.slice(0, inner)),
+      match: textMatch(raw.slice(inner + 1), true),
+    }
+  }
   if (!KEYS.has(key)) {
     return { kind: 'field', name: glob(text.slice(0, end)), match: textMatch(raw, true) }
   }
@@ -288,7 +296,9 @@ function parseTerm(text: string): SearchTerm {
     }
     case 'flag':
       if (!/^[0-7]$/.test(value)) {
-        throw new SearchSyntaxError(`"flag:${value}" takes 0 (no flag) to 7`)
+        throw new SearchSyntaxError(
+          `"flag:${value}" takes 0 (no flag) to 7; for a note field named Flag, write field:Flag:…`,
+        )
       }
       return { kind: 'flag', flag: Number(value) }
     case 'prop': {
@@ -440,6 +450,7 @@ export interface SearchableCard {
   preset?: string | null
   template?: { name: string; ordinal: number } | null
   fields: ReadonlyMap<string, string>
+  files: ReadonlyMap<string, readonly string[]>
   statuses: ReadonlySet<CardStatus>
   flag: number
   property?: (property: SearchProperty) => number | null
@@ -467,13 +478,25 @@ function compare(actual: number, op: Comparison, wanted: number): boolean {
 const textMatches = (match: TextMatch, text: string) =>
   match.pattern.test(match.plain ? withoutMarks(text) : text)
 
+function fileMatches({ pattern, plain }: TextMatch, name: string): boolean {
+  const read = plain ? withoutMarks(name) : name
+  return pattern.test(read.replace(/(?<=.)\.[^.]*$/, '')) || pattern.exec(read)?.[0] === read
+}
+
 function matchesTerm(card: SearchableCard, term: SearchTerm): boolean {
   switch (term.kind) {
     case 'text':
-      return textMatches(term.match, card.text)
+      return (
+        textMatches(term.match, card.text) ||
+        [...card.files.values()].flat().some((file) => fileMatches(term.match, file))
+      )
     case 'field':
       for (const [name, value] of card.fields) {
-        if (term.name.test(name) && textMatches(term.match, value.trim())) return true
+        if (!term.name.test(name)) continue
+        const text = value.trim()
+        const files = card.files.get(name) ?? []
+        if ((text || files.length === 0) && textMatches(term.match, text)) return true
+        if (files.some((file) => fileMatches(term.match, file))) return true
       }
       return false
     case 'tag':

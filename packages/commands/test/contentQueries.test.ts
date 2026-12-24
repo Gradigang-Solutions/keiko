@@ -318,6 +318,34 @@ describe('content queries', () => {
     expect(await read('card_get', { cardId: ids.cards.krebs })).not.toHaveProperty('aboveAnswer')
   })
 
+  test('search finds a card by the files its fields name, apart from its text', async () => {
+    const { bus, ids } = await seededApp()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Countries',
+      fields: [{ name: 'Pays' }, { name: 'Flag', format: 'html' }],
+      templates: [{ name: 'Card 1', front: '{{Pays}}', back: '{{Flag}}' }],
+    })
+    const add = async (type: string, fields: Record<string, string>) => {
+      const note = { deckId: ids.decks.chemistry, noteTypeId: type, fields, tags: [] }
+      return (await bus.execute('note.create', note)).noteId
+    }
+    const a = await add(noteTypeId, { Pays: 'Paris', Flag: '<img src="ug-flag-france.svg">' })
+    const b = await add(noteTypeId, { Pays: 'dog ![](rex.png)', Flag: '' })
+    const image = await add('basic', { Front: '![](map.png)', Back: 'Europe' })
+    const find = async (query: string) =>
+      (await bus.query('card.search', { query })).cards.map((card) => card.noteId)
+
+    for (const query of ['france', 'ug-flag-france.svg', 'field:Flag:*france*', 'field:Flag:_*'])
+      expect([query, await find(query)]).toEqual([query, [a]])
+    for (const query of ['Pays:dog', 'rex', 'field:Flag:', 'note:Countries -france'])
+      expect([query, await find(query)]).toEqual([query, [b]])
+    expect(await find('svg')).toEqual([])
+    expect(await find('re:Paris$')).toEqual([a])
+    expect(await find('Front:_*')).toContain(image)
+    expect(await find('Front:')).not.toContain(image)
+    await expect(find('Flag:x')).rejects.toThrow('field:Flag:')
+  })
+
   test('card.count counts matching cards', async () => {
     const { bus } = await seededApp()
 

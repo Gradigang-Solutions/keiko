@@ -118,7 +118,7 @@ describe('proposal', () => {
     const tools = mcpTools()
     const run = async (name: string, input: Record<string, unknown>) => {
       const { content, error } = await tools.run(app.bus, name, input)
-      expect(error, content).toBeFalsy()
+      expect(error ? content : null).toBeNull()
       return content
     }
     const deckId = '0193a4b0-0000-7000-8000-000000000001'
