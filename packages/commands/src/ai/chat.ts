@@ -126,6 +126,7 @@ export function profileOf(task: ChatTask | undefined): Profile {
           'topic.summary.update',
           'topic.material.add',
           'note.create',
+          'note.batch.write',
         ],
         include: readsAnd(
           'deck.create',
@@ -133,6 +134,7 @@ export function profileOf(task: ChatTask | undefined): Profile {
           'topic.summary.update',
           'topic.material.add',
           'note.create',
+          'note.batch.write',
         ),
         replies: true,
         continues: true,
@@ -167,10 +169,18 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: editTask,
         feature: 'generation',
         label: 'Edit with AI',
-        core: ['card.get', 'card.search', 'note.update', 'note.create', 'note.tags.update'],
+        core: [
+          'card.get',
+          'card.search',
+          'note.update',
+          'note.create',
+          'note.batch.write',
+          'note.tags.update',
+        ],
         include: readsAnd(
           'note.update',
           'note.create',
+          'note.batch.write',
           'note.tags.update',
           'card.move',
           'card.suspend',
@@ -249,7 +259,15 @@ export function profileOf(task: ChatTask | undefined): Profile {
         task: chatTask,
         feature: 'chat',
         label: 'Chat',
-        core: ['deck.list', 'topic.list', 'card.search', 'card.get', 'note.create', 'note.update'],
+        core: [
+          'deck.list',
+          'topic.list',
+          'card.search',
+          'card.get',
+          'note.create',
+          'note.update',
+          'note.batch.write',
+        ],
         replies: true,
       }
   }

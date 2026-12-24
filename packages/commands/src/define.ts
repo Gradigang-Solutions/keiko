@@ -65,7 +65,7 @@ export interface LongRun {
 }
 
 /** Reads see the run's own writes; the derived tables follow at commit. */
-export type CommandStore = Omit<Transaction, 'changes'>
+export type CommandStore = Omit<Transaction, 'changes' | 'step'>
 
 export interface HistoryStep {
   runId: string
@@ -223,6 +223,24 @@ export interface PrepareContext {
   readonly signal: Signal
 }
 
+export interface BatchProblem {
+  at: number
+  message: string
+}
+
+export interface Batch {
+  calls: { at: number; commandId: string; params: JsonValue }[]
+  problems: BatchProblem[]
+}
+
+export interface BatchItem {
+  at: number
+  commandId: string
+  params: JsonValue
+  preview: PreviewChange[]
+  leftOut?: boolean
+}
+
 export interface CommandDefinition<Id extends string, S extends Schema, R, P = undefined> {
   readonly id: Id
   readonly title: string
@@ -284,6 +302,11 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
     read: ReadTables,
     commands: ReadonlyMap<string, CommandInfo>,
   ): Promise<SchedulingChange>
+  readonly batch?: {
+    expand(params: ParamsOut<S>, ctx: Pick<CommandContext, 'store'>): Promise<Batch>
+    answer(params: ParamsOut<S>, items: readonly BatchItem[], retried?: boolean): NoInfer<R>
+  }
+  forAi?(result: NoInfer<R>): unknown
   value?(ctx: QueryContext): Promise<JsonValue>
   readonly impact?: ImpactDescription
 }

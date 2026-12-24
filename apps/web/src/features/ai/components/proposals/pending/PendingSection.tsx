@@ -53,7 +53,7 @@ export function PendingSection({
       </div>
       {log ? (
         <CommandLog proposal={proposal} />
-      ) : impact.deck ? (
+      ) : impact.decks.length > 0 ? (
         <DeckProposal proposal={proposal} impact={impact} onBrowse={onBrowse} />
       ) : (
         <ItemList proposal={proposal} impact={impact} onBrowse={onBrowse} className="gap-2.5" />

@@ -40,7 +40,7 @@ function unique<T>(values: readonly T[]): T[] {
   return [...new Set(values)]
 }
 
-function valuesById(
+export function valuesById(
   noteType: NoteType,
   byName: Readonly<Record<string, string>>,
 ): Record<string, string> {

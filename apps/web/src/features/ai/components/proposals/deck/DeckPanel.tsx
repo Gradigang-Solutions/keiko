@@ -7,7 +7,7 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { ProposalPill } from '../ProposalPill'
 import type { Impact } from '../../../lib/types'
 import { useDeckSummary } from '../../../hooks/useProposal'
-import { DeckActions } from './DeckActions'
+import { ProposalActions } from '../ProposalActions'
 import { DeckProposal } from './DeckProposal'
 
 /** Opens a proposed deck in the panel; null where there's no panel (phone, Pending changes). */
@@ -42,7 +42,7 @@ export function DeckPanel({
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-line-soft px-5 py-3">
         <span className="flex-1 text-ui text-ink-4">{summary(impact.deck)}</span>
-        <DeckActions proposal={proposal} deck={impact.deck} />
+        <ProposalActions proposal={proposal} impact={impact} />
       </div>
     </aside>
   )

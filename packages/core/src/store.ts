@@ -47,6 +47,7 @@ export interface Transaction extends ReadTables {
     values: readonly string[],
   ): Promise<number>
   changes(): RowChange[]
+  step(): RowChange[]
 }
 
 interface TransactionOptions {

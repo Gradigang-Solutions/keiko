@@ -1805,6 +1805,7 @@ export const ar: Catalog = {
   'command.noteType.template.remove': 'إزالة قالب بطاقة',
   'command.note.create': 'ملاحظة جديدة',
   'command.note.update': 'حفظ الملاحظة',
+  'command.note.batch.write': 'كتابة الملاحظات',
   'command.note.tags.update': 'إعادة وسم الملاحظات',
   'command.note.delete': 'حذف الملاحظات',
   'command.note.type.set': 'غيّر نوع الملاحظة',
@@ -1958,6 +1959,15 @@ export const ar: Catalog = {
   'ask.deck.unchecked': 'غير المحددة ({count})',
   'ask.deck.noCards': 'لا بطاقات هنا.',
   'ask.deck.otherChanges': 'تغييرات أخرى',
+  'ask.deck.newDeck': 'رزمة جديدة',
+  'ask.deck.newCards':
+    '{count, plural, zero {لا بطاقات جديدة} one {بطاقة جديدة واحدة} two {بطاقتان جديدتان} few {# بطاقات جديدة} many {# بطاقة جديدة} other {# بطاقة جديدة}}',
+  'ask.deck.hasCards':
+    '{count, plural, zero {لا بطاقات فيها} one {فيها بطاقة واحدة} two {فيها بطاقتان} few {فيها # بطاقات} many {فيها # بطاقة} other {فيها # بطاقة}}',
+  'ask.deck.leaveOut': 'استبعاد {name}',
+  'ask.deck.putBack': 'تضمين {name}',
+  'ask.note.removesCards':
+    '{count, plural, zero {لا يزيل بطاقات} one {يزيل بطاقة واحدة} two {يزيل بطاقتين} few {يزيل # بطاقات} many {يزيل # بطاقة} other {يزيل # بطاقة}}',
   'ask.deck.summary':
     '{cards, plural, zero {لا بطاقات} one {بطاقة واحدة} two {بطاقتان} few {# بطاقات} many {# بطاقة} other {# بطاقة}} · {topics, plural, =0 {لا مواضيع جديدة} one {موضوع جديد واحد} two {موضوعان جديدان} few {# مواضيع جديدة} many {# موضوعًا جديدًا} other {# موضوع جديد}}{documents, plural, =0 {} one { · مستند واحد} two { · مستندان} few { · # مستندات} many { · # مستندًا} other { · # مستند}}',
   'ask.deck.discard': 'تجاهل',

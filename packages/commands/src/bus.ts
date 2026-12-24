@@ -38,7 +38,8 @@ import {
   type QueryId,
   type QueryMap,
 } from './registry.ts'
-import { heldBy, itemOfRequest, writeProposal } from './proposal/commands.ts'
+import { batchOfRequest, batchRequest, draftBatch, itemRequest } from './proposal/batch.ts'
+import { heldBy, itemOfRequest, requireOpen, writeProposal } from './proposal/commands.ts'
 import {
   draftCall,
   draftedAgain,
@@ -133,6 +134,8 @@ type CallOutcome =
       status: 'proposed'
       proposalId: string
       itemId: string
+      items?: number
+      closed?: 'applied' | 'discarded' | 'withdrawn'
       summary?: string
       /** The ids a create makes, for later changes in the proposal to name. */
       result?: unknown
@@ -503,67 +506,115 @@ export function createBus(options: BusOptions): Bus {
       throw new CommandError('failed', `${def.id} can't be proposed`)
     }
     const current = newRun(actor, execute)
-    const proposedAlready = async (already: ItemOfRequest) => {
-      const { proposalId, item } = already
-      const summary = heldBy(item, params)
-      return {
-        result: {
-          proposalId,
-          itemId: item.itemId,
-          ...(summary ? { summary } : {}),
-          ...(await draftedAgain(dryRunOf(current), already)),
-        },
-        changes: [],
-        runId: current.runId,
-      }
+    const { runId } = current
+    const unwritten = (result: object) => ({ result, changes: [] as RowChange[], runId })
+    const counted = (changes: readonly { table: string }[]) => {
+      const counts: Record<string, number> = {}
+      for (const { table } of changes) counts[table] = (counts[table] ?? 0) + 1
+      return counts
     }
-    if (call.requestId && !call.dryRun) {
-      const already = await itemOfRequest(options.store, call.requestId)
-      if (already) return proposedAlready(already)
-    }
-    const draft = await draftCall(dryRunOf(current), def, params, parsed, call.proposalId)
-    const told = {
-      ...(draft.summary ? { summary: draft.summary } : {}),
-      ...(draft.made !== undefined ? { made: draft.made } : {}),
-    }
-    if (call.dryRun) {
-      return {
-        result: {
-          checked: true,
-          ...told,
-          changes: draft.changes.reduce<Record<string, number>>((counts, change) => {
-            counts[change.table] = (counts[change.table] ?? 0) + 1
-            return counts
-          }, {}),
-        },
-        changes: [],
-        runId: current.runId,
-      }
-    }
-    const { result: written, changes } = await transact(current, async (tx) =>
+    const requestId = call.dryRun ? undefined : call.requestId
+    const written = (tx: Transaction, items: Parameters<typeof writeProposal>[3]['items']) =>
       writeProposal(tx, options.ids, current.at, {
         proposalId: call.proposalId,
         ...(call.startIfClosed ? { startIfClosed: true } : {}),
-        requestId: call.requestId,
         source: {
           actor,
           chatId: call.chatId ?? null,
           ...(call.client ? { client: call.client } : {}),
           ...(call.task ? { task: call.task } : {}),
         },
-        commandId: def.id,
-        params: draft.params,
-        preview: previewOf(draft.changes),
-        makes: draft.makes,
-      }),
-    )
-    if (written.already) return proposedAlready(written.already)
-    const { proposalId, itemId } = written
-    emitRecord({
-      ...recordOf(current, def.id, draft.params, startedAt, changes, []),
-      proposal: call,
+        items,
+      })
+    const recorded = (stored: unknown, changes: RowChange[]) =>
+      emitRecord({ ...recordOf(current, def.id, stored, startedAt, changes, []), proposal: call })
+
+    const { batch } = def
+    if (batch) {
+      const batchAlready = async (read: ReadTables) => {
+        const found = requestId ? await batchOfRequest(read, requestId, params) : null
+        if (!found) return null
+        const { id: proposalId, status } = found.proposal
+        return {
+          proposalId,
+          itemId: found.itemId,
+          items: found.items.length,
+          ...(status === 'pending'
+            ? {}
+            : { closed: found.proposal.withdrawn ? 'withdrawn' : status }),
+          made: batch.answer(parsed, found.items, true),
+        }
+      }
+      const already = await batchAlready(options.store)
+      if (already) return unwritten(already)
+      await requireOpen(options.store, call, params)
+      const items = await draftBatch(dryRunOf(current), def, parsed, call.proposalId)
+      const made: unknown = batch.answer(parsed, items)
+      if (call.dryRun)
+        return unwritten({
+          checked: true,
+          made,
+          changes: counted(items.flatMap((item) => item.preview)),
+        })
+      const own = requestId ? batchRequest(requestId, params) : null
+      const { result, changes } = await transact(current, async (tx) => {
+        const meanwhile = await batchAlready(tx)
+        if (meanwhile) return meanwhile
+        const { proposalId, itemIds } = await written(
+          tx,
+          items.map(({ at, ...item }) => ({
+            ...item,
+            ...(own ? { requestId: itemRequest(own, at) } : {}),
+          })),
+        )
+        return { proposalId, itemId: itemIds[0]!, items: itemIds.length, made }
+      })
+      if (changes.length > 0) recorded(params, changes)
+      return { result, changes, runId }
+    }
+
+    const proposedAlready = async (already: ItemOfRequest) => {
+      const { proposalId, item } = already
+      const summary = heldBy(item, params)
+      return unwritten({
+        proposalId,
+        itemId: item.itemId,
+        ...(summary ? { summary } : {}),
+        ...(await draftedAgain(dryRunOf(current), already)),
+      })
+    }
+    if (requestId) {
+      const already = await itemOfRequest(options.store, requestId, def.id)
+      if (already) return proposedAlready(already)
+    }
+    await requireOpen(options.store, call, params)
+    const draft = await draftCall(dryRunOf(current), def, params, parsed, call.proposalId)
+    const told = {
+      ...(draft.summary ? { summary: draft.summary } : {}),
+      ...(draft.made !== undefined ? { made: draft.made } : {}),
+    }
+    if (call.dryRun) return unwritten({ checked: true, ...told, changes: counted(draft.changes) })
+    const { result, changes } = await transact(current, async (tx) => {
+      const already = requestId ? await itemOfRequest(tx, requestId, def.id) : null
+      if (already) return { already }
+      const { proposalId, itemIds } = await written(tx, [
+        {
+          requestId,
+          commandId: def.id,
+          params: draft.params,
+          preview: previewOf(draft.changes),
+          makes: draft.makes,
+        },
+      ])
+      return { already: null, proposalId, itemId: itemIds[0]! }
     })
-    return { result: { proposalId, itemId, ...told }, changes, runId: current.runId }
+    if (result.already) return proposedAlready(result.already)
+    recorded(draft.params, changes)
+    return {
+      result: { proposalId: result.proposalId, itemId: result.itemId, ...told },
+      changes,
+      runId,
+    }
   }
 
   function recordOf(
@@ -795,9 +846,11 @@ export function createBus(options: BusOptions): Bus {
           ...(made !== undefined ? { result: made } : {}),
         }
       }
-      const { proposalId, itemId, summary, made } = result as {
+      const { proposalId, itemId, items, closed, summary, made } = result as {
         proposalId: string
         itemId: string
+        items?: number
+        closed?: 'applied' | 'discarded' | 'withdrawn'
         summary?: string
         made?: unknown
       }
@@ -805,6 +858,8 @@ export function createBus(options: BusOptions): Bus {
         status: 'proposed',
         proposalId,
         itemId,
+        ...(items ? { items } : {}),
+        ...(closed ? { closed } : {}),
         ...(summary ? { summary } : {}),
         ...(made !== undefined ? { result: made } : {}),
       }
