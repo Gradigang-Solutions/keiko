@@ -24,11 +24,13 @@ Not goals: audio or video made by Keiko, moving, retagging or deleting in bulk (
 - **B: an upload tool and a create tool.** The agent uploads, gets ids, then names them. More calls, and files nobody uses.
 - **C: a package import.** Anki packages already import, but not as proposals, and the agent would have to write SQLite.
 
+It ships as two pull requests, each useful alone: notes in bulk with the review by deck, then images and the upload link.
+
 ## What an agent sees
 
-**`note_bulkWrite`** takes `notes`, and defaults for what most share: `deckId`, `noteTypeId`, `tags`. A note gives its `fields`, and any of those three to override. A note with a `noteId` corrects that note, in the library or earlier in the proposal: only the fields it gives change, the cards that remain keep their history, and the defaults don't apply to it. `images` lists `{ name, url }`: Keiko fetches each and keeps it under that name, which the notes' fields use. It takes `proposalId`, `retryId` and `dryRun` as every change does.
+**`note_batch_write`** takes `notes`, and defaults for what most share: `deckId`, `noteTypeId`, `tags`. A note gives its `fields`, and any of those three to override. A note with a `noteId` corrects that note, in the library or earlier in the proposal: only the fields it gives change, the cards that remain keep their history, and the defaults don't apply to it. `images` lists `{ name, url }`: Keiko fetches each and keeps it under that name, which the notes' fields use. It takes `proposalId`, `retryId` and `dryRun` as every change does.
 
-**`note_upload_create`** returns a link, good for 15 minutes, with how to use it. It takes the same `proposalId` and `dryRun`. A script sends either the JSON that `note_bulkWrite` takes, or a zip with that JSON as `notes.json` and the images beside it, each kept under its file name. The answer to the upload is what the tool would have answered, as JSON. The link needs no sign-in: whoever has it can propose notes for that user, nothing else, until it expires. Sending to it again after a batch was proposed returns that batch's answer, so a lost reply never makes a second one; after a refusal, it takes the corrected batch.
+**`note_upload_create`** returns a link, good for 15 minutes, with how to use it. It takes the same `proposalId` and `dryRun`. A script sends either the JSON that `note_batch_write` takes, or a zip with that JSON as `notes.json` and the images beside it, each kept under its file name. The answer to the upload is what the tool would have answered, as JSON. The link needs no sign-in: whoever has it can propose notes for that user, nothing else, until it expires. Sending to it again after a batch was proposed returns that batch's answer, so a lost reply never makes a second one; after a refusal, it takes the corrected batch.
 
 **Corrections** are checked for the slips a script makes. Refused, each by its place in the list: a `noteId` that names no note, the same one twice, and a correction that also gives a deck, note type or tags, naming the command that changes those. One that changes nothing is left out and counted as already right. As with a single edit, only a problem the correction brings refuses it, not one the note already had. A correction that sends another image under a name the library has gives it a new name in the fields sent; other fields keep the old image.
 
@@ -84,7 +86,7 @@ The server fetches addresses an agent gives, so an address must never reach the 
 
 ## The in-app assistant
 
-It gets `note_bulkWrite` without `images`: it has no server to fetch with. Its prompts lose the caps written for older models (about 15 cards an answer, a split into at most 3 cards): it drafts a topic at a time, as many cards as the topic needs.
+It gets `note_batch_write` without `images`: it has no server to fetch with. Its prompts lose the caps written for older models (about 15 cards an answer, a split into at most 3 cards): it drafts a topic at a time, as many cards as the topic needs.
 
 ## Testing
 
