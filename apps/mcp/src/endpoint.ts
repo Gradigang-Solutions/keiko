@@ -1,11 +1,20 @@
 import { WRITING_RULES } from '@keiko/ai'
-import { isUnnamed, mcpTools, queries, type SignedInAccount } from '@keiko/commands'
+import {
+  isUnnamed,
+  mcpTools,
+  queries,
+  type McpCallOptions,
+  type SignedInAccount,
+} from '@keiko/commands'
 import {
   createMcpHandler,
   McpServer,
   type StandardSchemaWithJSON,
 } from '@modelcontextprotocol/server'
+import { internet, type ImageNet } from './addresses.ts'
+import { addressedImages, type ImageFiles } from './images.ts'
 import type { McpLibraries } from './libraries.ts'
+import { imagesParam, WRITE_NOTES, writeNotes } from './notes.ts'
 
 const SLOW_MS = 5_000
 
@@ -62,6 +71,11 @@ function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<stri
   }
 }
 
+const withParam = (schema: Record<string, unknown>, name: string, param: object) => ({
+  ...schema,
+  properties: { ...(schema['properties'] as object), [name]: param },
+})
+
 // The chats are the in-app assistant's, kept outside the library.
 const leftOut = new Set(
   queries.filter((query) => query.sources?.includes('chats')).map((query) => query.id),
@@ -72,9 +86,54 @@ export function createMcpEndpoint(options: {
   libraries: McpLibraries
   identify(request: Request): Promise<McpCaller | Response>
   version?: string
+  files?: ImageFiles
+  net?: ImageNet
 }) {
-  const { libraries } = options
+  const { libraries, files, net = internet } = options
   const tools = mcpTools({ include })
+
+  async function runTool(caller: McpCaller, name: string, input: unknown, own?: McpCallOptions) {
+    const readOnly = tools.definitions.find((tool) => tool.name === name)?.readOnly
+    const started = Date.now()
+    const marks: number[] = []
+    const outcome = await libraries
+      .use(caller.account.userId, async (library) => {
+        marks.push(Date.now())
+        await library.recordAccount(caller.account)
+        await library.sync()
+        marks.push(Date.now())
+        const result = await tools.run(
+          library.device.bus,
+          name,
+          input,
+          caller.client ?? undefined,
+          own,
+        )
+        marks.push(Date.now())
+        // What it proposed reaches the user's devices now.
+        if (!readOnly && !result.error && result.outcome?.status !== 'checked') await library.sync()
+        marks.push(Date.now())
+        return result
+      })
+      .catch((error: unknown) => {
+        console.error(`MCP ${name} failed`, error)
+        throw error
+      })
+    logSlow(name, started, marks)
+    return outcome
+  }
+
+  function callTool(caller: McpCaller, name: string, given: Record<string, unknown>) {
+    if (name !== WRITE_NOTES || !files) return runTool(caller, name, given)
+    const { images, ...input } = given
+    return writeNotes({
+      run: (params, own) => runTool(caller, name, params, own),
+      input,
+      source: addressedImages(images, net),
+      files,
+      userId: caller.account.userId,
+    })
+  }
 
   function serverFor(caller: McpCaller) {
     const server = new McpServer(
@@ -86,7 +145,11 @@ export function createMcpEndpoint(options: {
         tool.name,
         {
           description: tool.description,
-          inputSchema: asIs(tool.inputSchema),
+          inputSchema: asIs(
+            tool.name === WRITE_NOTES && files
+              ? withParam(tool.inputSchema, 'images', imagesParam)
+              : tool.inputSchema,
+          ),
           annotations: {
             readOnlyHint: tool.readOnly,
             destructiveHint: false,
@@ -95,27 +158,7 @@ export function createMcpEndpoint(options: {
           },
         },
         async (input) => {
-          const started = Date.now()
-          const marks: number[] = []
-          const outcome = await libraries
-            .use(caller.account.userId, async (library) => {
-              marks.push(Date.now())
-              await library.recordAccount(caller.account)
-              await library.sync()
-              marks.push(Date.now())
-              const bus = library.device.bus
-              const result = await tools.run(bus, tool.name, input, caller.client ?? undefined)
-              marks.push(Date.now())
-              // What it proposed reaches the user's devices now.
-              if (!tool.readOnly && !result.error) await library.sync()
-              marks.push(Date.now())
-              return result
-            })
-            .catch((error: unknown) => {
-              console.error(`MCP ${tool.name} failed`, error)
-              throw error
-            })
-          logSlow(tool.name, started, marks)
+          const outcome = await callTool(caller, tool.name, input)
           return {
             content: [{ type: 'text' as const, text: outcome.content }],
             ...(outcome.error ? { isError: true } : {}),
