@@ -14,6 +14,7 @@ import {
 } from '@keiko/core'
 import { fieldText } from '@keiko/markdown'
 import { z } from 'zod'
+import { editedTexts, type TextEdit } from './textEdits.ts'
 import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { keepTemplateFiles, noteFiles, toldImages } from './files.ts'
@@ -223,6 +224,43 @@ const noteTypeRename = defineCommand({
   },
 })
 
+interface TypeTexts {
+  css?: string | undefined
+  templates?:
+    | {
+        template: string
+        name?: string | undefined
+        front?: string | undefined
+        back?: string | undefined
+      }[]
+    | undefined
+  edits?: (TextEdit & { template?: string | undefined })[] | undefined
+}
+
+function withEdits<P extends TypeTexts>(type: NoteType, params: P): Omit<P, 'edits'> {
+  const { edits = [], ...rest } = params
+  let { css } = params
+  const templates = (params.templates ?? []).map((change) => ({ ...change }))
+  for (const { template, ...edit } of edits) {
+    if (template === undefined) {
+      css = editedTexts([css ?? type.css], edit, 'the css')[0]!
+      continue
+    }
+    const { id, name, front, back } = findTemplate(type, template)
+    let change = templates.find((one) => findTemplate(type, one.template).id === id)
+    const was = [change?.front ?? front, change?.back ?? back]
+    const is = editedTexts(was, edit, `the template ${name}`)
+    if (!change) templates.push((change = { template }))
+    if (is[0] !== was[0]) change.front = is[0]!
+    if (is[1] !== was[1]) change.back = is[1]!
+  }
+  return {
+    ...rest,
+    ...(css === undefined ? {} : { css }),
+    ...(templates.length > 0 ? { templates } : {}),
+  }
+}
+
 const noteTypeUpdate = defineCommand({
   id: 'noteType.update',
   title: 'Edit note type',
@@ -240,6 +278,21 @@ const noteTypeUpdate = defineCommand({
           }),
         )
         .optional(),
+      edits: z
+        .array(
+          z.object({
+            template: templateName
+              .optional()
+              .describe('The template whose front or back holds the text; without it, the css.'),
+            find: z.string().min(1),
+            replace: z.string(),
+          }),
+        )
+        .min(1)
+        .optional()
+        .describe(
+          'Small changes, without sending the css or a side whole: each text to find, which is there once, and what takes its place.',
+        ),
       colors: colorChoices.optional(),
       autoplay: autoplayChoice.optional(),
       files: noteFiles,
@@ -247,6 +300,7 @@ const noteTypeUpdate = defineCommand({
     .refine(
       (p) =>
         p.css !== undefined ||
+        p.edits !== undefined ||
         p.templates !== undefined ||
         p.colors !== undefined ||
         p.autoplay !== undefined ||
@@ -257,8 +311,14 @@ const noteTypeUpdate = defineCommand({
   writes: true,
   ai: 'propose',
   looks: true,
-  async execute({ noteTypeId, css, templates: edits = [], colors, autoplay, files = [] }, ctx) {
+  freeze: async (params, ctx) => ({
+    params: params.edits
+      ? withEdits(await requireEditable(ctx, params.noteTypeId), params)
+      : params,
+  }),
+  async execute({ noteTypeId, ...given }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
+    const { css, templates: edits = [], colors, autoplay, files = [] } = withEdits(type, given)
     const edited = type.templates.map((template) => ({ ...template }))
     for (const edit of edits) {
       const template = edited.find((t) => t.id === findTemplate(type, edit.template).id)!
