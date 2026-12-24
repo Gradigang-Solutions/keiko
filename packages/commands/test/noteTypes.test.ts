@@ -84,6 +84,20 @@ describe('note type', () => {
     expect(await colors(copy.noteTypeId)).toEqual({ paper: true, text: false, drawings: false })
   })
 
+  test('a note type is made with its colours and sounds set', async () => {
+    const app = createTestApp()
+    const { noteTypeId } = await app.bus.execute('noteType.create', {
+      name: 'Flags',
+      from: 'basic',
+      colors: { paper: false },
+      autoplay: false,
+    })
+
+    const type = await app.bus.query('noteType.get', { noteTypeId })
+    expect(type.colors).toMatchObject({ paper: false })
+    expect(type.autoplay).toBe(false)
+  })
+
   test('noteType.update says how many cards change look: a template’s, or all with the styling', async () => {
     const app = createTestApp()
     const { deckId } = await app.bus.execute('deck.create', { name: 'Words', color: 'blue' })

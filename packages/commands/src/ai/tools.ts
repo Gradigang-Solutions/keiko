@@ -253,7 +253,7 @@ const DRY_RUN_PARAM = 'dryRun'
 const dryRunParam = {
   type: 'boolean',
   description:
-    "True to check the change without proposing it: the reply says what it would find (a query's cards and notes) and touch, and nothing is stored.",
+    "True to check the change without proposing it. It runs the same checks as proposing: the reply says what it would find (a query's cards and notes) and touch, and nothing is stored.",
 }
 
 function withProposalParam(parameters: Record<string, unknown>): Record<string, unknown> {

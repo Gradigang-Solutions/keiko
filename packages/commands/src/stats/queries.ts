@@ -281,7 +281,7 @@ function minutesPerDay(view: StudyView, tallies: readonly Tally[]): number {
 export const statsSummaryGet = defineQuery({
   id: 'stats.summary.get',
   title: 'Stats summary',
-  schema: z.object({ range, scope: statsScope }),
+  schema: z.object({ range, scope: statsScope }).describe('mature is a number of cards.'),
   async run({ range: r, scope }, ctx) {
     // Mature cards from the per-deck counts, but for a topic: its cards are read.
     const byTopic = Boolean(scope?.topicId)
@@ -509,17 +509,19 @@ const byDeckSorts = ['name', 'reviews', 'retention', 'minutes', 'mature'] as con
 export const statsByDeckGet = defineQuery({
   id: 'stats.byDeck.get',
   title: 'Stats by deck',
-  schema: z.object({
-    range,
-    sort: z
-      .enum(byDeckSorts)
-      .optional()
-      .describe(
-        'By path (name, the default), or a column: reviews, retention, minutes, mature (matureShare). Smallest first, decks without a retention last.',
-      ),
-    descending: z.boolean().optional().describe('The largest first.'),
-    ...pageParams('decks'),
-  }),
+  schema: z
+    .object({
+      range,
+      sort: z
+        .enum(byDeckSorts)
+        .optional()
+        .describe(
+          'By path (name, the default), or a column: reviews, retention, minutes, mature (matureShare). Smallest first, decks without a retention last.',
+        ),
+      descending: z.boolean().optional().describe('The largest first.'),
+      ...pageParams('decks'),
+    })
+    .describe('matureShare is from 0 to 1.'),
   async run(params, ctx) {
     const { range: r, sort = 'name', descending = false } = params
     // Each deck's figures include its subdecks, as `deck.list`'s do.
@@ -567,17 +569,19 @@ const byTopicSorts = ['weakest', 'name', 'retention', 'again'] as const
 export const statsByTopicGet = defineQuery({
   id: 'stats.byTopic.get',
   title: 'Stats by topic',
-  schema: z.object({
-    range,
-    sort: z
-      .enum(byTopicSorts)
-      .describe(
-        'weakest: the lowest mastery first; name: by path; retention or again: the smallest first. Topics without a retention last.',
-      ),
-    descending: z.boolean().optional().describe('The order turned round: the largest first.'),
-    withCards: z.boolean().optional().describe('Only the topics with cards.'),
-    ...pageParams('topics'),
-  }),
+  schema: z
+    .object({
+      range,
+      sort: z
+        .enum(byTopicSorts)
+        .describe(
+          'weakest: the lowest mastery first; name: by path; retention or again: the smallest first. Topics without a retention last.',
+        ),
+      descending: z.boolean().optional().describe('The order turned round: the largest first.'),
+      withCards: z.boolean().optional().describe('Only the topics with cards.'),
+      ...pageParams('topics'),
+    })
+    .describe('again counts Again answers, learning steps included, cramming not.'),
   async run(params, ctx) {
     const { range: r, sort, descending = false, withCards = false } = params
     const view = await studyView(ctx, { allCards: true })

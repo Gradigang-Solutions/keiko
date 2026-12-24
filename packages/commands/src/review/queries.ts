@@ -83,15 +83,17 @@ export type TodayQueue = Awaited<ReturnType<typeof todayQueues>>[number]
 const reviewQueueGet = defineQuery({
   id: 'review.queue.get',
   title: 'Due today',
-  schema: z.object({
-    scope: deckScope,
-    day: z.iso
-      .date()
-      .optional()
-      .describe(
-        'A study day, today or later: it starts at general.dayStart in the device’s time zone. A later day is counted as it starts, with nothing reviewed before. Today when left out.',
-      ),
-  }),
+  schema: z
+    .object({
+      scope: deckScope,
+      day: z.iso
+        .date()
+        .optional()
+        .describe(
+          'A study day, today or later: it starts at general.dayStart in the device’s time zone. A later day is counted as it starts, with nothing reviewed before. Today when left out.',
+        ),
+    })
+    .describe("What today's limits let a session hold."),
   async run({ scope, day }, ctx) {
     const [queue] = await todayQueues(ctx, [scope?.deckId], await readingTime(ctx, day))
     return queue!
@@ -243,10 +245,12 @@ function gradeCounts(reviews: readonly ReviewRow[]): Record<ReviewRating, number
 export const reviewSessionGet = defineQuery({
   id: 'review.session.get',
   title: 'Review session',
-  schema: z.object({
-    sessionId: z.union([z.literal('latest'), entityId]),
-    cursor: z.string().regex(/^\d+$/).optional(),
-  }),
+  schema: z
+    .object({
+      sessionId: z.union([z.literal('latest'), entityId]),
+      cursor: z.string().regex(/^\d+$/).optional(),
+    })
+    .describe('lapses counts Again on cards in review.'),
   async run({ sessionId, cursor }, ctx) {
     const view = await studyView(ctx, sessionId === 'latest' ? 'all' : { sessionId })
     const all = sessions(view)
@@ -362,7 +366,11 @@ const RECENT_SESSIONS = 20
 const reviewSessionList = defineQuery({
   id: 'review.session.list',
   title: 'Recent sessions',
-  schema: z.object(pageParams('sessions, the newest first')),
+  schema: z
+    .object(pageParams('sessions, the newest first'))
+    .describe(
+      `Without limit or cursor, the ${RECENT_SESSIONS} most recent. lapses counts Again on cards in review.`,
+    ),
   async run(params, ctx) {
     const view = await studyView(ctx)
     const rows = [...sessions(view)].map(([id, reviews]) => summarize(view, id, reviews))

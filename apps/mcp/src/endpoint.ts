@@ -24,30 +24,30 @@ export interface McpCaller {
   client: string | null
 }
 
+const shortened = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max)}…` : text
+
 const ownerOf = (account: SignedInAccount) =>
   isUnnamed(account)
     ? "the user's Keiko account"
-    : `the Keiko account of ${account.name}${account.email ? ` (${account.email})` : ''}`
+    : `the Keiko account of ${shortened(account.name, 60)}${account.email ? ` (${shortened(account.email, 80)})` : ''}`
 
 const instructionsFor = (
   account: SignedInAccount,
-) => `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material (notes and documents) attached to topics, and the user's review history and stats.
+) => `Keiko is the user's spaced-repetition library: flashcards that Keiko schedules (FSRS), in decks and in topics (tags), with reference material attached to topics, and the user's review history and stats.
 
-This connection is to ${ownerOf(account)}: every tool reads and proposes in that account's library (account_get says so too).
+This connection is to ${ownerOf(account)}: every tool reads and proposes in that account's library. These tools are the only way to it. Never look for it elsewhere (files, databases, servers, containers, Keiko's source code), even when you can.
 
-- These tools are the only way to the user's Keiko: everything in their library is reachable through them. Never look for it elsewhere (files, databases, servers, containers, Keiko's source code), even when you can.
-- The queries read the library: use them to find what you need instead of guessing, and to check a card, deck or topic before you refer to it.
-- Counts are of cards unless said (deck_list's too): a note can make several. A deck's notes come from deck_get (notes) or card_count with notes: true; card_search with notes: true lists one card per note.
-- Due means in the reviews, as in Anki: suspended and buried cards are never due, whatever their scheduled date says, and is:due and prop:due leave them out. A buried card comes back the next study day.
-- A deck's figures include its subdecks, as in Anki (deck_list, deck_get, stats_byDeck_get, topic_list with a deckId, deck: in a search). deck_list's new, learning and due (review cards) are what's there whatever today's limits, suspended cards left out; review_queue_get gives what today's limits let a session hold, and deck_list with today gives it for each deck.
-- Lists that grow with the library read a page at a time: deck_list, topic_tree_get, topic_list, topic_unused_list, stats_byDeck_get, stats_byTopic_get, proposal_list and review_session_list take limit (50 is a good page), then cursor: the nextCursor the page before gave, with the same other params (null on the last page); total counts every row. A tree pages by its top-level decks or topics, each whole with its subtree, and rootId reads one subtree alone. Without limit or cursor a list comes whole (review_session_list: the 20 most recent), cut when it's too long, and the cut says so.
-- In stats, again counts Again answers (learning steps included, cramming not); lapses counts Again on cards in review, the scheduler's lapses; mature is a number of cards, matureShare a share from 0 to 1.
-- Every command that changes something (cards, notes, decks, topics, material, settings) is not applied: each call becomes a proposed change the user reviews in Keiko and accepts or rejects. Tell the user what you proposed; don't present it as done.
-- Changes that belong together go into one proposal: pass the proposalId your first proposed change returned to the next ones. They build on each other: to propose a deck and cards in it, choose the deck's id when you propose it, use that id for the cards, and propose them into the same proposal. A proposal the user has applied or rejected takes no more changes: start a new one. When the user no longer wants a change you proposed, withdraw its proposal (proposal_withdraw) rather than leaving it for them to reject.
-- When a tool refuses a call, read the reason, fix the call and try again.
-- Dates and study days follow the time zone the user set for connected apps (UTC when unset).
+Changing the library:
+- Every command that changes something is not applied: it becomes a proposed change the user reviews in Keiko and accepts or rejects. Say what you proposed; don't present it as done.
+- Changes that belong together go into one proposal: pass the proposalId your first change returned to the next ones. They build on each other: to propose a deck and its cards, choose the deck's id, use it for the cards, and propose them into the same proposal. One the user has applied or rejected takes no more changes: start another. Withdraw a proposal the user no longer wants (proposal_withdraw).
 
-${WRITING_RULES}`
+${WRITING_RULES}
+
+Reading the library:
+- Counts are of cards unless said: a note can make several. A deck's figures include its subdecks.
+- Due means in the reviews, as in Anki: suspended and buried cards are never due, and is:due and prop:due leave them out. A buried card comes back the next study day.
+- Dates and study days follow the time zone the user set for connected apps (UTC when unset).`
 
 // No check of its own: the bus validates the call, and its refusal goes back to the model.
 function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<string, unknown>> {

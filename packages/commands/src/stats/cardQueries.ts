@@ -88,7 +88,9 @@ const statsIntervalsGet = defineQuery({
 const statsHardestCardsGet = defineQuery({
   id: 'stats.hardestCards.get',
   title: 'Hardest cards',
-  schema: z.object({ scope: statsScope, limit: z.number().int().min(1).max(100).optional() }),
+  schema: z
+    .object({ scope: statsScope, limit: z.number().int().min(1).max(100).optional() })
+    .describe('lapses counts Again on a card in review.'),
   async run({ scope, limit = 10 }, ctx) {
     const view = await studyView(ctx, { allCards: true })
     const hardest = cardsIn(view.cards, await scopeOf(ctx, view, scope))

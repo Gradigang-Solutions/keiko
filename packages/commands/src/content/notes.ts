@@ -119,18 +119,23 @@ export async function reconcileCards(
   return created
 }
 
+const REFUSED =
+  "Refused only when the note can't work: it makes no card, a cloze deletion isn't closed, or cloze deletions are in a note type that isn't cloze."
+
 const noteCreate = defineCommand({
   id: 'note.create',
   title: 'New note',
-  schema: z.object({
-    deckId: entityId,
-    noteTypeId: entityId,
-    fields: fieldValues,
-    tags: tagList,
-    /** Its cards get `<noteId>.<slot>` ids, so later changes and proposal items can name them. */
-    noteId: newId.optional(),
-    source: z.object({ highlightId: entityId }).optional(),
-  }),
+  schema: z
+    .object({
+      deckId: entityId,
+      noteTypeId: entityId,
+      fields: fieldValues,
+      tags: tagList,
+      /** Its cards get `<noteId>.<slot>` ids, so later changes and proposal items can name them. */
+      noteId: newId.optional(),
+      source: z.object({ highlightId: entityId }).optional(),
+    })
+    .describe(REFUSED),
   writes: true,
   ai: 'propose',
   impact: { kind: 'note', creates: 'notes' },
@@ -182,7 +187,8 @@ const noteUpdate = defineCommand({
   title: 'Save note',
   schema: z
     .object({ noteId: entityId, fields: fieldValues })
-    .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update'),
+    .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update')
+    .describe(REFUSED),
   writes: true,
   ai: 'propose',
   impact: { kind: 'note' },
