@@ -95,8 +95,9 @@ async function update(
   next: Partial<
     Pick<NoteTypeSnapshot, 'name' | 'fields' | 'templates' | 'css' | 'colors' | 'autoplay'>
   >,
+  imagesOnly = false,
 ) {
-  assertWorks({ ...type, ...next })
+  if (!imagesOnly) assertWorks({ ...type, ...next })
   const changes: typeof next = {}
   for (const key of ['name', 'fields', 'templates', 'css', 'colors', 'autoplay'] as const) {
     const value = next[key]
@@ -166,10 +167,8 @@ const noteTypeCreate = defineCommand({
     const existing = requested ? await ctx.store.get('noteTypes', requested) : undefined
     const found = (noteTypeId: string) => ({
       noteTypeId,
-      ...toldImages(
-        files.map((file) => file.name),
-        [],
-      ),
+      ...(files.length > 0 ? { alreadyExists: true } : {}),
+      ...toldImages({ unused: files.map((file) => file.name) }),
     })
     if (existing && !existing.deleted) return found(existing.id)
     // Identified by name, so the same note type made on two devices is one once they sync.
@@ -270,19 +269,14 @@ const noteTypeUpdate = defineCommand({
     const rewritten = edited.filter(
       (t, i) => t.front !== type.templates[i]!.front || t.back !== type.templates[i]!.back,
     )
-    const { templates: kept, told } = await keepTemplateFiles(
+    const { templates, told } = await keepTemplateFiles(
       ctx,
-      rewritten.length > 0 ? rewritten : files.length > 0 ? edited : [],
+      edited,
       files,
+      rewritten.length > 0 || files.length === 0 ? rewritten : edited,
     )
-    const changesNothingElse =
+    const imagesOnly =
       css === undefined && edits.length === 0 && colors === undefined && autoplay === undefined
-    if (ctx.drafting && changesNothingElse && told.unusedImages?.length === files.length)
-      throw new CommandError(
-        'failed',
-        `No template of ${type.name} shows ${told.unusedImages.join(', ')}`,
-      )
-    const templates = edited.map((template) => kept.find((t) => t.id === template.id) ?? template)
     const changes = {
       templates,
       ...(css === undefined ? {} : { css }),
@@ -299,7 +293,7 @@ const noteTypeUpdate = defineCommand({
     // A cloze type's cards all share its one template.
     const allLook =
       (css !== undefined && css !== type.css) || (type.kind === 'cloze' && looks.size > 0)
-    if (!(await update(ctx, type, changes))) return { restyled: 0, ...told }
+    if (!(await update(ctx, type, changes, imagesOnly))) return { restyled: 0, ...told }
     const restyled =
       allLook || looks.size > 0 ? await countCards(ctx, type.id, allLook ? null : looks) : 0
     // A front that now shows a field makes cards for notes that fill it (as in Anki).

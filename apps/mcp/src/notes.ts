@@ -1,4 +1,4 @@
-import type { McpCallOptions, McpOutcome } from '@keiko/commands'
+import { UNREAD_HASH, type McpCallOptions, type McpOutcome } from '@keiko/commands'
 import type { ImageFiles, ImageSource } from './images.ts'
 
 export const WRITE_NOTES = 'note_batch_write'
@@ -10,7 +10,7 @@ const IN_TEMPLATES =
 
 const IMAGES: Readonly<Record<string, string>> = {
   [WRITE_NOTES]:
-    'Images to fetch and keep under a name the notes\' fields use: ![](map.png) or <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, note_upload_create.',
+    'Images to fetch and keep under a name the notes\' fields or their note type\'s templates use: ![](map.png) or <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, note_upload_create.',
   noteType_create: IN_TEMPLATES,
   noteType_update: IN_TEMPLATES,
 }
@@ -66,7 +66,7 @@ export async function writeWithImages({
   if (!files) return refusal('This server keeps no files, so nothing can bring images')
   const own = { ...request, sent: source.sent }
   const dryRun = input['dryRun'] === true
-  const unread = source.names.map((name) => ({ name, hash: '0'.repeat(64), size: 0 }))
+  const unread = source.names.map((name) => ({ name, hash: UNREAD_HASH, size: 0 }))
   const checked = await run(input, {
     ...own,
     files: unread,
@@ -79,8 +79,7 @@ export async function writeWithImages({
     new Set(source.names.filter((name) => !unused.has(name))),
   )
   if (problems.length > 0) return refusedImages(problems)
-  if (dryRun) return checked
-  if (images.length > 0) {
+  if (images.length > 0 && !dryRun) {
     if (!(await files.fits(userId, images)))
       return refusal('Nothing was written: this account has no room left for these images')
     await files.store(userId, images)

@@ -4,9 +4,10 @@ import { defineCommand, type Batch, type BatchItem, type BatchProblem } from '..
 import { CommandError } from '../errors.ts'
 import {
   asKept,
-  filesInTemplates,
   filesNamed,
+  filesOfTemplates,
   imagesShown,
+  renamedOf,
   toldImages,
   type NoteFile,
 } from './files.ts'
@@ -142,14 +143,20 @@ async function expand(
     }
   }
   const inNotes = new Set(used)
-  for (const noteType of available.size > 0 ? types.values() : []) {
+  const kept = new Set<string>()
+  for (const noteType of types.values()) {
     if (noteType.builtIn) continue
     const files: NoteFile[] = []
-    for (const file of filesInTemplates(noteType.templates, sent)) {
+    for (const { file, shows, taken, settled } of await filesOfTemplates(
+      read,
+      noteType.templates,
+      sent,
+    )) {
+      if (shows === 'no') continue
       used.add(file.name)
-      const { name, held } = await mediaNameFor(read, file.name, file.hash)
-      const free = name === file.name
-      if (free ? !held : !inNotes.has(file.name)) files.push(file)
+      if (shows === 'renamed' || settled) continue
+      if (taken && inNotes.has(file.name)) kept.add(file.name)
+      else files.push(file)
     }
     if (files.length > 0)
       batch.calls.push({
@@ -158,6 +165,16 @@ async function expand(
         params: { noteTypeId: noteType.id, files },
       })
   }
+  const renamed = renamedOf(
+    await Promise.all(
+      sent
+        .filter((file) => used.has(file.name))
+        .map(async (file) => ({
+          file,
+          name: (await mediaNameFor(read, file.name, file.hash)).name,
+        })),
+    ),
+  )
   const unknown = [...shown].filter((name) => !available.has(name))
   const known = new Set(
     unknown.length > 0
@@ -166,7 +183,14 @@ async function expand(
   )
   const unusedImages = [...available.keys()].filter((name) => !used.has(name))
   const missingImages = unknown.filter((name) => !known.has(name))
-  batch.told = { ...toldImages(unusedImages, missingImages) }
+  batch.told = {
+    ...toldImages({
+      unused: unusedImages,
+      missing: missingImages,
+      renamed,
+      kept: [...kept],
+    }),
+  }
   return batch
 }
 
@@ -193,6 +217,8 @@ function answer(
   cardsRemoved?: number
   unusedImages?: string[]
   missingImages?: string[]
+  renamedImages?: Record<string, string>
+  keptInTemplates?: string[]
 } {
   const noteIds = params.notes.map((note) => note.noteId ?? null)
   const ofNotes = items.filter((item) => item.commandId !== 'noteType.update')

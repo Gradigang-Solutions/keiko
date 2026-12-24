@@ -4,7 +4,6 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
 import { MarkdownView } from '@/shared/ui/MarkdownView'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { CommandCall } from '../CommandCall'
 import type { ItemImpact, SplitRole } from '../../../lib/types'
 import { useDetail, useHeadline } from '../../../hooks/useDescribe'
 import { useToggle } from '../../../hooks/useProposal'
@@ -14,6 +13,7 @@ import { NoteChanges } from './NoteChanges'
 import { NoteEdit } from './NoteEdit'
 import { NoteField } from './NoteField'
 import { NoteTags } from './NoteTags'
+import { TypeChange } from './TypeChange'
 
 export function ItemView({
   proposal,
@@ -109,7 +109,7 @@ export function ItemView({
                       <MarkdownView source={impact.text.after} size="lead" tone="strong" />
                     </div>
                   )}
-                  {impact.kind === 'change' && <CommandCall item={item} titled={false} />}
+                  <TypeChange item={item} impact={impact} />
                 </>
               )}
             </div>

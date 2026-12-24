@@ -97,6 +97,7 @@ export interface ItemImpact {
     cardsRemoved: number
     files: Record<string, string>
   } | null
+  images: { noteType: string; files: Record<string, string> } | null
   rows: Record<string, number>
   error: string | null
 }
@@ -276,6 +277,31 @@ async function noteOf(
   return fields && typeof fields === 'object'
     ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved, files }
     : null
+}
+
+async function templateImagesOf(
+  ctx: QueryContext,
+  item: ProposalItem,
+  proposed: ReadonlyMap<string, NoteTypeRow>,
+): Promise<ItemImpact['images']> {
+  if (!item.commandId.startsWith('noteType.')) return null
+  const {
+    noteTypeId,
+    name,
+    files = [],
+  } = item.params as {
+    noteTypeId?: string
+    name?: string
+    files?: NoteFile[]
+  }
+  if (files.length === 0) return null
+  const type = noteTypeId
+    ? (proposed.get(noteTypeId) ?? (await noteTypeOf(ctx.store, noteTypeId)))
+    : undefined
+  return {
+    noteType: type?.name ?? name ?? '',
+    files: Object.fromEntries(files.map((file) => [file.name, file.hash])),
+  }
 }
 
 async function materialOf(ctx: QueryContext, item: ProposalItem): Promise<ItemImpact['material']> {
@@ -563,6 +589,7 @@ const proposalImpactGet = defineQuery({
         text,
         note: kind === 'note' ? await noteOf(ctx, item, proposedTypes, proposedImages) : null,
         rows,
+        images: await templateImagesOf(ctx, item, proposedTypes),
         error: item.error,
       })
     }

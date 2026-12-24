@@ -65,7 +65,7 @@ A proposal's cards are those it creates, those of the notes it changes, and thos
 
 ## Images in templates
 
-The second pull request. `noteType.create` and `noteType.update` take `files`, as notes do: Keiko's own parameter, which no agent sees. `noteType_create` and `noteType_update` take `images` by web address over MCP, and an upload may bring a file only a template names, which joins the item that makes or changes that note type in the same proposal. Leaving notes out leaves the image. Under a name the library has for another file, the image gets a new name and the templates follow, as a note's fields do.
+The second pull request. `noteType.create` and `noteType.update` take `files`, as notes do: Keiko's own parameter, which no agent sees. `noteType_create` and `noteType_update` take `images` by web address over MCP, and an upload may bring a file only a template names, which gets an item of its own. Leaving notes out leaves the image. Under a name the library has for another file, the image gets a new name, which the answer tells, and the templates follow, as a note's fields do. They keep their picture when the call is about something else: another template, or a note that uses the same name.
 
 ## Safety
 

@@ -59,3 +59,4 @@ export {
 } from './stats/layout.ts'
 export { sortsDescending } from './content/search.ts'
 export { MAX_PAGE_ROWS, PAGE_ROWS, type Paging } from './paging.ts'
+export { UNREAD_HASH } from './content/files.ts'
