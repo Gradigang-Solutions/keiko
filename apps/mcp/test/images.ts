@@ -52,11 +52,13 @@ export async function connectTo({
   room = true,
   files = true,
   now,
+  stopping,
 }: {
   net?: ImageNet
   room?: boolean
   files?: boolean
   now?: () => number
+  stopping?: AbortSignal
 } = {}) {
   const server = createTestServer()
   const phone = createTestApp({ server, deviceId: 'phone' })
@@ -74,6 +76,7 @@ export async function connectTo({
     libraries: createMcpLibraries({ dir: null, server, now: now ?? phone.clock.now }),
     identify: async () => caller,
     net,
+    ...(stopping ? { stopping } : {}),
     ...(files
       ? {
           files: {

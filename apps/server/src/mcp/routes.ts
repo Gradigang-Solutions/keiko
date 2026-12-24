@@ -15,6 +15,7 @@ export interface McpRoutesOptions {
   auth: Auth
   pool: Pool
   libraries: McpLibraries
+  stopping: AbortSignal
   resource: string
   issuer: string
   appUrl: string
@@ -104,6 +105,7 @@ export function mcpRoutes(options: McpRoutesOptions) {
   }
 
   const endpoint = createMcpEndpoint({
+    stopping: options.stopping,
     libraries: options.libraries,
     identify,
     ...(files

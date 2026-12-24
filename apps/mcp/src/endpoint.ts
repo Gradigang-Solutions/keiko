@@ -88,7 +88,10 @@ const leftOut = new Set(
 )
 const include = (id: string) => !leftOut.has(id)
 
+const LISTEN = 'subscriptions/listen'
+
 export function createMcpEndpoint(options: {
+  stopping?: AbortSignal
   libraries: McpLibraries
   identify(request: Request): Promise<McpCaller | Response>
   version?: string
@@ -270,9 +273,16 @@ export function createMcpEndpoint(options: {
   const respond = async (request: Request): Promise<Response> => {
     const caller = await options.identify(request)
     if (caller instanceof Response) return caller
-    return handler.fetch(request, {
-      authInfo: { token: '', clientId: caller.client ?? '', scopes: [], extra: { caller } },
-    })
+    const { stopping } = options
+    const waits = stopping !== undefined && request.headers.get('mcp-method') === LISTEN
+    const response = await handler.fetch(
+      waits
+        ? new Request(request, { signal: AbortSignal.any([request.signal, stopping]) })
+        : request,
+      { authInfo: { token: '', clientId: caller.client ?? '', scopes: [], extra: { caller } } },
+    )
+    if (waits) response.headers.set('connection', 'close')
+    return response
   }
 
   return Object.assign(respond, { upload, preview })
