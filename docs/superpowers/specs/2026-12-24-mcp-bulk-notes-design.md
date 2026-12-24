@@ -52,6 +52,7 @@ A proposal shows its cards by deck, whether the deck is new or not. Today only t
 - **Each deck is a section:** its name, whether it's new or how many cards it already has, and the notes it gains. A new deck's name, colour and settings are edited there, as today.
 - **Corrections** come under their deck, after the new notes, with the old text struck through as today.
 - **Everything else** a proposal changes stays in "Other changes".
+- **Images show**, which they don't in today's review. One a note brings is found by the note's own `files` before the library's, so a proposed `map.png` is never mistaken for another.
 - **Long lists** draw the rows in view only, and a section can be left out or included as a whole.
 
 A small proposal with neither a new deck nor more than a few new notes keeps today's list.
