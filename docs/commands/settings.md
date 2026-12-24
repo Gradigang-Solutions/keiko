@@ -57,6 +57,7 @@ MCP clients run on the server ([Sessions and devices](../architecture/server.md#
 | `settings.appearance.theme.set` | Theme | device | writes, ai: propose |
 | `settings.appearance.lightTheme.set` | Light theme | device | writes, ai: propose |
 | `settings.appearance.darkTheme.set` | Dark theme | device | writes, ai: propose |
+| `settings.appearance.systemColors.set` | Use system colours | device | writes, ai: propose |
 | `settings.appearance.cardTextSize.set` | Card text size | device | writes, ai: propose |
 | `settings.appearance.cardFont.set` | Card font | device | writes, ai: propose |
 | `settings.appearance.density.set` | Density | device | writes, ai: propose |

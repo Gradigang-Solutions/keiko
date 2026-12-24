@@ -15,6 +15,14 @@ import { keikoAccentThemes } from './keikoAccents.ts'
 import { editorThemes } from './editors.ts'
 import { monkeytypeThemes } from './monkeytype.ts'
 
+export {
+  systemColorNames,
+  systemPapers,
+  systemThemesFrom,
+  type SystemColors,
+  type SystemThemeId,
+} from './system.ts'
+
 const ownThemes = { ...keikoThemes, ...keikoAccentThemes }
 
 // A family is one file; adding one is adding it here.

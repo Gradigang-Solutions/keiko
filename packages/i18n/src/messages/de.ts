@@ -977,6 +977,9 @@ export const de: Catalog = {
   'settings.theme.system': 'Wie das System',
   'settings.theme.systemBody':
     'Wechselt mit dem System zwischen einem hellen und einem dunklen Design.',
+  'settings.theme.systemColors': 'Systemfarben verwenden',
+  'settings.theme.systemColorsBody':
+    'Keiko übernimmt die Farben vom Hintergrundbild deines Smartphones.',
   'settings.theme.theme': 'Design',
   'settings.theme.lightTheme': 'Helles Design',
   'settings.theme.darkTheme': 'Dunkles Design',
@@ -1952,6 +1955,7 @@ export const de: Catalog = {
   'command.settings.appearance.cardTextSize.set': 'Textgröße der Karten',
   'command.settings.appearance.cardFont.set': 'Schrift der Karten',
   'command.settings.appearance.density.set': 'Dichte',
+  'command.settings.appearance.systemColors.set': 'Systemfarben verwenden',
   'command.settings.appearance.reduceMotion.set': 'Bewegung reduzieren',
   'command.settings.sync.auto.set': 'Automatisch synchronisieren',
   'command.settings.sync.live.set': 'Live-Synchronisierung',
@@ -2113,6 +2117,7 @@ export const de: Catalog = {
   'setting.appearance.cardTextSize': 'Textgröße der Karten',
   'setting.appearance.cardFont': 'Schrift der Karten',
   'setting.appearance.density': 'Dichte',
+  'setting.appearance.systemColors': 'Systemfarben verwenden',
   'setting.appearance.reduceMotion': 'Bewegung reduzieren',
   'command.connection.remove': 'App trennen',
   'ask.fromClient': 'Von {client}',

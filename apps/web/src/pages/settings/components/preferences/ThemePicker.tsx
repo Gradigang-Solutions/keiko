@@ -4,9 +4,12 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect } from 'react'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useChosenThemes } from '@/theme/theme'
+import { hasSystemColors } from '@/shared/lib/native/systemThemes'
+import { Segmented } from '@/shared/ui/controls/Segmented'
+import { useChosenThemes, useSystemColors } from '@/theme/theme'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SearchSelect } from '../SearchSelect'
+import { SettingSwitch } from '../SettingSwitch'
 import { useSetting } from '../../hooks/useSetting'
 
 export function ThemePicker() {
@@ -16,6 +19,7 @@ export function ThemePicker() {
   const [light, setLight] = useSetting('appearance.lightTheme')
   const [dark, setDark] = useSetting('appearance.darkTheme')
   const chosen = useChosenThemes()
+  const systemColors = useSystemColors()
   const matching = theme === 'system'
   const preview = (id: ThemeId | null) =>
     id
@@ -26,6 +30,15 @@ export function ThemePicker() {
   const darkGroup = { label: t('settings.theme.dark'), ids: darkThemeIds }
   return (
     <>
+      {hasSystemColors && (
+        <SettingRow
+          label={t('settings.theme.systemColors')}
+          description={t('settings.theme.systemColorsBody')}
+          htmlFor="setting-system-colors"
+        >
+          <SettingSwitch id="setting-system-colors" setting="appearance.systemColors" />
+        </SettingRow>
+      )}
       <SettingRow
         label={t('settings.theme.system')}
         description={t('settings.theme.systemBody')}
@@ -38,7 +51,24 @@ export function ThemePicker() {
           onCheckedChange={(on) => chosen && setTheme(on ? 'system' : chosen.theme)}
         />
       </SettingRow>
-      {matching ? (
+      {systemColors ? (
+        !matching && (
+          <SettingRow label={t('settings.theme.theme')}>
+            <Segmented
+              label={t('settings.theme.theme')}
+              value={chosen && themes[chosen.theme].mode}
+              onChange={(mode) => {
+                const next = mode === 'light' ? light : dark
+                if (next) setTheme(next)
+              }}
+              options={[
+                { value: 'light', label: t('settings.theme.light') },
+                { value: 'dark', label: t('settings.theme.dark') },
+              ]}
+            />
+          </SettingRow>
+        )
+      ) : matching ? (
         <>
           <SettingRow label={t('settings.theme.lightTheme')} htmlFor="setting-light-theme">
             <ThemeSelect

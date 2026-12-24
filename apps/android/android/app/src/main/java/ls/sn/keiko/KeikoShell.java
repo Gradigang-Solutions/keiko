@@ -242,6 +242,7 @@ public class KeikoShell extends Plugin {
 
     @Override
     public void load() {
+        SystemColors.giveTo(getBridge().getWebView(), Server.origin(getContext()));
         new Thread(() -> {
             try {
                 Reminders.start(getContext().getApplicationContext());

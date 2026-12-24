@@ -52,6 +52,7 @@ const values: Record<SettingKey, fc.Arbitrary<JsonValue>> = {
   'appearance.theme': fc.constantFrom('system', ...themeIds),
   'appearance.lightTheme': fc.constantFrom(...lightThemeIds),
   'appearance.darkTheme': fc.constantFrom(...darkThemeIds),
+  'appearance.systemColors': fc.boolean(),
   'appearance.cardTextSize': fc.integer({ min: -2, max: 3 }),
   'appearance.cardFont': fc.constantFrom('serif', 'sans'),
   'appearance.density': fc.constantFrom('comfortable', 'compact'),

@@ -1,12 +1,13 @@
 import type { NoteType } from '@keiko/core'
-import { cssVariables, themeOf, type ThemeMode } from '@keiko/tokens'
+import { cssVariables, type ThemeMode } from '@keiko/tokens'
 import { Moon, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { shownTheme } from '@/shared/lib/native/systemThemes'
 import { useMedia } from '@/shared/hooks/media/useMedia'
 import { useLastAnswer } from '@/shared/hooks/read/useLastAnswer'
 import { useQuery } from '@/shared/hooks/read/useQuery'
-import { ThemeContext, useChosenThemes } from '@/theme/theme'
+import { ThemeContext, useShownThemes } from '@/theme/theme'
 import { CardFace } from '@/features/cards'
 import type { Platform } from '@/features/cards'
 import { renderFaces, type FaceSource } from '@/features/cards'
@@ -33,13 +34,13 @@ export function PreviewCard({
   theme: ThemeMode
   platform: Platform
 }) {
-  const chosen = useChosenThemes()
+  const shown = useShownThemes()
   const faces = usePreviewFaces(noteType, templateId, cardId, sample)
   return (
     <ThemeContext.Provider value={theme}>
       <div
         data-theme={theme}
-        style={cssVariables(themeOf(chosen?.[theme] ?? ''))}
+        style={cssVariables(shownTheme(shown?.[theme] ?? ''))}
         className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-review-card px-6 pt-5 pb-7 text-ink-1"
       >
         <span className="flex items-center gap-1.5 text-caption text-ink-4">
