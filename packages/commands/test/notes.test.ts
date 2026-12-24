@@ -58,6 +58,76 @@ describe('note', () => {
     expect(await app.bus.query('card.count', { query: '' })).toBe(0)
   })
 
+  test('an agent’s note is judged on whether it works, not on its style', async () => {
+    const { bus, ids } = await seededApp()
+    const propose = (noteTypeId: string, fields: Record<string, string>) =>
+      bus.call('mcp', 'note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId,
+        fields,
+        tags: [],
+      })
+    const sanMarino = {
+      Front: 'Quelle est la capitale de Saint-Marin ?',
+      Back: 'Saint-Marin, Saint-Marin',
+    }
+
+    const proposed = [
+      await propose('basic', {
+        Front: 'Which country has this flag?',
+        Back: `Ireland\n\n${'Not to be confused with the flag of Ivory Coast, '.repeat(3)}`,
+      }),
+      await propose('basic', {
+        Front: 'What are the noble gases?',
+        Back: '- helium\n- neon\n- argon\n- krypton',
+      }),
+      await propose('basic', sanMarino),
+      await propose('basic', sanMarino),
+      await propose('cloze', { Text: '{{c1::a {{c2::b::hint}}}}' }),
+    ]
+
+    expect(proposed.map((outcome) => outcome.status)).toEqual(Array(5).fill('proposed'))
+  })
+
+  test('cloze syntax shown as code is text; an unclosed deletion is refused, saying so', async () => {
+    const { bus, ids } = await seededApp()
+    const note = (noteTypeId: string, fields: Record<string, string>) => ({
+      deckId: ids.decks.chemistry,
+      noteTypeId,
+      fields,
+      tags: [],
+    })
+    const propose = (noteTypeId: string, fields: Record<string, string>) =>
+      bus.call('mcp', 'note.create', note(noteTypeId, fields))
+    const Front = 'How does Anki write a cloze?'
+
+    for (const [type, fields] of [
+      ['basic', { Front, Back: '`{{c1::answer}}`' }],
+      ['basic', { Front, Back: '```\n{{c1::answer}}\n```' }],
+      [
+        'cloze',
+        { Text: 'The sky is {{c1::blue}}', 'Back Extra': 'Written `{{c1::word}}`, `{{c1::`' },
+      ],
+    ] as const)
+      expect(await propose(type, fields)).toMatchObject({ status: 'proposed' })
+
+    await expect(propose('cloze', { Text: 'The sky is {{c1::blue' })).rejects.toThrow(
+      /isn’t closed/,
+    )
+    await expect(propose('cloze', { Text: '{{c1::a}} {{c2::b' })).rejects.toThrow(/c2/)
+    await expect(propose('basic', { Front, Back: '{{c1::x}}' })).rejects.toThrow(/Card 1/)
+
+    const open = await bus.execute('note.create', note('cloze', { Text: '{{c1::a}} {{c2::b' }))
+    const reversed = await bus.execute('note.create', note('basicReverse', { Front: '{{c1::x}}' }))
+    for (const [noteId, fields] of [
+      [open.noteId, { Text: '{{c1::a}} {{c3::c}} {{c2::b' }],
+      [reversed.noteId, { Back: 'fine' }],
+    ] as const)
+      expect(await bus.call('mcp', 'note.update', { noteId, fields })).toMatchObject({
+        status: 'proposed',
+      })
+  })
+
   test('a note type’s templates decide its cards: one per template whose front shows something', async () => {
     const app = createTestApp()
     const deckId = await deckOf(app)

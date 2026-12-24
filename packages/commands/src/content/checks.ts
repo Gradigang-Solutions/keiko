@@ -1,149 +1,83 @@
-import { plainLine, plainText, renderCard, type ReadTables, type RenderedCard } from '@keiko/core'
+import {
+  clozeFieldNames,
+  renderCard,
+  templateFieldNames,
+  templateOf,
+  unclosedClozes,
+  type FieldFormat,
+  type NoteType,
+  type ReadTables,
+} from '@keiko/core'
 import { fieldToTextHtml } from '@keiko/markdown'
 import { cardsOfNote, noteTypeOf } from './lookup.ts'
-import { similarity, trigrams } from './similarity.ts'
 
-const MAX_ANSWER_WORDS = 15
-const DUPLICATE_SIMILARITY = 0.85
+const CLOZE_SYNTAX = /\{\{c\d+(?:,\d+)*::/i
 
-const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
-
-const MATH = /\$\$[\s\S]*?\$\$|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g
-const withoutMath = (text: string) => text.replace(MATH, ' ')
-// A formula counts as one word.
-const lengthOf = (text: string) =>
-  wordsOf(withoutMath(text)).length + (text.match(MATH) ?? []).length
-
-type Range = readonly [start: number, end: number]
-
-// Without an answer line, what the back adds to the front.
-function answerOf(card: RenderedCard, cloze: boolean): string {
-  if (cloze) return card.clozes.map(plainLine).join(' ')
-  if (card.aboveLine !== null) return plainLine(card.answer)
-  const question = plainLine(card.question)
-  const whole = plainLine(card.back)
-  return whole.startsWith(question) ? whole.slice(question.length).trim() : whole
-}
-
-function listItems(html: string): Range[] {
-  const items: Range[] = []
-  let lineStart = 0
-  for (const end of [...html.matchAll(/\n|<br\s*\/?>/gi), null]) {
-    const lineEnd = end ? end.index : html.length
-    const line = html.slice(lineStart, lineEnd)
-    const written = !/<li\b/i.test(line) && /^\s*([-*+]|\d+[.)])\s+\S/.test(plainText(line))
-    if (written) items.push([lineStart, lineEnd])
-    if (end) lineStart = end.index + end[0].length
-  }
-  for (const item of html.matchAll(/<li\b[^>]*>[\s\S]*?(?=<\/li>|<li\b|$)/gi))
-    items.push([item.index, item.index + item[0].length])
-  return items
-}
-
-// Three items or more. A list written as a sentence is left to the instructions: commas can't
-// tell it from one fact. A cloze's answer is its own deletions, not a list in Back Extra.
-function answerIsList(card: RenderedCard, cloze: boolean): boolean {
-  if (!cloze) {
-    const added =
-      card.aboveLine !== null
-        ? card.answer
-        : card.back.startsWith(card.question)
-          ? card.back.slice(card.question.length)
-          : card.back
-    return listItems(added).length >= 3
-  }
-  if (card.clozes.some((deletion) => listItems(deletion).length >= 3)) return true
-  const held = listItems(card.back).filter(([start, end]) =>
-    /<span class="cloze">/.test(card.back.slice(start, end)),
-  )
-  return held.length >= 3
-}
+const withoutCode = (value: string, format: FieldFormat) =>
+  fieldToTextHtml(value, format).replace(/<(pre|code)\b[\s\S]*?<\/\1\s*>/gi, ' ')
 
 export interface NoteProblem {
-  code: 'noCard' | 'cloze' | 'length' | 'list' | 'givenAway' | 'duplicate'
+  code: 'unclosed' | 'cloze'
   message: string
-  subject?: string
+  subject: string
 }
 
-// All are found, so an edit is judged on the problems it brings.
+type Shape = Pick<NoteType, 'fields' | 'templates'>
+
+const fieldsNamed = (noteType: Shape, names: readonly string[]) =>
+  noteType.fields.filter((field) => names.includes(field.name))
+
+export function unclosedIn(
+  noteType: Shape,
+  values: Readonly<Record<string, string>>,
+): NoteProblem[] {
+  const shown = noteType.templates.flatMap(({ front, back }) => [
+    ...clozeFieldNames(front),
+    ...clozeFieldNames(back),
+  ])
+  const numbers = new Set(
+    fieldsNamed(noteType, shown).flatMap((field) =>
+      unclosedClozes(withoutCode(values[field.id] ?? '', field.format)),
+    ),
+  )
+  return [...numbers]
+    .toSorted((a, b) => a - b)
+    .map((n) => ({
+      code: 'unclosed',
+      message: `c${n}: a cloze deletion isn’t closed. Write {{c${n}::answer}}.`,
+      subject: `c${n}`,
+    }))
+}
+
 export async function noteProblems(read: ReadTables, noteId: string): Promise<NoteProblem[]> {
-  const found = new Map<string, NoteProblem>()
-  const problem = (code: NoteProblem['code'], message: string, subject?: string) => {
-    const key = `${code}\0${subject ?? ''}`
-    if (!found.has(key)) found.set(key, { code, message, ...(subject ? { subject } : {}) })
-  }
-  const list = () => [...found.values()]
   const note = await read.get('notes', noteId)
   const noteType = note && !note.deleted ? await noteTypeOf(read, note.noteTypeId) : undefined
   if (!note || !noteType) return []
-  const cloze = noteType.kind === 'cloze'
-  const cards = await cardsOfNote(read, noteId)
-  if (cards.length === 0)
-    problem(
-      'noCard',
-      cloze
-        ? 'This note makes no card: mark at least one deletion as {{c1::answer}}.'
-        : 'This note makes no card: its question is empty.',
-    )
-  for (const card of cards) {
-    const onCard = `card ${card.slot}`
-    // Read as the AI reads it: Markdown rendered, math as written.
-    const rendered = renderCard({
+  if (noteType.kind === 'cloze') return unclosedIn(noteType, note.fields)
+  const found = new Map<string, NoteProblem>()
+  for (const { slot } of await cardsOfNote(read, noteId)) {
+    const template = templateOf(noteType, slot)?.template
+    if (!template) continue
+    const { question, back } = renderCard({
       noteType,
       values: note.fields,
-      slot: card.slot,
+      slot,
       tags: note.tags,
       deckPath: '',
       flag: null,
-      renderField: fieldToTextHtml,
+      renderField: withoutCode,
     })
-    // A deletion left unclosed stays as written.
-    if (/\{\{c\d+(?:,\d+)*::/i.test(rendered.question + rendered.back))
-      problem(
-        'cloze',
-        cloze
-          ? 'A cloze deletion isn’t closed: write {{c1::answer}}.'
-          : 'Cloze deletions only work in a Cloze note; use the Cloze type, or write a question and an answer.',
-        onCard,
-      )
-    const question = plainLine(rendered.question)
-    const answer = answerOf(rendered, cloze)
-    const length = lengthOf(answer)
-    if (length > MAX_ANSWER_WORDS)
-      problem(
-        'length',
-        `The answer has ${length} words; keep it to 1–8, never more than ${MAX_ANSWER_WORDS}: one fact per card.`,
-        onCard,
-      )
-    if (answerIsList(rendered, cloze))
-      problem(
-        'list',
-        'The answer is a list: make one card per item, each with a cue that tells it apart (an ordered sequence as overlapping cloze deletions).',
-        onCard,
-      )
-    // Meaningful words (3+ letters, at least three), math aside: an answer "A" isn't the article
-    // in the question.
-    const asked = new Set(wordsOf(withoutMath(question)))
-    const meant = wordsOf(withoutMath(answer)).filter((word) => word.length >= 3)
-    if (!cloze && meant.length >= 3 && meant.every((word) => asked.has(word)))
-      problem('givenAway', 'The question already contains the answer.', onCard)
-  }
-  const text = Object.values(note.fields).join(' ')
-  const own = trigrams(text)
-  for (const other of await read.all('notes')) {
-    if (other.id === noteId || other.deleted) continue
-    // Texts of very different lengths can’t be near-duplicates: most notes aren’t compared.
-    const otherText = Object.values(other.fields).join(' ')
-    if (Math.min(text.length, otherText.length) < Math.max(text.length, otherText.length) / 2)
-      continue
-    if (similarity(own, trigrams(otherText)) >= DUPLICATE_SIMILARITY) {
-      problem(
-        'duplicate',
-        `This is nearly the same as an existing note (${other.id}); don't add a duplicate.`,
-        other.id,
-      )
-      break
+    if (!CLOZE_SYNTAX.test(question + back)) continue
+    const shown = [...templateFieldNames(template.front), ...templateFieldNames(template.back)]
+    for (const field of fieldsNamed(noteType, shown)) {
+      if (found.has(field.id)) continue
+      if (!CLOZE_SYNTAX.test(withoutCode(note.fields[field.id] ?? '', field.format))) continue
+      found.set(field.id, {
+        code: 'cloze',
+        message: `${template.name}: cloze deletions only work in a cloze note type.`,
+        subject: field.id,
+      })
     }
   }
-  return list()
+  return [...found.values()]
 }

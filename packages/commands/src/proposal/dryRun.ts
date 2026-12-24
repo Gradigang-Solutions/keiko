@@ -112,10 +112,11 @@ export async function draftCall(
     const prior = check ? await check(redirected, undefined, tx) : []
     const made = await run.invoke(def, redirected)
     const after = check ? await check(redirected, made, tx) : []
-    const brought = after.find(
+    const brought = after.filter(
       (problem) => !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
     )
-    if (brought) throw new CommandError('failed', brought.message)
+    if (brought.length > 0)
+      throw new CommandError('failed', brought.map((problem) => problem.message).join('\n'))
     const changes = changedSince(before, tx.changes())
     // An id it made that the call didn't choose is stored with it, so applying makes that one,
     // which later changes name, even once an edit changes what it's made from.

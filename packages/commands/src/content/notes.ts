@@ -14,7 +14,7 @@ import {
   topicPath,
   unlessDeleted,
 } from './lookup.ts'
-import { noteProblems } from './checks.ts'
+import { noteProblems, unclosedIn } from './checks.ts'
 import { searchQuery } from './search.ts'
 import {
   countOf,
@@ -79,11 +79,14 @@ export async function reconcileCards(
   const all = await ctx.store.where('cards', 'noteId', note.id)
   const live = all.filter((card) => !card.deleted)
   if (slots.length === 0 && !(options.keep && live.length > 0)) {
+    const unclosed = noteType.kind === 'cloze' ? unclosedIn(noteType, note.fields) : []
     throw new CommandError(
       'failed',
-      noteType.kind === 'cloze'
-        ? 'A cloze note needs at least one {{c1::…}} deletion'
-        : `This ${noteType.name} note would have no card: fill in a field its cards show`,
+      unclosed.length > 0
+        ? unclosed.map((problem) => problem.message).join('\n')
+        : noteType.kind === 'cloze'
+          ? 'A cloze note needs at least one {{c1::…}} deletion'
+          : `This ${noteType.name} note would have no card: fill in a field its cards show`,
     )
   }
   if (!options.keep) {

@@ -176,7 +176,6 @@ export interface RenderedCard {
   aboveLine: string | null
   /** The whole back when there's no answer line, as Anki shows it. */
   answer: string
-  clozes: string[]
   media: string[]
 }
 
@@ -215,7 +214,7 @@ export function renderCard(input: {
   renderField?: (value: string, format: FieldFormat) => string
 }): RenderedCard {
   const found = templateOf(input.noteType, input.slot)
-  if (!found) return { question: '', back: '', aboveLine: null, answer: '', clozes: [], media: [] }
+  if (!found) return { question: '', back: '', aboveLine: null, answer: '', media: [] }
   const { renderField } = input
   const values = renderField
     ? Object.fromEntries(
@@ -241,7 +240,6 @@ export function renderCard(input: {
     question,
     back: back.html,
     ...splitAtAnswerLine(back.html),
-    clozes: back.clozes,
     media: [...mediaNamesIn(`${question}\n${back.html}`)],
   }
 }

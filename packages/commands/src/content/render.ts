@@ -19,7 +19,7 @@ interface CardContent extends Omit<RenderedCard, 'question'> {
   text: string
 }
 
-const none = { front: '', back: '', aboveLine: null, answer: '', clozes: [], media: [], text: '' }
+const none = { front: '', back: '', aboveLine: null, answer: '', media: [], text: '' }
 
 function textsOf(noteType: NoteType, note: NoteRow): { name: string; text: string }[] {
   return noteType.fields.map((field) => ({

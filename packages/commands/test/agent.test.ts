@@ -91,8 +91,13 @@ describe('agent', () => {
 
   test('a card that fails a check goes back to the model, and only its fix is proposed', async () => {
     const app = await connectedApp()
-    const long =
-      'Light travels through empty space at almost three hundred thousand kilometres each second, which nothing else can match'
+    const cloze = (Text: string) => ({
+      deckId: physicsId,
+      noteTypeId: 'cloze',
+      fields: { Text },
+      tags: [],
+    })
+    const closed = cloze('Light travels at {{c1::300 000 km/s}}')
     app.provider.queue(
       fakeTurn({
         toolCalls: [
@@ -103,12 +108,16 @@ describe('agent', () => {
           },
         ],
       }),
-      fakeTurn({ toolCalls: [{ id: 'call-2', name: 'note_create', input: physicsCard(long) }] }),
       fakeTurn({
         toolCalls: [
-          { id: 'call-3', name: 'note_create', input: physicsCard('About 300 000 km/s') },
+          {
+            id: 'call-2',
+            name: 'note_create',
+            input: cloze('Light travels at {{c1::300 000 km/s'),
+          },
         ],
       }),
+      fakeTurn({ toolCalls: [{ id: 'call-3', name: 'note_create', input: closed }] }),
       fakeTurn({ text: 'Done.' }),
     )
 
@@ -117,12 +126,12 @@ describe('agent', () => {
     expect(app.provider.requests[2]!.messages.at(-1)!.parts[0]).toMatchObject({
       type: 'toolResult',
       error: true,
-      content: expect.stringContaining('one fact per card'),
+      content: expect.stringContaining('isn’t closed'),
     })
     const proposal = await app.bus.query('proposal.get', { proposalId: app.tools.proposalId()! })
     expect(proposal!.items.map((item) => item.params)).toEqual([
       { name: 'Physics', color: 'amber', deckId: physicsId },
-      physicsCard('About 300 000 km/s'),
+      closed,
     ])
   })
 
