@@ -22,7 +22,7 @@ const ids = { type: 'string' }
 export const previewTool = {
   name: 'card_preview',
   description:
-    "Shows cards as Keiko draws them, also those of a pending proposal: links to pages with front and back, light and dark, at a phone's width, to look at before the user does. It picks a few cards that stand for all, gives their text, and tells what is wrong over all of them (a side that shows nothing, a file that is missing, what Keiko removes). Look once you have made or changed a note type.",
+    "Shows cards as Keiko draws them, also those of a pending proposal: links to pages with front and back, light and dark, at a phone's width, to look at before the user does. It picks a few cards that stand for all (each card of the note type, and each field both filled and empty when notes differ), gives their text, and tells what is wrong over all of them (a side that shows nothing, a file that is missing, what Keiko removes). Look once you have made or changed a note type.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -34,6 +34,11 @@ export const previewTool = {
         maxItems: 20,
         description:
           'Only these notes, of the library or of the proposal: at least one card of each is shown.',
+      },
+      query: {
+        type: 'string',
+        description:
+          'Only the cards this search finds, as in card_search, there or in the whole library.',
       },
     },
     additionalProperties: false,
@@ -49,11 +54,12 @@ export async function previewCards(
   input: Record<string, unknown>,
   library: Library,
 ): Promise<McpOutcome> {
-  const { proposalId, deckId, noteIds } = input
+  const { proposalId, deckId, noteIds, query } = input
   const target = {
     ...(proposalId === undefined ? {} : { proposalId }),
     ...(deckId === undefined ? {} : { deckId }),
     ...(noteIds === undefined ? {} : { noteIds }),
+    ...(query === undefined ? {} : { query }),
   }
   try {
     const found = await library((bus) => bus.query('card.preview.get', target as never))

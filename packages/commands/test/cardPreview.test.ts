@@ -23,8 +23,9 @@ async function library() {
   const batch = (notes: object[], more: object = {}, proposalId?: string) =>
     propose('note.batch.write', { deckId, noteTypeId, notes, ...more }, proposalId)
   const shown = async (params: {
-    proposalId: string
+    proposalId?: string
     noteIds?: string[]
+    query?: string
     picked?: { noteId: string; card: string }[]
   }) => {
     const { cards } = await bus.query('card.preview.get', params)
@@ -55,6 +56,34 @@ describe('the cards of a preview', () => {
     ])
     expect(preview.problems).toMatchObject([{ template: 'Capital', cards: 1 }])
     expect(preview.cardsRead).toBe(7)
+  })
+
+  test('a field some notes leave empty shows both ways, and a query narrows the cards', async () => {
+    const { bus, deckId, propose, shown } = await library()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Pokemon',
+      fields: [{ name: 'Name' }, { name: 'Form' }, { name: 'Ability' }],
+      templates: [
+        { name: 'Name', front: '{{Name}}?', back: '{{Name}}! {{#Form}}({{Form}}){{/Form}}' },
+        { name: 'Ability', front: '{{#Ability}}{{Name}}{{/Ability}}', back: '{{Ability}}' },
+      ],
+    })
+    const notes = Array.from({ length: 40 }, (_, i) => ({
+      fields: {
+        Name: `Pokemon ${i}`,
+        Form: i === 30 ? 'Plant' : '',
+        Ability: i === 20 ? '' : 'Run away',
+      },
+    }))
+    const { proposalId } = await propose('note.batch.write', { deckId, noteTypeId, notes })
+    const cards = await shown({ proposalId })
+    expect(cards).toContainEqual(['Name', 'Pokemon 30', 'Plant'])
+    expect(cards.length).toBeLessThanOrEqual(6)
+    expect(await shown({ proposalId, query: '"Pokemon 20"' })).toEqual([['Name', 'Pokemon 20', '']])
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await shown({ query: 'Form:Plant card:Name' })).toEqual([
+      ['Name', 'Pokemon 30', 'Plant'],
+    ])
   })
 
   test('each note asked for by name shows at least one card', async () => {

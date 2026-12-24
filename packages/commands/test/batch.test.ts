@@ -28,6 +28,67 @@ const basic = (front: string, more: object = {}) => ({
 })
 
 describe('note.batch.write', () => {
+  test('an agent searches the cards a pending proposal makes, as if it were applied', async () => {
+    const { bus, batch } = await library()
+    const before = await bus.query('card.count', { query: '' })
+    const { proposalId } = await batch({
+      deck: 'Europe::France',
+      noteTypeId: 'basic',
+      notes: [basic('Bretagne?'), basic('Corse?')],
+    })
+    const mcp = mcpTools()
+    const read = async (name: string, input: object) => {
+      const { content } = await mcp.run(bus, name, input, 'Claude')
+      return JSON.parse(content) as { total: number; cards: { deck: string; front: string }[] }
+    }
+    expect(await read('card_search', { query: `proposal:${proposalId} Corse` })).toMatchObject({
+      total: 1,
+      cards: [{ deck: 'Europe::France', front: 'Corse?' }],
+    })
+    expect(await read('card_count', { query: 'deck:Europe', proposalId })).toBe(2)
+    expect(await read('card_count', { query: '', proposalId })).toBe(before + 2)
+    expect(
+      await read('card_groups_count', { query: '', groupBy: 'deck', proposalId }),
+    ).toMatchObject({ total: before + 2 })
+    expect(await bus.query('card.count', { query: '' })).toBe(before)
+    expect(await bus.query('card.count', { query: `proposal:${proposalId}` })).toBe(0)
+
+    const suspended = await bus.call('mcp', 'card.suspend', { query: 'deck:Biology' })
+    if (suspended.status !== 'proposed') throw new Error('expected a proposal')
+    expect(
+      await read('card_count', { query: `proposal:${suspended.proposalId} is:suspended` }),
+    ).toBe(0)
+    expect(
+      await read('card_count', { query: 'is:suspended', proposalId: suspended.proposalId }),
+    ).toBeGreaterThan(0)
+  })
+
+  test('a long proposal is read briefly, a page of the size asked for', async () => {
+    const { bus, batch } = await library()
+    const { proposalId } = await batch({
+      deck: 'Europe',
+      noteTypeId: 'basic',
+      notes: Array.from({ length: 9 }, (_, i) => basic(`Region ${i}?`)),
+    })
+    const { content } = await mcpTools().run(
+      bus,
+      'proposal_get',
+      { proposalId, limit: 3, brief: true },
+      'Claude',
+    )
+    expect(JSON.parse(content)).toMatchObject({ total: 10, nextCursor: '3' })
+    expect(JSON.parse(content).items).toEqual([
+      { itemId: expect.any(String), commandId: 'deck.create', status: 'included', text: 'Europe' },
+      ...['Region 0?', 'Region 1?'].map((text) => ({
+        itemId: expect.any(String),
+        commandId: 'note.create',
+        status: 'included',
+        noteId: expect.any(String),
+        text,
+      })),
+    ])
+  })
+
   test('a note names its deck by path, and the missing ones are proposed once with it', async () => {
     const { bus, batch, refusal, ids } = await library()
     const { deckId: europe } = await bus.execute('deck.create', { name: 'Europe', color: 'rose' })

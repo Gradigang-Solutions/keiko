@@ -17,7 +17,7 @@ import {
 import { z } from 'zod'
 import { refuseReused } from './batch.ts'
 import type { ItemOfRequest } from './dryRun.ts'
-import { faceText, LIST_TEXT, readable } from '../ai/views.ts'
+import { clip, faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import {
@@ -652,6 +652,23 @@ function shortParams(params: JsonValue): JsonValue {
 }
 
 const ITEMS_PAGE = { ai: 20, mcp: 50 } as const
+const MAX_ITEMS = 200
+const BRIEF_TEXT = 80
+
+function brief({ params }: ProposalItem) {
+  const { noteId, name, fields } = (params ?? {}) as {
+    noteId?: string
+    name?: string
+    fields?: unknown
+  }
+  const written =
+    fields && typeof fields === 'object' && !Array.isArray(fields) ? Object.values(fields) : []
+  const text = name ?? written.find((value) => typeof value === 'string' && value.trim() !== '')
+  return {
+    ...(noteId ? { noteId } : {}),
+    ...(typeof text === 'string' ? { text: clip(text, BRIEF_TEXT) } : {}),
+  }
+}
 
 const proposalGet = defineQuery({
   id: 'proposal.get',
@@ -670,8 +687,21 @@ const proposalGet = defineQuery({
       .describe(
         "The reply's nextCursor, for the proposal's next changes; with itemId, the item's, for its next cards.",
       ),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_ITEMS)
+      .optional()
+      .describe('How many changes a page holds.'),
+    brief: z
+      .boolean()
+      .optional()
+      .describe(
+        "One line a change: its id, command and status, and the note's id and first field. To find a card, card_search with proposalId.",
+      ),
   }),
-  async run({ proposalId, itemId, cursor }, ctx) {
+  async run({ proposalId, itemId, cursor, limit, brief: short = false }, ctx) {
     const proposal = await ctx.store.get('proposals', proposalId)
     if (!proposal) throw new CommandError('notFound', `No proposal ${proposalId}`)
     if (itemId && !proposal.items.some((item) => item.itemId === itemId)) {
@@ -723,10 +753,18 @@ const proposalGet = defineQuery({
         nextCursor: from + size < named.ids.length ? String(from + size) : null,
       })
     }
-    return { ...proposal, drafts, cards, only: itemId ?? null, from: itemId ? 0 : offset }
+    return {
+      ...proposal,
+      drafts,
+      cards,
+      only: itemId ?? null,
+      from: itemId ? 0 : offset,
+      size: limit ?? null,
+      short,
+    }
   },
   /** Never the rows it writes, which hold every card twice. */
-  forAi: ({ items, drafts, cards, only, from, ...proposal }, actor) => ({
+  forAi: ({ items, drafts, cards, only, from, size, short, ...proposal }, actor) => ({
     id: proposal.id,
     status: proposal.status,
     source: proposal.source,
@@ -734,19 +772,28 @@ const proposalGet = defineQuery({
     closedAt: proposal.closedAt,
     withdrawn: proposal.withdrawn,
     total: items.length,
-    ...(only === null && from + ITEMS_PAGE[actor] < items.length
-      ? { nextCursor: String(from + ITEMS_PAGE[actor]) }
+    ...(only === null && from + (size ?? ITEMS_PAGE[actor]) < items.length
+      ? { nextCursor: String(from + (size ?? ITEMS_PAGE[actor])) }
       : {}),
     items: (only === null
-      ? items.slice(from, from + ITEMS_PAGE[actor])
+      ? items.slice(from, from + (size ?? ITEMS_PAGE[actor]))
       : items.filter((item) => item.itemId === only)
     ).map((item) => {
       const draft = drafts.find((d) => d.itemId === item.itemId)
       const listed = cards.find((c) => c.itemId === item.itemId)
+      const status = item.status === 'accepted' ? 'included' : 'excluded'
+      if (short)
+        return {
+          itemId: item.itemId,
+          commandId: item.commandId,
+          status,
+          ...brief(item),
+          ...(draft?.error ? { fails: draft.error } : {}),
+        }
       return {
         itemId: item.itemId,
         commandId: item.commandId,
-        status: item.status === 'accepted' ? 'included' : 'excluded',
+        status,
         // Its cards (or notes) are listed, with how many it names: not again in its params.
         params: shortParams(
           listed
