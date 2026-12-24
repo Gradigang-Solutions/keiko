@@ -13,6 +13,8 @@ An agent building a deck makes one call per note and has no way to add an image.
 - Everything stays a proposal: the user sees each note with its images, edits it, leaves it out.
 - A mistake in one note is reported with every other, by its place in the list.
 
+**The benchmark**, set by the user, is what this piece must handle well: a deck of every European country's first-level subdivisions (name, and location on a map) and a deck of Pokémon with their name and hidden ability. Together about 1,000 notes making 2,000 to 3,000 cards, with an image on most notes.
+
 Not goals: audio or video made by Keiko, images for notes that already exist, changing notes in bulk (the bulk card commands do), card previews.
 
 ## Approaches
@@ -23,7 +25,7 @@ Not goals: audio or video made by Keiko, images for notes that already exist, ch
 
 ## What an agent sees
 
-**`note_bulkCreate`** takes `notes` (1 to 1,000), and defaults for what most share: `deckId`, `noteTypeId`, `tags`. A note gives its `fields`, and any of those three to override. `images` lists `{ name, url }`: Keiko fetches each and keeps it under that name, which the notes' fields use. It takes `proposalId`, `retryId` and `dryRun` as every change does.
+**`note_bulkCreate`** takes `notes` (1 to 2,000), and defaults for what most share: `deckId`, `noteTypeId`, `tags`. A note gives its `fields`, and any of those three to override. `images` lists `{ name, url }`: Keiko fetches each and keeps it under that name, which the notes' fields use. It takes `proposalId`, `retryId` and `dryRun` as every change does.
 
 **`note_upload_create`** returns a link, good for 15 minutes and one successful use, with how to use it. It takes the same `proposalId` and `dryRun`. A script sends either the JSON that `note_bulkCreate` takes, or a zip with that JSON as `notes.json` and the images beside it, each kept under its file name. The answer to the upload is what the tool would have answered, as JSON. The link needs no sign-in: whoever has it can propose notes for that user, nothing else, until it's used or expires.
 
@@ -46,8 +48,8 @@ Not goals: audio or video made by Keiko, images for notes that already exist, ch
 
 | What | Limit |
 |---|---|
-| Notes in a batch | 1,000 |
-| Images in a batch | 300 |
+| Notes in a batch | 2,000 |
+| Images in a batch | 2,000 |
 | One image | 10 MB |
 | An upload | 100 MB, unpacked too |
 | Images fetched by address | 100, 15 seconds each, four at a time |
@@ -64,4 +66,4 @@ It gets `note_bulkCreate` without `images`: it has no server to fetch with. Its 
 
 ## Testing
 
-Through the bus and the MCP client, as today: a batch proposed, applied and undone; defaults and overrides; every problem listed; a retry answering with the first batch; images named, renamed on a clash and left out with their note; the review query giving proposed images; an upload as JSON and as a zip, used once and expired; broken, oversized and path-climbing zips; private, redirected and oversized addresses against a local fake; the clean-up keeping a pending proposal's files. Applying 1,000 notes is timed.
+Through the bus and the MCP client, as today: a batch proposed, applied and undone; defaults and overrides; every problem listed; a retry answering with the first batch; images named, renamed on a clash and left out with their note; the review query giving proposed images; an upload as JSON and as a zip, used once and expired; broken, oversized and path-climbing zips; private, redirected and oversized addresses against a local fake; the clean-up keeping a pending proposal's files. The benchmark's shape (1,000 notes, 3,000 cards, 1,000 images) is timed: proposing, reviewing and applying.
