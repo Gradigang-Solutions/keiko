@@ -29,6 +29,7 @@ App and server sync when each one's version is in the range the other states, wh
 |---|---|---|
 | Adds an optional field, or an endpoint the app can do without | same | same |
 | Adds a table or a value of a known field, or an endpoint the app needs | `>=next` | same |
+| Adds a command the AI or MCP can propose, or a param to one | same | `>=next` |
 | Changes or removes something older apps use | `>=next`, if the app can't use the old way | `>=next` |
 
 ## Releasing
