@@ -54,6 +54,7 @@ The lists that grow with the library read a page at a time: `deck.list`, `topic.
 | `card.history.get` | Card review history | ai: run |
 | `card.timeline.get` | Card history (reviews and schedule changes, in replay order: the editor) | ai: never |
 | `card.face.get` | What a card's faces are rendered from: the card, its note, its note type, its deck's path | ai: never |
+| `card.preview.get` | A few cards that stand for a proposal's, a deck's or some notes', what drawing them takes, and what is wrong with them all (the MCP server's `card_preview`) | ai: never |
 | `card.list` | Cards by id: what a selection acts on | ai: never |
 
 **Mastery** (topics, decks, stats): 0–100, the mean probability of recalling each card right now; never-reviewed cards count as 0.

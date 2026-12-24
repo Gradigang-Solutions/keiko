@@ -1,34 +1,38 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import type { RefObject } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { usePhone } from '@/shared/hooks/usePhone'
-import { CardFace } from '@/features/cards'
-import type { CardFaces } from '@/features/cards'
 import { LabeledDivider } from '@/shared/ui/page/LabeledDivider'
-
-export const reviewCardScope = 'review-card'
+import { devicePlatform, type Platform } from '../lib/face/platform'
+import type { CardFaces } from '../lib/face/renderFaces'
+import { CardFace } from './CardFace'
 
 export function CardSides({
   faces,
   revealed,
+  phone,
+  scope,
+  platform = devicePlatform,
   question,
   answer,
 }: {
   faces: CardFaces
   revealed: boolean
-  question: RefObject<HTMLDivElement | null>
-  answer: RefObject<HTMLDivElement | null>
+  phone: boolean
+  scope: string
+  platform?: Platform
+  question?: RefObject<HTMLDivElement | null>
+  answer?: RefObject<HTMLDivElement | null>
 }) {
   const t = useT()
-  const phone = usePhone()
   const alone = !revealed || faces.whole
   return (
     <>
       <div ref={question} className={cn(alone && 'flex flex-1 flex-col')}>
         <CardFace
           html={faces.whole && revealed ? faces.back : faces.front}
-          scope={reviewCardScope}
+          scope={scope}
           css={faces.css}
+          platform={platform}
           fill={alone}
           className={cn(
             'card-text leading-[1.28] font-normal tracking-[-0.012em] text-ink-1',
@@ -43,8 +47,9 @@ export function CardSides({
           <div ref={answer} className="flex flex-1 flex-col">
             <CardFace
               html={faces.back}
-              scope={reviewCardScope}
+              scope={scope}
               css={faces.css}
+              platform={platform}
               fill
               className="card-text leading-normal text-ink-1 [--card-size:20px]"
             />

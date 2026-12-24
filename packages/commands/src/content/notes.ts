@@ -140,6 +140,7 @@ const noteCreate = defineCommand({
     .describe(REFUSED),
   writes: true,
   ai: 'propose',
+  looks: true,
   impact: { kind: 'note', creates: 'notes' },
   keys: 'Mod+Enter',
   keysScope: 'cardForm',
@@ -193,6 +194,7 @@ const noteUpdate = defineCommand({
     .describe(REFUSED),
   writes: true,
   ai: 'propose',
+  looks: true,
   impact: { kind: 'note' },
   async execute({ noteId, fields, files }, ctx) {
     const note = await requireNote(ctx.store, noteId)

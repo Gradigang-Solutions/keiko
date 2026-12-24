@@ -138,7 +138,7 @@ export default defineConfig({
             },
           },
         ],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/preview/],
       },
     }),
   ],

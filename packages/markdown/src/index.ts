@@ -1,7 +1,7 @@
 import { plainText } from '@keiko/core'
 import type { Element, ElementContent, Root, Text } from 'hast'
 import { themedPaint, themedStyle } from './colors.ts'
-import { defaultSchema, type Schema } from 'hast-util-sanitize'
+import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize'
 // oxlint-disable-next-line import/no-unassigned-import -- mhchem registers \ce on KaTeX when loaded
 import 'katex/contrib/mhchem'
 import rehypeKatex from 'rehype-katex'
@@ -173,6 +173,44 @@ const schema: Schema = {
     'keiko-sound': ['dataName'],
     ...Object.fromEntries(svgTags.map((tag) => [tag, svgAttributes])),
   },
+}
+
+const anywhere: Schema = { ...schema, ancestors: {} }
+const HARMLESS = /^(?:xmlns.*|target|rel)$/i
+
+const parsing = unified().use(rehypeParse, { fragment: true })
+
+function elementsOf(tree: Root): Element[] {
+  const found: Element[] = []
+  visitParents(tree, 'element', (node) => void found.push(node))
+  return found
+}
+
+export function removedFrom(html: string): { tags: string[]; attributes: string[]; ids: string[] } {
+  const elements = elementsOf(parsing.parse(html))
+  const allowed = new Set(schema.tagNames)
+  const tags = new Set<string>()
+  const attributes = new Set<string>()
+  const ids = new Set<string>()
+  const written = new Set(html.toLowerCase().match(/[a-z_][a-z0-9_:.-]*/g))
+  for (const node of elements) {
+    if (node.tagName.startsWith('keiko-')) continue
+    if (!allowed.has(node.tagName)) {
+      tags.add(node.tagName)
+      continue
+    }
+    const alone = { type: 'root', children: [{ ...node, children: [] }] } satisfies Root
+    const [kept] = elementsOf(sanitize(alone, anywhere) as Root)
+    for (const [name, value] of Object.entries(node.properties)) {
+      if (name === 'id') {
+        if (node.tagName !== 'hr' || value !== 'answer') ids.add(String(value))
+      } else if (kept && !(name in kept.properties) && !HARMLESS.test(name)) {
+        const dashed = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+        attributes.add(written.has(dashed) ? dashed : name.toLowerCase())
+      }
+    }
+  }
+  return { tags: [...tags].toSorted(), attributes: [...attributes].toSorted(), ids: [...ids] }
 }
 
 function finishing(options: RenderOptions) {

@@ -1992,6 +1992,11 @@ export const ar: Catalog = {
   'review.explainHint':
     'يشرح الذكاء الاصطناعي هذه البطاقة من مواد موضوعك، مع وسيلة للتذكّر. لا يُرسَل شيء حتى تطلب ذلك.',
   'ask.recommended': 'موصى به',
+  'preview.title': 'معاينة البطاقات',
+  'preview.expired': 'انتهت صلاحية هذا الرابط. اطلب معاينة أخرى.',
+  'preview.closed': 'رُفض هذا الاقتراح أو سُحب.',
+  'preview.empty': 'لم تعد هذه البطاقات موجودة.',
+  'preview.failed': 'تعذّر تحميل البطاقات.',
   'connect.title': 'ربط تطبيق بـ Keiko',
   'connect.titleApp': 'ربط {app} بـ Keiko',
   'connect.loading': 'لحظة…',

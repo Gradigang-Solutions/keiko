@@ -2026,6 +2026,11 @@ export const fr: Catalog = {
   'review.explainHint':
     'L’IA explique cette carte à partir de vos ressources du sujet, avec un moyen mnémotechnique. Rien n’est envoyé tant que vous ne le demandez pas.',
   'ask.recommended': 'Recommandé',
+  'preview.title': 'Aperçu des cartes',
+  'preview.expired': 'Ce lien a expiré. Demandez un autre aperçu.',
+  'preview.closed': 'Cette proposition a été refusée ou retirée.',
+  'preview.empty': 'Ces cartes n’existent plus.',
+  'preview.failed': 'Impossible de charger les cartes.',
   'connect.title': 'Connecter une app à Keiko',
   'connect.titleApp': 'Connecter {app} à Keiko',
   'connect.loading': 'Un instant…',

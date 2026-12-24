@@ -1935,6 +1935,11 @@ export const ko: Catalog = {
   'review.explainHint':
     'AI가 주제 자료를 바탕으로 이 카드를 설명하고 기억 요령도 알려 줍니다. 요청하기 전에는 아무것도 보내지 않습니다.',
   'ask.recommended': '추천',
+  'preview.title': '카드 미리보기',
+  'preview.expired': '링크가 만료되었습니다. 새 미리보기를 요청하세요.',
+  'preview.closed': '이 제안은 거절되었거나 철회되었습니다.',
+  'preview.empty': '이 카드는 더 이상 없습니다.',
+  'preview.failed': '카드를 불러올 수 없습니다.',
   'connect.title': '앱을 Keiko에 연결',
   'connect.titleApp': '{app}을(를) Keiko에 연결',
   'connect.loading': '잠시만요…',

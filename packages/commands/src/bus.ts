@@ -45,6 +45,7 @@ import {
   draftCall,
   draftedAgain,
   draftProposal,
+  readInProposal,
   previewOf,
   type DryRun,
   type ItemOfRequest,
@@ -842,6 +843,8 @@ export function createBus(options: BusOptions): Bus {
         history: { steps: history.steps },
         dryRun: (proposal: ProposalRow) =>
           draftProposal(dryRunOf(newRun(proposal.source.actor, {})), proposal),
+        inProposal: (proposal, read) =>
+          readInProposal(dryRunOf(newRun(proposal.source.actor, {})), proposal, read),
       }
       return def.run(validateParams(def, params), ctx) as never
     },

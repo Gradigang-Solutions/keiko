@@ -194,6 +194,7 @@ export function createServer(config: ServerConfig) {
       libraries: mcpLibraries,
       resource: `${apiUrl}/mcp`,
       issuer: `${apiUrl}/auth`,
+      appUrl: config.appUrl,
       tokens,
       files,
       limits,

@@ -26,6 +26,7 @@ import {
 } from './lookup.ts'
 import { reconcileCards } from './notes.ts'
 import { markDeleted, namedId } from './writes.ts'
+import { TEMPLATE_REFERENCE } from './templateReference.ts'
 
 const fieldName = z
   .string()
@@ -150,9 +151,11 @@ const noteTypeCreate = defineCommand({
     })
     .refine((p) => p.from !== undefined || (p.fields !== undefined && p.templates !== undefined), {
       message: 'Copy a note type (from) or give fields and templates',
-    }),
+    })
+    .describe(TEMPLATE_REFERENCE),
   writes: true,
   ai: 'propose',
+  looks: true,
   impact: { kind: 'create', creates: 'noteTypes' },
   async execute(
     { name, from, kind, fields, templates, css, noteTypeId: requested, ...chosen },
@@ -233,9 +236,11 @@ const noteTypeUpdate = defineCommand({
         p.colors !== undefined ||
         p.autoplay !== undefined,
       'Nothing to update',
-    ),
+    )
+    .describe("noteType_create's description says what templates can use."),
   writes: true,
   ai: 'propose',
+  looks: true,
   async execute({ noteTypeId, css, templates: edits = [], colors, autoplay }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const templates = type.templates.map((template) => ({ ...template }))
@@ -415,14 +420,17 @@ const noteTypeFieldRemove = defineCommand({
 const noteTypeTemplateAdd = defineCommand({
   id: 'noteType.template.add',
   title: 'Add card template',
-  schema: z.object({
-    noteTypeId: entityId,
-    name: templateName,
-    front: z.string(),
-    back: z.string(),
-  }),
+  schema: z
+    .object({
+      noteTypeId: entityId,
+      name: templateName,
+      front: z.string(),
+      back: z.string(),
+    })
+    .describe("noteType_create's description says what templates can use."),
   writes: true,
   ai: 'propose',
+  looks: true,
   async execute({ noteTypeId, name, front, back }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     if (type.templates.some((t) => lower(t.name) === lower(name))) return

@@ -3,6 +3,7 @@ import { act } from '@/shared/hooks/device/useUiAction'
 import type { WebDevice } from '@/shared/lib/device'
 import { viewsFor } from '@/shared/lib/screen/views'
 import { CONNECT_PATH } from '@/features/account'
+import { PREVIEW_PATH } from '@/pages/preview/lib/previewLink'
 import { APP_SIGN_IN_PATH } from '@/shared/lib/native/signInLink'
 import { keepInvite, takeSignUpRefusal } from '@/shared/lib/account/auth/invite'
 import { startDevice } from '../device/startDevice'
@@ -23,9 +24,10 @@ keepInvite()
 export const signingInApp = location.pathname === APP_SIGN_IN_PATH
 export const signUpRefused = signingInApp ? null : takeSignUpRefusal()
 
-// The connect page opens no library: it needs only the sessions, and Keiko may be open in another tab.
+// The connect page and a card preview open no library: Keiko may be open in another tab.
 export const connecting = location.pathname === CONNECT_PATH
-const ownPage = connecting || signingInApp
+export const previewing = location.pathname === PREVIEW_PATH
+const ownPage = connecting || signingInApp || previewing
 
 function boot(): Boot {
   const router = createAppRouter()

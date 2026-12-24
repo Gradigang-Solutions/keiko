@@ -2003,6 +2003,11 @@ export const es: Catalog = {
   'review.explainHint':
     'La IA explica esta tarjeta a partir del material de tu tema, con un truco para recordarla. No se envía nada hasta que lo pidas.',
   'ask.recommended': 'Recomendado',
+  'preview.title': 'Vista previa de tarjetas',
+  'preview.expired': 'Este enlace ha caducado. Pide otra vista previa.',
+  'preview.closed': 'Esta propuesta se rechazó o se retiró.',
+  'preview.empty': 'Estas tarjetas ya no existen.',
+  'preview.failed': 'No se pudieron cargar las tarjetas.',
   'connect.title': 'Conectar una app a Keiko',
   'connect.titleApp': 'Conectar {app} a Keiko',
   'connect.loading': 'Un momento…',

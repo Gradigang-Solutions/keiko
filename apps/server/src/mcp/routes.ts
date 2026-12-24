@@ -17,6 +17,7 @@ export interface McpRoutesOptions {
   libraries: McpLibraries
   resource: string
   issuer: string
+  appUrl: string
   tokens: Tokens
   files: Files | null
   limits: Pick<Limits, 'fits' | 'recordFiles'>
@@ -32,6 +33,7 @@ function resourceMetadataUrl(resource: string): string {
 export function mcpRoutes(options: McpRoutesOptions) {
   const { auth, pool, resource, issuer, tokens, files, limits } = options
   const limit = createRateLimit({ max: options.perMinute ?? 600, windowMs: 60_000 })
+  const previewLimit = createRateLimit({ max: 60, windowMs: 60_000 })
   const app = new Hono()
   const metadataUrl = resourceMetadataUrl(resource)
   // Cached by the verifier, read again for an unknown key (after a rotation).
@@ -118,12 +120,19 @@ export function mcpRoutes(options: McpRoutesOptions) {
           },
         }
       : {}),
+    previews: {
+      url: `${options.appUrl}/preview`,
+      take: (userId) => previewLimit.take(userId),
+      downloads: async (userId, hashes) => (await files?.downloads(userId, hashes)) ?? {},
+    },
     uploads: { url: `${resource}/upload`, issue: tokens.issue, check: tokens.check, callerOf },
   })
   app.on(['GET', 'POST', 'DELETE'], '/mcp', (c) => endpoint(c.req.raw))
   app.on(['POST', 'PUT'], '/mcp/upload/:token', (c) =>
     endpoint.upload(c.req.param('token'), c.req.raw),
   )
+
+  app.post('/mcp/preview', (c) => endpoint.preview(c.req.raw))
 
   const resourceMetadata = (c: { json(body: unknown): Response }) =>
     c.json({

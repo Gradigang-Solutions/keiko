@@ -55,10 +55,13 @@ export function readsOf(ctx: CommandContext): QueryContext {
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
     history: ctx.history,
-    dryRun: () =>
-      Promise.reject(new CommandError('failed', "A proposal can't be dry-run inside a run")),
+    dryRun: notInside,
+    inProposal: notInside,
   }
 }
+
+const notInside = () =>
+  Promise.reject(new CommandError('failed', "A proposal can't be dry-run inside a run"))
 
 const DIGEST_FIELD_CHARS = 160
 

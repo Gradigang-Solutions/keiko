@@ -1,5 +1,6 @@
 import { derivedId, redirectIds, type ProposalRow, type ReadTables } from '@keiko/core'
 import { problemOf, refusedBatch } from '../content/batch.ts'
+import { cardProblems } from '../content/problems.ts'
 import type { NoteFile } from '../content/files.ts'
 import type { AnyCommand, Batch, BatchItem } from '../define.ts'
 import { CommandError } from '../errors.ts'
@@ -44,7 +45,13 @@ export async function draftBatch(
     if (problems.length > 0) throw refusedBatch(problems, total)
     if (items.length === 0)
       throw new CommandError('failed', 'Nothing to change: every note is already as given')
-    return { items, told }
+    const found = def.looks
+      ? await cardProblems(
+          tx,
+          items.flatMap((item) => item.preview),
+        )
+      : {}
+    return { items, told: { ...told, ...found } }
   })
   return result
 }

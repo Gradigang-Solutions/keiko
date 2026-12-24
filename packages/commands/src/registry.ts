@@ -9,6 +9,7 @@ import * as app from './app/commands.ts'
 import * as appQueries from './app/queries.ts'
 import * as commandQueries from './command/queries.ts'
 import * as cardQueries from './content/cardQueries.ts'
+import * as cardPreview from './content/preview.ts'
 import * as cards from './content/cards.ts'
 import * as deckQueries from './content/deckQueries.ts'
 import * as noteBatch from './content/batch.ts'
@@ -122,6 +123,7 @@ const definedQueries = [
   ...presets.queries,
   ...noteTypes.queries,
   ...cardQueries.queries,
+  ...cardPreview.queries,
   ...deckQueries.queries,
   ...topicQueries.queries,
   ...searchQueries.queries,

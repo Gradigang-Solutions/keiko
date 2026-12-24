@@ -135,6 +135,18 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
   const kept = await globalThis.fetch(fetched.headers.get('location')!)
   expect(new Uint8Array(await kept.arrayBuffer())).toEqual(image)
 
+  const seen = await client.callTool({ name: 'card_preview', arguments: { proposalId } })
+  const token = /\/preview\?[\w-]+#([\w.-]+)/.exec(
+    (seen.content as { text: string }[])[0]!.text,
+  )![1]!
+  const open = () =>
+    server.app.fetch(new Request(`${API}/mcp/preview`, { method: 'POST', body: token }))
+  const { cards } = (await (await open()).json()) as { cards: { files: Record<string, string> }[] }
+  const shown = await globalThis.fetch(
+    cards.map((card) => card.files['map.png']).find((url) => url !== undefined)!,
+  )
+  expect(new Uint8Array(await shown.arrayBuffer())).toEqual(image)
+
   const listed = await server.app.fetch(
     new Request(`${API}/connections`, { headers: { authorization } }),
   )
@@ -146,6 +158,7 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
     }),
   )
   expect((await upload()).status).toBe(401)
+  expect((await open()).status).toBe(401)
   app.sent.to = null
   await expect(client.callTool({ name: 'deck_list', arguments: {} })).rejects.toThrow(
     'Unauthorized',
