@@ -128,7 +128,9 @@ describe('the cards of a preview', () => {
       templates: [{ template: 'Region', front: '<b>{{Capital}}</b>' }],
     })
     await bus.execute('proposal.apply', { proposalId })
-    expect(await bus.execute('noteType.update', { noteTypeId, edits })).toMatchObject({
+    expect(
+      await bus.execute('noteType.update', { noteTypeId, edits: edits.slice(1) }),
+    ).toMatchObject({
       restyled: 0,
     })
     for (const [find, says] of [
@@ -136,7 +138,7 @@ describe('the cards of a preview', () => {
       ['.c', 'not in'],
     ] as const)
       await expect(
-        propose('noteType.update', { noteTypeId, edits: [{ find, replace: 'x' }] }),
+        propose('noteType.update', { noteTypeId, edits: [{ find, replace: 'red' }] }),
       ).rejects.toMatchObject({ message: expect.stringContaining(says) })
   })
 

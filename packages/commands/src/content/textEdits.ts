@@ -7,11 +7,10 @@ export interface TextEdit {
 
 const times = (text: string, part: string) => text.split(part).length - 1
 
-function alreadyMade(texts: readonly string[], { find, replace }: TextEdit): boolean {
-  if (replace === '' || !texts.some((text) => text.includes(replace))) return false
-  const left = replace.includes(find) ? texts.flatMap((text) => text.split(replace)) : texts
-  return !left.some((text) => text.includes(find))
-}
+const alreadyMade = (texts: readonly string[], { find, replace }: TextEdit) =>
+  replace.includes(find) &&
+  texts.some((text) => text.includes(replace)) &&
+  !texts.some((text) => text.split(replace).some((rest) => rest.includes(find)))
 
 export function editedTexts(texts: readonly string[], edit: TextEdit, where: string): string[] {
   if (alreadyMade(texts, edit)) return [...texts]
