@@ -57,7 +57,7 @@ export async function previewCards(
   try {
     const found = await library((bus) => bus.query('card.preview.get', target as never))
     if (found.closed) return { content: `The user or you closed that proposal`, error: true }
-    const { cards, problems, cardsRead, more } = found
+    const { cards, problems, cardsRead, more, moreProblems, cardsChecked, notFound } = found
     const picked = cards.map(({ noteId, card }) => ({ noteId, card }))
     const pages = Array.from({ length: Math.ceil(picked.length / PER_PAGE) }, (_, i) => {
       const link = {
@@ -67,7 +67,8 @@ export async function previewCards(
         ...(proposalId === undefined ? {} : { proposalId }),
         picked: picked.slice(i * PER_PAGE, (i + 1) * PER_PAGE),
       }
-      return `${url}#${issue(link, LINK_MS)}`
+      const token = issue(link, LINK_MS)
+      return `${url}?${token.slice(-8)}#${token}`
     })
     const answer = {
       cards: cards.map(({ noteId, card, front, back, face }) => ({
@@ -78,19 +79,39 @@ export async function previewCards(
         back,
       })),
       problems,
+      ...(moreProblems ? { moreProblems } : {}),
       cardsRead,
+      ...(cardsChecked ? { cardsChecked } : {}),
+      ...(notFound ? { notFound } : {}),
       ...(more ? { more: 'The first cards only' } : {}),
       pages,
     }
     const how =
       pages.length === 0
         ? 'No card to show.'
-        : `Each page shows ${PER_PAGE} cards as they are when it is opened, so the same links show your next changes, for 15 minutes. In a browser, wait for body[data-ready]. From a shell: npx -y playwright screenshot --full-page --viewport-size=1720,1000 --wait-for-selector='body[data-ready]' '<page>' cards.png (once: npx -y playwright install chromium). Without a browser, go by the texts and problems, and give the user the links. Whoever has a link can read its cards.`
+        : `Each page shows ${PER_PAGE} cards as they are when it loads: reload it after your next changes. The links work for 15 minutes. In a browser, wait for body[data-ready]. From a shell: npx -y playwright screenshot --full-page --viewport-size=1720,1000 --wait-for-selector='body[data-ready]' '<page>' cards.png (once: npx -y playwright install chromium). Without a browser, go by the texts and problems, and give the user the links. Whoever has a link can read its cards.`
     return { content: `${JSON.stringify(answer)}\n${how}` }
   } catch (error) {
     if (!(error instanceof CommandError)) throw error
     return { content: [error.message, ...error.issues].join('\n'), error: true }
   }
+}
+
+async function textUpTo(request: Request, max: number): Promise<string | null> {
+  const reader = request.body?.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+  while (reader) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.length
+    if (size > max) {
+      reader.cancel().catch(() => undefined)
+      return null
+    }
+    parts.push(value)
+  }
+  return Buffer.concat(parts).toString()
 }
 
 const json = (status: number, body: object) =>
@@ -106,9 +127,9 @@ export function createPreviewPage<Caller>({
   library(caller: Caller): Library
 }) {
   return async (request: Request): Promise<Response> => {
-    if (Number(request.headers.get('content-length')) > MAX_TOKEN)
-      return json(413, { error: 'Too large' })
-    const link = signer.check((await request.text()).slice(0, MAX_TOKEN))
+    const token = await textUpTo(request, MAX_TOKEN)
+    if (token === null) return json(413, { error: 'Too large' })
+    const link = signer.check(token)
     const { purpose, userId, clientId, proposalId, picked } = link ?? {}
     const expired = () => json(401, { error: 'This link has expired: ask for another' })
     if (purpose !== PURPOSE || typeof userId !== 'string' || typeof clientId !== 'string')
@@ -119,7 +140,10 @@ export function createPreviewPage<Caller>({
     const params = { picked, ...(proposalId === undefined ? {} : { proposalId }) }
     const { cards, closed } = await library(caller)((bus) =>
       bus.query('card.preview.get', params as never),
-    )
+    ).catch((error: unknown) => {
+      if (error instanceof CommandError) return { cards: [], closed: undefined }
+      throw error
+    })
     const hashes = [...new Set(cards.flatMap(({ files }) => Object.values(files)))]
     const urls = await previews.downloads(userId, hashes)
     return json(200, {

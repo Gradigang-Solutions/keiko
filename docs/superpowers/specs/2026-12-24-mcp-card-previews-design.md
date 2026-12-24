@@ -70,7 +70,7 @@ The second pull request. `noteType.create` and `noteType.update` take `files`, a
 ## Safety
 
 - Whoever has the link can read the cards it names, for 15 minutes, and nothing else.
-- The page draws another account's cards on Keiko's origin, where its reader may be signed in. Fields and templates go through the app's sanitising, and the page carries a Content-Security-Policy that runs no inline script and connects only to Keiko and its file store.
+- The page draws another account's cards on Keiko's origin, where its reader may be signed in. Fields and templates go through the app's sanitising, and the page carries a Content-Security-Policy that runs no inline script, frame or form.
 - Web images in a card still load, as they do in the app.
 
 ## Testing

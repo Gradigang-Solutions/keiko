@@ -17,7 +17,7 @@ async function previewing() {
       arguments: { ...params },
     })
     const text = textOf(answer)
-    const tokens = [...text.matchAll(/preview#([\w.-]+)/g)].map((match) => match[1]!)
+    const tokens = [...text.matchAll(/preview\?[\w-]+#([\w.-]+)/g)].map((match) => match[1]!)
     return { text, tokens, error: answer.isError === true }
   }
   const open = async (token: string) => {
@@ -73,4 +73,25 @@ test('a preview link is only that, for as long as the client is connected', asyn
   const refused = await client.callTool({ name: 'card_preview', arguments: { deckId: 'nowhere' } })
   expect(refused.isError).toBe(true)
   expect(textOf(refused)).toContain('proposalId')
+})
+
+test('the page’s route reads no more than a link, and answers for a proposal that is gone', async () => {
+  const { endpoint, preview, proposalId, open, issued } = await previewing()
+  let sent = 0
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      sent += 65_536
+      if (sent > 64 * 1024 * 1024) controller.close()
+      else controller.enqueue(new Uint8Array(65_536))
+    },
+  })
+  const answer = await endpoint.preview(
+    new Request('http://localhost/', { method: 'POST', body, duplex: 'half' } as RequestInit),
+  )
+  expect(answer.status).toBe(413)
+  expect(sent).toBeLessThan(1024 * 1024)
+
+  const [token] = (await preview({ proposalId })).tokens as [string]
+  issued.get(token)!['proposalId'] = 'gone'
+  expect(await open(token)).toMatchObject({ status: 200, body: { cards: [] } })
 })

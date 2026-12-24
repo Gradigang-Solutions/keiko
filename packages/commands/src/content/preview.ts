@@ -2,6 +2,7 @@ import {
   cardSlots,
   mediaNamesIn,
   renderCard,
+  templateFieldNames,
   templateOf,
   type CardRow,
   type NoteRow,
@@ -24,7 +25,13 @@ import {
   noteTypeOf,
   requireNotes,
 } from './lookup.ts'
-import { cardProblems, type CardProblem, type ChangedRow } from './problems.ts'
+import {
+  problemsIn,
+  tellProblems,
+  type CardProblem,
+  type ChangedRow,
+  type Scope,
+} from './problems.ts'
 import { cardContents } from './render.ts'
 
 const SHOWN = 6
@@ -35,7 +42,6 @@ const TEXT = 500
 /** @public Named in the declarations emitted for what returns it. */
 export interface PreviewCard {
   noteId: string
-  /** Its template's name, or `c1` for a cloze: ids change when a proposal is worked out again. */
   card: string
   front: string
   back: string
@@ -45,7 +51,6 @@ export interface PreviewCard {
     noteType: NoteType
     deckPath: string
   }
-  /** The files it shows: the name it gives them, and their content's hash. */
   files: Record<string, string>
 }
 
@@ -55,6 +60,9 @@ export interface CardPreview {
   problems: CardProblem[]
   cardsRead: number
   more?: true
+  moreProblems?: number
+  cardsChecked?: number
+  notFound?: string[]
   closed?: 'discarded' | 'withdrawn'
 }
 
@@ -180,8 +188,13 @@ function chosen(found: readonly Candidate[], problems: readonly CardProblem[]): 
   const longest = groups.map((group) =>
     group.reduce((most, next) => (lengthOf(next) > lengthOf(most) ? next : most)),
   )
-  const all = [...groups.map((group) => group[0]), ...wrong, ...longest]
-  return [...new Set(all.filter((card) => card !== undefined))].slice(0, SHOWN)
+  const unique = (...cards: (Candidate | undefined)[]) => [
+    ...new Set(cards.filter((card) => card !== undefined)),
+  ]
+  const first = groups.map((group) => group[0])
+  const all = unique(...first, ...wrong, ...longest)
+  if (all.length <= SHOWN) return all
+  return unique(...unique(...wrong).slice(0, SHOWN / 2), ...first, ...longest).slice(0, SHOWN)
 }
 
 const FONT_FACE = /@font-face\s*\{[^{}]*\}/gi
@@ -219,12 +232,7 @@ async function drawn(read: ReadTables, shown: readonly Candidate[]): Promise<Pre
         card,
         front: faceText(content.front, TEXT),
         back: faceText(content.back, TEXT),
-        face: {
-          card: { slot: row.slot, flag: row.flag },
-          note: { fields: note.fields, tags: note.tags },
-          noteType,
-          deckPath: path,
-        },
+        face: shownAlone(noteType, row.slot, note, path, row),
         files: Object.fromEntries(
           names.flatMap((name) => {
             const hash = hashes.get(name.normalize('NFC'))
@@ -241,48 +249,48 @@ async function missingFiles(read: ReadTables, found: readonly Candidate[]): Prom
     (await read.all('media')).flatMap((row) => (row.deleted ? [] : [row.name.normalize('NFC')])),
   )
   const missing = (names: Iterable<string>) =>
-    [...names].filter((name) => !known.has(name.normalize('NFC')))
+    [...names].filter((name) => !name.includes('{{') && !known.has(name.normalize('NFC')))
   const inNotes = new Map<string, string[]>()
-  const seen = new Map<string, Set<string>>()
-  const problems = new Map<string, CardProblem & { cards: number }>()
-  const tell = (name: string, noteType: NoteType, template?: string) => {
-    const key = JSON.stringify([name, noteType.id, template])
-    const problem = problems.get(key) ?? {
-      problem: `${name} is neither in the library nor sent`,
-      noteType: noteType.name,
-      ...(template === undefined ? {} : { template }),
-      cards: 0,
-    }
-    problems.set(key, problem)
-    problem.cards++
-    return key
-  }
+  const { tell, told } = tellProblems()
+  const say = (names: string) => `Neither in the library nor sent: ${names}`
   for (const { row, note, noteType } of found) {
     const { name, front, back } = templateOf(noteType, row.slot)!.template
-    for (const file of missing(mediaNamesIn(`${front}\n${back}`))) tell(file, noteType, name)
+    const at = { noteType, noteId: note.id, slot: row.slot }
+    const byTemplate = missing(mediaNamesIn(`${front}\n${back}`))
+    if (byTemplate.length > 0) tell({ say, names: byTemplate }, at, { template: name, own: false })
     const own = inNotes.get(note.id) ?? missing(imagesShown(noteType, note.fields))
     inNotes.set(note.id, own)
-    for (const file of own) {
-      const key = tell(file, noteType)
-      const ids = seen.get(key) ?? new Set()
-      seen.set(key, ids.add(note.id))
-    }
+    if (own.length > 0) tell({ say, names: own }, at)
   }
-  return [...problems].map(([key, problem]) => ({
-    ...problem,
-    ...(seen.has(key) ? { noteIds: [...seen.get(key)!].slice(0, 5) } : {}),
-  }))
+  return told()
 }
 
-const asChanges = (found: readonly Candidate[]): ChangedRow[] => {
-  const notes = new Map(found.map(({ note }) => [note.id, note]))
-  const types = new Map(found.map(({ noteType }) => [noteType.id, noteType]))
-  return [
-    ...[...types].flatMap(([id, type]) =>
-      type.builtIn ? [] : [{ table: 'noteTypes', id, before: type, after: type }],
-    ),
-    ...[...notes].map(([id, note]) => ({ table: 'notes', id, before: null, after: note })),
-  ]
+const scopeOf = (found: readonly Candidate[]): Scope => ({
+  types: [...new Map(found.map(({ noteType }) => [noteType.id, noteType])).values()]
+    .filter((noteType) => !noteType.builtIn)
+    .map((noteType) => ({ noteType, templates: noteType.templates, css: true })),
+  notes: new Map(found.map(({ note }) => [note.id, null])),
+})
+
+function shownAlone(noteType: NoteType, slot: string, note: NoteRow, path: string, row: CardRow) {
+  const { template } = templateOf(noteType, slot)!
+  const written = `${template.front}\n${template.back}`
+  const names = new Set([
+    ...templateFieldNames(template.front),
+    ...templateFieldNames(template.back),
+  ])
+  const fields = noteType.fields.filter((field) => names.has(field.name))
+  const uses = (...special: string[]) =>
+    new RegExp(`\\{\\{[^{}]*\\b(?:${special.join('|')})\\s*\\}\\}`).test(written)
+  return {
+    card: { slot, flag: uses('CardFlag') ? row.flag : null },
+    note: {
+      fields: Object.fromEntries(fields.map(({ id }) => [id, note.fields[id] ?? ''])),
+      tags: uses('Tags') ? note.tags : [],
+    },
+    noteType: { ...noteType, fields, templates: [template] },
+    deckPath: uses('Deck', 'Subdeck') ? path : '',
+  }
 }
 
 async function preview(
@@ -295,15 +303,19 @@ async function preview(
   const { found, more } = await candidates(read, params, changes)
   if (params.picked)
     return { cards: await drawn(read, found), problems: [], cardsRead: found.length }
-  const { problems = [] } = await cardProblems(read, asChanges(found))
-  problems.push(...(await missingFiles(read, found)))
+  const { problems: wrong = [], ...cut } = await problemsIn(read, scopeOf(found))
+  const problems = [...wrong, ...(await missingFiles(read, found))]
+  const seen = new Set(found.map(({ note }) => note.id))
+  const notFound = (params.noteIds ?? []).filter((id) => !seen.has(id))
   const failed = (drafts ?? []).flatMap(({ itemId, error }) => {
     const item = proposal?.items.find((one) => one.itemId === itemId)
     return error ? [{ problem: `${item?.commandId} (${itemId}) can't be applied: ${error}` }] : []
   })
   return {
     cards: await drawn(read, chosen(found, problems)),
-    problems: [...failed, ...problems],
+    problems: [...failed.slice(0, SHOWN), ...problems],
+    ...cut,
+    ...(notFound.length > 0 ? { notFound } : {}),
     cardsRead: found.length,
     ...(more ? { more } : {}),
   }

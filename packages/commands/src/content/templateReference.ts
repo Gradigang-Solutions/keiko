@@ -10,6 +10,6 @@ export const TEMPLATE_REFERENCE = `Templates are HTML with Anki's syntax:
 - A cloze note type has one template, whose sides show {{cloze:Text}}.
 - Drawings are inline SVG, shapes and text only (no defs, use, image or gradients). A field can fill an attribute if its format is html: ${TEMPLATE_EXAMPLES.drawing}
 - A file of the library shows with <img src="name">, never with url().
-- Style with classes and css, which may use @media: ids are renamed, and <style> and scripts removed. The app's dark mode puts .nightMode around .card; most colours are fitted to it already (see colors).
-- Cards are read on a phone, about 316 pixels wide: size drawings with viewBox, not width.
+- Style with classes and css: ids are renamed, and <style> and scripts removed. Dark mode adds the class nightMode to .card itself: .card.nightMode { … }, .nightMode .place { … }. Most colours are fitted to it already (see colors).
+- Cards are read on a phone, about 316 pixels wide: size drawings with viewBox, not width. In card_preview, @media and vw follow the browser's window instead.
 Look at the result with card_preview when you have it.`

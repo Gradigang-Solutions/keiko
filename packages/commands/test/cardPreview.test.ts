@@ -126,6 +126,52 @@ describe('the cards of a preview', () => {
     ])
   })
 
+  test('a card brings only what it shows', async () => {
+    const { bus, deckId, propose } = await library()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Private',
+      fields: [{ name: 'Shown' }, { name: 'Private' }],
+      templates: [
+        { name: 'T', front: '{{Shown}}', back: 'Tags, Deck' },
+        { name: 'Other', front: '{{Private}} other', back: '{{Tags}} {{Deck}}' },
+      ],
+    })
+    const { proposalId } = await propose('note.create', {
+      deckId,
+      noteTypeId,
+      fields: { Shown: 'a', Private: 'secret' },
+      tags: ['hidden'],
+    })
+    const { cards } = await bus.query('card.preview.get', { proposalId })
+    expect(JSON.stringify(cards[0]!.face)).not.toMatch(/secret|hidden|Europe|other/)
+    expect(JSON.stringify(cards[1]!.face)).toMatch(/secret.*hidden.*Europe/)
+  })
+
+  test('a card with a problem is shown before the others, and unknown notes are told', async () => {
+    const { bus, deckId, propose, batch } = await library()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Eight',
+      fields: [{ name: 'Name' }],
+      templates: Array.from({ length: 8 }, (_, i) => ({
+        name: `T${i}`,
+        front: `{{Name}}${i}`,
+        back: i === 7 ? '{{FrontSide}}' : 'b',
+      })),
+    })
+    const eight = await propose('note.create', {
+      deckId,
+      noteTypeId,
+      fields: { Name: 'a' },
+      tags: [],
+    })
+    const { cards } = await bus.query('card.preview.get', { proposalId: eight.proposalId })
+    expect(cards.map(({ card }) => card)).toContain('T7')
+    const { proposalId, result } = await batch([region('France', 'Paris')])
+    expect(
+      await bus.query('card.preview.get', { proposalId, noteIds: ['nobody', result.noteIds[0]!] }),
+    ).toMatchObject({ notFound: ['nobody'], cardsRead: 2 })
+  })
+
   test('a deck that is only proposed is refused, naming the way', async () => {
     const { bus } = await library()
     await expect(bus.query('card.preview.get', { deckId: 'nowhere' })).rejects.toThrow('proposalId')

@@ -212,7 +212,6 @@ export interface QueryContext {
   readonly timeZone: string
   readonly history: Pick<UndoHistory, 'steps'>
   dryRun(proposal: ProposalRow): Promise<DraftItem[]>
-  /** Reads the library as applying a pending proposal's included items would leave it. */
   inProposal<R>(
     proposal: ProposalRow,
     read: (tables: ReadTables, drafts: DraftItem[]) => Promise<R>,
@@ -292,7 +291,6 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
     result: NoInfer<R> | undefined,
     read: ReadTables,
   ): Promise<readonly { code: string; message: string; subject?: string; hidden?: true }[]>
-  /** Its answer to a proposed call says what is wrong with the cards it makes or changes. */
   looks?: true
   /**
    * The params the proposal stores in place of the call's, made exact in its dry run (a search

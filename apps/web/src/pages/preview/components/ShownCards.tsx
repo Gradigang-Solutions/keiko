@@ -22,12 +22,25 @@ const SCREENS = [
   { mode: 'dark', theme: themes.keikoDark },
 ] as const
 
+function facesOf(
+  face: ShownCard['face'],
+  scope: string,
+  files: ShownCard['files'],
+  playLabel: string,
+) {
+  try {
+    return renderFaces(face, scope, (name) => files[name] ?? null, playLabel)
+  } catch {
+    return null
+  }
+}
+
 function CardBlock({ shown, scope }: { shown: ShownCard; scope: string }) {
   const t = useT()
   const playLabel = t('card.playSound')
   const { card, face, files } = shown
   const faces = useMemo(
-    () => renderFaces(face, scope, (name) => files[name] ?? null, playLabel),
+    () => facesOf(face, scope, files, playLabel),
     [face, files, scope, playLabel],
   )
   return (
@@ -35,29 +48,31 @@ function CardBlock({ shown, scope }: { shown: ShownCard; scope: string }) {
       <h2 dir="auto" className="text-ui text-ink-3">
         {face.noteType.name} · {card}
       </h2>
+      {!faces && <p className="text-lead text-ink-2">{t('preview.failed')}</p>}
       <div className="flex flex-wrap items-stretch gap-4">
-        {SCREENS.map(({ mode, theme }) => (
-          <ThemeContext.Provider key={mode} value={mode}>
-            {[false, true].map((revealed) => (
-              <div
-                key={String(revealed)}
-                data-theme={mode}
-                style={{ ...cssVariables(theme), colorScheme: mode }}
-                className="flex w-[390px] max-w-full flex-col rounded-2xl bg-paper p-3 text-ink-1 *:flex-1"
-              >
-                <CardPaper phone>
-                  <CardSides
-                    faces={faces}
-                    revealed={revealed}
-                    phone
-                    scope={scope}
-                    platform="mobile"
-                  />
-                </CardPaper>
-              </div>
-            ))}
-          </ThemeContext.Provider>
-        ))}
+        {faces &&
+          SCREENS.map(({ mode, theme }) => (
+            <ThemeContext.Provider key={mode} value={mode}>
+              {[false, true].map((revealed) => (
+                <div
+                  key={String(revealed)}
+                  data-theme={mode}
+                  style={{ ...cssVariables(theme), colorScheme: mode }}
+                  className="flex w-[390px] max-w-full contain-paint flex-col rounded-2xl bg-paper p-3 text-ink-1 *:flex-1"
+                >
+                  <CardPaper phone>
+                    <CardSides
+                      faces={faces}
+                      revealed={revealed}
+                      phone
+                      scope={scope}
+                      platform="mobile"
+                    />
+                  </CardPaper>
+                </div>
+              ))}
+            </ThemeContext.Provider>
+          ))}
       </div>
     </section>
   )

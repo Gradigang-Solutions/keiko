@@ -136,7 +136,9 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
   expect(new Uint8Array(await kept.arrayBuffer())).toEqual(image)
 
   const seen = await client.callTool({ name: 'card_preview', arguments: { proposalId } })
-  const token = /\/preview#([\w.-]+)/.exec((seen.content as { text: string }[])[0]!.text)![1]!
+  const token = /\/preview\?[\w-]+#([\w.-]+)/.exec(
+    (seen.content as { text: string }[])[0]!.text,
+  )![1]!
   const open = () =>
     server.app.fetch(new Request(`${API}/mcp/preview`, { method: 'POST', body: token }))
   const { cards } = (await (await open()).json()) as { cards: { files: Record<string, string> }[] }

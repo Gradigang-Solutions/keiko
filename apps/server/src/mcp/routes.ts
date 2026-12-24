@@ -33,6 +33,7 @@ function resourceMetadataUrl(resource: string): string {
 export function mcpRoutes(options: McpRoutesOptions) {
   const { auth, pool, resource, issuer, tokens, files, limits } = options
   const limit = createRateLimit({ max: options.perMinute ?? 600, windowMs: 60_000 })
+  const previewLimit = createRateLimit({ max: 60, windowMs: 60_000 })
   const app = new Hono()
   const metadataUrl = resourceMetadataUrl(resource)
   // Cached by the verifier, read again for an unknown key (after a rotation).
@@ -121,7 +122,7 @@ export function mcpRoutes(options: McpRoutesOptions) {
       : {}),
     previews: {
       url: `${options.appUrl}/preview`,
-      take: (userId) => limit.take(userId),
+      take: (userId) => previewLimit.take(userId),
       downloads: async (userId, hashes) => (await files?.downloads(userId, hashes)) ?? {},
     },
     uploads: { url: `${resource}/upload`, issue: tokens.issue, check: tokens.check, callerOf },

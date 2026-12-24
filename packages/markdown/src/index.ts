@@ -175,6 +175,9 @@ const schema: Schema = {
   },
 }
 
+const anywhere: Schema = { ...schema, ancestors: {} }
+const HARMLESS = /^(?:xmlns.*|target|rel)$/i
+
 const parsing = unified().use(rehypeParse, { fragment: true })
 
 function elementsOf(tree: Root): Element[] {
@@ -183,27 +186,27 @@ function elementsOf(tree: Root): Element[] {
   return found
 }
 
-/** What sanitising takes out of `html`, named as it is written there. */
 export function removedFrom(html: string): { tags: string[]; attributes: string[]; ids: string[] } {
   const elements = elementsOf(parsing.parse(html))
   const allowed = new Set(schema.tagNames)
   const tags = new Set<string>()
   const attributes = new Set<string>()
   const ids = new Set<string>()
-  const written = html.toLowerCase()
+  const written = new Set(html.toLowerCase().match(/[a-z_][a-z0-9_:.-]*/g))
   for (const node of elements) {
+    if (node.tagName.startsWith('keiko-')) continue
     if (!allowed.has(node.tagName)) {
       tags.add(node.tagName)
       continue
     }
     const alone = { type: 'root', children: [{ ...node, children: [] }] } satisfies Root
-    const [kept] = elementsOf(sanitize(alone, schema) as Root)
+    const [kept] = elementsOf(sanitize(alone, anywhere) as Root)
     for (const [name, value] of Object.entries(node.properties)) {
       if (name === 'id') {
         if (node.tagName !== 'hr' || value !== 'answer') ids.add(String(value))
-      } else if (kept && !(name in kept.properties)) {
+      } else if (kept && !(name in kept.properties) && !HARMLESS.test(name)) {
         const dashed = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
-        attributes.add(written.includes(dashed) ? dashed : name.toLowerCase())
+        attributes.add(written.has(dashed) ? dashed : name.toLowerCase())
       }
     }
   }

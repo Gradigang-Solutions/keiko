@@ -89,6 +89,71 @@ describe('problems told with a change', () => {
     expect(problems!.every(({ noteType }) => noteType === 'Region')).toBe(true)
   })
 
+  test('ordinary templates raise no alarm, and the rest only what changed', async () => {
+    const { bus, made } = await library()
+    const type = (name: string, templates: [string, string][], css = '') =>
+      made('noteType.create', {
+        name,
+        fields: [{ name: 'Name' }, { name: 'Image', format: 'html' }],
+        templates: templates.map(([front, back], i) => ({ name: `T${i}`, front, back })),
+        css,
+      })
+    const fine = await type(
+      'Fine',
+      [
+        [
+          '{{Name}}<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>',
+          '{{type:Name}}!',
+        ],
+        ['{{Name}}{{tts en_US:Name}}', '<a href="https://a.example" target="_blank">{{Name}}</a>!'],
+        ['{{#Name}}<div class="swatch"></div>{{/Name}}', '<img src="{{Image}}">{{Name}}'],
+      ],
+      '/* url(old.png) */ .card { color: red }',
+    )
+    expect(fine.problems).toBeUndefined()
+    const bad = await type('Bad', [
+      ['{{Name}}', '<table><tr><td onclick="x">{{Name}}</td></tr></table>'],
+      ['{{Name}}', '{{Name}}{{^Image}}<iframe></iframe>{{/Image}}'],
+    ])
+    expect(bad.problems).toMatchObject([
+      { problem: expect.stringContaining('onclick'), template: 'T0' },
+      { problem: expect.stringContaining('<iframe>'), template: 'T1' },
+    ])
+    await bus.execute('proposal.apply', { proposalId: bad.proposalId })
+    const { problems } = await made('noteType.update', {
+      noteTypeId: (bad as unknown as { noteTypeId: string }).noteTypeId,
+      templates: [{ template: 'T0', back: '{{Name}}.' }],
+    })
+    expect(problems).toBeUndefined()
+  })
+
+  test('many alike are one problem, one too deep never refuses, and a heavy type is cut short', async () => {
+    const { typeOf, made, deckId } = await library()
+    const batch = (noteTypeId: string, notes: Record<string, string>[]) =>
+      made('note.batch.write', { deckId, noteTypeId, notes: notes.map((fields) => ({ fields })) })
+    const numbers = Array.from({ length: 300 }, (_, i) => i)
+    const plain = await typeOf('{{Name}}', '{{FrontSide}}<hr id=answer>{{Path}}', PLACE)
+    const alike = await batch(
+      plain,
+      numbers.map((i) => ({ Name: `R${i}`, Path: `<b id="FR-${i}">x</b>` })),
+    )
+    expect(alike.problems).toMatchObject([{ cards: 300, problem: expect.stringContaining('295') }])
+
+    const deep = await batch(plain, [{ Name: 'Deep', Path: '<b>'.repeat(5000) }])
+    expect(deep.problems).toMatchObject([{ problem: expect.stringContaining('nested') }])
+
+    const heavy = await typeOf(
+      `{{Name}}${map(`<path d="${'M0 0L9 9'.repeat(12_000)}"/>`)}`,
+      '{{FrontSide}}<hr id=answer>{{Name}}',
+      PLACE,
+    )
+    const cut = await batch(
+      heavy,
+      numbers.map((i) => ({ Name: `H${i}` })),
+    )
+    expect((cut as { cardsChecked?: number }).cardsChecked).toBeLessThan(300)
+  })
+
   test('what the template reference shows works', async () => {
     const { made, note } = await library()
     const { problems, ...reference } = await made('noteType.create', {

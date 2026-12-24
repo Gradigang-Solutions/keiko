@@ -3,6 +3,8 @@ import { typedBlob } from '@/shared/lib/typedBlob'
 
 export const PREVIEW_PATH = '/preview'
 
+const FILE_MS = 10_000
+
 export interface ShownCard {
   card: string
   face: FaceSource
@@ -14,7 +16,6 @@ export type PreviewState =
   | { step: 'expired' | 'closed' | 'empty' | 'failed' }
   | { step: 'cards'; cards: ShownCard[] }
 
-/** The page draws cards an agent wrote, on Keiko's own origin. */
 export function allowNoInlineScript() {
   const policy = document.createElement('meta')
   policy.httpEquiv = 'Content-Security-Policy'
@@ -24,7 +25,7 @@ export function allowNoInlineScript() {
 
 async function fetched(name: string, url: string): Promise<[string, string] | null> {
   try {
-    const answer = await fetch(url)
+    const answer = await fetch(url, { signal: AbortSignal.timeout(FILE_MS) })
     if (!answer.ok) return null
     return [name, URL.createObjectURL(await typedBlob(await answer.blob(), name))]
   } catch {
