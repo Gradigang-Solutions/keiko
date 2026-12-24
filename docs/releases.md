@@ -5,7 +5,7 @@ Keiko is versioned with [changesets](https://github.com/changesets/changesets). 
 ## Versions
 
 - **Packages** (`apps/*`, `packages/*`) follow semver for what they offer the other packages. Their changelogs are for whoever works on the code: "layout 4 adds the `x` table".
-- **`@keiko/app`** depends on the server, the web app, MCP and the Android app, so it moves whenever anything they ship changes: a package's release bumps every package that depends on it. Its own entries say what users notice: "Themes fade in when you hover them". Before 1.0, a minor version brings features and a patch only fixes.
+- **`@keiko/app`** depends on the server, the web app, MCP and the Android app, so it moves whenever anything they ship changes: a package's release bumps every package that depends on it. Its own entries say what users notice: "Themes fade in when you hover them". Before 1.0, a `feature:` is a minor and an `enhancement:`, `fix:` or `security:` a patch, unless it changes stored data or makes older versions update: that is a minor too.
 - **Tags**: a release tags each package that moved (`@keiko/web@0.2.0`) and the app (`v0.2.0`). A GitHub Release carries the app's changelog for that version.
 
 ## Changesets
