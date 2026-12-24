@@ -13,7 +13,7 @@ import { cardsOfNote, noteTypeOf } from './lookup.ts'
 
 const CLOZE_SYNTAX = /\{\{c\d+(?:,\d+)*::/i
 
-const withoutCode = (value: string, format: FieldFormat) =>
+export const withoutCode = (value: string, format: FieldFormat) =>
   fieldToTextHtml(value, format).replace(/<(pre|code)\b[\s\S]*?<\/\1\s*>/gi, ' ')
 
 export interface NoteProblem {

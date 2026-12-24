@@ -12,6 +12,7 @@ import type {
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
 import type { Services } from './services.ts'
+import type { NoteFile } from './content/files.ts'
 
 /** `propose`: the call becomes a proposal item; `never`: only a person may call it. */
 export type AiAccess = 'run' | 'propose' | 'never'
@@ -231,6 +232,7 @@ export interface BatchProblem {
 export interface Batch {
   calls: { at: number; commandId: string; params: JsonValue }[]
   problems: BatchProblem[]
+  told?: Record<string, readonly string[]>
 }
 
 export interface BatchItem {
@@ -303,7 +305,11 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
     commands: ReadonlyMap<string, CommandInfo>,
   ): Promise<SchedulingChange>
   readonly batch?: {
-    expand(params: ParamsOut<S>, ctx: Pick<CommandContext, 'store'>): Promise<Batch>
+    expand(
+      params: ParamsOut<S>,
+      ctx: Pick<CommandContext, 'store'>,
+      files?: readonly NoteFile[],
+    ): Promise<Batch>
     answer(params: ParamsOut<S>, items: readonly BatchItem[], retried?: boolean): NoInfer<R>
   }
   forAi?(result: NoInfer<R>): unknown

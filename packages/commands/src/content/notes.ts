@@ -15,6 +15,7 @@ import {
   unlessDeleted,
 } from './lookup.ts'
 import { noteProblems, unclosedIn } from './checks.ts'
+import { keepFiles, noteFiles } from './files.ts'
 import { searchQuery } from './search.ts'
 import {
   countOf,
@@ -133,6 +134,7 @@ const noteCreate = defineCommand({
       tags: tagList,
       /** Its cards get `<noteId>.<slot>` ids, so later changes and proposal items can name them. */
       noteId: newId.optional(),
+      files: noteFiles,
       source: z.object({ highlightId: entityId }).optional(),
     })
     .describe(REFUSED),
@@ -141,7 +143,7 @@ const noteCreate = defineCommand({
   impact: { kind: 'note', creates: 'notes' },
   keys: 'Mod+Enter',
   keysScope: 'cardForm',
-  async execute({ deckId, noteTypeId, fields, tags, source, noteId: requested }, ctx) {
+  async execute({ deckId, noteTypeId, fields, tags, source, files, noteId: requested }, ctx) {
     if (requested) {
       const made = await ctx.store.get('notes', requested)
       if (made && !made.deleted) {
@@ -157,7 +159,7 @@ const noteCreate = defineCommand({
       }
     }
     const noteType = await requireNoteType(ctx.store, noteTypeId)
-    const values = valuesById(noteType, fields)
+    const values = await keepFiles(ctx, valuesById(noteType, fields), files)
     const noteTags = unique(tags).toSorted()
     const createdTopicIds = await ensureTopics(ctx, noteTags)
     const noteId = requested ?? ctx.ids.next()
@@ -186,17 +188,18 @@ const noteUpdate = defineCommand({
   id: 'note.update',
   title: 'Save note',
   schema: z
-    .object({ noteId: entityId, fields: fieldValues })
+    .object({ noteId: entityId, fields: fieldValues, files: noteFiles })
     .refine((p) => Object.keys(p.fields).length > 0, 'Nothing to update')
     .describe(REFUSED),
   writes: true,
   ai: 'propose',
   impact: { kind: 'note' },
-  async execute({ noteId, fields }, ctx) {
+  async execute({ noteId, fields, files }, ctx) {
     const note = await requireNote(ctx.store, noteId)
     const noteType = await requireNoteType(ctx.store, note.noteTypeId)
     const changes: Record<string, string> = {}
-    for (const [id, value] of Object.entries(valuesById(noteType, fields))) {
+    const values = await keepFiles(ctx, valuesById(noteType, fields), files)
+    for (const [id, value] of Object.entries(values)) {
       if ((note.fields[id] ?? '') !== value) changes[id] = value
     }
     if (Object.keys(changes).length === 0) return

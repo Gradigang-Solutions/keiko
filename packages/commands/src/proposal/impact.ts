@@ -8,6 +8,7 @@ import {
   type DeckRow,
   type JsonValue,
   type MaterialRow,
+  type Row,
   type NoteRow,
   type NoteTypeRow,
   type PreviewChange,
@@ -27,6 +28,7 @@ import {
   type ImpactKind,
   type QueryContext,
 } from '../define.ts'
+import type { NoteFile } from '../content/files.ts'
 import { deckSections } from './decks.ts'
 import { CommandError } from '../errors.ts'
 import { cardEdits } from './changed.ts'
@@ -92,6 +94,7 @@ export interface ItemImpact {
     after: string[]
     changed: { name: string; before: string; after: string }[]
     cardsRemoved: number
+    files: Record<string, string>
   } | null
   rows: Record<string, number>
   error: string | null
@@ -241,6 +244,15 @@ async function noteOf(
       before !== null &&
       (after === null || (after as unknown as CardRow).deleted),
   ).length
+  const files = Object.fromEntries([
+    ...((item.params as { files?: NoteFile[] } | null)?.files ?? []).map(
+      ({ name, hash }) => [name, hash] as const,
+    ),
+    ...item.preview.flatMap(({ table, after }) => {
+      const media = table === 'media' ? (after as unknown as Row<'media'> | null) : null
+      return media ? [[media.name, media.blobId] as const] : []
+    }),
+  ])
   const change = item.preview.find((row) => row.table === 'notes')
   if (change?.after) {
     const before = change.before as unknown as NoteRow | null
@@ -256,11 +268,12 @@ async function noteOf(
           })
         : [],
       cardsRemoved,
+      files,
     }
   }
   const fields = (item.params as { fields?: unknown } | null)?.fields
   return fields && typeof fields === 'object'
-    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved }
+    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved, files }
     : null
 }
 

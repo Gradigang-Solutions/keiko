@@ -122,7 +122,16 @@ function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
     description: _description,
     ...json
   } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })
-  return json
+  const { properties } = json
+  if (!properties) return json
+  return {
+    ...json,
+    properties: Object.fromEntries(
+      Object.entries(properties).filter(
+        ([, property]) => (property as { internal?: boolean }).internal !== true,
+      ),
+    ),
+  }
 }
 
 const cut = (result: unknown, actor: 'ai' | 'mcp', readOn?: ReadOn) =>

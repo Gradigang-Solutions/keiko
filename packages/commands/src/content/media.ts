@@ -1,50 +1,56 @@
-import { derivedId, isFileHash, MEDIA_NAME, MEDIA_NAME_MAX } from '@keiko/core'
+import { derivedId, isFileHash, MEDIA_NAME, MEDIA_NAME_MAX, type ReadTables } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
+
+export const mediaName = z
+  .string()
+  .min(1)
+  .max(MEDIA_NAME_MAX)
+  .regex(MEDIA_NAME, 'A name without spaces, brackets, quotes or slashes')
 
 const mediaId = (name: string) => derivedId(`media:${name}`)
 
 // A name already holding other content gets a unique one, as Anki does.
-export async function keepMedia(
-  ctx: CommandContext,
+export async function mediaNameFor(
+  read: ReadTables,
   name: string,
-  file: { blobId: string; size: number },
-  importId?: string,
-): Promise<{ name: string; added: boolean }> {
-  const { blobId, size } = file
-  const from = importId ? { importId } : {}
-  const row = await ctx.store.get('media', mediaId(name))
-  if (row && !row.deleted && row.blobId === blobId) return { name, added: false }
-  if (!row || row.deleted) {
-    await ctx.store.put('media', { id: mediaId(name), deleted: false, name, blobId, size, ...from })
-    return { name, added: true }
-  }
+  blobId: string,
+): Promise<{ name: string; held: boolean }> {
+  const row = await read.get('media', mediaId(name))
+  if (!row || row.deleted) return { name, held: false }
+  if (row.blobId === blobId) return { name, held: true }
   const dot = name.lastIndexOf('.')
   const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
   const own = `${stem}-${blobId.slice(0, 8)}${extension}`
-  const ownRow = await ctx.store.get('media', mediaId(own))
-  if (ownRow && !ownRow.deleted && ownRow.blobId === blobId) return { name: own, added: false }
+  const ownRow = await read.get('media', mediaId(own))
+  return { name: own, held: ownRow?.deleted === false && ownRow.blobId === blobId }
+}
+
+export async function keepMedia(
+  ctx: CommandContext,
+  sourceName: string,
+  { blobId, size }: { blobId: string; size: number },
+  importId?: string,
+): Promise<{ name: string; added: boolean }> {
+  const { name, held } = await mediaNameFor(ctx.store, sourceName, blobId)
+  if (held) return { name, added: false }
   await ctx.store.put('media', {
-    id: mediaId(own),
+    id: mediaId(name),
     deleted: false,
-    name: own,
+    name,
     blobId,
     size,
-    sourceName: name,
-    ...from,
+    ...(name === sourceName ? {} : { sourceName }),
+    ...(importId ? { importId } : {}),
   })
-  return { name: own, added: true }
+  return { name, added: true }
 }
 
 const mediaAdd = defineCommand({
   id: 'media.add',
   title: 'Add media',
   schema: z.object({
-    name: z
-      .string()
-      .min(1)
-      .max(MEDIA_NAME_MAX)
-      .regex(MEDIA_NAME, 'A name without spaces, brackets, quotes or slashes'),
+    name: mediaName,
     blobId: z.string().refine(isFileHash, 'A file id (its SHA-256)'),
     size: z.number().int().min(0),
   }),
