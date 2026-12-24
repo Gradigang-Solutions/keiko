@@ -1911,6 +1911,7 @@ export const ko: Catalog = {
   'ask.deck.hasCards': '{count, plural, other {기존 카드 #장}}',
   'ask.deck.leaveOut': '{name} 제외',
   'ask.deck.putBack': '{name} 포함',
+  'ask.deck.failing': '{count, plural, other {변경 사항 #개를 적용할 수 없어요}}',
   'ask.note.removesCards': '{count, plural, other {카드 #장 삭제}}',
   'ask.deck.summary':
     '{cards, plural, other {카드 #장}} · {topics, plural, =0 {새 주제 없음} other {새 주제 #개}}{documents, plural, =0 {} other { · 문서 #개}}',

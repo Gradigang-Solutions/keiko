@@ -1995,6 +1995,8 @@ export const de: Catalog = {
   'ask.deck.hasCards': '{count, plural, one {enthält # Karte} other {enthält # Karten}}',
   'ask.deck.leaveOut': '{name} auslassen',
   'ask.deck.putBack': '{name} einschließen',
+  'ask.deck.failing':
+    '{count, plural, one {# Änderung kann nicht angewendet werden} other {# Änderungen können nicht angewendet werden}}',
   'ask.note.removesCards': '{count, plural, one {Entfernt # Karte} other {Entfernt # Karten}}',
   'ask.deck.summary':
     '{cards, plural, one {# Karte} other {# Karten}} · {topics, plural, =0 {kein neues Thema} one {# neues Thema} other {# neue Themen}}{documents, plural, =0 {} one { · # Dokument} other { · # Dokumente}}',
