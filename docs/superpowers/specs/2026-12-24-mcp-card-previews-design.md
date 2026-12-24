@@ -9,11 +9,11 @@ An agent that writes a note type can't see its cards. It reads their text, so a 
 ## Goals
 
 - An agent sees front and back, light and dark, at phone width, before the user accepts anything.
-- What it sees is what Keiko draws: the same component, styles, fonts and themes.
-- Problems a program can find are told in words, so clients that can't open a page (the phone app) get them too.
+- What it sees is what Keiko draws: the same components, styles, fonts and default themes.
+- Problems a program can find are told in words, in the answer to the change that brings them, so an agent needs no extra call and a client that can't open a page (the phone app) learns them too.
 - An image a template shows, such as a blank map, can be sent like any other.
 
-Not goals: pictures drawn by the server, which would need a browser there (it can be added later over the same page); type-in answers, sound and review buttons in the preview; snippets shared between templates, since a shared image does that job.
+Not goals: pictures drawn by the server, which would need a browser there (possible later over the same page); type-in answers, sound and review buttons in the preview; the user's own theme, card font and text size, which stay on their devices; snippets shared between templates, since a shared image does that job.
 
 ## Approaches
 
@@ -21,51 +21,58 @@ Not goals: pictures drawn by the server, which would need a browser there (it ca
 - **B: a page rendered by the server.** Works without JavaScript, but the themes, fonts and styles live in the web app and would be copied.
 - **C: a picture from the server.** Works in every client, but the server would run Chromium.
 
+It ships as two pull requests: problems and previews, then images in templates, which change what a proposal stores.
+
 ## What an agent sees
 
-**`card_preview`** takes one of `proposalId`, `deckId` (with its subdecks) or `cardIds` (up to 20). With a `proposalId`, `cardIds` picks among the proposal's cards. It answers with:
+**Problems in the answers of the write tools.** `noteType_create`, `noteType_update`, `noteType_template_add`, `note_create`, `note_update` and `note_batch_write`, `dryRun` included, add `problems` when the cards they make or change have some: what is wrong, on which template, how many cards, and up to 5 note ids. They never refuse anything.
 
-- **`url`**, good for 15 minutes, and how to take a picture of it from a shell.
-- **`cards`**, those the page shows, at most 20, each with its id, note type, template, and the text of its front and back. Chosen when not named: for each template, the first card, the one with the longest text and one with a problem, so 1,000 notes are judged on a handful of cards.
-- **`problems`**, over every card of the proposal or deck, grouped: what is wrong, how many cards have it, and up to 5 of their ids.
+- A front that draws nothing, or a back that draws the same as its front.
+- A Markdown field inside an attribute (`d="{{Path}}"`), which breaks it: the field needs the format `html`.
+- Tags and attributes Keiko removes, by name, and an `id`, which Keiko renames, so CSS can't reach it.
+- A library image named by `url()`, which doesn't draw: `<img>` does.
 
-**Problems found:**
+What a card draws is compared as sanitised HTML, never as text: a map that only highlights a region reads the same on both sides.
 
-- a front with nothing on it, or a back that adds nothing to its front
-- an image or sound that is neither sent nor in the library
-- a template naming a field its note type doesn't have
-- tags, attributes or styles Keiko removes from a template or its CSS, by name
+**`card_preview`** takes `proposalId`, `deckId` (with its subdecks) or `noteIds`; `noteIds` also picks among a proposal's notes. It answers with:
 
-The first two are read from every card without drawing it. The last two are read once per template. None refuses anything.
+- **`cards`**: at most 6, each with its note id, template, and the text of its front and back, shortened. When none are named: for each template the first card, then the longest, then one with a problem.
+- **`pages`**: finished links, good for 15 minutes, each showing 2 cards, with a command that takes a picture of one from a shell. An agent without a browser relies on `cards` and `problems`, and can give the user the link.
+- **`problems`**, as above, over the cards read, and how many were read: 5,000 at most.
 
-**The template reference**, a tool of its own (`template_guide`), says what templates can use: fields and conditions, `{{FrontSide}}`, hints, a field inside an attribute, inline SVG, the dark mode class, the colour settings, how to show an image, and what is removed. It is short, and every example in it is checked by a test that renders it.
+A proposal's cards are those it creates, those of the notes it changes, and those of the note types it changes. A deck that is only proposed is refused, saying to pass the `proposalId`.
+
+**The template reference** goes in `noteType_create`'s description, in about 15 lines: fields and conditions, `{{FrontSide}}`, hints, a field inside an attribute, inline SVG, the dark mode class, the colour settings, how to show an image, what is removed. `noteType_update` and `noteType_template_add` point to it. No tool of its own: an agent wouldn't know to call it.
 
 ## The page
 
-`/preview#<token>`, outside the app's router like the connect page: no sign-in, and no library opened on the device. The token sits after the `#`, so it stays out of server logs and referrers.
+`/preview#<token>`, outside the app's router like the connect page: no sign-in, and no library opened on the device.
 
-- One block per card: its note type and template, then front and back side by side, in light and in dark, each 390 pixels wide. Everything shows at once, so one full-page picture has it all.
-- `?theme=dark`, `?width=600` and `?card=<id>` narrow it, for a closer look at one.
-- The body gets `data-ready` once the images and fonts are in, for a script to wait on.
-- It reads the cards again at each load: after a correction, the same link shows the new state.
-- An expired link says so, and to ask for another.
+- Each card is a block: its note type and template, then front and back side by side, in light and in dark, laid out as the review screen does on a phone 390 pixels wide. Two cards to a page keep a picture of it readable.
+- A note type's `@media` and `vw` follow the window rather than the 390 pixels. The template reference says so.
+- The body gets `data-ready` once images and fonts are in, for a script to wait on.
+- It reads the cards again at each load, the same ones: the link names notes and templates, not card ids, which change when a proposal is worked out again. After a correction, the same link shows the new state.
+- Once the proposal is applied, the link shows the cards from the library. Once rejected or withdrawn, the page says so. An expired link says to ask for another.
+- It is labelled as a preview and shows nothing about any account.
 
 ## How it works
 
-- **The cards of a pending proposal** come from the rows its dry run already keeps in each item, laid over the library's: notes, cards, note types, decks and media. Items the user left out are skipped. Nothing is written.
-- **The link's data** comes from two public routes under `/mcp/preview/<token>`: the cards as the app's card component takes them, and an image by its hash, only one those cards show. The token is signed for this purpose alone, names the user, the client and what to show, and stops working when the client is disconnected.
-- **Images** are sent with headers that keep an SVG from running script when opened by itself.
-- **The tool and the routes** run on the user's library as every MCP call does, with its rate limit. A page load counts as one call.
+- **A pending proposal's cards** are read inside its dry run, after the included items and before it is rolled back, as `proposal.get` works it out. The rows stored with each item aren't enough: an edited item has none, and a template added in the proposal gets a new id each time. Items that fail are told among the problems.
+- **The page's data** comes from one public route, `POST /api/mcp/preview`, with the token in its body so no log records it. It answers with what the card component draws from, and the signed download addresses of the images those cards show, as the app gets them. The page turns them into object URLs as the app does.
+- **The token** is signed for this purpose alone. It names the user, the client, the proposal or deck, and the notes and templates; it stops working when the client is disconnected.
+- **Each load takes from the user's MCP rate limit**, and doesn't look for problems again.
+- **The link is built from the web app's address** (`APP_URL`), not the API's.
 
 ## Images in templates
 
-An image counts as used when a template or the CSS of a note type in the batch names it, not only a field. It travels with the first note of that type. Under a name the library already uses for another file, it can't be renamed as a note's can, since the template would still name the old one: the batch is refused, saying to pick another name in both places.
+The second pull request. `noteType.create` and `noteType.update` take `files`, as notes do: Keiko's own parameter, which no agent sees. `noteType_create` and `noteType_update` take `images` by web address over MCP, and an upload may bring a file only a template names, which joins the item that makes or changes that note type in the same proposal. Leaving notes out leaves the image. Under a name the library has for another file, the image gets a new name and the templates follow, as a note's fields do.
 
 ## Safety
 
 - Whoever has the link can read the cards it names, for 15 minutes, and nothing else.
-- Fields and templates go through the same sanitising as in the app.
+- The page draws another account's cards on Keiko's origin, where its reader may be signed in. Fields and templates go through the app's sanitising, and the page carries a Content-Security-Policy that runs no inline script and connects only to Keiko and its file store.
+- Web images in a card still load, as they do in the app.
 
 ## Testing
 
-Through the bus and the MCP endpoint: a pending proposal's cards with a proposed note type and images, each problem found, what the link gives and refuses (expired, disconnected, another purpose, an image it doesn't show), an image only a template names. The benchmark's 3,000 cards must be read in under a second, as the server answers no one else meanwhile. The page is checked by eye, in both themes, with the original flags and maps deck.
+Through the bus and the MCP endpoint: each problem found and not found (a highlighted map isn't one); a pending proposal with an added template, an edited item and one left out; a link's cards before and after a correction, applied, rejected, expired, for a disconnected client, and with a token made for uploads. The benchmark's 3,000 cards are measured by script, under a second, as the server answers no one else meanwhile. The page is checked by eye in both themes.
