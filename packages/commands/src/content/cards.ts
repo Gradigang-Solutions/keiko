@@ -331,7 +331,7 @@ const cardReposition = defineCommand({
         "The order the cards take: each key breaks the ties of the one before, then their current place in the queue (a note's cards stay together). Without it, cardIds keep the order listed and a query's cards their current order.",
       ),
   }).describe(
-    "Puts new cards at the front of the new-card queue (they're studied next, within each deck's daily limit), in the order sort gives them. Cards already studied keep their place. Each call puts its cards before those of every earlier call: calls stack in reverse, so give a whole order in one call's sort (field:Level with order ['N5','N4','N3'], then random to spread a grammar point's sentences), not one call per level.",
+    "Puts new cards at the front of the new-card queue (they're studied next, within each deck's daily limit), in the order sort gives them. To shuffle one deck, give a query for it and sort random: the cards stay in their decks. Cards already studied keep their place. Each call puts its cards before those of every earlier call: calls stack in reverse, so give a whole order in one call's sort (field:Level with order ['N5','N4','N3'], then random to spread a grammar point's sentences), not one call per level.",
   ),
   writes: true,
   ai: 'propose',

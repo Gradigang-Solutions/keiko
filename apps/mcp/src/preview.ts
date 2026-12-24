@@ -32,7 +32,8 @@ export const previewTool = {
         type: 'array',
         items: ids,
         maxItems: 20,
-        description: 'Only these notes, of the library or of the proposal.',
+        description:
+          'Only these notes, of the library or of the proposal: at least one card of each is shown.',
       },
     },
     additionalProperties: false,

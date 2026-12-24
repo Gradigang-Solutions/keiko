@@ -57,6 +57,14 @@ describe('the cards of a preview', () => {
     expect(preview.cardsRead).toBe(7)
   })
 
+  test('each note asked for by name shows at least one card', async () => {
+    const { batch, shown } = await library()
+    const names = Array.from({ length: 8 }, (_, i) => `Region ${i}`)
+    const { proposalId, result } = await batch(names.map((name) => region(name, `${name}!`)))
+    const cards = await shown({ proposalId, noteIds: result.noteIds })
+    expect([...new Set(cards.map(([, name]) => name))].toSorted()).toEqual(names)
+  })
+
   test('a pending proposal shows what applying it would give', async () => {
     const { bus, noteTypeId, propose, batch, shown } = await library()
     const { proposalId, result } = await batch([region('France', 'Paris'), region('Spain', 'x')])

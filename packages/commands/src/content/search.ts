@@ -29,7 +29,7 @@ import {
 import { z } from 'zod'
 import { browseOrders } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
-import { cardEdits } from '../proposal/changed.ts'
+import { cardEdits, createdCards } from '../proposal/changed.ts'
 import { allNoteTypes, deckPath } from './lookup.ts'
 import type { cardContents } from './render.ts'
 
@@ -102,7 +102,11 @@ async function proposedCards(store: ReadTables, tree: SearchNode, items: Proposa
     if (!proposal) throw new CommandError('notFound', `No proposal ${proposalId}`)
     const whole = new Set<string>()
     for (const item of await items(proposal)) {
-      const cards = new Set(cardEdits(item.preview).map((edit) => edit.cardId.toLowerCase()))
+      const cards = new Set(
+        [...cardEdits(item.preview).map((edit) => edit.cardId), ...createdCards(item.preview)].map(
+          (id) => id.toLowerCase(),
+        ),
+      )
       byItem.set(`${proposalId}/${item.itemId}`, cards)
       for (const id of cards) whole.add(id)
     }

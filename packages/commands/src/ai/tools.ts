@@ -61,8 +61,15 @@ const forModel = <T extends { result?: unknown }>(id: string, outcome: T): T => 
     ? { ...outcome, result: view(outcome.result) }
     : outcome
 }
-const proposalOf = (outcome: { proposalId: string; itemId: string; items?: number }) =>
-  `proposal ${outcome.proposalId}${outcome.items ? `, ${outcome.items} change${outcome.items === 1 ? '' : 's'}` : `, item ${outcome.itemId}`}`
+const proposalOf = (outcome: {
+  proposalId: string
+  itemId: string
+  items?: number
+  lastItemId?: string
+}) =>
+  outcome.items && outcome.items > 1
+    ? `proposal ${outcome.proposalId}, ${outcome.items} changes, from itemId ${outcome.itemId} to lastItemId ${outcome.lastItemId}`
+    : `proposal ${outcome.proposalId}, item ${outcome.itemId}`
 const closedAs = {
   applied: 'the user has applied it',
   discarded: 'the user rejected it',
@@ -72,6 +79,7 @@ const alreadyClosed = (outcome: {
   proposalId: string
   itemId: string
   items?: number
+  lastItemId?: string
   closed: keyof typeof closedAs
 }) =>
   `Already proposed (${proposalOf(outcome)}), and ${closedAs[outcome.closed]}: nothing new was proposed.${outcome.closed === 'applied' ? '' : ' To propose it again, call with another id.'}`

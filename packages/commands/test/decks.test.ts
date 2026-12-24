@@ -1,3 +1,4 @@
+import { deckColors } from '@keiko/core'
 import { describe, expect, test } from 'vitest'
 import { createTestApp, createTestServer } from '../src/testing/index.ts'
 import { seededApp } from './fixture.ts'
@@ -23,6 +24,14 @@ describe('deck', () => {
     expect(await bus.query('deck.get', { deckId })).toMatchObject({
       settings: { inheritFromParent: true, newPerDay: null },
     })
+  })
+
+  test('deck.create picks the colour of a top-level deck made without one', async () => {
+    const { bus } = createTestApp()
+    const { deckId } = await bus.execute('deck.create', { name: 'Europe::France' })
+    const [europe] = await bus.query('deck.list')
+    expect(deckColors).toContain(europe!.color)
+    expect(await bus.query('deck.get', { deckId })).toMatchObject({ color: europe!.color })
   })
 
   test('a deck is identified by its name within its parent', async () => {

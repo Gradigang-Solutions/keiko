@@ -166,7 +166,11 @@ async function candidates(
 const lengthOf = ({ note }: Candidate) =>
   Object.values(note.fields).reduce((total, value) => total + value.length, 0)
 
-function chosen(found: readonly Candidate[], problems: readonly CardProblem[]): Candidate[] {
+function chosen(
+  found: readonly Candidate[],
+  problems: readonly CardProblem[],
+  everyNote: boolean,
+): Candidate[] {
   if (found.length <= SHOWN) return [...found]
   const groups = [
     ...groupBy(found, ({ noteType, card }) =>
@@ -192,6 +196,14 @@ function chosen(found: readonly Candidate[], problems: readonly CardProblem[]): 
     ...new Set(cards.filter((card) => card !== undefined)),
   ]
   const first = groups.map((group) => group[0])
+  if (everyNote) {
+    const picked = unique(...first, ...wrong).slice(0, SHOWN)
+    const shown = new Set(picked.map(({ note }) => note.id))
+    const missing = [...groupBy(found, ({ note }) => note.id)].flatMap(([id, cards], i) =>
+      shown.has(id) ? [] : [cards[i % cards.length]],
+    )
+    return unique(...picked, ...missing)
+  }
   const all = unique(...first, ...wrong, ...longest)
   if (all.length <= SHOWN) return all
   return unique(...unique(...wrong).slice(0, SHOWN / 2), ...first, ...longest).slice(0, SHOWN)
@@ -312,7 +324,7 @@ async function preview(
     return error ? [{ problem: `${item?.commandId} (${itemId}) can't be applied: ${error}` }] : []
   })
   return {
-    cards: await drawn(read, chosen(found, problems)),
+    cards: await drawn(read, chosen(found, problems, params.noteIds !== undefined)),
     problems: [...failed.slice(0, SHOWN), ...problems],
     ...cut,
     ...(notFound.length > 0 ? { notFound } : {}),

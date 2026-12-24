@@ -12,6 +12,7 @@ import {
   type PresetSettings,
   type ReadTables,
   type SchedulingChange,
+  topicColor,
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
@@ -123,12 +124,8 @@ const deckCreate = defineCommand({
       parentId: entityId.nullable().optional(),
       deckId: newId.optional(),
     })
-    .refine((p) => p.color !== undefined || (p.parentId ?? null) !== null, {
-      message: 'A top-level deck needs a colour',
-      path: ['color'],
-    })
     .describe(
-      'A name with :: is a path (Japanese::Grammar), from parentId or the top: each deck along it is found by name or made, and the reply is the last one. Creating a deck that exists there returns it.',
+      'A name with :: is a path (Japanese::Grammar), from parentId or the top: each deck along it is found by name or made, and the reply is the last one. Without a color, a deck takes that of its parent, and a top-level one gets one picked from its name. Creating a deck that exists there returns it.',
     ),
   writes: true,
   ai: 'propose',
@@ -173,7 +170,7 @@ async function deckNamed(
     id: deckId,
     deleted: false,
     name,
-    color: color ?? parent!.color,
+    color: color ?? parent?.color ?? topicColor(name),
     parentId,
     presetId: null,
     settings: defaultDeckSettings(parentId),
