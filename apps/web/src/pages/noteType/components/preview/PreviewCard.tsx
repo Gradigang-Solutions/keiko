@@ -1,8 +1,9 @@
 import type { NoteType } from '@keiko/core'
-import { cssVariables, themeOf, type ThemeMode } from '@keiko/tokens'
+import { cssVariables, type ThemeMode } from '@keiko/tokens'
 import { Moon, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { currentTheme } from '@/shared/lib/native/wallpaper'
 import { useMedia } from '@/shared/hooks/media/useMedia'
 import { useLastAnswer } from '@/shared/hooks/read/useLastAnswer'
 import { useQuery } from '@/shared/hooks/read/useQuery'
@@ -39,7 +40,7 @@ export function PreviewCard({
     <ThemeContext.Provider value={theme}>
       <div
         data-theme={theme}
-        style={cssVariables(themeOf(chosen?.[theme] ?? ''))}
+        style={cssVariables(currentTheme(chosen?.[theme] ?? ''))}
         className="m-4 flex min-h-[380px] flex-col gap-4 rounded-2xl border border-line bg-review-card px-6 pt-5 pb-7 text-ink-1"
       >
         <span className="flex items-center gap-1.5 text-caption text-ink-4">

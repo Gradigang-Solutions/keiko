@@ -990,6 +990,8 @@ export const ru: Catalog = {
   'settings.theme.theme': 'Тема',
   'settings.theme.lightTheme': 'Светлая тема',
   'settings.theme.darkTheme': 'Тёмная тема',
+  'settings.theme.wallpaperLight': 'Цвета обоев, светлая',
+  'settings.theme.wallpaperDark': 'Цвета обоев, тёмная',
   'settings.theme.search': 'Поиск темы',
   'settings.theme.none': 'Подходящих тем нет',
   'settings.group.reading': 'Чтение',

@@ -900,6 +900,8 @@ export const zh: Catalog = {
   'settings.theme.theme': '主题',
   'settings.theme.lightTheme': '浅色主题',
   'settings.theme.darkTheme': '深色主题',
+  'settings.theme.wallpaperLight': '壁纸配色（浅色）',
+  'settings.theme.wallpaperDark': '壁纸配色（深色）',
   'settings.theme.search': '搜索主题',
   'settings.theme.none': '没有匹配的主题',
   'settings.group.reading': '阅读',

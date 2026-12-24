@@ -930,6 +930,8 @@ export const ko: Catalog = {
   'settings.theme.theme': '테마',
   'settings.theme.lightTheme': '라이트 테마',
   'settings.theme.darkTheme': '다크 테마',
+  'settings.theme.wallpaperLight': '배경화면 색상(라이트)',
+  'settings.theme.wallpaperDark': '배경화면 색상(다크)',
   'settings.theme.search': '테마 검색',
   'settings.theme.none': '일치하는 테마가 없습니다',
   'settings.group.reading': '읽기',

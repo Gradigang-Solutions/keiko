@@ -966,6 +966,8 @@ export const ar: Catalog = {
   'settings.theme.theme': 'السمة',
   'settings.theme.lightTheme': 'السمة الفاتحة',
   'settings.theme.darkTheme': 'السمة الداكنة',
+  'settings.theme.wallpaperLight': 'ألوان الخلفية، فاتحة',
+  'settings.theme.wallpaperDark': 'ألوان الخلفية، داكنة',
   'settings.theme.search': 'ابحث عن سمة',
   'settings.theme.none': 'لا توجد سمة مطابقة',
   'settings.group.reading': 'القراءة',

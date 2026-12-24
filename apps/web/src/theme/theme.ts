@@ -1,7 +1,8 @@
-import { cssVariables, themeOf, themes, type ThemeId, type ThemeMode } from '@keiko/tokens'
+import { cssVariables, themes, wallpaperPapers, type ThemeId, type ThemeMode } from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from '@/shared/hooks/screen/usePreview'
 import { shell } from '@/shared/lib/native/shell'
+import { currentTheme } from '@/shared/lib/native/wallpaper'
 import { tabIcon, withBuildLogo } from '@/shared/lib/screen/logo'
 import { rememberedTheme, rememberSplash } from '@/shared/lib/screen/splash'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
@@ -10,7 +11,7 @@ const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 // `color-scheme` and `theme-color` are what the browser's own interface reads (Android's navigation bar included).
 function applyTheme(id: ThemeId) {
-  const theme = withBuildLogo(themeOf(id))
+  const theme = withBuildLogo(currentTheme(id))
   const root = document.documentElement
   for (const [name, value] of Object.entries(cssVariables(theme))) {
     root.style.setProperty(name, value)
@@ -54,7 +55,7 @@ export function useChosenThemes(): { theme: ThemeId; light: ThemeId; dark: Theme
   const darkTheme = (usePreview('appearance.darkTheme') as ThemeId | undefined) ?? storedDark
   if (chosen === undefined || light === undefined || darkTheme === undefined) return undefined
   if (chosen === 'system') return { theme: systemDark ? darkTheme : light, light, dark: darkTheme }
-  const mode = themeOf(chosen).mode
+  const mode = currentTheme(chosen).mode
   return {
     theme: chosen,
     light: mode === 'light' ? chosen : light,
@@ -68,16 +69,17 @@ export function useThemeFromSettings(): ThemeMode {
   useEffect(() => {
     if (id === undefined) return
     applyTheme(id)
-    const theme = withBuildLogo(themeOf(id))
+    const theme = withBuildLogo(currentTheme(id))
     const logo = Object.entries(cssVariables(theme)).filter(([name]) => name.startsWith('--logo-'))
     rememberSplash({
       paper: theme.colors.paper,
+      system: id in wallpaperPapers ? wallpaperPapers[id as keyof typeof wallpaperPapers] : null,
       dark: theme.mode === 'dark',
       theme: id,
       logo: Object.fromEntries(logo),
     })
   }, [id])
-  return themeOf(id ?? rememberedTheme() ?? '').mode
+  return currentTheme(id ?? rememberedTheme() ?? '').mode
 }
 
 export const ThemeContext = createContext<ThemeMode>('light')

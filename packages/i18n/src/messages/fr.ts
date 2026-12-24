@@ -982,6 +982,8 @@ export const fr: Catalog = {
   'settings.theme.theme': 'Thème',
   'settings.theme.lightTheme': 'Thème clair',
   'settings.theme.darkTheme': 'Thème sombre',
+  'settings.theme.wallpaperLight': 'Fond d’écran clair',
+  'settings.theme.wallpaperDark': 'Fond d’écran sombre',
   'settings.theme.search': 'Chercher un thème',
   'settings.theme.none': 'Aucun thème ne correspond',
   'settings.group.reading': 'Lecture',

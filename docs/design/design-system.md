@@ -60,6 +60,10 @@ Six more accents on the same papers and greys (Sumi Dark on black), each as a li
 
 **Keiko Sumi Dark**, for OLED screens: dark on black - background and sidebar `#000000`, surfaces (the review card too) `#0B0B0D`, pane `#08080A`, line `#26262B`; inks, status and accents as dark; drawings invert at 0.96.
 
+### Wallpaper themes
+
+In the Android app, from Android 12, Wallpaper Light and Wallpaper Dark take the colours Android makes from the phone's wallpaper (Material You). Background, panels and text come from its neutral tones and the accent from its first accent; the other tones are worked out from these, and status and deck colours are Keiko's plain ones. They change with the wallpaper, launch screen included. Elsewhere they aren't offered.
+
 ### Other themes
 
 The most used colour themes of code editors and terminals, each from its authors' published palette: the roles above mapped to the theme's own (its background, its raised surfaces, its foreground and comment tones, its accent hue), its orange, green, red and yellow for the status colours, and its palette for the deck colours (a palette short of nine hues blends two of its own). By family, most used first: Dracula (Dracula, Alucard), Catppuccin (Latte, Frappé, Macchiato, Mocha), GitHub (Light, Dark), One Dark (One Dark, One Light), Solarized (Light, Dark), Gruvbox (Light, Dark), Tokyo Night (Night, Storm, Day), Nord, Kanagawa (Wave, Dragon, Lotus), Everforest (Dark, Light), Rosé Pine (main, Moon, Dawn).

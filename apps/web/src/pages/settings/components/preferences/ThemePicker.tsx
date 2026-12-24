@@ -4,6 +4,8 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect } from 'react'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { useThemeName } from '@/shared/hooks/i18n/useThemeName'
+import { currentTheme, isOffered } from '@/shared/lib/native/wallpaper'
 import { useChosenThemes } from '@/theme/theme'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SearchSelect } from '../SearchSelect'
@@ -75,12 +77,12 @@ export function ThemePicker() {
 }
 
 const split = ({ label, ids }: { label?: string; ids: readonly ThemeId[] }) => [
-  { label, divided: false, ids: ids.filter(isKeikoTheme) },
+  { label, divided: false, ids: ids.filter((id) => isKeikoTheme(id) && isOffered(id)) },
   { label: undefined, divided: true, ids: ids.filter((id) => !isKeikoTheme(id)) },
 ]
 
 function Swatch({ id, className }: { id: ThemeId; className?: string }) {
-  const { colors } = themes[id]
+  const { colors } = currentTheme(id)
   return (
     <span
       aria-hidden
@@ -108,7 +110,8 @@ function ThemeSelect({
   onPreview: (id: ThemeId | null) => void
 }) {
   const t = useT()
-  const theme = value && themes[value]
+  const themeName = useThemeName()
+  const theme = value && currentTheme(value)
   return (
     <SearchSelect
       {...(id ? { id } : {})}
@@ -125,7 +128,7 @@ function ThemeSelect({
       }
       trigger={
         <>
-          <span className="min-w-0 flex-1 truncate">{theme?.name}</span>
+          <span className="min-w-0 flex-1 truncate">{value && themeName(value)}</span>
           {value && <Swatch id={value} className="h-5 border-0 px-0" />}
         </>
       }
@@ -134,11 +137,11 @@ function ThemeSelect({
         divided: group.divided,
         items: group.ids.map((themeId) => ({
           value: themeId,
-          keywords: [themes[themeId].name],
+          keywords: [themeName(themeId)],
           content: (
             <>
               <Swatch id={themeId} className="h-5" />
-              <span className="min-w-0 flex-1 truncate">{themes[themeId].name}</span>
+              <span className="min-w-0 flex-1 truncate">{themeName(themeId)}</span>
             </>
           ),
         })),

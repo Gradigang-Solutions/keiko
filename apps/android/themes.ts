@@ -1,4 +1,4 @@
-import { themes, type Theme } from '@keiko/tokens'
+import { themes, wallpaperPapers, type Theme } from '@keiko/tokens'
 import { join } from 'node:path'
 import { bool, color, values, writeResource } from './resource.ts'
 
@@ -27,6 +27,14 @@ export function writeSplashThemes(res: string): void {
       splash('Launch', '@color/launch_paper', '@bool/launch_light'),
       ...styles,
     ]),
+  )
+  writeResource(
+    join(res, 'values-v31/splash_themes.xml'),
+    values(
+      Object.entries(wallpaperPapers).map(([id, paper]) =>
+        splash(`Splash_${id}`, `@android:color/${paper}`, String(id === 'wallpaperLight')),
+      ),
+    ),
   )
   writeResource(join(res, 'values-night/splash_themes.xml'), values(launch(themes.keikoDark)))
 }

@@ -12,4 +12,5 @@ android/app/src/*/res/drawable/ic_mark*.xml
 android/app/src/main/res/drawable/ic_reminder.xml
 android/app/src/main/res/values/splash_themes.xml
 android/app/src/main/res/values-night/splash_themes.xml
+android/app/src/main/res/values-v31/splash_themes.xml
 android/app/src/main/res/xml/config.xml

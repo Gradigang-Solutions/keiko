@@ -940,6 +940,8 @@ export const ja: Catalog = {
   'settings.theme.theme': 'テーマ',
   'settings.theme.lightTheme': 'ライトテーマ',
   'settings.theme.darkTheme': 'ダークテーマ',
+  'settings.theme.wallpaperLight': '壁紙の色（ライト）',
+  'settings.theme.wallpaperDark': '壁紙の色（ダーク）',
   'settings.theme.search': 'テーマを検索',
   'settings.theme.none': '一致するテーマはありません',
   'settings.group.reading': '読みやすさ',

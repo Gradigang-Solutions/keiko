@@ -120,7 +120,8 @@
       try {
         const last = JSON.parse(localStorage.getItem('keiko:splash') || 'null')
         if (last && last.paper) {
-          document.documentElement.style.setProperty('--keiko-splash-bg', last.paper)
+          const paper = (window.KeikoSystemColors || {})[last.system] || last.paper
+          document.documentElement.style.setProperty('--keiko-splash-bg', paper)
           document.documentElement.style.colorScheme = last.dark ? 'dark' : 'light'
         }
         for (const [name, value] of Object.entries((last && last.logo) || {})) {

@@ -1188,6 +1188,8 @@ export const en = {
   'settings.theme.theme': 'Theme',
   'settings.theme.lightTheme': 'Light theme',
   'settings.theme.darkTheme': 'Dark theme',
+  'settings.theme.wallpaperLight': 'Wallpaper Light',
+  'settings.theme.wallpaperDark': 'Wallpaper Dark',
   'settings.theme.search': 'Search themes',
   'settings.theme.none': 'No theme matches',
   'settings.group.reading': 'Reading',

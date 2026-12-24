@@ -14,8 +14,17 @@ import { keikoThemes } from './keiko.ts'
 import { keikoAccentThemes } from './keikoAccents.ts'
 import { editorThemes } from './editors.ts'
 import { monkeytypeThemes } from './monkeytype.ts'
+import { wallpaperThemes } from './wallpaper.ts'
 
-const ownThemes = { ...keikoThemes, ...keikoAccentThemes }
+export {
+  systemColorNames,
+  wallpaperPapers,
+  wallpaperThemes,
+  wallpaperThemesFrom,
+  type SystemColors,
+} from './wallpaper.ts'
+
+const ownThemes = { ...wallpaperThemes, ...keikoThemes, ...keikoAccentThemes }
 
 // A family is one file; adding one is adding it here.
 export const themes = {

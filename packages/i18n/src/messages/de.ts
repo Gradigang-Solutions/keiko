@@ -980,6 +980,8 @@ export const de: Catalog = {
   'settings.theme.theme': 'Design',
   'settings.theme.lightTheme': 'Helles Design',
   'settings.theme.darkTheme': 'Dunkles Design',
+  'settings.theme.wallpaperLight': 'Hintergrundbild Hell',
+  'settings.theme.wallpaperDark': 'Hintergrundbild Dunkel',
   'settings.theme.search': 'Designs durchsuchen',
   'settings.theme.none': 'Kein Design gefunden',
   'settings.group.reading': 'Lesen',

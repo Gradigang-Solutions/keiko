@@ -7,6 +7,7 @@ const TURN_MS = 1600
 
 interface Remembered {
   paper?: string
+  system?: string | null
   dark?: boolean
   theme?: string
   text?: string

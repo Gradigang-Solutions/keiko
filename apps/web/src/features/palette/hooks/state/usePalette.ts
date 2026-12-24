@@ -1,12 +1,13 @@
 import type { CommandListItem, SettingsSection } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
-import { themes, type ThemeId } from '@keiko/tokens'
+import { themes } from '@keiko/tokens'
 import { useRef, useState } from 'react'
 import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { useAskAi } from '@/features/ai'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useCommandTitle } from '@/shared/hooks/i18n/useCommandTitle'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { useThemeName } from '@/shared/hooks/i18n/useThemeName'
 import { setPreview } from '@/shared/hooks/screen/usePreview'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useSettingOptions } from '@/shared/hooks/useSettingOptions'
@@ -134,6 +135,7 @@ export type PaletteState = ReturnType<typeof usePalette>
 function useValueLabel() {
   const t = useT()
   const format = useFormat()
+  const themeName = useThemeName()
   const options: Partial<Record<string, readonly { value: string; label: string }[]>> =
     useSettingOptions()
   return (item: CommandListItem, value: JsonValue | undefined): string => {
@@ -144,7 +146,7 @@ function useValueLabel() {
     if (option) return option.label
     if (key === 'appearance.theme' && value === 'system') return t('settings.theme.system')
     if (themeKeys.has(key) && typeof value === 'string' && value in themes) {
-      return themes[value as ThemeId].name
+      return themeName(value)
     }
     if (isPercent(item) && typeof value === 'number') return format.percent(value)
     if (Array.isArray(value)) return value.join(' ')

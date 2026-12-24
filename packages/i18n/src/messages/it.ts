@@ -973,6 +973,8 @@ export const it: Catalog = {
   'settings.theme.theme': 'Tema',
   'settings.theme.lightTheme': 'Tema chiaro',
   'settings.theme.darkTheme': 'Tema scuro',
+  'settings.theme.wallpaperLight': 'Sfondo chiaro',
+  'settings.theme.wallpaperDark': 'Sfondo scuro',
   'settings.theme.search': 'Cerca temi',
   'settings.theme.none': 'Nessun tema corrisponde',
   'settings.group.reading': 'Lettura',
