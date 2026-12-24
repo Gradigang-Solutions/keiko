@@ -10,10 +10,11 @@ import {
   type Transaction,
 } from '@keiko/core'
 import type { AnyCommand, CommandContext, DraftItem } from '../define.ts'
+import type { ToldImages } from '../content/files.ts'
 import { cardProblems } from '../content/problems.ts'
 import { CommandError } from '../errors.ts'
 import { rescheduleReach } from '../review/queries.ts'
-import { validateParams } from '../validate.ts'
+import { takesFiles, validateParams } from '../validate.ts'
 
 /** One run of the bus, whose transaction is rolled back. */
 export interface DryRun {
@@ -163,6 +164,22 @@ export function draftedItem(
   }
 }
 
+function withoutUnused(def: AnyCommand, params: JsonValue, made: unknown): JsonValue {
+  const { unusedImages = [], keptInTemplates = [] } = (made ?? {}) as ToldImages
+  const left = new Set([...unusedImages, ...keptInTemplates])
+  if (left.size === 0 || !takesFiles(def)) return params
+  const { files, ...rest } = params as { files?: { name: string }[] }
+  const used = (files ?? []).filter(({ name }) => !left.has(name))
+  if (used.length > 0) return { ...rest, files: used } as JsonValue
+  try {
+    validateParams(def, rest)
+  } catch (error) {
+    if (!(error instanceof CommandError)) throw error
+    throw new CommandError('failed', `No template shows ${[...left].join(', ')}`)
+  }
+  return rest as JsonValue
+}
+
 /** Previewed on top of the proposal's earlier included items, so it can build on them. */
 export async function draftCall(
   run: DryRun,
@@ -180,7 +197,7 @@ export async function draftCall(
     const redirected =
       redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
     const made = await invokeChecked(run, def, redirected, tx)
-    const drafted = draftedItem(def, stored, redirected, made, tx.step())
+    const drafted = draftedItem(def, withoutUnused(def, stored, made), redirected, made, tx.step())
     const found = def.looks ? await cardProblems(tx, drafted.changes) : {}
     return {
       ...drafted,

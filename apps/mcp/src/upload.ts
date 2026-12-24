@@ -63,7 +63,7 @@ export function createLink(
   const url = `${uploads.url}/${uploads.issue({ ...link, purpose: PURPOSE }, LINK_MS)}`
   return `Send it one of these within 15 minutes, with no sign-in:
 - notes.json, holding what note_batch_write takes ({ "deckId", "noteTypeId", "tags", "notes": [{ "fields": {…} }] }): curl -sS --data-binary @notes.json '${url}'
-- a zip of notes.json and the images its fields name (![](map.png), or <img src="map.png"> in HTML), 200 MB at most: curl -sS --data-binary @notes.zip '${url}'
+- a zip of notes.json and the images its fields (![](map.png), or <img src="map.png"> in HTML) or its note type's templates name, 200 MB at most: curl -sS --data-binary @notes.zip '${url}'
 Images are PNG, JPEG, GIF, WebP, AVIF or SVG (without script), 10 MB each, with no space, bracket, quote or slash in their names. A note with a "noteId" corrects that note, and "images": [{ "name", "url" }] adds some from the web.
 The reply is JSON: what was proposed, or every problem. After a refusal, fix the notes and send them to the same link; sending the same ones again proposes nothing twice. Another batch needs another link. The link lets whoever has it propose notes for this user: keep it out of files and logs.`
 }

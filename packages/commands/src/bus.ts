@@ -52,7 +52,7 @@ import {
 } from './proposal/dryRun.ts'
 import { createSettingsReader } from './settings/read.ts'
 import type { NoteFile } from './content/files.ts'
-import { refuseInternal, validateParams } from './validate.ts'
+import { refuseInternal, takesFiles, validateParams } from './validate.ts'
 
 export interface ExecuteOptions {
   actor?: Actor
@@ -588,7 +588,6 @@ export function createBus(options: BusOptions): Bus {
       return { result, changes, runId }
     }
 
-    refuseInternal(def, params)
     const proposedAlready = async (already: ItemOfRequest) => {
       const { proposalId, item } = already
       const summary = heldBy(item, params)
@@ -695,18 +694,26 @@ export function createBus(options: BusOptions): Bus {
     }
   }
 
+  const withFiles = (def: AnyCommand, params: unknown, files: CallOptions['files']) =>
+    files?.length && takesFiles(def) ? { ...(params as object), files } : params
+
   async function runCommand(
     id: string,
-    params: unknown,
+    given: unknown,
     execute: ExecuteOptions,
     mode: RunMode,
   ): Promise<{ result: unknown; changes: RowChange[]; runId: string; proposed?: boolean }> {
     const actor = execute.actor ?? 'user'
     const startedAt = now()
+    let params = given
     let run: Run | null = null
     let done: { value: { result: unknown; changes: RowChange[]; runId: string }; record: RunRecord }
     try {
       const def = lookup(id)
+      if (mode.propose && isExternal(actor) && def.ai === 'propose') {
+        refuseInternal(def, given)
+        params = withFiles(def, given, mode.propose.files)
+      }
       const parsed = validateParams(def, params)
       if (def.isEnabled && !(await def.isEnabled(availability(actor)))) {
         throw new CommandError('unavailable', `${id} is not available right now`)

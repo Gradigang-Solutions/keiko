@@ -16,6 +16,7 @@ import { fieldText } from '@keiko/markdown'
 import { z } from 'zod'
 import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
+import { keepTemplateFiles, noteFiles, toldImages } from './files.ts'
 import {
   allNoteTypes,
   entityId,
@@ -94,8 +95,9 @@ async function update(
   next: Partial<
     Pick<NoteTypeSnapshot, 'name' | 'fields' | 'templates' | 'css' | 'colors' | 'autoplay'>
   >,
+  imagesOnly = false,
 ) {
-  assertWorks({ ...type, ...next })
+  if (!imagesOnly) assertWorks({ ...type, ...next })
   const changes: typeof next = {}
   for (const key of ['name', 'fields', 'templates', 'css', 'colors', 'autoplay'] as const) {
     const value = next[key]
@@ -148,6 +150,7 @@ const noteTypeCreate = defineCommand({
       colors: colorChoices.optional(),
       autoplay: autoplayChoice.optional(),
       noteTypeId: newId.optional(),
+      files: noteFiles,
     })
     .refine((p) => p.from !== undefined || (p.fields !== undefined && p.templates !== undefined), {
       message: 'Copy a note type (from) or give fields and templates',
@@ -158,14 +161,19 @@ const noteTypeCreate = defineCommand({
   looks: true,
   impact: { kind: 'create', creates: 'noteTypes' },
   async execute(
-    { name, from, kind, fields, templates, css, noteTypeId: requested, ...chosen },
+    { name, from, kind, fields, templates, css, noteTypeId: requested, files = [], ...chosen },
     ctx,
   ) {
     const existing = requested ? await ctx.store.get('noteTypes', requested) : undefined
-    if (existing && !existing.deleted) return { noteTypeId: existing.id }
+    const found = (noteTypeId: string) => ({
+      noteTypeId,
+      ...(files.length > 0 ? { alreadyExists: true } : {}),
+      ...toldImages({ unused: files.map((file) => file.name) }),
+    })
+    if (existing && !existing.deleted) return found(existing.id)
     // Identified by name, so the same note type made on two devices is one once they sync.
     const same = (await allNoteTypes(ctx.store)).find((type) => lower(type.name) === lower(name))
-    if (same) return { noteTypeId: same.id }
+    if (same) return found(same.id)
     const base = from ? noteTypeSnapshotOf(await requireNoteType(ctx.store, from)) : null
     const colors = chosen.colors ? withColors(base?.colors, chosen.colors) : base?.colors
     const autoplay = chosen.autoplay ?? base?.autoplay
@@ -186,11 +194,17 @@ const noteTypeCreate = defineCommand({
       createdAt: ctx.clock.now(),
     }
     assertWorks(snapshot)
+    const { templates: shown, told } = await keepTemplateFiles(ctx, snapshot.templates, files)
     const noteTypeId =
       requested ??
       (await namedId(ctx, 'noteTypes', lower(name), (type) => lower(type.name) === lower(name)))
-    await ctx.store.put('noteTypes', { id: noteTypeId, deleted: false, ...snapshot })
-    return { noteTypeId }
+    await ctx.store.put('noteTypes', {
+      id: noteTypeId,
+      deleted: false,
+      ...snapshot,
+      templates: shown,
+    })
+    return { noteTypeId, ...told }
   },
 })
 
@@ -228,28 +242,41 @@ const noteTypeUpdate = defineCommand({
         .optional(),
       colors: colorChoices.optional(),
       autoplay: autoplayChoice.optional(),
+      files: noteFiles,
     })
     .refine(
       (p) =>
         p.css !== undefined ||
         p.templates !== undefined ||
         p.colors !== undefined ||
-        p.autoplay !== undefined,
+        p.autoplay !== undefined ||
+        p.files !== undefined,
       'Nothing to update',
     )
     .describe("noteType_create's description says what templates can use."),
   writes: true,
   ai: 'propose',
   looks: true,
-  async execute({ noteTypeId, css, templates: edits = [], colors, autoplay }, ctx) {
+  async execute({ noteTypeId, css, templates: edits = [], colors, autoplay, files = [] }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
-    const templates = type.templates.map((template) => ({ ...template }))
+    const edited = type.templates.map((template) => ({ ...template }))
     for (const edit of edits) {
-      const template = templates.find((t) => t.id === findTemplate(type, edit.template).id)!
+      const template = edited.find((t) => t.id === findTemplate(type, edit.template).id)!
       if (edit.name !== undefined) template.name = edit.name
       if (edit.front !== undefined) template.front = edit.front
       if (edit.back !== undefined) template.back = edit.back
     }
+    const rewritten = edited.filter(
+      (t, i) => t.front !== type.templates[i]!.front || t.back !== type.templates[i]!.back,
+    )
+    const { templates, told } = await keepTemplateFiles(
+      ctx,
+      edited,
+      files,
+      rewritten.length > 0 || files.length === 0 ? rewritten : edited,
+    )
+    const imagesOnly =
+      css === undefined && edits.length === 0 && colors === undefined && autoplay === undefined
     const changes = {
       templates,
       ...(css === undefined ? {} : { css }),
@@ -266,12 +293,12 @@ const noteTypeUpdate = defineCommand({
     // A cloze type's cards all share its one template.
     const allLook =
       (css !== undefined && css !== type.css) || (type.kind === 'cloze' && looks.size > 0)
-    if (!(await update(ctx, type, changes))) return { restyled: 0 }
+    if (!(await update(ctx, type, changes, imagesOnly))) return { restyled: 0, ...told }
     const restyled =
       allLook || looks.size > 0 ? await countCards(ctx, type.id, allLook ? null : looks) : 0
     // A front that now shows a field makes cards for notes that fill it (as in Anki).
     if (!sameJson(templates, type.templates)) await addMissingCards(ctx, noteTypeId)
-    return { restyled }
+    return { restyled, ...told }
   },
 })
 

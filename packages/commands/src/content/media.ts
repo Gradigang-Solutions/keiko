@@ -10,6 +10,28 @@ export const mediaName = z
 
 const mediaId = (name: string) => derivedId(`media:${name}`)
 
+function split(name: string): [stem: string, extension: string] {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
+}
+
+export function isNameMadeFor(name: string, sourceName: string): boolean {
+  const [stem, extension] = split(sourceName)
+  return (
+    name.startsWith(`${stem}-`) &&
+    name.endsWith(extension) &&
+    /^[0-9a-f]{8}$/.test(name.slice(stem.length + 1, name.length - extension.length))
+  )
+}
+
+export async function hasMedia(read: ReadTables, name: string): Promise<boolean> {
+  for (const known of new Set([name, name.normalize('NFC')])) {
+    const row = await read.get('media', mediaId(known))
+    if (row && !row.deleted) return true
+  }
+  return false
+}
+
 // A name already holding other content gets a unique one, as Anki does.
 export async function mediaNameFor(
   read: ReadTables,
@@ -19,8 +41,7 @@ export async function mediaNameFor(
   const row = await read.get('media', mediaId(name))
   if (!row || row.deleted) return { name, held: false }
   if (row.blobId === blobId) return { name, held: true }
-  const dot = name.lastIndexOf('.')
-  const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
+  const [stem, extension] = split(name)
   const own = `${stem}-${blobId.slice(0, 8)}${extension}`
   const ownRow = await read.get('media', mediaId(own))
   return { name: own, held: ownRow?.deleted === false && ownRow.blobId === blobId }

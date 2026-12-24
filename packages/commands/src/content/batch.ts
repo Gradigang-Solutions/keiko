@@ -2,8 +2,17 @@ import type { JsonValue, NoteType, PreviewChange, ReadTables } from '@keiko/core
 import { z } from 'zod'
 import { defineCommand, type Batch, type BatchItem, type BatchProblem } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { asKept, filesNamed, imagesShown, type NoteFile } from './files.ts'
+import {
+  asKept,
+  filesNamed,
+  filesOfTemplates,
+  imagesShown,
+  renamedOf,
+  toldImages,
+  type NoteFile,
+} from './files.ts'
 import { entityId, requireNote, noteTypeOf, requireNoteType, topicPath } from './lookup.ts'
+import { mediaNameFor } from './media.ts'
 import { valuesById } from './notes.ts'
 
 const LISTED_PROBLEMS = 50
@@ -102,6 +111,7 @@ async function expand(
           throw new CommandError('failed', `The same note as notes.${first}: give it once`)
         corrected.set(note.noteId, at)
         const change = await correction(read, { ...note, noteId: note.noteId, fields }, files)
+        types.set(change.noteType.id, change.noteType)
         see(change.noteType, fields)
         if (change.params) batch.calls.push({ at, commandId: 'note.update', params: change.params })
         continue
@@ -132,6 +142,39 @@ async function expand(
       batch.problems.push(problemOf(at, error))
     }
   }
+  const inNotes = new Set(used)
+  const kept = new Set<string>()
+  for (const noteType of types.values()) {
+    if (noteType.builtIn) continue
+    const files: NoteFile[] = []
+    for (const { file, shows, taken, settled } of await filesOfTemplates(
+      read,
+      noteType.templates,
+      sent,
+    )) {
+      if (shows === 'no') continue
+      used.add(file.name)
+      if (shows === 'renamed' || settled) continue
+      if (taken && inNotes.has(file.name)) kept.add(file.name)
+      else files.push(file)
+    }
+    if (files.length > 0)
+      batch.calls.push({
+        at: params.notes.length + batch.calls.length,
+        commandId: 'noteType.update',
+        params: { noteTypeId: noteType.id, files },
+      })
+  }
+  const renamed = renamedOf(
+    await Promise.all(
+      sent
+        .filter((file) => used.has(file.name))
+        .map(async (file) => ({
+          file,
+          name: (await mediaNameFor(read, file.name, file.hash)).name,
+        })),
+    ),
+  )
   const unknown = [...shown].filter((name) => !available.has(name))
   const known = new Set(
     unknown.length > 0
@@ -141,8 +184,12 @@ async function expand(
   const unusedImages = [...available.keys()].filter((name) => !used.has(name))
   const missingImages = unknown.filter((name) => !known.has(name))
   batch.told = {
-    ...(unusedImages.length > 0 ? { unusedImages } : {}),
-    ...(missingImages.length > 0 ? { missingImages } : {}),
+    ...toldImages({
+      unused: unusedImages,
+      missing: missingImages,
+      renamed,
+      kept: [...kept],
+    }),
   }
   return batch
 }
@@ -170,9 +217,12 @@ function answer(
   cardsRemoved?: number
   unusedImages?: string[]
   missingImages?: string[]
+  renamedImages?: Record<string, string>
+  keptInTemplates?: string[]
 } {
   const noteIds = params.notes.map((note) => note.noteId ?? null)
-  const kept = items.filter((item) => !item.leftOut)
+  const ofNotes = items.filter((item) => item.commandId !== 'noteType.update')
+  const kept = ofNotes.filter((item) => !item.leftOut)
   const count = (change: 'made' | 'removed') =>
     kept.reduce((total, item) => total + cardsIn(item.preview, change), 0)
   for (const { at, params: made } of kept)
@@ -184,7 +234,7 @@ function answer(
     added: kept.length - changed,
     changed,
     ...(retried
-      ? { leftOut: items.length - kept.length }
+      ? { leftOut: ofNotes.length - kept.length }
       : { unchanged: params.notes.filter((note) => note.noteId !== undefined).length - changed }),
     ...(known ? { cards: count('made'), cardsRemoved: count('removed') } : {}),
   }
