@@ -88,3 +88,22 @@ export function validateParams(
   }
   return parsed.data
 }
+
+const isInternal = (schema: z.ZodType) => schema.meta()?.['internal'] === true
+
+export function refuseInternal(
+  def: { id: string; schema?: z.ZodType | undefined },
+  params: unknown,
+): void {
+  const shape =
+    def.schema instanceof z.ZodObject ? (def.schema.shape as Record<string, z.ZodType>) : {}
+  const sent = Object.keys(isRecord(params) ? params : {}).filter(
+    (key) => shape[key] && isInternal(shape[key]),
+  )
+  if (sent.length > 0)
+    throw new CommandError(
+      'invalidParams',
+      `Invalid params for ${def.id}`,
+      sent.map((key) => `${key}: not a param of ${def.id}`),
+    )
+}

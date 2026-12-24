@@ -1,6 +1,7 @@
 import { derivedId, redirectIds, type ProposalRow, type ReadTables } from '@keiko/core'
 import { problemOf, refusedBatch } from '../content/batch.ts'
-import type { AnyCommand, BatchItem } from '../define.ts'
+import type { NoteFile } from '../content/files.ts'
+import type { AnyCommand, Batch, BatchItem } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
 import { draftedItem, invokeChecked, previewOf, replayed, type DryRun } from './dryRun.ts'
@@ -14,11 +15,12 @@ export async function draftBatch(
   def: AnyCommand,
   parsed: unknown,
   proposalId: string | undefined,
-): Promise<DraftedBatchItem[]> {
+  files: readonly NoteFile[] | undefined,
+): Promise<{ items: DraftedBatchItem[]; told: Batch['told'] }> {
   const total = (parsed as { notes: unknown[] }).notes.length
   const { result } = await run.transact(async (tx) => {
     const redirects = await replayed(run, tx, proposalId)
-    const { calls, problems } = await def.batch!.expand(parsed, run.context(def))
+    const { calls, problems, told } = await def.batch!.expand(parsed, run.context(def), files)
     const items: DraftedBatchItem[] = []
     for (const { at, commandId, params } of calls) {
       tx.step()
@@ -42,7 +44,7 @@ export async function draftBatch(
     if (problems.length > 0) throw refusedBatch(problems, total)
     if (items.length === 0)
       throw new CommandError('failed', 'Nothing to change: every note is already as given')
-    return items
+    return { items, told }
   })
   return result
 }

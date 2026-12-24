@@ -129,6 +129,34 @@ test('health is ok while the database and the store answer, and 503 when the sto
   expect((await unreachable.app.request('/health')).status).toBe(503)
 })
 
+test('a proposal’s images stay while it waits and for 30 days once closed, and count as used', async () => {
+  const userId = await newUser()
+  const session = await signIn(userId)
+  const image = packed(`a map ${userId}`)
+  await session.files.uploadBatch([image])
+  const device = createTestApp({ server: { forUser: () => session.sync }, deviceId: 'mac' })
+  const { deckId } = await device.bus.execute('deck.create', { name: 'Europe', color: 'green' })
+  const proposed = await device.bus.call(
+    'mcp',
+    'note.batch.write',
+    { deckId, noteTypeId: 'basic', notes: [{ fields: { Front: '![](map.png)', Back: 'A' } }] },
+    { files: [{ name: 'map.png', hash: image.hash, size: image.bytes.length }] },
+  )
+  if (proposed.status !== 'proposed') throw new Error('expected a proposal')
+  await device.bus.execute('sync.run')
+  const day = 24 * 60 * 60 * 1000
+  const kept = async (now: number) =>
+    (await server.libraries.referencedFiles(userId, now))!.has(image.hash)
+  const closedAt = device.clock.now()
+
+  expect(await kept(closedAt + 400 * day)).toBe(true)
+  expect(await server.libraries.filesInUse(userId)).toContain(image.hash)
+  await device.bus.execute('proposal.discard', { proposalId: proposed.proposalId })
+  await device.bus.execute('sync.run')
+  expect(await kept(closedAt + 29 * day)).toBe(true)
+  expect(await kept(closedAt + 31 * day)).toBe(false)
+})
+
 test('stored files nothing refers to go after a day; a library’s, a picture and recent ones stay', async () => {
   const userId = await newUser()
   const session = await signIn(userId)

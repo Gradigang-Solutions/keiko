@@ -238,6 +238,9 @@ importers:
       '@keiko/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@keiko/anki':
+        specifier: workspace:*
+        version: link:../../packages/anki
       '@keiko/commands':
         specifier: workspace:*
         version: link:../../packages/commands

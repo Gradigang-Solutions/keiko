@@ -6,41 +6,53 @@ const urls = new Map<string, string>()
 const pending = new Set<string>()
 const listeners = new Set<() => void>()
 
+export interface Media {
+  resolve: (name: string) => string | null
+  version: number
+  own?: Readonly<Record<string, string>>
+}
+
 // Unknown names are looked up after the render, and the faces render again once they're known; a
 // missing one stays a placeholder.
-export function useMedia(): { resolve: (name: string) => string | null; version: number } {
+const NONE = {}
+
+export function useMedia(own: Readonly<Record<string, string>> = NONE): Media {
   const { files } = useDevice()
   const [version, setVersion] = useState(0)
-  const [asked] = useState(() => new Set<string>())
+  const [asked] = useState(() => new Map<string, string | null>())
   useEffect(() => {
     const bump = () => setVersion((v) => v + 1)
     listeners.add(bump)
     return () => void listeners.delete(bump)
   }, [])
   useEffect(() => {
-    const names = [...asked].filter((name) => !urls.has(name) && !pending.has(name))
-    if (names.length === 0) return
-    for (const name of names) pending.add(name)
+    const wanted = [...asked].filter(([key]) => !urls.has(key) && !pending.has(key))
+    if (wanted.length === 0) return
+    for (const [key] of wanted) pending.add(key)
     void (async () => {
       let found = false
-      for (const name of names) {
-        const blob = await files.byName(name)
+      for (const [key, hash] of wanted) {
+        const name = key.slice(key.indexOf('/') + 1)
+        const blob = await (hash ? files.get(hash) : files.byName(name))
         if (blob) {
-          urls.set(name, URL.createObjectURL(await typedBlob(blob, name)))
+          urls.set(key, URL.createObjectURL(await typedBlob(blob, name)))
           found = true
         }
         // Not here yet (a download under way): a later render looks again.
-        pending.delete(name)
+        pending.delete(key)
       }
       if (found) for (const listener of listeners) listener()
     })().catch((error: unknown) => console.error(error))
   })
   return {
     resolve: (name) => {
-      const url = urls.get(name)
-      if (!url) asked.add(name)
+      const hash = Object.hasOwn(own, name) ? own[name]! : null
+      const key = `${hash ?? ''}/${name}`
+      const url = urls.get(key)
+      if (!url) asked.set(key, hash)
       return url ?? null
     },
     version,
+    own,
   }
 }

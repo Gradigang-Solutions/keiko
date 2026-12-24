@@ -194,7 +194,7 @@ function createFakeLibraryFiles(store: SqliteStore) {
   const exports = new Map<string, { name: string; bytes: Uint8Array }>()
   const service: LibraryFileService = {
     async write({ media, name }) {
-      const ids = media ? await filesOfLibrary(store) : []
+      const ids = media ? await filesOfLibrary(store, Date.now()) : []
       const bytes = await writeNodeLibraryFile(
         store,
         (async function* () {

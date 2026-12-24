@@ -13,8 +13,28 @@ import { cardsOfNote, noteTypeOf } from './lookup.ts'
 
 const CLOZE_SYNTAX = /\{\{c\d+(?:,\d+)*::/i
 
-const withoutCode = (value: string, format: FieldFormat) =>
-  fieldToTextHtml(value, format).replace(/<(pre|code)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+function outsideCode(html: string): string {
+  const closing = { pre: /<\/pre\s*>/gi, code: /<\/code\s*>/gi }
+  const unclosed = new Set<string>()
+  const opening = /<(pre|code)\b/gi
+  let out = ''
+  let last = 0
+  for (let match = opening.exec(html); match; match = opening.exec(html)) {
+    const tag = match[1]!.toLowerCase() as keyof typeof closing
+    if (unclosed.has(tag)) continue
+    closing[tag].lastIndex = opening.lastIndex
+    if (!closing[tag].exec(html)) {
+      unclosed.add(tag)
+      continue
+    }
+    out += `${html.slice(last, match.index)} `
+    last = opening.lastIndex = closing[tag].lastIndex
+  }
+  return out + html.slice(last)
+}
+
+export const withoutCode = (value: string, format: FieldFormat) =>
+  outsideCode(fieldToTextHtml(value, format))
 
 export interface NoteProblem {
   code: 'unclosed' | 'cloze'

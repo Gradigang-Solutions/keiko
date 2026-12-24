@@ -9,6 +9,8 @@ export interface ZipEntry {
   compressedSize: number
   size: number
   localHeaderOffset: number
+  crc: number
+  encrypted: boolean
 }
 
 const EOCD = 0x06054b50
@@ -32,6 +34,13 @@ function u64(data: DataView, offset: number): number {
 }
 
 export async function readZipDirectory(source: ByteSource): Promise<Map<string, ZipEntry>> {
+  return new Map((await readZipEntries(source)).map((entry) => [entry.name, entry]))
+}
+
+export async function readZipEntries(
+  source: ByteSource,
+  maxEntries = Infinity,
+): Promise<ZipEntry[]> {
   const tailLength = Math.min(source.size, EOCD_SEARCH)
   const tailStart = source.size - tailLength
   const tail = await source.read(tailStart, tailLength)
@@ -59,9 +68,11 @@ export async function readZipDirectory(source: ByteSource): Promise<Map<string, 
     directoryOffset = u64(record, 48)
   }
 
+  if (count > maxEntries) throw new ZipError(`More than ${maxEntries} files in this zip`)
+  if (directoryOffset + directorySize > source.size) throw new ZipError('Broken zip directory')
   const directory = await source.read(directoryOffset, directorySize)
   const data = view(directory)
-  const entries = new Map<string, ZipEntry>()
+  const entries: ZipEntry[] = []
   let at = 0
   for (let n = 0; n < count; n++) {
     if (data.getUint32(at, true) !== CENTRAL) throw new ZipError('Broken zip directory')
@@ -74,9 +85,11 @@ export async function readZipDirectory(source: ByteSource): Promise<Map<string, 
       compressedSize: data.getUint32(at + 20, true),
       size: data.getUint32(at + 24, true),
       localHeaderOffset: data.getUint32(at + 42, true),
+      crc: data.getUint32(at + 16, true),
+      encrypted: (data.getUint16(at + 8, true) & 1) === 1,
     }
     readZip64Extra(data, at + 46 + nameLength, extraLength, entry)
-    entries.set(entry.name, entry)
+    entries.push(entry)
     at += 46 + nameLength + extraLength + commentLength
   }
   return entries
@@ -100,12 +113,18 @@ function readZip64Extra(data: DataView, start: number, length: number, entry: Zi
   }
 }
 
-export async function readZipEntry(source: ByteSource, entry: ZipEntry): Promise<Uint8Array> {
+export async function readZipCompressed(source: ByteSource, entry: ZipEntry): Promise<Uint8Array> {
   const header = view(await source.read(entry.localHeaderOffset, 30))
   if (header.getUint32(0, true) !== LOCAL) throw new ZipError(`Broken zip entry ${entry.name}`)
   const start =
     entry.localHeaderOffset + 30 + header.getUint16(26, true) + header.getUint16(28, true)
-  const compressed = await source.read(start, entry.compressedSize)
+  if (start + entry.compressedSize > source.size)
+    throw new ZipError(`Broken zip entry ${entry.name}`)
+  return source.read(start, entry.compressedSize)
+}
+
+export async function readZipEntry(source: ByteSource, entry: ZipEntry): Promise<Uint8Array> {
+  const compressed = await readZipCompressed(source, entry)
   if (entry.method === 0) return compressed
   if (entry.method === 8) return inflateSync(compressed, { out: new Uint8Array(entry.size) })
   throw new ZipError(`Unsupported zip compression ${entry.method} in ${entry.name}`)

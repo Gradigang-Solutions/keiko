@@ -122,7 +122,16 @@ function parametersOf(schema: z.ZodType | undefined): Record<string, unknown> {
     description: _description,
     ...json
   } = z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' })
-  return json
+  const { properties } = json
+  if (!properties) return json
+  return {
+    ...json,
+    properties: Object.fromEntries(
+      Object.entries(properties).filter(
+        ([, property]) => (property as { internal?: boolean }).internal !== true,
+      ),
+    ),
+  }
 }
 
 const cut = (result: unknown, actor: 'ai' | 'mcp', readOn?: ReadOn) =>
@@ -315,6 +324,16 @@ function withProposalParam(parameters: Record<string, unknown>): Record<string, 
   }
 }
 
+type CallOutcome = Awaited<ReturnType<Bus['call']>>
+type CallOptions = NonNullable<Parameters<Bus['call']>[3]>
+
+export type McpCallOptions = Pick<CallOptions, 'files' | 'sent' | 'dryRun' | 'requestId'>
+
+export interface McpOutcome extends ToolOutcome {
+  outcome?: CallOutcome
+  refusal?: { code: string; message: string; issues: readonly string[] }
+}
+
 /** A change joins the pending proposal it names (`proposalId`), or starts one. */
 export function mcpTools(
   options: {
@@ -322,7 +341,13 @@ export function mcpTools(
   } = {},
 ): {
   definitions: McpTool[]
-  run(bus: Bus, name: string, input: unknown, client?: string): Promise<ToolOutcome>
+  run(
+    bus: Bus,
+    name: string,
+    input: unknown,
+    client?: string,
+    own?: McpCallOptions,
+  ): Promise<McpOutcome>
 } {
   const offered = registryTools().filter((entry) => options.include?.(entry.id, entry.kind) ?? true)
   const byName = new Map(offered.map((entry) => [entry.tool.name, entry]))
@@ -336,7 +361,7 @@ export function mcpTools(
           : entry.tool.parameters,
       readOnly: entry.kind === 'query',
     })),
-    async run(bus, name, input, client) {
+    async run(bus, name, input, client, own = {}) {
       const entry = byName.get(name)
       if (!entry) return { content: `There's no tool ${name}.`, error: true }
       try {
@@ -361,30 +386,37 @@ export function mcpTools(
         if (retryId !== undefined && (typeof retryId !== 'string' || retryId === '')) {
           return { content: `${RETRY_PARAM} is your id for the change, a string.`, error: true }
         }
-        const outcome = forModel(
-          entry.id,
-          await bus.call('mcp', entry.id, entry.takesParams ? params : undefined, {
-            ...(proposalId ? { proposalId } : {}),
-            ...(client ? { client } : {}),
-            // Kept apart from the AI's tool-call ids and other clients' ids.
-            ...(retryId ? { requestId: `mcp:${client ?? ''}:${retryId}` } : {}),
-            ...(dryRun === true ? { dryRun: true } : {}),
-          }),
-        )
+        const raw = await bus.call('mcp', entry.id, entry.takesParams ? params : undefined, {
+          ...(proposalId ? { proposalId } : {}),
+          ...(client ? { client } : {}),
+          // Kept apart from the AI's tool-call ids and other clients' ids.
+          ...(retryId ? { requestId: `mcp:${client ?? ''}:${retryId}` } : {}),
+          ...(dryRun === true ? { dryRun: true } : {}),
+          ...own,
+        })
+        const outcome = forModel(entry.id, raw)
         if (outcome.status === 'checked')
           return {
+            outcome: raw,
             content: `Checked, not proposed: it would change ${changeCount(outcome.changes)}.${found(outcome)}`,
           }
         if (outcome.status === 'done') return { content: cut(outcome.result, 'mcp') }
         if (outcome.closed)
           return {
+            outcome: raw,
             content: `${alreadyClosed({ ...outcome, closed: outcome.closed })}${found(outcome)}`,
           }
         return {
+          outcome: raw,
           content: `Proposed to the user for review (${proposalOf(outcome)}); not applied until they accept it.${found(outcome)} Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,
         }
       } catch (error) {
-        return refused(error)
+        return {
+          ...refused(error),
+          ...(error instanceof CommandError
+            ? { refusal: { code: error.code, message: error.message, issues: error.issues } }
+            : {}),
+        }
       }
     },
   }

@@ -1,11 +1,21 @@
 import { WRITING_RULES } from '@keiko/ai'
-import { isUnnamed, mcpTools, queries, type SignedInAccount } from '@keiko/commands'
+import {
+  isUnnamed,
+  mcpTools,
+  queries,
+  type McpCallOptions,
+  type SignedInAccount,
+} from '@keiko/commands'
 import {
   createMcpHandler,
   McpServer,
   type StandardSchemaWithJSON,
 } from '@modelcontextprotocol/server'
+import { internet, type ImageNet } from './addresses.ts'
+import { addressedImages, type ImageFiles } from './images.ts'
 import type { McpLibraries } from './libraries.ts'
+import { BUSY, createLink, createUploads, uploadTool, type Uploads } from './upload.ts'
+import { imagesParam, WRITE_NOTES, writeNotes } from './notes.ts'
 
 const SLOW_MS = 5_000
 
@@ -22,6 +32,7 @@ function logSlow(tool: string, started: number, marks: readonly number[]) {
 export interface McpCaller {
   account: SignedInAccount
   client: string | null
+  clientId?: string
 }
 
 const shortened = (text: string, max: number) =>
@@ -41,7 +52,7 @@ This connection is to ${ownerOf(account)}: every tool reads and proposes in that
 Changing the library:
 - Every command that changes something is not applied: it becomes a proposed change the user reviews in Keiko and accepts or rejects. Say what you proposed; don't present it as done.
 - Changes that belong together go into one proposal: pass the proposalId your first change returned to the next ones. They build on each other: to propose a deck and its cards, choose the deck's id, use it for the cards, and propose them into the same proposal. One the user has applied or rejected takes no more changes: start another. Withdraw a proposal the user no longer wants (proposal_withdraw).
-- More than a few notes, new or corrected, go in one call: note_batch_write takes hundreds.
+- More than a few notes, new or corrected, go in one call: note_batch_write takes hundreds, with images at web addresses. When you can run code, have a script make the notes and images and send them to a link (note_upload_create) instead of writing them out.
 
 ${WRITING_RULES}
 
@@ -62,6 +73,11 @@ function asIs(json: Record<string, unknown>): StandardSchemaWithJSON<Record<stri
   }
 }
 
+const withParam = (schema: Record<string, unknown>, name: string, param: object) => ({
+  ...schema,
+  properties: { ...(schema['properties'] as object), [name]: param },
+})
+
 // The chats are the in-app assistant's, kept outside the library.
 const leftOut = new Set(
   queries.filter((query) => query.sources?.includes('chats')).map((query) => query.id),
@@ -72,9 +88,64 @@ export function createMcpEndpoint(options: {
   libraries: McpLibraries
   identify(request: Request): Promise<McpCaller | Response>
   version?: string
+  files?: ImageFiles
+  net?: ImageNet
+  uploads?: Uploads<McpCaller>
 }) {
-  const { libraries } = options
+  const { libraries, files, uploads, net = internet } = options
   const tools = mcpTools({ include })
+
+  async function runTool(caller: McpCaller, name: string, input: unknown, own?: McpCallOptions) {
+    const readOnly = tools.definitions.find((tool) => tool.name === name)?.readOnly
+    const started = Date.now()
+    const marks: number[] = []
+    const outcome = await libraries
+      .use(caller.account.userId, async (library) => {
+        marks.push(Date.now())
+        await library.recordAccount(caller.account)
+        await library.sync()
+        marks.push(Date.now())
+        const result = await tools.run(
+          library.device.bus,
+          name,
+          input,
+          caller.client ?? undefined,
+          own,
+        )
+        marks.push(Date.now())
+        // What it proposed reaches the user's devices now.
+        if (!readOnly && !result.error && result.outcome?.status !== 'checked') await library.sync()
+        marks.push(Date.now())
+        return result
+      })
+      .catch((error: unknown) => {
+        console.error(`MCP ${name} failed`, error)
+        throw error
+      })
+    logSlow(name, started, marks)
+    return outcome
+  }
+
+  const sending = new Set<string>()
+
+  async function callTool(caller: McpCaller, name: string, given: Record<string, unknown>) {
+    if (name !== WRITE_NOTES || !files) return runTool(caller, name, given)
+    const { images, ...input } = given
+    const { userId } = caller.account
+    if (images !== undefined && sending.has(userId)) return { content: BUSY, error: true }
+    if (images !== undefined) sending.add(userId)
+    try {
+      return await writeNotes({
+        run: (params, own) => runTool(caller, name, params, own),
+        input,
+        source: addressedImages(images, net),
+        files,
+        userId,
+      })
+    } finally {
+      if (images !== undefined) sending.delete(userId)
+    }
+  }
 
   function serverFor(caller: McpCaller) {
     const server = new McpServer(
@@ -86,7 +157,11 @@ export function createMcpEndpoint(options: {
         tool.name,
         {
           description: tool.description,
-          inputSchema: asIs(tool.inputSchema),
+          inputSchema: asIs(
+            tool.name === WRITE_NOTES && files
+              ? withParam(tool.inputSchema, 'images', imagesParam)
+              : tool.inputSchema,
+          ),
           annotations: {
             readOnlyHint: tool.readOnly,
             destructiveHint: false,
@@ -95,32 +170,34 @@ export function createMcpEndpoint(options: {
           },
         },
         async (input) => {
-          const started = Date.now()
-          const marks: number[] = []
-          const outcome = await libraries
-            .use(caller.account.userId, async (library) => {
-              marks.push(Date.now())
-              await library.recordAccount(caller.account)
-              await library.sync()
-              marks.push(Date.now())
-              const bus = library.device.bus
-              const result = await tools.run(bus, tool.name, input, caller.client ?? undefined)
-              marks.push(Date.now())
-              // What it proposed reaches the user's devices now.
-              if (!tool.readOnly && !result.error) await library.sync()
-              marks.push(Date.now())
-              return result
-            })
-            .catch((error: unknown) => {
-              console.error(`MCP ${tool.name} failed`, error)
-              throw error
-            })
-          logSlow(tool.name, started, marks)
+          const outcome = await callTool(caller, tool.name, input)
           return {
             content: [{ type: 'text' as const, text: outcome.content }],
             ...(outcome.error ? { isError: true } : {}),
           }
         },
+      )
+    }
+    if (uploads) {
+      server.registerTool(
+        uploadTool.name,
+        {
+          description: uploadTool.description,
+          inputSchema: asIs(uploadTool.inputSchema),
+          annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+        },
+        (input) => ({
+          content: [
+            {
+              type: 'text' as const,
+              text: createLink(
+                uploads,
+                { userId: caller.account.userId, clientId: caller.clientId ?? '' },
+                input,
+              ),
+            },
+          ],
+        }),
       )
     }
     return server
@@ -135,11 +212,30 @@ export function createMcpEndpoint(options: {
     { legacy: 'stateless' },
   )
 
-  return async (request: Request): Promise<Response> => {
+  const upload = uploads
+    ? createUploads<McpCaller>({
+        uploads,
+        net,
+        sending,
+        write: (caller, input, source, requestId) =>
+          writeNotes({
+            run: (params, own) => runTool(caller, WRITE_NOTES, params, own),
+            input,
+            source,
+            files,
+            userId: caller.account.userId,
+            requestId,
+          }),
+      })
+    : async () => Response.json({ error: 'This server takes no uploads' }, { status: 404 })
+
+  const respond = async (request: Request): Promise<Response> => {
     const caller = await options.identify(request)
     if (caller instanceof Response) return caller
     return handler.fetch(request, {
       authInfo: { token: '', clientId: caller.client ?? '', scopes: [], extra: { caller } },
     })
   }
+
+  return Object.assign(respond, { upload })
 }

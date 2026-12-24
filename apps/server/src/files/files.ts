@@ -180,6 +180,24 @@ export function createFiles(config: FilesConfig) {
       return { stored: fresh.length }
     },
 
+    async put(
+      userId: string,
+      given: readonly { hash: string; size: number; bytes(): Promise<Uint8Array> }[],
+    ) {
+      const fresh = [...new Map(given.map((file) => [file.hash, file])).values()]
+      await eightAtATime(fresh, async (file) => {
+        await internal.send(
+          new PutObjectCommand({
+            Bucket: bucket,
+            Key: keyOf(userId, file.hash),
+            Body: await file.bytes(),
+            ContentLength: file.size,
+            ChecksumSHA256: Buffer.from(file.hash, 'hex').toString('base64'),
+          }),
+        )
+      })
+    },
+
     // Those left out (large, not stored, past the batch) are fetched by signed URL or asked again.
     async downloadBatch(
       userId: string,

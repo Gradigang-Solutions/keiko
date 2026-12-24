@@ -1,4 +1,11 @@
-import { BATCH_BYTES, BATCH_FILES, SMALL_FILE, type PackedFile, type ReadTables } from '@keiko/core'
+import {
+  BATCH_BYTES,
+  BATCH_FILES,
+  proposalFiles,
+  SMALL_FILE,
+  type PackedFile,
+  type ReadTables,
+} from '@keiko/core'
 import type { createHttpFiles } from '@keiko/data'
 import { hashOf, type FileStore } from './fileStore'
 
@@ -42,6 +49,9 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
     }
     for (const media of await reads.all('media')) {
       if (!media.deleted) wanted.set(media.blobId, media.size)
+    }
+    for (const proposal of await reads.all('proposals')) {
+      for (const { hash, size } of proposalFiles(proposal, Date.now())) wanted.set(hash, size)
     }
     const here = await store.ids()
     return [...wanted].flatMap(([hash, size]) => (here.has(hash) ? [] : [{ hash, size }]))

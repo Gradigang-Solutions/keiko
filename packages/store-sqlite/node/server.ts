@@ -5,7 +5,7 @@ import { backup as copyDatabase, DatabaseSync } from 'node:sqlite'
 import {
   fileTables,
   filesInUse,
-  filesOf,
+  keptFiles,
   type Row,
   type SyncRow,
   type SyncedTable,
@@ -335,12 +335,12 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
     },
 
     /** Null when the user has no library here: reading would make one. */
-    async referencedFiles(userId: string): Promise<Set<string> | null> {
+    async referencedFiles(userId: string, now = Date.now()): Promise<Set<string> | null> {
       if (memory ? !pool.has(userId) : !existsSync(pathOf(userId))) return null
       return snapshot(userId, async (db) => {
         const files = new Set<string>()
         const add = (table: string, row: unknown) => {
-          for (const id of filesOf(table as TableName, row as never)) files.add(id)
+          for (const id of keptFiles(table as TableName, row as never, now)) files.add(id)
         }
         const tables = fileTables.map(() => '?').join(', ')
         for (const row of db
@@ -355,10 +355,17 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
       })
     },
 
-    async filesInUse(userId: string): Promise<Set<string> | null> {
+    async filesInUse(userId: string, now = Date.now()): Promise<Set<string> | null> {
       if (memory ? !pool.has(userId) : !existsSync(pathOf(userId))) return null
       return snapshot(userId, async (db) => {
-        const rows = { cards: [], notes: [], noteTypes: [], media: [], materials: [] } as {
+        const rows = {
+          cards: [],
+          notes: [],
+          noteTypes: [],
+          media: [],
+          materials: [],
+          proposals: [],
+        } as {
           [T in keyof Parameters<typeof filesInUse>[0]]: Row<T>[]
         }
         const tables = Object.keys(rows)
@@ -371,7 +378,7 @@ export function createSqliteLibraries(options: SqliteLibrariesOptions) {
             JSON.parse(row['body'] as string),
           )
         }
-        return filesInUse(rows)
+        return filesInUse(rows, now)
       })
     },
 

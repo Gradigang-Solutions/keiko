@@ -1,6 +1,7 @@
 import {
   isBuried,
   isStatusTag,
+  mediaNamesIn,
   newPositions,
   normalizeTopicPath,
   queryTerm,
@@ -13,6 +14,7 @@ import {
   type PreviewChange,
   type ProposalItem,
   type ProposalRow,
+  type Row,
   type ScheduleChangeRow,
   type TableName,
   type TopicRow,
@@ -27,6 +29,7 @@ import {
   type ImpactKind,
   type QueryContext,
 } from '../define.ts'
+import type { NoteFile } from '../content/files.ts'
 import { deckSections } from './decks.ts'
 import { CommandError } from '../errors.ts'
 import { cardEdits } from './changed.ts'
@@ -92,6 +95,7 @@ export interface ItemImpact {
     after: string[]
     changed: { name: string; before: string; after: string }[]
     cardsRemoved: number
+    files: Record<string, string>
   } | null
   rows: Record<string, number>
   error: string | null
@@ -234,6 +238,7 @@ async function noteOf(
   ctx: QueryContext,
   item: ProposalItem,
   proposed: ReadonlyMap<string, NoteTypeRow>,
+  images: ReadonlyMap<string, string>,
 ): Promise<ItemImpact['note']> {
   const cardsRemoved = item.preview.filter(
     ({ table, before, after }) =>
@@ -256,11 +261,20 @@ async function noteOf(
           })
         : [],
       cardsRemoved,
+      files: Object.fromEntries(
+        [before, after]
+          .flatMap((row) => fieldValues(row).flatMap((text) => [...mediaNamesIn(text)]))
+          .flatMap((name) => (images.has(name) ? [[name, images.get(name)!]] : [])),
+      ),
     }
   }
-  const fields = (item.params as { fields?: unknown } | null)?.fields
+  const { fields, files: sent = [] } = (item.params ?? {}) as {
+    fields?: unknown
+    files?: NoteFile[]
+  }
+  const files = Object.fromEntries(sent.map(({ name, hash }) => [name, hash]))
   return fields && typeof fields === 'object'
-    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved }
+    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved, files }
     : null
 }
 
@@ -421,6 +435,14 @@ const proposalImpactGet = defineQuery({
         ),
       ),
     )
+    const proposedImages = new Map(
+      proposal.items.flatMap((item) =>
+        item.preview.flatMap(({ table, after }) => {
+          const media = table === 'media' ? (after as unknown as Row<'media'> | null) : null
+          return media ? [[media.name, media.blobId] as const] : []
+        }),
+      ),
+    )
     const items: ItemImpact[] = []
     for (const item of proposal.items) {
       const description = describe(ctx, item)
@@ -539,7 +561,7 @@ const proposalImpactGet = defineQuery({
         rescheduled: item.rescheduled?.cards ?? null,
         material,
         text,
-        note: kind === 'note' ? await noteOf(ctx, item, proposedTypes) : null,
+        note: kind === 'note' ? await noteOf(ctx, item, proposedTypes, proposedImages) : null,
         rows,
         error: item.error,
       })

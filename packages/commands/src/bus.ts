@@ -6,6 +6,7 @@ import {
   type JsonValue,
   type ProposalRow,
   type ReadTables,
+  type Row,
   type RowChange,
   type Store,
   type TableName,
@@ -49,7 +50,8 @@ import {
   type ItemOfRequest,
 } from './proposal/dryRun.ts'
 import { createSettingsReader } from './settings/read.ts'
-import { validateParams } from './validate.ts'
+import type { NoteFile } from './content/files.ts'
+import { refuseInternal, validateParams } from './validate.ts'
 
 export interface ExecuteOptions {
   actor?: Actor
@@ -156,7 +158,12 @@ interface CallOptions {
   client?: string
   /** A retry with the same id doesn't propose the change twice. */
   requestId?: string
-  dryRun?: boolean
+  /** `unlessProposed`: the batch this request already proposed, else a dry run. */
+  dryRun?: boolean | 'unlessProposed'
+  /** For a batch: what its notes may name. Never from the client itself. */
+  files?: readonly NoteFile[]
+  /** What the client sent beside the params, for telling a retry from another batch. */
+  sent?: JsonValue
 }
 
 export interface Bus {
@@ -513,7 +520,7 @@ export function createBus(options: BusOptions): Bus {
       for (const { table } of changes) counts[table] = (counts[table] ?? 0) + 1
       return counts
     }
-    const requestId = call.dryRun ? undefined : call.requestId
+    const requestId = call.dryRun === true ? undefined : call.requestId
     const written = (tx: Transaction, items: Parameters<typeof writeProposal>[3]['items']) =>
       writeProposal(tx, options.ids, current.at, {
         proposalId: call.proposalId,
@@ -531,8 +538,9 @@ export function createBus(options: BusOptions): Bus {
 
     const { batch } = def
     if (batch) {
+      const request = call.sent === undefined ? params : { params, sent: call.sent }
       const batchAlready = async (read: ReadTables) => {
-        const found = requestId ? await batchOfRequest(read, requestId, params) : null
+        const found = requestId ? await batchOfRequest(read, requestId, request) : null
         if (!found) return null
         const { id: proposalId, status } = found.proposal
         return {
@@ -548,15 +556,21 @@ export function createBus(options: BusOptions): Bus {
       const already = await batchAlready(options.store)
       if (already) return unwritten(already)
       await requireOpen(options.store, call, params)
-      const items = await draftBatch(dryRunOf(current), def, parsed, call.proposalId)
-      const made: unknown = batch.answer(parsed, items)
+      const { items, told } = await draftBatch(
+        dryRunOf(current),
+        def,
+        parsed,
+        call.proposalId,
+        call.files,
+      )
+      const made: unknown = { ...(batch.answer(parsed, items) as object), ...told }
       if (call.dryRun)
         return unwritten({
           checked: true,
           made,
           changes: counted(items.flatMap((item) => item.preview)),
         })
-      const own = requestId ? batchRequest(requestId, params) : null
+      const own = requestId ? batchRequest(requestId, request) : null
       const { result, changes } = await transact(current, async (tx) => {
         const meanwhile = await batchAlready(tx)
         if (meanwhile) return meanwhile
@@ -573,6 +587,7 @@ export function createBus(options: BusOptions): Bus {
       return { result, changes, runId }
     }
 
+    refuseInternal(def, params)
     const proposedAlready = async (already: ItemOfRequest) => {
       const { proposalId, item } = already
       const summary = heldBy(item, params)
@@ -755,11 +770,16 @@ export function createBus(options: BusOptions): Bus {
       }
       if (!mode.preview && current.clearsHistory) await undo.clear()
       // A run that changed nothing (an idempotent repeat) leaves no undo step.
-      if (!mode.preview && def.writes && def.undo !== false && outcome.changes.length > 0) {
+      // A file added stays: another note may use it by then.
+      const undoable = outcome.changes.filter(
+        ({ table, before }) =>
+          table !== 'media' || (before !== null && !(before as Row<'media'>).deleted),
+      )
+      if (!mode.preview && def.writes && def.undo !== false && undoable.length > 0) {
         await undo.push({
           runId: current.runId,
           commandId: id,
-          changes: outcome.changes,
+          changes: undoable,
           ...(execute.undoScope ? { scope: execute.undoScope } : {}),
           at: current.at,
         })

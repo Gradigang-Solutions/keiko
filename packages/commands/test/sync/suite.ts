@@ -428,6 +428,34 @@ export function syncSuite(backend: SyncSuiteBackend) {
       expect([...onServer]).toEqual(['blob-krebs'])
     })
 
+    test('a proposal’s images go up with a whole library, not with each push of its row', async () => {
+      const server = await backend.create()
+      const stored: string[] = []
+      const files = { upload: async (sent: readonly string[]) => void stored.push(...sent) }
+      const mac = createTestApp({ server, deviceId: 'mac', sync: { files } })
+      const ids = await seed(mac)
+      const hash = 'a'.repeat(64)
+      await mac.bus.call(
+        'mcp',
+        'note.batch.write',
+        {
+          deckId: ids.decks.chemistry,
+          noteTypeId: 'basic',
+          notes: [{ fields: { Front: '![](map.png)', Back: 'A' } }],
+        },
+        { files: [{ name: 'map.png', hash, size: 1 }] },
+      )
+
+      await mac.bus.execute('sync.run')
+      expect(stored).toEqual([])
+      await mac.bus.execute(
+        'sync.remote.overwrite',
+        { confirmation: 'overwrite' },
+        { confirmed: true },
+      )
+      expect(stored).toEqual([hash])
+    })
+
     test('files the account had no room for still go up after the app dies in the middle of a sync', async () => {
       const server = await backend.create()
       const blobIds = ['a'.repeat(64), 'b'.repeat(64)]

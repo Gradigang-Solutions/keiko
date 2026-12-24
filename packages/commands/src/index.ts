@@ -21,6 +21,7 @@ export { RECALCULATE_ASK } from './review/queries.ts'
 export { runImport, abortImport } from './import/driver.ts'
 export { importedDeckName } from './import/commands.ts'
 export { agentTools, mcpTools } from './ai/tools.ts'
+export type { McpCallOptions, McpOutcome } from './ai/tools.ts'
 export { explanationOf } from './ai/explain.ts'
 export { QUICK_REPLIES } from './ai/chat.ts'
 export {

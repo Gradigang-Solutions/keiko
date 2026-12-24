@@ -4,13 +4,13 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
-import { MarkdownView } from '@/shared/ui/MarkdownView'
 import { ListRow } from '@/shared/ui/rows/ListRow'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { ItemImpact } from '../../../lib/types'
 import { useToggle } from '../../../hooks/useProposal'
 import { NoteChanges } from '../items/NoteChanges'
 import { NoteEdit } from '../items/NoteEdit'
+import { NoteField } from '../items/NoteField'
 
 export function DeckNote({
   proposal,
@@ -48,11 +48,24 @@ export function DeckNote({
           <NoteChanges note={impact.note} />
         ) : (
           <>
-            <MarkdownView source={fields[0] ?? ''} size="lead" tone="strong" />
+            <NoteField
+              files={impact.note?.files}
+              source={fields[0] ?? ''}
+              size="lead"
+              tone="strong"
+            />
             {fields
               .slice(1)
               .map((value, i) =>
-                value ? <MarkdownView key={i} source={value} size="ui" tone="muted" /> : null,
+                value ? (
+                  <NoteField
+                    key={i}
+                    files={impact.note?.files}
+                    source={value}
+                    size="ui"
+                    tone="muted"
+                  />
+                ) : null,
               )}
           </>
         )}
