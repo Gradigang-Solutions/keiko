@@ -229,6 +229,95 @@ describe('content queries', () => {
     expect(cards.map((card) => card.front)).toEqual(['Café crème'])
   })
 
+  test('the AI reads a card’s images, sounds and drawings as marks, and its fields as written', async () => {
+    const { bus, ids } = await seededApp()
+    const read = async (name: string, input: unknown) =>
+      JSON.parse((await mcpTools().run(bus, name, input)).content)
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Flags',
+      fields: [{ name: 'Flag', format: 'html' }, { name: 'Country' }],
+      templates: [{ name: 'Card 1', front: '{{Flag}}', back: '{{Country}}' }],
+    })
+    const add = async (Flag: string) => {
+      const { cardIds } = await bus.execute('note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId,
+        fields: { Flag, Country: 'France' },
+        tags: [],
+      })
+      return cardIds[0]!
+    }
+    const flag = '<img src="ug-flag-france.svg">'
+    const cardId = await add(flag)
+
+    const [listed] = (await read('card_search', { query: 'note:Flags' })).cards
+    expect(listed.front).toBe('[image: ug-flag-france.svg]')
+    const [row] = (await read('card_search', { query: 'note:Flags', fields: ['Flag'] })).cards
+    expect(row.fields).toEqual({ Flag: flag })
+    const flagged = await mcpTools().run(bus, 'card_flag', { cardIds: [cardId], flag: 'red' })
+    const proposalId = /proposal (\S+),/.exec(flagged.content)![1]!
+    expect((await read('proposal_get', { proposalId })).items[0].cards.cards).toEqual([
+      { cardId, front: '[image: ug-flag-france.svg]' },
+    ])
+
+    for (const [source, mark] of [
+      [flag, '[image: ug-flag-france.svg]'],
+      ["<img src='a&amp;b%20c.png'>", '[image: a&b c.png]'],
+      ['<img alt="a > b" data-src="no.png" src="x.png">', '[image: x.png]'],
+      ['<img src="data:image/png;base64,AAAA">', '[image]'],
+      ['<img src="https://example.org/a.png">', '[image: https://example.org/a.png]'],
+      ['[sound:hi.mp3]', '[sound: hi.mp3]'],
+      ['<svg><text>Rhin</text></svg>', '[drawing] Rhin'],
+      ['<!-- <img src="no.png"> -->Rhin', 'Rhin'],
+    ] as const)
+      expect((await read('card_get', { cardId: await add(source) })).front).toBe(mark)
+  })
+
+  test('fields come whole over MCP, and what a template adds above the answer line is read', async () => {
+    const { bus, ids } = await seededApp()
+    const read = async (name: string, input: unknown) =>
+      JSON.parse((await mcpTools().run(bus, name, input)).content)
+    const create = (noteTypeId: string, fields: Record<string, string>) =>
+      bus.execute('note.create', { deckId: ids.decks.chemistry, noteTypeId, fields, tags: [] })
+    const typeWith = async (name: string, from: string, back: string) => {
+      const { noteTypeId } = await bus.execute('noteType.create', { name, from })
+      if (name === 'Titled') await bus.execute('noteType.field.add', { noteTypeId, name: 'T' })
+      const { templates } = (await bus.query('noteType.get', { noteTypeId }))!
+      await bus.execute('noteType.update', {
+        noteTypeId,
+        templates: [{ template: templates[0]!.name, back }],
+      })
+      return noteTypeId
+    }
+    const front = 'Which river is this? '.repeat(10).trim()
+    const titled = await typeWith('Titled', 'basic', '{{FrontSide}}{{T}}<hr id="answer">{{Back}}')
+    await create(titled, { Front: front, T: 'A river of Europe', Back: 'n'.repeat(300) })
+    const cloze = await typeWith('Told', 'cloze', '{{cloze:Text}}<hr id=answer>{{Back Extra}}')
+    await create(cloze, { Text: 'The {{c1::Rhine}} flows north', 'Back Extra': 'To Rotterdam' })
+
+    const byField = { query: 'note:Titled', fields: ['Back'] }
+    const [whole] = (await read('card_search', byField)).cards
+    expect(whole.fields.Back).toHaveLength(300)
+    expect(whole).not.toHaveProperty('cut')
+    const inApp = await agentTools(bus).run({ id: 'a', name: 'card_search', input: byField })
+    const [short] = JSON.parse(inApp.content).cards
+    expect(short.fields.Back).toHaveLength(200)
+    expect(short.cut).toEqual({ Back: 300 })
+
+    const [card] = (await read('card_search', { query: 'note:Titled' })).cards
+    expect(card.aboveAnswer).toBe('A river of Europe')
+    expect(card.answer).toMatch(/^n+/)
+    const [told] = (await read('card_search', { query: 'note:Told' })).cards
+    expect(told).toMatchObject({
+      aboveAnswer: 'The Rhine flows north',
+      answer: 'To Rotterdam',
+    })
+    expect(await read('card_get', { cardId: told.id })).toMatchObject({
+      aboveAnswer: 'The Rhine flows north',
+    })
+    expect(await read('card_get', { cardId: ids.cards.krebs })).not.toHaveProperty('aboveAnswer')
+  })
+
   test('card.count counts matching cards', async () => {
     const { bus } = await seededApp()
 

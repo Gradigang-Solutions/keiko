@@ -310,7 +310,7 @@ export interface QueryDefinition<Id extends string, S extends Schema, R> {
   readonly sources?: readonly ('chats' | 'history')[]
   cites?(result: R): { materialId: string; title: string } | undefined
   run(params: ParamsOut<S>, ctx: QueryContext): Promise<R>
-  forAi?(result: R): unknown
+  forAi?(result: R, actor: 'ai' | 'mcp'): unknown
 }
 
 // oxlint-disable-next-line typescript/no-explicit-any -- erased type for the heterogeneous registry

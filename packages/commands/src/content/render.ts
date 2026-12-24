@@ -61,6 +61,15 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
       .join('\n')
   const fieldsOf = async (card: CardRow): Promise<ReadonlyMap<string, string>> =>
     new Map((await fieldTexts(card)).map((field) => [field.name.toLowerCase(), field.text]))
+  const sourcesOf = async (card: CardRow): Promise<ReadonlyMap<string, string>> => {
+    const note = await noteOf(card.noteId)
+    const noteType = note ? await typeOf(note.noteTypeId) : undefined
+    return new Map(
+      note && noteType
+        ? noteType.fields.map((field) => [field.name.toLowerCase(), note.fields[field.id] ?? ''])
+        : [],
+    )
+  }
   const contentOf = async (card: CardRow): Promise<CardContent> => {
     const note = await noteOf(card.noteId)
     const noteType = note ? await typeOf(note.noteTypeId) : undefined
@@ -78,5 +87,5 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
   }
   const questionOf = async (card: CardRow): Promise<string> =>
     plainLine((await contentOf(card)).front)
-  return Object.assign(contentOf, { textOf, fieldsOf, questionOf })
+  return Object.assign(contentOf, { textOf, fieldsOf, sourcesOf, questionOf })
 }

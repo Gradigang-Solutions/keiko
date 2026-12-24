@@ -15,7 +15,7 @@ import {
   utf8Length,
 } from '@keiko/core'
 import { z } from 'zod'
-import { LIST_TEXT, readable } from '../ai/views.ts'
+import { faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import {
@@ -50,11 +50,16 @@ export async function currentItems(
   })
 }
 
+interface CardFront {
+  front: string
+  marked: string
+}
+
 /** @public Named in the declarations emitted for what returns it. */
 export interface ItemCards {
   itemId: string
   total: number
-  cards: (({ cardId: string } | { noteId: string }) & { front: string })[]
+  cards: (({ cardId: string } | { noteId: string }) & CardFront)[]
   nextCursor: string | null
 }
 
@@ -626,25 +631,27 @@ const proposalGet = defineQuery({
       const size = itemId ? ITEM_CARDS.page : ITEM_CARDS.first
       const from = itemId ? offset : 0
       const page = named.ids.slice(from, from + size)
-      const frontOf = async (card: CardRow | null | undefined) =>
-        card && !card.deleted ? readable((await contentOf(card)).front, LIST_TEXT) : ''
+      const frontOf = async (card: CardRow | null | undefined): Promise<CardFront> => {
+        const front = card && !card.deleted ? (await contentOf(card)).front : ''
+        return { front: readable(front, LIST_TEXT), marked: faceText(front, LIST_TEXT) }
+      }
       // A retag names notes: each shows its first card's question.
       const listed =
         named.key === 'cardIds'
           ? await Promise.all(
               (await ctx.store.getMany('cards', page)).map(async (card, i) => ({
                 cardId: page[i]!,
-                front: await frontOf(card),
+                ...(await frontOf(card)),
               })),
             )
           : await Promise.all(
               (await ctx.store.whereMany('cards', 'noteId', page)).map(async (noteCards, i) => ({
                 noteId: page[i]!,
-                front: await frontOf(
+                ...(await frontOf(
                   noteCards
                     .filter((card) => !card.deleted)
                     .toSorted((a, b) => a.createdPosition - b.createdPosition)[0],
-                ),
+                )),
               })),
             )
       cards.push({
@@ -685,7 +692,14 @@ const proposalGet = defineQuery({
           ),
           writes: draft?.writes ?? {},
           ...(draft?.error ? { fails: draft.error } : {}),
-          ...(listed ? { cards: listed } : {}),
+          ...(listed
+            ? {
+                cards: {
+                  ...listed,
+                  cards: listed.cards.map(({ marked, ...card }) => ({ ...card, front: marked })),
+                },
+              }
+            : {}),
         }
       }),
   }),

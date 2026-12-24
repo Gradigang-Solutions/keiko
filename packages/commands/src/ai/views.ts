@@ -1,4 +1,4 @@
-import { isStatusTag, plainText } from '@keiko/core'
+import { isStatusTag, mediaNameIn, plainText } from '@keiko/core'
 import { PAGE_ROWS } from '../paging.ts'
 
 /** Short, so a page of cards stays whole under the tool result's cut. */
@@ -20,8 +20,44 @@ export function tagsLine(tags: readonly string[]): string {
 
 export const readable = (html: string, max: number) => clip(plainText(html), max)
 
-export const faceText = (html: string, max: number) =>
-  readable(html.replace(/\[sound:[^\]]*\]/gi, ''), max).trim()
+const ADDRESS_TEXT = 100
+const MEDIA_TAG = /<(img|video)(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi
+const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
+
+const escaped = (text: string) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+
+function sourceIn(attributes: string): string {
+  for (const [, name, double, single, bare] of attributes.matchAll(ATTRIBUTE))
+    if (name!.toLowerCase() === 'src') return (double ?? single ?? bare ?? '').trim()
+  return ''
+}
+
+function mediaMark(kind: string, source: string): string {
+  const name = /^(https?:)?\/\//i.test(source)
+    ? clip(plainText(source), ADDRESS_TEXT)
+    : mediaNameIn(source)
+  return name ? `[${kind}: ${escaped(name)}]` : `[${kind}]`
+}
+
+export const markedText = (html: string): string =>
+  plainText(
+    html
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(MEDIA_TAG, (_, tag: string, attributes: string) =>
+        mediaMark(tag.toLowerCase() === 'img' ? 'image' : 'video', sourceIn(attributes)),
+      )
+      .replace(/\[sound:([^\]]*)\]/gi, '[sound: $1]')
+      .replace(/<svg(?=[\s/>])/gi, '[drawing] $&'),
+  ).trim()
+
+export const faceText = (html: string, max: number) => clip(markedText(html), max)
+
+export function aboveAnswer(front: string, above: string | null): string {
+  const text = markedText(above ?? '')
+  const question = markedText(front)
+  return text.startsWith(question) ? text.slice(question.length).trim() : text
+}
 
 export function firstRows<T>(rows: readonly T[]): { rows: T[]; more?: number } {
   return rows.length > LIST_ROWS

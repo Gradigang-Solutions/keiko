@@ -12,7 +12,7 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineQuery, type QueryContext } from '../define.ts'
-import { FACE_TEXT, clip, faceText, LIST_TEXT } from '../ai/views.ts'
+import { aboveAnswer, FACE_TEXT, clip, faceText, LIST_TEXT } from '../ai/views.ts'
 import { studyView } from '../review/queries.ts'
 import { deckPath, entityId, noCard } from './lookup.ts'
 import { currentItems } from '../proposal/commands.ts'
@@ -55,6 +55,7 @@ export interface CardSummary {
   /** With `back` and `answer`, HTML to read as text: Markdown rendered, math as written. */
   front: string
   back: string
+  above: string | null
   answer: string
   tags: string[]
   flag: FlagColor | null
@@ -85,7 +86,7 @@ export const dueInDays = (view: StudyView, due: number) => daysBetween(view.toda
 export async function summarize(card: CardRow, read: CardsRead): Promise<CardSummary> {
   const { view } = read
   const state = view.states.get(card.id) ?? null
-  const { noteType, front, back, answer } = await read.contentOf(card)
+  const { noteType, front, back, aboveLine, answer } = await read.contentOf(card)
   const due = state && state.state !== 'new' ? view.dueOf(card.id) : null
   return {
     id: card.id,
@@ -99,6 +100,7 @@ export async function summarize(card: CardRow, read: CardsRead): Promise<CardSum
     deckPath: deckPath(view.decks, card.deckId),
     front,
     back,
+    above: aboveLine,
     answer,
     tags: card.tags,
     flag: card.flag,
@@ -141,6 +143,15 @@ function cardForAi(card: CardSummary) {
   }
 }
 
+function facesForAi(card: CardSummary, max: number) {
+  const above = aboveAnswer(card.front, card.above)
+  return {
+    front: faceText(card.front, max),
+    ...(above ? { aboveAnswer: clip(above, max) } : {}),
+    answer: faceText(card.answer, max),
+  }
+}
+
 const cardGet = defineQuery({
   id: 'card.get',
   title: 'Card',
@@ -166,8 +177,7 @@ const cardGet = defineQuery({
     const { position: _position, ...shown } = cardForAi(card)
     return {
       ...shown,
-      front: faceText(card.front, FACE_TEXT),
-      answer: faceText(card.answer, FACE_TEXT),
+      ...facesForAi(card, FACE_TEXT),
       fields: card.fields,
     }
   },
@@ -204,7 +214,7 @@ const cardSearch = defineQuery({
         .max(10)
         .optional()
         .describe(
-          `Each card's id, note id, note type id, state and position and these note fields alone (tags too, as "tags": its tags, space-separated, empty when none), by name as its note type has them (noteType_get lists them), as written but for their first ${FIELD_TEXT} characters alone ("cut" gives the whole length of each field cut): up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
+          `Each card's id, note id, note type id, state and position and these note fields alone (tags too, as "tags": its tags, space-separated, empty when none), by name as its note type has them (noteType_get lists them), as written ("cut", when there, gives the whole length of each field cut to its first ${FIELD_TEXT} characters): up to ${SEARCH_PAGE.ids} a page. To count cards by a field's value, card_groups_count is cheaper.`,
         ),
     })
     .refine((p) => p.idsOnly === undefined || p.fields === undefined, {
@@ -240,15 +250,15 @@ const cardSearch = defineQuery({
       nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
     }
   },
-  forAi: ({ shape, cards, cardIds, values, total, nextCursor }) =>
+  forAi: ({ shape, cards, cardIds, values, total, nextCursor }, actor) =>
     shape === 'ids'
       ? { cardIds, total, nextCursor }
       : shape === 'fields'
         ? {
-            cards: values.map(({ cardId, cut, ...rest }) => ({
+            cards: values.map(({ cardId, fields, ...rest }) => ({
               id: cardId,
               ...rest,
-              ...(Object.keys(cut).length > 0 ? { cut } : {}),
+              ...(actor === 'ai' ? cutFields(fields) : { fields }),
             })),
             total,
             nextCursor,
@@ -256,25 +266,32 @@ const cardSearch = defineQuery({
         : {
             cards: cards.map((card) => ({
               ...cardForAi(card),
-              front: faceText(card.front, LIST_TEXT),
-              answer: faceText(card.answer, LIST_TEXT),
+              ...facesForAi(card, LIST_TEXT),
             })),
             total,
             nextCursor,
           },
 })
 
+/** The cut mark stays out of the value, which could be written back. */
+function cutFields(fields: Record<string, string>) {
+  const long = Object.entries(fields).filter(([, value]) => value.length > FIELD_TEXT)
+  return {
+    fields: Object.fromEntries(
+      Object.entries(fields).map(([name, value]) => [name, value.slice(0, FIELD_TEXT)]),
+    ),
+    ...(long.length > 0
+      ? { cut: Object.fromEntries(long.map(([name, value]) => [name, value.length])) }
+      : {}),
+  }
+}
+
 async function fieldValues(card: CardRow, fields: readonly string[], read: CardsRead) {
-  const own = await read.contentOf.fieldsOf(card)
+  const own = await read.contentOf.sourcesOf(card)
   const picked: Record<string, string> = {}
-  // The cut mark stays out of the value, which could be written back.
-  const cut: Record<string, number> = {}
   for (const name of fields) {
-    const value = own.get(name.toLowerCase())?.trim()
-    if (value !== undefined) {
-      picked[name] = value.slice(0, FIELD_TEXT)
-      if (value.length > FIELD_TEXT) cut[name] = value.length
-    }
+    const value = own.get(name.toLowerCase())
+    if (value !== undefined) picked[name] = value
     // Tags as Anki's browser shows them, unless a note type has a field of that name.
     else if (name.toLowerCase() === 'tags') picked[name] = card.tags.join(' ')
   }
@@ -285,7 +302,6 @@ async function fieldValues(card: CardRow, fields: readonly string[], read: Cards
     noteTypeId: (await read.contentOf(card)).noteType?.id ?? null,
     position: read.positionOf(card.id),
     fields: picked,
-    cut,
   }
 }
 

@@ -13,7 +13,7 @@ import {
   type ReviewRating,
   type StudyView,
 } from '@keiko/core'
-import { fieldText } from '@keiko/markdown'
+import { fieldText, fieldToTextHtml } from '@keiko/markdown'
 import {
   deckPath,
   deckSubtree,
@@ -38,7 +38,7 @@ import {
   statsRetentionGet,
   statsSummaryGet,
 } from '../stats/queries.ts'
-import { clip, tagsLine } from './views.ts'
+import { clip, markedText, tagsLine } from './views.ts'
 import { groupBy } from '../groupBy.ts'
 import { editDistance, similarity, trigrams } from '../content/similarity.ts'
 import { whole } from '../paging.ts'
@@ -83,7 +83,10 @@ function noteTexts(q: QueryContext) {
             .map((field) => [
               field.name,
               clip(
-                fieldText(note.fields[field.id] ?? '', field.format).replace(/\s+/g, ' '),
+                markedText(fieldToTextHtml(note.fields[field.id] ?? '', field.format)).replace(
+                  /\s+/g,
+                  ' ',
+                ),
                 DIGEST_FIELD_CHARS,
               ),
             ])

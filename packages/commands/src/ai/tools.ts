@@ -113,7 +113,7 @@ async function readQuery(
   const view = views.get(entry.id)
   const material = citing.get(entry.id)?.(result)
   return {
-    content: cut(view ? view(result) : result, actor, entry.readOn),
+    content: cut(view ? view(result, actor) : result, actor, entry.readOn),
     info: {
       kind: 'read',
       ...(Array.isArray(result) ? { count: result.length } : {}),
