@@ -5,6 +5,7 @@ import {
   type PreviewChange,
   type ProposalItem,
   type ProposalRow,
+  type ReadTables,
   type RowChange,
   type Transaction,
 } from '@keiko/core'
@@ -119,8 +120,7 @@ export async function replayed(
   // A create that found the thing already there (a deck by name) returns another id; later
   // items follow it.
   const redirects = new Map<string, string>()
-  const included = (earlier?.items ?? []).filter((item) => item.status === 'accepted')
-  await replay(run, included, redirects)
+  await replay(run, earlier ? included(earlier) : [], redirects)
   return redirects
 }
 
@@ -192,39 +192,55 @@ export async function draftCall(
 }
 
 /** An item that can't run says why; the later ones still run. */
+async function draftItems(
+  run: DryRun,
+  tx: Transaction,
+  items: readonly ProposalItem[],
+  redirects: Map<string, string>,
+): Promise<DraftItem[]> {
+  const drafts: DraftItem[] = []
+  for (const item of items) {
+    let error: string | null = null
+    let rescheduled: DraftItem['rescheduled'] = null
+    try {
+      const def = run.commands.get(item.commandId)
+      // Items come from synced data: one applying would refuse fails here too.
+      if (def?.ai !== 'propose') {
+        throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
+      }
+      const params = redirectIds(item.params, redirects)
+      const parsed = validateParams(def, params)
+      rescheduled = await rescheduleReach(def, parsed, tx, run.commands)
+      const result = await run.invoke(def, parsed)
+      for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
+    } catch (failure) {
+      if (!(failure instanceof CommandError)) throw failure
+      error = failure.message
+    }
+    drafts.push({ itemId: item.itemId, changes: previewOf(tx.step()), error, rescheduled })
+  }
+  return drafts
+}
+
+const included = ({ items }: ProposalRow) => items.filter((item) => item.status === 'accepted')
+
 export async function draftProposal(run: DryRun, proposal: ProposalRow): Promise<DraftItem[]> {
-  const drafts = new Map<string, DraftItem>()
   const ordered = [
-    ...proposal.items.filter((item) => item.status === 'accepted'),
+    ...included(proposal),
     ...proposal.items.filter((item) => item.status !== 'accepted'),
   ]
-  await run.transact(async (tx) => {
-    const redirects = new Map<string, string>()
-    for (const item of ordered) {
-      let error: string | null = null
-      let rescheduled: DraftItem['rescheduled'] = null
-      try {
-        const def = run.commands.get(item.commandId)
-        // Items come from synced data: one applying would refuse fails here too.
-        if (def?.ai !== 'propose') {
-          throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
-        }
-        const params = redirectIds(item.params, redirects)
-        const parsed = validateParams(def, params)
-        rescheduled = await rescheduleReach(def, parsed, tx, run.commands)
-        const result = await run.invoke(def, parsed)
-        for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
-      } catch (failure) {
-        if (!(failure instanceof CommandError)) throw failure
-        error = failure.message
-      }
-      drafts.set(item.itemId, {
-        itemId: item.itemId,
-        changes: previewOf(tx.step()),
-        error,
-        rescheduled,
-      })
-    }
-  })
+  const { result } = await run.transact((tx) => draftItems(run, tx, ordered, new Map()))
+  const drafts = new Map(result.map((draft) => [draft.itemId, draft]))
   return proposal.items.map((item) => drafts.get(item.itemId)!)
+}
+
+export async function readInProposal<R>(
+  run: DryRun,
+  proposal: ProposalRow,
+  read: (tables: ReadTables, drafts: DraftItem[]) => Promise<R>,
+): Promise<R> {
+  const { result } = await run.transact(async (tx) =>
+    read(tx, await draftItems(run, tx, included(proposal), new Map())),
+  )
+  return result
 }

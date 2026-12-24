@@ -64,7 +64,7 @@ export async function connectTo({
   await phone.bus.execute('sync.run')
   const stored = new Map<string, Uint8Array>()
   const issued = new Map<string, Record<string, unknown>>()
-  const connection = { allowed: true }
+  const connection = { allowed: true, busy: false }
   const caller = {
     account: { userId: 'user-test', name: 'Ada', email: null, image: null },
     client: 'Claude',
@@ -93,6 +93,12 @@ export async function connectTo({
       },
       check: (token) => issued.get(token) ?? null,
       callerOf: async () => (connection.allowed ? caller : null),
+    },
+    previews: {
+      url: 'http://localhost/preview',
+      take: () => !connection.busy,
+      downloads: async (_userId, hashes) =>
+        Object.fromEntries(hashes.map((hash) => [hash, `https://files/${hash}`])),
     },
   })
   const client = new Client({ name: 'test', version: '1.0.0' })

@@ -19,7 +19,7 @@ const MAX_CARDS = 5000
 /** @public Named in the declarations emitted for what returns it. */
 export interface CardProblem {
   problem: string
-  noteType: string
+  noteType?: string
   template?: string
   cards?: number
   noteIds?: string[]

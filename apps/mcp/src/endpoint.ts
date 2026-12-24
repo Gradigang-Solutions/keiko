@@ -3,6 +3,7 @@ import {
   isUnnamed,
   mcpTools,
   queries,
+  type Bus,
   type McpCallOptions,
   type SignedInAccount,
 } from '@keiko/commands'
@@ -14,6 +15,7 @@ import {
 import { internet, type ImageNet } from './addresses.ts'
 import { addressedImages, type ImageFiles } from './images.ts'
 import type { McpLibraries } from './libraries.ts'
+import { createPreviewPage, previewCards, previewTool, type Previews } from './preview.ts'
 import { BUSY, createLink, createUploads, uploadTool, type Uploads } from './upload.ts'
 import { imagesParam, WRITE_NOTES, writeNotes } from './notes.ts'
 
@@ -91,8 +93,9 @@ export function createMcpEndpoint(options: {
   files?: ImageFiles
   net?: ImageNet
   uploads?: Uploads<McpCaller>
+  previews?: Previews
 }) {
-  const { libraries, files, uploads, net = internet } = options
+  const { libraries, files, uploads, previews, net = internet } = options
   const tools = mcpTools({ include })
 
   async function runTool(caller: McpCaller, name: string, input: unknown, own?: McpCallOptions) {
@@ -125,6 +128,14 @@ export function createMcpEndpoint(options: {
     logSlow(name, started, marks)
     return outcome
   }
+
+  const libraryOf =
+    ({ account }: McpCaller) =>
+    <R>(use: (bus: Bus) => Promise<R>) =>
+      libraries.use(account.userId, async (library) => {
+        await library.sync()
+        return use(library.device.bus)
+      })
 
   const sending = new Set<string>()
 
@@ -200,6 +211,30 @@ export function createMcpEndpoint(options: {
         }),
       )
     }
+    if (uploads && previews) {
+      const { userId } = caller.account
+      server.registerTool(
+        previewTool.name,
+        {
+          description: previewTool.description,
+          inputSchema: asIs(previewTool.inputSchema),
+          annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        },
+        async (input) => {
+          const outcome = await previewCards(
+            previews,
+            uploads,
+            { userId, clientId: caller.clientId ?? '' },
+            input,
+            libraryOf(caller),
+          )
+          return {
+            content: [{ type: 'text' as const, text: outcome.content }],
+            ...(outcome.error ? { isError: true } : {}),
+          }
+        },
+      )
+    }
     return server
   }
 
@@ -229,6 +264,11 @@ export function createMcpEndpoint(options: {
       })
     : async () => Response.json({ error: 'This server takes no uploads' }, { status: 404 })
 
+  const preview =
+    uploads && previews
+      ? createPreviewPage<McpCaller>({ previews, signer: uploads, library: libraryOf })
+      : async () => Response.json({ error: 'This server shows no previews' }, { status: 404 })
+
   const respond = async (request: Request): Promise<Response> => {
     const caller = await options.identify(request)
     if (caller instanceof Response) return caller
@@ -237,5 +277,5 @@ export function createMcpEndpoint(options: {
     })
   }
 
-  return Object.assign(respond, { upload })
+  return Object.assign(respond, { upload, preview })
 }

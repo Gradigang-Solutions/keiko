@@ -1,0 +1,113 @@
+import { createUuidV7Ids } from '@keiko/core'
+import { describe, expect, test } from 'vitest'
+import { createTestApp } from '@keiko/commands/testing'
+
+async function library() {
+  const { bus } = createTestApp({ ids: createUuidV7Ids() })
+  const { deckId } = await bus.execute('deck.create', { name: 'Europe', color: 'green' })
+  const { noteTypeId } = await bus.execute('noteType.create', {
+    name: 'Region',
+    fields: [{ name: 'Name' }, { name: 'Capital' }],
+    templates: [
+      { name: 'Capital', front: '{{Name}}', back: '{{FrontSide}}<hr id=answer>{{Capital}}' },
+      { name: 'Region', front: '{{Capital}}', back: '{{FrontSide}}<hr id=answer>{{Name}}' },
+    ],
+  })
+  const propose = async (id: string, params: unknown, proposalId?: string) => {
+    const outcome = await bus.call('mcp', id as never, params as never, {
+      client: 'Claude',
+      ...(proposalId ? { proposalId } : {}),
+    })
+    return outcome as { proposalId: string; itemId: string; result: { noteIds: string[] } }
+  }
+  const batch = (notes: object[], more: object = {}, proposalId?: string) =>
+    propose('note.batch.write', { deckId, noteTypeId, notes, ...more }, proposalId)
+  const shown = async (params: {
+    proposalId: string
+    noteIds?: string[]
+    picked?: { noteId: string; card: string }[]
+  }) => {
+    const { cards } = await bus.query('card.preview.get', params)
+    return cards.map(({ card, face }) => [card, ...Object.values(face.note.fields)])
+  }
+  return { bus, deckId, noteTypeId, propose, batch, shown }
+}
+
+const region = (Name: string, Capital: string) => ({ fields: { Name, Capital } })
+
+describe('the cards of a preview', () => {
+  test('a few stand for all: the first, one with a problem and the longest of each template', async () => {
+    const { bus, batch } = await library()
+    const { proposalId } = await batch([
+      region('France', 'Paris'),
+      region('Spain', 'Madrid'),
+      region('Germany', 'Berlin, a long answer'),
+      region('Nauru', ''),
+    ])
+    const preview = await bus.query('card.preview.get', { proposalId })
+    const names = preview.cards.map(({ card, face }) => `${card}: ${face.note.fields['f1']}`)
+    expect(names).toEqual([
+      'Capital: France',
+      'Region: France',
+      'Capital: Nauru',
+      'Capital: Germany',
+      'Region: Germany',
+    ])
+    expect(preview.problems).toMatchObject([{ template: 'Capital', cards: 1 }])
+    expect(preview.cardsRead).toBe(7)
+  })
+
+  test('a pending proposal shows what applying it would give', async () => {
+    const { bus, noteTypeId, propose, batch, shown } = await library()
+    const { proposalId, result } = await batch([region('France', 'Paris'), region('Spain', 'x')])
+    const [france, spain] = result.noteIds as [string, string]
+    await propose(
+      'noteType.template.add',
+      { noteTypeId, name: 'Both', front: '{{Name}} {{Capital}}', back: '{{FrontSide}}!' },
+      proposalId,
+    )
+    const { items } = await bus.query('proposal.get', { proposalId })
+    const [first, second] = items as unknown as [{ itemId: string }, { itemId: string }]
+    await bus.execute('proposal.item.update', {
+      proposalId,
+      itemId: first.itemId,
+      patch: { fields: { Name: 'France', Capital: 'Lyon' } },
+    })
+    expect(await shown({ proposalId, noteIds: [france] })).toEqual([
+      ['Capital', 'France', 'Lyon'],
+      ['Region', 'France', 'Lyon'],
+      ['Both', 'France', 'Lyon'],
+    ])
+    await bus.execute('proposal.item.reject', { proposalId, itemId: second.itemId })
+    expect(await shown({ proposalId, noteIds: [spain] })).toEqual([])
+
+    const picked = [{ noteId: france, card: 'Both' }]
+    expect(await shown({ proposalId, picked })).toEqual([['Both', 'France', 'Lyon']])
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await shown({ proposalId, picked })).toEqual([['Both', 'France', 'Lyon']])
+  })
+
+  test('a note type changed alone shows the cards the library has', async () => {
+    const { bus, noteTypeId, propose, batch, deckId } = await library()
+    const made = await batch([region('France', 'Paris')])
+    await bus.execute('proposal.apply', { proposalId: made.proposalId })
+    const { proposalId } = await propose('noteType.update', { noteTypeId, css: '.card{color:red}' })
+    const preview = await bus.query('card.preview.get', { proposalId })
+    expect(preview.cards).toHaveLength(2)
+    expect(preview.cards[0]!.face.noteType.css).toContain('red')
+    const library_ = await bus.query('card.preview.get', { deckId })
+    expect(library_.cards[0]!.face.noteType.css).toBe('')
+
+    await bus.execute('proposal.discard', { proposalId })
+    expect(await bus.query('card.preview.get', { proposalId })).toMatchObject({
+      closed: 'discarded',
+      cards: [],
+    })
+  })
+
+  test('a deck that is only proposed is refused, naming the way', async () => {
+    const { bus } = await library()
+    await expect(bus.query('card.preview.get', { deckId: 'nowhere' })).rejects.toThrow('proposalId')
+    await expect(bus.query('card.preview.get', {})).rejects.toThrow('Invalid params')
+  })
+})

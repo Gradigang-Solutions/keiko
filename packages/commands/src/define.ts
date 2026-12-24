@@ -212,6 +212,11 @@ export interface QueryContext {
   readonly timeZone: string
   readonly history: Pick<UndoHistory, 'steps'>
   dryRun(proposal: ProposalRow): Promise<DraftItem[]>
+  /** Reads the library as applying a pending proposal's included items would leave it. */
+  inProposal<R>(
+    proposal: ProposalRow,
+    read: (tables: ReadTables, drafts: DraftItem[]) => Promise<R>,
+  ): Promise<R>
 }
 
 /** Runs before any transaction opens: nothing it does is undone if the run fails. */
