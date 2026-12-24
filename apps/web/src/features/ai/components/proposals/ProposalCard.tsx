@@ -2,7 +2,6 @@ import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useContext, useState } from 'react'
 import { TextLink } from '@/shared/ui/buttons/TextLink'
-import { MarkdownView } from '@/shared/ui/MarkdownView'
 import { Panel } from '@/shared/ui/panel/Panel'
 import { PanelHeader } from '@/shared/ui/panel/PanelHeader'
 import { ListRow } from '@/shared/ui/rows/ListRow'
@@ -10,6 +9,7 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { DeckPanelContext } from './deck/DeckPanel'
 import { KindTag } from './items/KindTag'
+import { NoteField } from './items/NoteField'
 import { ProposalActions } from './ProposalActions'
 import { ProposalPill } from './ProposalPill'
 import { ProposalReview } from './ProposalReview'
@@ -62,11 +62,12 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
                   onCheckedChange={() => toggle(item)}
                 />
                 {effect && <KindTag item={effect} role={split.role(item.itemId)} />}
-                <MarkdownView
+                <NoteField
+                  files={effect?.note?.files}
                   source={title(effect)}
                   size="lead"
                   tone="strong"
-                  className="line-clamp-1 min-w-0"
+                  className="line-clamp-1 min-w-0 [&_img]:max-h-8"
                 />
               </ListRow>
             )

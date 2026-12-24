@@ -12,6 +12,7 @@ import { AffectedCards } from './AffectedCards'
 import { ItemHeader } from './ItemHeader'
 import { NoteChanges } from './NoteChanges'
 import { NoteEdit } from './NoteEdit'
+import { NoteField } from './NoteField'
 import { NoteTags } from './NoteTags'
 
 export function ItemView({
@@ -71,11 +72,24 @@ export function ItemView({
                 <NoteChanges note={fields} />
               ) : fields ? (
                 <>
-                  <MarkdownView source={fields.after[0] ?? ''} size="lead" tone="strong" />
+                  <NoteField
+                    files={fields.files}
+                    source={fields.after[0] ?? ''}
+                    size="lead"
+                    tone="strong"
+                  />
                   {fields.after
                     .slice(1)
                     .map((value, i) =>
-                      value ? <MarkdownView key={i} source={value} size="ui" tone="muted" /> : null,
+                      value ? (
+                        <NoteField
+                          key={i}
+                          files={fields.files}
+                          source={value}
+                          size="ui"
+                          tone="muted"
+                        />
+                      ) : null,
                     )}
                 </>
               ) : (

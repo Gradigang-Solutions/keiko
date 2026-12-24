@@ -1,6 +1,7 @@
 import { renderMarkdown } from '@keiko/markdown'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useMemo } from 'react'
+import type { Media } from '@/shared/hooks/media/useMedia'
 
 const sizes = {
   reading: 'font-serif text-reading leading-reading',
@@ -20,15 +21,21 @@ export function MarkdownView({
   size = 'reading',
   tone = 'normal',
   clamp = false,
+  media,
   className,
 }: {
   source: string
   size?: keyof typeof sizes
   tone?: keyof typeof tones
   clamp?: boolean
+  media?: Media
   className?: string
 }) {
-  const html = useMemo(() => renderMarkdown(source), [source])
+  const version = media?.version
+  const html = useMemo(
+    () => renderMarkdown(source, media ? { media: media.resolve } : {}),
+    [source, version],
+  )
   // card.css centres card faces outside Tailwind's layers, so only an inline style wins.
   return (
     <div
