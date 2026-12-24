@@ -14,6 +14,13 @@ export const jpeg = (seed: string) => joined(new Uint8Array([0xff, 0xd8, 0xff, 0
 export const textOf = (result: Awaited<ReturnType<Client['callTool']>>) =>
   (result.content as { type: string; text: string }[]).map((part) => part.text).join('')
 
+type Body = string | Uint8Array<ArrayBuffer> | ReadableStream<Uint8Array>
+
+interface Answer {
+  status: number
+  [key: string]: unknown
+}
+
 type Page = Uint8Array | { status?: number; location?: string }
 
 export function fakeNet(pages: Record<string, Page>, names: Record<string, string[]> = {}) {
@@ -77,6 +84,16 @@ export async function connectTo({
           },
         }
       : {}),
+    uploads: {
+      url: 'http://localhost/mcp/upload',
+      issue(payload) {
+        const token = `token-${issued.size}`
+        issued.set(token, payload)
+        return token
+      },
+      check: (token) => issued.get(token) ?? null,
+      callerOf: async () => (connection.allowed ? caller : null),
+    },
   })
   const client = new Client({ name: 'test', version: '1.0.0' })
   await client.connect(
@@ -102,6 +119,18 @@ export async function connectTo({
           ...more,
         },
       }),
+    async link(more: Record<string, unknown> = {}) {
+      const answer = textOf(await client.callTool({ name: 'note_upload_create', arguments: more }))
+      const token = /mcp\/upload\/([\w.-]+)/.exec(answer)![1]!
+      return { answer, token }
+    },
+    async send(token: string, body: Body): Promise<Answer> {
+      const answer = await endpoint.upload(
+        token,
+        new Request('http://localhost/', { method: 'POST', body, duplex: 'half' } as RequestInit),
+      )
+      return { status: answer.status, ...((await answer.json()) as Record<string, unknown>) }
+    },
     async proposals() {
       await phone.bus.execute('sync.run')
       return phone.store.all('proposals')

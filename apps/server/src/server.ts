@@ -194,6 +194,9 @@ export function createServer(config: ServerConfig) {
       libraries: mcpLibraries,
       resource: `${apiUrl}/mcp`,
       issuer: `${apiUrl}/auth`,
+      tokens,
+      files,
+      limits,
     }),
   )
   if (files) app.route('/', fileRoutes(auth, files, pool, limits))

@@ -8,7 +8,6 @@ import {
   type DeckRow,
   type JsonValue,
   type MaterialRow,
-  type Row,
   type NoteRow,
   type NoteTypeRow,
   type PreviewChange,
@@ -29,6 +28,7 @@ import {
   type QueryContext,
 } from '../define.ts'
 import type { NoteFile } from '../content/files.ts'
+import { mediaNameFor } from '../content/media.ts'
 import { deckSections } from './decks.ts'
 import { CommandError } from '../errors.ts'
 import { cardEdits } from './changed.ts'
@@ -244,16 +244,11 @@ async function noteOf(
       before !== null &&
       (after === null || (after as unknown as CardRow).deleted),
   ).length
-  const files = Object.fromEntries([
-    ...((item.params as { files?: NoteFile[] } | null)?.files ?? []).map(
-      ({ name, hash }) => [name, hash] as const,
-    ),
-    ...item.preview.flatMap(({ table, after }) => {
-      const media = table === 'media' ? (after as unknown as Row<'media'> | null) : null
-      return media ? [[media.name, media.blobId] as const] : []
-    }),
-  ])
   const change = item.preview.find((row) => row.table === 'notes')
+  const sent = (item.params as { files?: NoteFile[] } | null)?.files ?? []
+  const files: Record<string, string> = {}
+  for (const { name, hash } of sent)
+    files[change ? (await mediaNameFor(ctx.store, name, hash)).name : name] = hash
   if (change?.after) {
     const before = change.before as unknown as NoteRow | null
     const after = change.after as unknown as NoteRow

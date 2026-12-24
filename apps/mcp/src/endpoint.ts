@@ -14,6 +14,7 @@ import {
 import { internet, type ImageNet } from './addresses.ts'
 import { addressedImages, type ImageFiles } from './images.ts'
 import type { McpLibraries } from './libraries.ts'
+import { createLink, createUploads, uploadTool, type Uploads } from './upload.ts'
 import { imagesParam, WRITE_NOTES, writeNotes } from './notes.ts'
 
 const SLOW_MS = 5_000
@@ -31,6 +32,7 @@ function logSlow(tool: string, started: number, marks: readonly number[]) {
 export interface McpCaller {
   account: SignedInAccount
   client: string | null
+  clientId?: string
 }
 
 const shortened = (text: string, max: number) =>
@@ -88,8 +90,9 @@ export function createMcpEndpoint(options: {
   version?: string
   files?: ImageFiles
   net?: ImageNet
+  uploads?: Uploads<McpCaller>
 }) {
-  const { libraries, files, net = internet } = options
+  const { libraries, files, uploads, net = internet } = options
   const tools = mcpTools({ include })
 
   async function runTool(caller: McpCaller, name: string, input: unknown, own?: McpCallOptions) {
@@ -166,6 +169,28 @@ export function createMcpEndpoint(options: {
         },
       )
     }
+    if (uploads) {
+      server.registerTool(
+        uploadTool.name,
+        {
+          description: uploadTool.description,
+          inputSchema: asIs(uploadTool.inputSchema),
+          annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        },
+        (input) => ({
+          content: [
+            {
+              type: 'text' as const,
+              text: createLink(
+                uploads,
+                { userId: caller.account.userId, clientId: caller.clientId ?? '' },
+                input,
+              ),
+            },
+          ],
+        }),
+      )
+    }
     return server
   }
 
@@ -178,11 +203,29 @@ export function createMcpEndpoint(options: {
     { legacy: 'stateless' },
   )
 
-  return async (request: Request): Promise<Response> => {
+  const upload = uploads
+    ? createUploads<McpCaller>({
+        uploads,
+        net,
+        write: (caller, input, source, requestId) =>
+          writeNotes({
+            run: (params, own) => runTool(caller, WRITE_NOTES, params, own),
+            input,
+            source,
+            files,
+            userId: caller.account.userId,
+            requestId,
+          }),
+      })
+    : async () => Response.json({ error: 'This server takes no uploads' }, { status: 404 })
+
+  const respond = async (request: Request): Promise<Response> => {
     const caller = await options.identify(request)
     if (caller instanceof Response) return caller
     return handler.fetch(request, {
       authInfo: { token: '', clientId: caller.client ?? '', scopes: [], extra: { caller } },
     })
   }
+
+  return Object.assign(respond, { upload })
 }

@@ -39,7 +39,7 @@ export function filesOf(table: TableName, row: Row<TableName> | null): string[] 
   return []
 }
 
-export const CLOSED_FILES_MS = 30 * 24 * 60 * 60 * 1000
+const CLOSED_FILES_MS = 30 * 24 * 60 * 60 * 1000
 
 export function proposalFiles(
   proposal: Row<'proposals'>,

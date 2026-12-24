@@ -6,10 +6,12 @@ import {
   type StoredOAuthClientInformation,
   type StoredOAuthTokens,
 } from '@modelcontextprotocol/client'
+import { createHash } from 'node:crypto'
 import { expect, test } from 'vitest'
+import { zip } from '../../mcp/test/zip.ts'
 import { testServer, URL as API } from './testServer.ts'
 
-const server = testServer()
+const server = testServer({ files: true })
 const callback = 'http://localhost:9999/callback'
 const fetch = (input: string | URL | Request, init?: RequestInit) =>
   Promise.resolve(server.app.fetch(new Request(input, init)))
@@ -93,6 +95,46 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
     source: { actor: 'mcp', client: 'Claude' },
   })
 
+  const made = (proposed.content as { text: string }[])[0]!.text
+  const proposalId = /proposal ([^,]+),/.exec(made)![1]!
+  const link = await client.callTool({ name: 'note_upload_create', arguments: { proposalId } })
+  const address = /'(http[^']+)'/.exec((link.content as { text: string }[])[0]!.text)![1]!
+  const image = new Uint8Array([
+    0x89,
+    0x50,
+    0x4e,
+    0x47,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
+    ...new TextEncoder().encode(userId),
+  ])
+  const notes = JSON.stringify({
+    notes: [{ fields: { Front: '![](map.png)', Back: 'A' } }],
+    noteTypeId: 'basic',
+    deckId: /"deckId":"([^"]+)"/.exec(made)![1],
+  })
+  const upload = () =>
+    server.app.fetch(
+      new Request(address, {
+        method: 'POST',
+        body: zip([
+          { name: 'notes.json', data: notes },
+          { name: 'map.png', data: image },
+        ]),
+      }),
+    )
+  const uploaded = await upload()
+  expect(await uploaded.json()).toMatchObject({ proposalId, added: 1 })
+  const hash = createHash('sha256').update(image).digest('hex')
+  expect(await server.libraries.referencedFiles(userId)).toContain(hash)
+  const fetched = await server.app.fetch(
+    new Request(`${API}/files/${hash}`, { headers: { authorization } }),
+  )
+  const kept = await globalThis.fetch(fetched.headers.get('location')!)
+  expect(new Uint8Array(await kept.arrayBuffer())).toEqual(image)
+
   const listed = await server.app.fetch(
     new Request(`${API}/connections`, { headers: { authorization } }),
   )
@@ -103,6 +145,7 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
       headers: { authorization },
     }),
   )
+  expect((await upload()).status).toBe(401)
   app.sent.to = null
   await expect(client.callTool({ name: 'deck_list', arguments: {} })).rejects.toThrow(
     'Unauthorized',

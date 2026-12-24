@@ -6,6 +6,9 @@ import { Hono } from 'hono'
 import type { Pool } from 'pg'
 import { MCP_SCOPES, type Auth } from '../auth/auth.ts'
 import { sessionOf } from '../auth/signedIn.ts'
+import type { Limits } from '../admin/limits.ts'
+import type { Tokens } from '../auth/tokens.ts'
+import type { Files } from '../files/files.ts'
 import { createRateLimit } from '../rateLimit.ts'
 
 export interface McpRoutesOptions {
@@ -14,6 +17,9 @@ export interface McpRoutesOptions {
   libraries: McpLibraries
   resource: string
   issuer: string
+  tokens: Tokens
+  files: Files | null
+  limits: Pick<Limits, 'fits' | 'recordFiles'>
   perMinute?: number
 }
 
@@ -24,7 +30,7 @@ function resourceMetadataUrl(resource: string): string {
 }
 
 export function mcpRoutes(options: McpRoutesOptions) {
-  const { auth, pool, resource, issuer } = options
+  const { auth, pool, resource, issuer, tokens, files, limits } = options
   const limit = createRateLimit({ max: options.perMinute ?? 600, windowMs: 60_000 })
   const app = new Hono()
   const metadataUrl = resourceMetadataUrl(resource)
@@ -44,6 +50,27 @@ export function mcpRoutes(options: McpRoutesOptions) {
         },
       },
     )
+  }
+
+  // A JWT stays valid until it expires: the consent is what disconnecting removes.
+  async function callerOf(userId: string, clientId: string): Promise<McpCaller | null> {
+    const allowed = await pool.query<{
+      client: string | null
+      name: string
+      email: string
+      image: string | null
+    }>(
+      `SELECT c.name AS client, u.name, u.email, u.image
+       FROM "oauthConsent" k
+       JOIN "oauthClient" c ON c."clientId" = k."clientId"
+       JOIN "user" u ON u.id = k."userId"
+       WHERE k."userId" = $1 AND k."clientId" = $2 LIMIT 1`,
+      [userId, clientId],
+    )
+    const row = allowed.rows[0]
+    if (!row) return null
+    const account = { userId, name: row.name, email: realEmail(row.email), image: row.image }
+    return { account, client: row.client, clientId }
   }
 
   async function identify(request: Request): Promise<McpCaller | Response> {
@@ -68,29 +95,35 @@ export function mcpRoutes(options: McpRoutesOptions) {
     if (!MCP_SCOPES.every((scope) => granted.has(scope))) {
       return challenge(403, 'This client wasn’t allowed to read and propose', 'insufficient_scope')
     }
-    // A JWT stays valid until it expires: the consent is what disconnecting removes.
-    const allowed = await pool.query<{
-      client: string | null
-      name: string
-      email: string
-      image: string | null
-    }>(
-      `SELECT c.name AS client, u.name, u.email, u.image
-       FROM "oauthConsent" k
-       JOIN "oauthClient" c ON c."clientId" = k."clientId"
-       JOIN "user" u ON u.id = k."userId"
-       WHERE k."userId" = $1 AND k."clientId" = $2 LIMIT 1`,
-      [userId, clientId],
-    )
-    const row = allowed.rows[0]
-    if (!row) return challenge(401, 'This client was disconnected', 'invalid_token')
+    const caller = await callerOf(userId, clientId)
+    if (!caller) return challenge(401, 'This client was disconnected', 'invalid_token')
     if (!limit.take(userId)) return challenge(429, 'Too many requests: try again soon')
-    const email = realEmail(row.email)
-    return { account: { userId, name: row.name, email, image: row.image }, client: row.client }
+    return caller
   }
 
-  const endpoint = createMcpEndpoint({ libraries: options.libraries, identify })
+  const endpoint = createMcpEndpoint({
+    libraries: options.libraries,
+    identify,
+    ...(files
+      ? {
+          files: {
+            fits: (userId, images) => limits.fits(userId, images),
+            async store(userId, images) {
+              await files.put(userId, images)
+              await limits.recordFiles(
+                userId,
+                images.map(({ hash, size }) => ({ hash, size })),
+              )
+            },
+          },
+        }
+      : {}),
+    uploads: { url: `${resource}/upload`, issue: tokens.issue, check: tokens.check, callerOf },
+  })
   app.on(['GET', 'POST', 'DELETE'], '/mcp', (c) => endpoint(c.req.raw))
+  app.on(['POST', 'PUT'], '/mcp/upload/:token', (c) =>
+    endpoint.upload(c.req.param('token'), c.req.raw),
+  )
 
   const resourceMetadata = (c: { json(body: unknown): Response }) =>
     c.json({

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@keiko/ai": "workspace:*",
+    "@keiko/anki": "workspace:*",
     "@keiko/commands": "workspace:*",
     "@keiko/core": "workspace:*",
     "@keiko/data": "workspace:*",

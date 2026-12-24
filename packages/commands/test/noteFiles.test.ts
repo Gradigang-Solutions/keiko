@@ -71,7 +71,8 @@ describe('images a note brings', () => {
       expect.stringContaining('map-bbbbbbbb.png'),
       expect.stringContaining('map-bbbbbbbb.png'),
     ])
-    expect(items[0]!.note?.files).toMatchObject({ 'map-bbbbbbbb.png': 'b'.repeat(64) })
+    for (const item of items)
+      expect(item.note?.files).toEqual({ 'map-bbbbbbbb.png': 'b'.repeat(64) })
     await bus.execute('proposal.apply', { proposalId })
     expect(await media()).toEqual({ 'map.png': 'a', 'map-bbbbbbbb.png': 'b' })
     expect(await front(result.noteIds[0]!)).toBe('![](map-bbbbbbbb.png) again')
