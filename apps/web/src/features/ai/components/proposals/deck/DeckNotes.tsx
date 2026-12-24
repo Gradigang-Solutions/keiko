@@ -50,14 +50,15 @@ export function DeckNotes({
           }
         />
         <span dir="auto" className="min-w-0 text-body font-medium text-ink-1">
+          {deck.parent && <span className="font-normal text-ink-4">{deck.parent}::</span>}
           {deck.name}
         </span>
-        <Pill mono caps tone={deck.itemId ? 'ok' : 'neutral'}>
-          {t(deck.itemId ? 'ask.deck.newDeck' : 'ask.deck.existing')}
+        <Pill mono caps tone={deck.new ? 'ok' : 'neutral'}>
+          {t(deck.new ? 'ask.deck.newDeck' : 'ask.deck.existing')}
         </Pill>
         <span className="ms-auto text-meta text-ink-4 max-sm:ms-0 max-sm:w-full">
           {t('ask.deck.newCards', { count: deck.cards })}
-          {deck.itemId === null && ` · ${t('ask.deck.hasCards', { count: deck.existingCards })}`}
+          {!deck.new && ` · ${t('ask.deck.hasCards', { count: deck.existingCards })}`}
         </span>
       </div>
       {deck.itemId && <DeckFields proposal={proposal} deck={{ ...deck, itemId: deck.itemId }} />}

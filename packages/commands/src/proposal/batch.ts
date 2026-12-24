@@ -18,16 +18,13 @@ export async function draftBatch(
   const total = (parsed as { notes: unknown[] }).notes.length
   const { result } = await run.transact(async (tx) => {
     const redirects = await replayed(run, tx, proposalId)
-    const { calls, problems } = await def.batch!.expand(
-      redirectIds(parsed as never, redirects),
-      run.context(def),
-    )
+    const { calls, problems } = await def.batch!.expand(parsed, run.context(def))
     const items: DraftedBatchItem[] = []
     for (const { at, commandId, params } of calls) {
       tx.step()
       try {
         const command = run.commands.get(commandId)!
-        const checked = validateParams(command, params)
+        const checked = validateParams(command, redirectIds(params, redirects))
         const made = await invokeChecked(run, command, checked, tx)
         const drafted = draftedItem(command, params, checked, made, tx.step())
         items.push({
@@ -51,17 +48,24 @@ export async function draftBatch(
 }
 
 const SEPARATOR = '#'
+const OF_BATCH = /^[0-9a-f-]{36}#\d+$/
+
+const sorted = (_key: string, value: unknown): unknown =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+    : value
 
 export const batchRequest = (requestId: string, params: unknown) =>
-  `${requestId}${SEPARATOR}${derivedId(JSON.stringify(params))}`
+  `${requestId}${SEPARATOR}${derivedId(JSON.stringify(params, sorted))}`
 
 export const itemRequest = (batch: string, at: number) => `${batch}${SEPARATOR}${at}`
 
 export function refuseReused(proposal: ProposalRow, requestId: string, commandId: string | null) {
+  const prefix = `${requestId}${SEPARATOR}`
   const taken = proposal.items.some(
-    (item) =>
-      item.requestId?.startsWith(`${requestId}${SEPARATOR}`) ||
-      (item.requestId === requestId && item.commandId !== commandId),
+    ({ requestId: used, commandId: made }) =>
+      (used?.startsWith(prefix) && OF_BATCH.test(used.slice(prefix.length))) ||
+      (used === requestId && made !== commandId),
   )
   if (taken)
     throw new CommandError(
@@ -87,6 +91,7 @@ export async function batchOfRequest(
               params: item.params,
               preview: item.preview,
               itemId: item.itemId,
+              leftOut: item.status === 'rejected',
             },
           ]
         : [],

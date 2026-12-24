@@ -126,6 +126,30 @@ export async function itemOfRequest(
   return null
 }
 
+export async function requireOpen(
+  read: ReadTables,
+  { proposalId, startIfClosed }: { proposalId?: string; startIfClosed?: boolean },
+  params: unknown,
+) {
+  const proposal = proposalId ? await read.get('proposals', proposalId) : undefined
+  if (!proposal) return
+  if (proposal.status !== 'pending') {
+    if (startIfClosed) return
+    throw new CommandError(
+      'failed',
+      `No pending proposal ${proposal.id}: it was ${proposal.status} and takes no more changes. Start another by leaving proposalId out${proposal.status === 'discarded' ? ', proposing again the deck or topic these changes need' : ''}`,
+    )
+  }
+  for (const item of proposal.items) {
+    if (item.status === 'accepted' || !names(params, new Set(makesOf(item)))) continue
+    const { name } = item.params as { name?: unknown }
+    throw new CommandError(
+      'failed',
+      `The user left out what this builds on (${item.commandId}${typeof name === 'string' ? ` “${name}”` : ''}, item ${item.itemId}): ask them, or build on something else`,
+    )
+  }
+}
+
 /** Replaces the command's `execute`, in its own run: the AI only ever calls regular commands. */
 export async function writeProposal(
   store: CommandStore,

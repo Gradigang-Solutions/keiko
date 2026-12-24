@@ -39,7 +39,7 @@ import {
   type QueryMap,
 } from './registry.ts'
 import { batchOfRequest, batchRequest, draftBatch, itemRequest } from './proposal/batch.ts'
-import { heldBy, itemOfRequest, writeProposal } from './proposal/commands.ts'
+import { heldBy, itemOfRequest, requireOpen, writeProposal } from './proposal/commands.ts'
 import {
   draftCall,
   draftedAgain,
@@ -135,7 +135,7 @@ type CallOutcome =
       proposalId: string
       itemId: string
       items?: number
-      closed?: 'applied' | 'discarded'
+      closed?: 'applied' | 'discarded' | 'withdrawn'
       summary?: string
       /** The ids a create makes, for later changes in the proposal to name. */
       result?: unknown
@@ -539,12 +539,15 @@ export function createBus(options: BusOptions): Bus {
           proposalId,
           itemId: found.itemId,
           items: found.items.length,
-          ...(status === 'pending' ? {} : { closed: status }),
-          made: batch.answer(parsed, found.items),
+          ...(status === 'pending'
+            ? {}
+            : { closed: found.proposal.withdrawn ? 'withdrawn' : status }),
+          made: batch.answer(parsed, found.items, true),
         }
       }
       const already = await batchAlready(options.store)
       if (already) return unwritten(already)
+      await requireOpen(options.store, call, params)
       const items = await draftBatch(dryRunOf(current), def, parsed, call.proposalId)
       const made: unknown = batch.answer(parsed, items)
       if (call.dryRun)
@@ -584,6 +587,7 @@ export function createBus(options: BusOptions): Bus {
       const already = await itemOfRequest(options.store, requestId, def.id)
       if (already) return proposedAlready(already)
     }
+    await requireOpen(options.store, call, params)
     const draft = await draftCall(dryRunOf(current), def, params, parsed, call.proposalId)
     const told = {
       ...(draft.summary ? { summary: draft.summary } : {}),
@@ -846,7 +850,7 @@ export function createBus(options: BusOptions): Bus {
         proposalId: string
         itemId: string
         items?: number
-        closed?: 'applied' | 'discarded'
+        closed?: 'applied' | 'discarded' | 'withdrawn'
         summary?: string
         made?: unknown
       }

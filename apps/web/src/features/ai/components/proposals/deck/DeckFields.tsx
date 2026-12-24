@@ -19,14 +19,15 @@ export function DeckFields({
   const item = proposal.items.find((i) => i.itemId === deck.itemId)
   const params = (item?.params ?? {}) as { parentId?: string | null; color?: DeckColor }
   const id = useId()
-  const [name, setName] = useState(deck.name)
-  useEffect(() => setName(deck.name), [deck.name])
+  const proposed = deck.proposedName ?? deck.name
+  const [name, setName] = useState(proposed)
+  useEffect(() => setName(proposed), [proposed])
   const pending = proposal.status === 'pending'
   const patch = (change: Record<string, string | null>) =>
     run('proposal.item.update', { proposalId: proposal.id, itemId: deck.itemId, patch: change })
   const rename = () => {
-    if (name.trim() && name.trim() !== deck.name) patch({ name: name.trim() })
-    else setName(deck.name)
+    if (name.trim() && name.trim() !== proposed) patch({ name: name.trim() })
+    else setName(proposed)
   }
   return (
     <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

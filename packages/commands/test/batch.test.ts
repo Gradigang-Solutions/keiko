@@ -157,7 +157,10 @@ describe('note.batch.write', () => {
     }
     const first = await batch(params, { requestId: 'a' })
 
-    expect((await batch(params, { requestId: 'a' })).result).toEqual(first.result)
+    const { notes, ...shared } = params
+    const again = await batch({ notes, ...shared }, { requestId: 'a' })
+    expect(again.proposalId).toBe(first.proposalId)
+    expect(again.result).toMatchObject({ noteIds: first.result.noteIds, added: 2, changed: 1 })
     await bus.execute('proposal.apply', { proposalId: first.proposalId })
     const later = await batch(params, { requestId: 'a' })
     expect(later).toMatchObject({ proposalId: first.proposalId, closed: 'applied' })
@@ -303,7 +306,14 @@ describe('a proposal by deck', () => {
     await batch({ deckId: BIRDS, noteTypeId: 'basic', notes: [basic('Salt?')] }, { proposalId })
 
     expect((await bus.query('proposal.impact.get', { proposalId })).decks).toMatchObject([
-      { deckId: ids.decks.chemistry, itemId: null, name: 'Chemistry', existingCards: 2, cards: 1 },
+      {
+        deckId: ids.decks.chemistry,
+        itemId: deck.itemId,
+        new: false,
+        name: 'Chemistry',
+        existingCards: 2,
+        cards: 1,
+      },
     ])
   })
 
@@ -362,5 +372,124 @@ describe('a proposal by deck', () => {
       page = await read(page.nextCursor)
     }
     expect(seen.size).toBe(120)
+  })
+})
+
+describe('a batch and the deck proposed for it', () => {
+  const DECK = '0193a4b0-0000-7000-8000-000000000001'
+  const OTHER = '0193a4b0-0000-7000-8000-000000000002'
+
+  async function proposing(name: string) {
+    const app = await library()
+    const deck = await app.bus.call('mcp', 'deck.create', { name, color: 'rose', deckId: DECK })
+    if (deck.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId, itemId } = deck
+    const into = { deckId: DECK, noteTypeId: 'basic', notes: [basic('Owl?'), basic('Wren?')] }
+    const decks = async () => (await app.bus.query('proposal.impact.get', { proposalId })).decks
+    return { ...app, proposalId, itemId, into, decks }
+  }
+
+  test('its notes follow the deck as a single note does, whatever happens before applying', async () => {
+    const { bus, ids, batch, proposalId, itemId, into } = await proposing('Chemistry')
+    await batch(into, { proposalId })
+    await bus.call(
+      'mcp',
+      'note.create',
+      { deckId: DECK, noteTypeId: 'basic', fields: { Front: 'One?', Back: 'A' }, tags: [] },
+      { proposalId },
+    )
+    const statuses = async () =>
+      (await bus.query('proposal.get', { proposalId })).items.map((item) => item.status)
+
+    await bus.execute('proposal.item.reject', { proposalId, itemId })
+    expect(await statuses()).toEqual(['rejected', 'rejected', 'rejected', 'rejected'])
+    await bus.execute('proposal.item.accept', {
+      proposalId,
+      itemIds: (await bus.query('proposal.get', { proposalId })).items.map((item) => item.itemId),
+    })
+    await bus.execute('deck.rename', { deckId: ids.decks.chemistry, name: 'Old chemistry' })
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await bus.query('card.count', { query: 'deck:Chemistry' })).toBe(3)
+  })
+
+  test('a deck proposed by its path is one section, its parent named', async () => {
+    const { bus, batch, proposalId, itemId, into, decks } = await proposing('Geography::Europe')
+    await batch(into, { proposalId })
+
+    const section = { deckId: DECK, itemId, new: true, name: 'Europe', parent: 'Geography' }
+    expect(await decks()).toMatchObject([
+      { ...section, proposedName: 'Geography::Europe', cards: 2 },
+    ])
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await decks()).toMatchObject([section])
+  })
+
+  test('a deck left out of an applied proposal, or deleted since, keeps its name', async () => {
+    const { bus, batch, proposalId, itemId, into, decks } = await proposing('Birds')
+    await batch(into, { proposalId })
+    await bus.call(
+      'mcp',
+      'deck.create',
+      { name: 'Fish', color: 'blue', deckId: OTHER },
+      { proposalId },
+    )
+    await bus.execute('proposal.item.reject', { proposalId, itemId })
+    await bus.execute('proposal.apply', { proposalId })
+
+    expect(await decks()).toMatchObject([
+      { name: 'Birds', new: true },
+      { name: 'Fish', new: true },
+    ])
+    await bus.execute('deck.delete', { deckId: OTHER, cards: 'delete' }, { confirmed: true })
+    expect(await decks()).toMatchObject([{ name: 'Birds' }, { name: 'Fish' }])
+  })
+
+  test('a batch into a closed proposal, or a deck left out, is told so once', async () => {
+    const { bus, refusal, proposalId, itemId, into } = await proposing('Birds')
+
+    await bus.execute('proposal.item.reject', { proposalId, itemId })
+    const leftOut = await refusal(into, { proposalId })
+    expect(leftOut.message).toContain('left out')
+    expect(leftOut.issues).toEqual([])
+    await bus.execute('proposal.discard', { proposalId })
+    const closed = await refusal(into, { proposalId })
+    expect(closed.message).toContain('discarded')
+    expect(closed.issues).toEqual([])
+  })
+
+  test('a correction to a note of the same proposal shows under its deck', async () => {
+    const { batch, proposalId, into, decks } = await proposing('Birds')
+    const { result } = await batch(into, { proposalId })
+    await batch({ notes: [{ noteId: result.noteIds[0], fields: { Back: 'B' } }] }, { proposalId })
+
+    expect((await decks()).map((deck) => [deck.added.length, deck.corrected.length])).toEqual([
+      [2, 1],
+    ])
+  })
+
+  test('a retry says what became of the batch', async () => {
+    const { bus, batch, proposalId, into } = await proposing('Birds')
+    await batch(into, { proposalId, requestId: 'a' })
+    const { items } = await bus.query('proposal.get', { proposalId })
+    await bus.execute('proposal.item.reject', { proposalId, itemId: items[1]!.itemId })
+    await bus.execute('proposal.apply', { proposalId })
+
+    const { result } = await batch(into, { requestId: 'a' })
+    expect(result).toMatchObject({ added: 1, leftOut: 1 })
+    expect(result.noteIds[0]).toBeNull()
+    expect(result.noteIds[1]).not.toBeNull()
+  })
+
+  test('retry ids that only look alike are apart, and refusals name tools', async () => {
+    const { bus, ids } = await library()
+    const flag = (retryId: string, flag: string) =>
+      mcpTools().run(bus, 'card_flag', { cardIds: [ids.cards.krebs], flag, retryId })
+
+    expect((await flag('deck#1', 'red')).error).toBeUndefined()
+    expect((await flag('deck', 'blue')).error).toBeUndefined()
+    const { content } = await mcpTools().run(bus, 'note_batch_write', {
+      notes: [{ noteId: ids.notes.krebs, fields: { Back: 'x' }, tags: ['a'] }],
+    })
+    expect(content).toContain('note_tags_update')
   })
 })

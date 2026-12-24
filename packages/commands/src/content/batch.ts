@@ -16,7 +16,9 @@ const schema = z
           fields: z.record(z.string(), z.string()),
           noteId: entityId
             .optional()
-            .describe('To correct that note: only the fields given change, its cards stay.'),
+            .describe(
+              'To correct that note: only the fields given change, and the cards that remain keep their history.',
+            ),
           deckId: entityId.optional(),
           noteTypeId: entityId.optional(),
           tags: z.array(topicPath).optional(),
@@ -112,20 +114,35 @@ const cardsIn = (preview: readonly PreviewChange[], change: 'made' | 'removed') 
       (change === 'made' ? gone(before) && !gone(after) : !gone(before) && gone(after)),
   ).length
 
-function answer(params: Params, items: readonly BatchItem[]) {
+function answer(
+  params: Params,
+  items: readonly BatchItem[],
+  retried = false,
+): {
+  noteIds: (string | null)[]
+  added: number
+  changed: number
+  unchanged?: number
+  leftOut?: number
+  cards?: number
+  cardsRemoved?: number
+} {
   const noteIds = params.notes.map((note) => note.noteId ?? null)
+  const kept = items.filter((item) => !item.leftOut)
   const count = (change: 'made' | 'removed') =>
-    items.reduce((total, item) => total + cardsIn(item.preview, change), 0)
-  for (const { at, params: made } of items)
+    kept.reduce((total, item) => total + cardsIn(item.preview, change), 0)
+  for (const { at, params: made } of kept)
     noteIds[at] = (made as { noteId?: string }).noteId ?? noteIds[at] ?? null
-  const changed = items.filter((item) => item.commandId === 'note.update').length
+  const changed = kept.filter((item) => item.commandId === 'note.update').length
+  const known = !retried || kept.every((item) => item.preview.length > 0)
   return {
     noteIds,
-    added: items.length - changed,
+    added: kept.length - changed,
     changed,
-    unchanged: params.notes.filter((note) => note.noteId !== undefined).length - changed,
-    cards: count('made'),
-    cardsRemoved: count('removed'),
+    ...(retried
+      ? { leftOut: items.length - kept.length }
+      : { unchanged: params.notes.filter((note) => note.noteId !== undefined).length - changed }),
+    ...(known ? { cards: count('made'), cardsRemoved: count('removed') } : {}),
   }
 }
 
@@ -179,7 +196,9 @@ const noteBatchWrite = defineCommand({
     return answer(params, items)
   },
   forAi: ({ noteIds, ...counts }) =>
-    noteIds.length > LISTED_IDS ? counts : { noteIds, ...counts },
+    noteIds.length > LISTED_IDS
+      ? { ...counts, ids: 'proposal_get lists each change with its note, a page at a time' }
+      : { noteIds, ...counts },
 })
 
 export const commands = [noteBatchWrite] as const

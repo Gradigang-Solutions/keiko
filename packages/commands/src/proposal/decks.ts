@@ -9,7 +9,9 @@ const LISTED_NOTES = 10
 export interface DeckSection {
   deckId: string
   itemId: string | null
+  new: boolean
   name: string
+  proposedName: string | null
   parent: string | null
   existingCards: number
   cards: number
@@ -17,31 +19,15 @@ export interface DeckSection {
   corrected: string[]
 }
 
-interface ProposedDeck {
-  id: string
-  itemId: string
-  name: string
-  parentId: string | null
+interface NoteParams {
+  deckId?: string
+  noteId?: string
 }
 
-function proposedDeck(
-  item: ProposalItem,
-  status: ProposalRow['status'],
-  live: ReadonlyMap<string, DeckRow>,
-): ProposedDeck | null {
-  const params = item.params as { deckId?: string; name?: string; parentId?: string | null }
-  const row = item.preview.find((change) => change.table === 'decks' && change.before === null)
-    ?.after as DeckRow | undefined
-  const id = row?.id ?? params.deckId
-  if (!id) return null
-  const made = row ?? (status === 'pending' ? undefined : live.get(id))
-  if (!made && status !== 'discarded') return null
-  return {
-    id,
-    itemId: item.itemId,
-    name: made?.name ?? params.name ?? '',
-    parentId: made?.parentId ?? params.parentId ?? null,
-  }
+interface DeckParams {
+  deckId?: string
+  name?: string
+  parentId?: string | null
 }
 
 const cardsMade = (item: ProposalItem) =>
@@ -51,28 +37,47 @@ const cardsMade = (item: ProposalItem) =>
       : [],
   )
 
+const decksMade = (item: ProposalItem) =>
+  item.preview.flatMap((change) =>
+    change.table === 'decks' && change.before === null && change.after
+      ? [change.after as unknown as DeckRow]
+      : [],
+  )
+
 export async function deckSections(
   ctx: QueryContext,
   proposal: ProposalRow,
   items: readonly ItemImpact[],
-  decks: readonly DeckRow[],
+  live: readonly DeckRow[],
 ): Promise<DeckSection[]> {
-  const notes = items.filter((item) => item.kind === 'note').length
-  if (notes <= LISTED_NOTES && !items.some((item) => item.creates === 'decks')) return []
-  const live = new Map(decks.map((deck) => [deck.id, deck]))
-  const made = new Map<string, ProposedDeck>()
+  const notes = items.flatMap((impact, i) =>
+    impact.kind === 'note' ? [{ impact, item: proposal.items[i]! }] : [],
+  )
+  if (notes.length <= LISTED_NOTES && !items.some((item) => item.creates === 'decks')) return []
+  const decks = new Map(live.map((deck) => [deck.id, deck]))
+  for (const item of proposal.items) for (const deck of decksMade(item)) decks.set(deck.id, deck)
+  const landed = new Map<string, string>()
+  const deckOfNote = new Map<string, string>()
+  for (const { impact, item } of notes) {
+    if (impact.creates !== 'notes') continue
+    const { deckId, noteId } = item.params as NoteParams
+    const lands = cardsMade(item)[0]?.deckId ?? deckId
+    if (deckId && lands) landed.set(deckId, lands)
+    if (noteId && lands) deckOfNote.set(noteId, lands)
+  }
+
   const sections = new Map<string, DeckSection>()
-  const section = (deckId: string): DeckSection => {
-    const found = sections.get(deckId)
-    if (found) return found
-    const proposed = made.get(deckId)
-    const deck = live.get(deckId)
-    const parentId = proposed ? proposed.parentId : (deck?.parentId ?? null)
+  const add = (
+    deckId: string,
+    from: Pick<DeckSection, 'itemId' | 'new' | 'proposedName'>,
+    name: string,
+    parentId: string | null,
+  ) => {
     const entry: DeckSection = {
       deckId,
-      itemId: proposed?.itemId ?? null,
-      name: proposed?.name ?? deck?.name ?? '',
-      parent: parentId ? deckPath(live, parentId) || made.get(parentId)?.name || null : null,
+      ...from,
+      name,
+      parent: parentId ? deckPath(decks, parentId) || null : null,
       existingCards: 0,
       cards: 0,
       added: [],
@@ -81,31 +86,51 @@ export async function deckSections(
     sections.set(deckId, entry)
     return entry
   }
-  for (const [i, item] of items.entries()) {
-    if (item.creates !== 'decks') continue
-    const deck = proposedDeck(proposal.items[i]!, proposal.status, live)
-    if (!deck) continue
-    made.set(deck.id, deck)
-    section(deck.id)
-  }
   for (const [i, impact] of items.entries()) {
-    if (impact.kind !== 'note') continue
+    if (impact.creates !== 'decks') continue
     const item = proposal.items[i]!
-    const params = item.params as { deckId?: string; noteId?: string }
+    const params = item.params as DeckParams
+    const made = decksMade(item)
+    const id = params.deckId ?? made.at(-1)?.id
+    if (!id) continue
+    const deckId = landed.get(id) ?? id
+    if (sections.has(deckId)) continue
+    const row =
+      made.find((deck) => deck.id === id) ??
+      decks.get(deckId) ??
+      (await ctx.store.get('decks', deckId))
+    const closed = proposal.status !== 'pending'
+    const isNew = deckId === id && (closed || made.some((deck) => deck.id === id))
+    const applied = proposal.status === 'applied' && item.status === 'accepted'
+    if (!row && (!closed || applied)) continue
+    const proposedName = params.name ?? null
+    add(
+      deckId,
+      { itemId: item.itemId, new: isNew, proposedName },
+      row?.name ?? proposedName ?? '',
+      row ? row.parentId : (params.parentId ?? null),
+    )
+  }
+  for (const { impact, item } of notes) {
+    const params = item.params as NoteParams
     const cards = cardsMade(item)
     const created = impact.creates === 'notes'
+    const held = created ? [] : await ctx.store.where('cards', 'noteId', params.noteId ?? '')
     const deckId = created
       ? (cards[0]?.deckId ?? params.deckId)
-      : (await ctx.store.where('cards', 'noteId', params.noteId ?? '')).find(
-          (card) => !card.deleted,
-        )?.deckId
+      : (held.find((card) => !card.deleted)?.deckId ?? deckOfNote.get(params.noteId ?? ''))
     if (!deckId) continue
-    const entry = section(deckId)
+    let entry = sections.get(deckId)
+    if (!entry) {
+      const row = decks.get(deckId) ?? (await ctx.store.get('decks', deckId))
+      if (!row) continue
+      entry = add(deckId, { itemId: null, new: false, proposedName: null }, row.name, row.parentId)
+    }
     entry[created ? 'added' : 'corrected'].push(item.itemId)
     if (item.status === 'accepted') entry.cards += cards.length
   }
   for (const entry of sections.values()) {
-    if (entry.itemId !== null) continue
+    if (entry.new) continue
     const cards = await ctx.store.where('cards', 'deckId', entry.deckId)
     entry.existingCards = cards.filter((card) => !card.deleted).length
   }

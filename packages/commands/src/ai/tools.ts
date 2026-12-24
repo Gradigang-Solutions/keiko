@@ -63,7 +63,18 @@ const forModel = <T extends { result?: unknown }>(id: string, outcome: T): T => 
 }
 const proposalOf = (outcome: { proposalId: string; itemId: string; items?: number }) =>
   `proposal ${outcome.proposalId}${outcome.items ? `, ${outcome.items} change${outcome.items === 1 ? '' : 's'}` : `, item ${outcome.itemId}`}`
-const closedAs = { applied: 'the user has applied it', discarded: 'it was discarded' } as const
+const closedAs = {
+  applied: 'the user has applied it',
+  discarded: 'the user rejected it',
+  withdrawn: 'you withdrew it',
+} as const
+const alreadyClosed = (outcome: {
+  proposalId: string
+  itemId: string
+  items?: number
+  closed: keyof typeof closedAs
+}) =>
+  `Already proposed (${proposalOf(outcome)}), and ${closedAs[outcome.closed]}: nothing new was proposed.${outcome.closed === 'applied' ? '' : ' To propose it again, call with another id.'}`
 
 const citing = new Map(
   queries.flatMap((query) => (query.cites ? [[query.id, query.cites] as const] : [])),
@@ -148,8 +159,13 @@ const found = (outcome: { summary?: string; result?: unknown }) =>
 
 function refused(error: unknown): ToolOutcome {
   if (!(error instanceof CommandError)) throw error
+  const tools = new Map(registryTools().map((entry) => [entry.id, entry.tool.name]))
   const issues = error.issues.length > 0 ? `\n${error.issues.join('\n')}` : ''
-  return { content: `Refused (${error.code}): ${error.message}${issues}`, error: true }
+  const content = `Refused (${error.code}): ${error.message}${issues}`
+  return {
+    content: content.replace(/[a-zA-Z]+(?:\.[a-zA-Z]+)+/g, (id) => tools.get(id) ?? id),
+    error: true,
+  }
 }
 
 /** `propose` commands become items of one proposal per answer; the others run. */
@@ -199,6 +215,11 @@ export function agentTools(
         // The answer's calls never ask for a dry run.
         if (outcome.status === 'checked')
           return { content: 'Checked, not proposed.', info: { kind: 'checked' } }
+        if (outcome.closed)
+          return {
+            content: `${alreadyClosed({ ...outcome, closed: outcome.closed })}${found(outcome)}`,
+            info: { kind: 'checked' },
+          }
         proposalId = outcome.proposalId
         proposed = true
         return {
@@ -357,7 +378,7 @@ export function mcpTools(
         if (outcome.status === 'done') return { content: cut(outcome.result, 'mcp') }
         if (outcome.closed)
           return {
-            content: `Already proposed (${proposalOf(outcome)}), and ${closedAs[outcome.closed]}: nothing new was proposed.${found(outcome)}`,
+            content: `${alreadyClosed({ ...outcome, closed: outcome.closed })}${found(outcome)}`,
           }
         return {
           content: `Proposed to the user for review (${proposalOf(outcome)}); not applied until they accept it.${found(outcome)} Pass ${PROPOSAL_PARAM} ${outcome.proposalId} with later changes that belong with it or build on it.`,

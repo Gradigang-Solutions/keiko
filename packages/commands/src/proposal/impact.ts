@@ -510,6 +510,10 @@ const proposalImpactGet = defineQuery({
         kind === 'merge'
           ? await mergedPaths(ctx, item)
           : await settledValue(ctx, item, valueOf(kind, valueRow))
+      const proposedDeck =
+        description.creates === 'decks' && !value
+          ? str((item.params as { name?: unknown }).name)
+          : null
       const created = description.creates === 'topics' ? str(value?.after ?? null) : null
       items.push({
         itemId: item.itemId,
@@ -531,7 +535,7 @@ const proposalImpactGet = defineQuery({
               }
             : null,
         notes: { total: retagged, lines: notes },
-        value,
+        value: proposedDeck ? { before: null, after: proposedDeck } : value,
         rescheduled: item.rescheduled?.cards ?? null,
         material,
         text,

@@ -238,6 +238,7 @@ export interface BatchItem {
   commandId: string
   params: JsonValue
   preview: PreviewChange[]
+  leftOut?: boolean
 }
 
 export interface CommandDefinition<Id extends string, S extends Schema, R, P = undefined> {
@@ -303,7 +304,7 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   ): Promise<SchedulingChange>
   readonly batch?: {
     expand(params: ParamsOut<S>, ctx: Pick<CommandContext, 'store'>): Promise<Batch>
-    answer(params: ParamsOut<S>, items: readonly BatchItem[]): NoInfer<R>
+    answer(params: ParamsOut<S>, items: readonly BatchItem[], retried?: boolean): NoInfer<R>
   }
   forAi?(result: NoInfer<R>): unknown
   value?(ctx: QueryContext): Promise<JsonValue>
