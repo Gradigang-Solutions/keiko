@@ -1,9 +1,7 @@
 import type { ProposalRow } from '@keiko/core'
-import { Section } from '@/shared/ui/panel/Section'
-import { useT } from '@/shared/hooks/i18n/useT'
-import { ItemList } from '../items/ItemList'
 import type { Impact } from '../../../lib/types'
 import { DeckCards } from './DeckCards'
+import { OtherChanges } from './OtherChanges'
 import { topicOf } from '../../../lib/deckItems'
 import { ProposedDeckTopics } from './ProposedDeckTopics'
 
@@ -16,7 +14,6 @@ export function DeckProposal({
   impact: Impact
   onBrowse: (query: string) => void
 }) {
-  const t = useT()
   const { deck } = impact
   const topics = new Set(deck?.topics.map((topic) => topic.path))
   const inDecks = new Set(
@@ -33,15 +30,7 @@ export function DeckProposal({
       )}
       <DeckCards proposal={proposal} impact={impact} />
       {others.length > 0 && (
-        <Section title={t('ask.deck.otherChanges')} heading="small">
-          <ItemList
-            proposal={proposal}
-            impact={impact}
-            only={others}
-            onBrowse={onBrowse}
-            className="gap-2.5"
-          />
-        </Section>
+        <OtherChanges proposal={proposal} impact={impact} items={others} onBrowse={onBrowse} />
       )}
     </div>
   )

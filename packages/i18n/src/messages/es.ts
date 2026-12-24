@@ -1978,6 +1978,8 @@ export const es: Catalog = {
   'ask.deck.hasCards': '{count, plural, one {tiene # tarjeta} other {tiene # tarjetas}}',
   'ask.deck.leaveOut': 'Excluir {name}',
   'ask.deck.putBack': 'Incluir {name}',
+  'ask.deck.failing':
+    '{count, plural, one {# cambio no se puede aplicar} other {# cambios no se pueden aplicar}}',
   'ask.note.removesCards': '{count, plural, one {Elimina # tarjeta} other {Elimina # tarjetas}}',
   'ask.deck.summary':
     '{cards, plural, one {# tarjeta} other {# tarjetas}} · {topics, plural, =0 {ningún tema nuevo} one {# tema nuevo} other {# temas nuevos}}{documents, plural, =0 {} one { · # documento} other { · # documentos}}',

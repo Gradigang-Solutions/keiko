@@ -5,6 +5,7 @@ import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { Section } from '@/shared/ui/panel/Section'
 import { useT } from '@/shared/hooks/i18n/useT'
 import type { Impact } from '../../../lib/types'
+import { startsOpen } from '../../../lib/deckItems'
 import { DeckNotes } from './DeckNotes'
 
 export function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact: Impact }) {
@@ -48,7 +49,7 @@ export function DeckCards({ proposal, impact }: { proposal: ProposalRow; impact:
       {(only === 'unchecked' ? unchecked : impact.decks.length) === 0 ? (
         <EmptyNote align="start">{t('ask.deck.noCards')}</EmptyNote>
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className={cn('flex flex-col', startsOpen(proposal.items) ? 'gap-5' : 'gap-3')}>
           {impact.decks.map((deck) => (
             <DeckNotes
               key={deck.deckId}
