@@ -1,5 +1,23 @@
 # @keiko/i18n
 
+## 0.4.0
+
+### Minor Changes
+
+- In the Android app, reminders are worked out on the device for the next 14 study days and handed to the phone instead of the server; signing out and removing a library withdraw them first. A tapped reminder closes every window that holds nothing before it shows the review, and offers it from a message when something could be lost
+
+### Patch Changes
+
+- The texts of Use system colours
+- Strings of the Android app's sign-in page (`appSignIn.*`)
+- Stats page cards kept as a synced layout, with their commands and the queries behind the new kinds.
+- Strings for choosing a server (`server.*`, `settings.server`)
+- Messages for a file that isn't a Keiko library or an Anki package
+- Strings for signing in from the Android app (`signIn.*`, `fresh.bodyBrowser`, `settings.addSignInBrowser`)
+- Strings for updates (`app.updateBody`, `app.download`); `sync.blocked` is gone, `sync.appBehind` says the same
+- stats.layout.set puts back a whole Stats page
+- App and server sync while each one's version is in the other's range, set in `release/package.json`: `compatibility` in `@keiko/data`, and `Keiko-Version` and `Keiko-Compatible-App` on every server reply and on `GET /version`
+
 ## 0.4.0-rc.1
 
 ### Minor Changes

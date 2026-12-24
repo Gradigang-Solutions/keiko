@@ -1,5 +1,43 @@
 # @keiko/app
 
+## 0.7.0
+
+### Highlights
+
+Keiko is now an Android app too. Each release's page has its APK: it works offline from the first launch, its reminders arrive without a connection, and the system's bars and launch screen follow your theme. On Android 12 and later, it can take its colours from your wallpaper. It starts with keiko.sn.ls, and you can choose your own server when you sign in. With an account, it shares one library with the web app.
+
+The Stats page is yours to arrange. Edit it to move, resize, add or remove cards, and it looks the same on all your devices. Compact closes the gaps, Reset takes back the changes you're making, and the default layout is one button away.
+
+If you run your own server, update it before you install the Android app: this version doesn't sync with an older server. Devices still on 0.6 keep syncing with the new one.
+
+### 🚀 Features
+
+- In the Android app, Use system colours gives Keiko the colours of your phone's wallpaper (Material You), light and dark. It's in Settings → Appearance, on Android 12 and later by @sleiphir in #245
+- Arrange the Stats page your way: move, resize, edit, add and remove its cards, synced across your devices (those on 0.6.3 or earlier keep the standard page) by @sleiphir in #234
+- Keiko for Android: an APK on each release's GitHub page. It works offline, its reminders need no connection, the system's bars and launch screen follow your theme, and it connects to the server you choose by @sleiphir in #241
+
+### 🌟 Enhancements
+
+- The account menu shows the full sync status and media download progress by @sleiphir in #237
+- A new version no longer shows a message: your profile picture is outlined until you open its menu, where the update waits. An amber outline means Keiko can't sync until Keiko or the server is updated by @sleiphir in #241
+- Keiko syncs with a slightly older or newer server when nothing between them has changed by @sleiphir in #238
+- Keiko no longer asks the server about sessions and reminders at startup when no account is signed in by @sleiphir in #235
+
+### 🐛 Fixes
+
+- Choosing a file that isn't a Keiko library or an Anki package says so, in your language, before anything else is asked by @sleiphir in #241
+- Signing out while the server can't be reached no longer signs you back in later by @sleiphir in #235
+- Long study times on the Stats page stay on one line, in whole hours from 100 by @sleiphir in #234
+- When Keiko's server can't be reached, sync says so instead of that it failed by @sleiphir in #241
+- The cards on the installed app's Android icon no longer crowd its edges by @sleiphir in #233
+- Files that wait for room in a full account are still sent when Keiko closes in the middle of a sync by @sleiphir in #243
+- "Use offline" shows on the sign-in page when the server hangs or something else answers in its place, such as a Wi-Fi login page by @sleiphir in #241
+- A message's button, such as Undo, can be pressed while a dialog or a sheet is open by @sleiphir in #241
+- Sync now tries again after your account held something this version of Keiko couldn't read, without a restart by @sleiphir in #241
+- Media downloads much faster after a sync, and its progress no longer jumps back by @sleiphir in #237
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.6.3...v0.7.0
+
 ## 0.7.0-rc.4
 
 ### 🐛 Fixes

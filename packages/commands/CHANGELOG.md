@@ -1,5 +1,18 @@
 # @keiko/commands
 
+## 0.4.0
+
+### Minor Changes
+
+- The `appearance.systemColors` setting, kept on the device
+- Stats page cards kept as a synced layout, with their commands and the queries behind the new kinds.
+- `review.queue.get` takes a `day`, today or a later study day, and answers what that day's limits will hold if nothing is reviewed before it
+- `background` marks a command the app starts by itself and can cut off without losing anything
+
+### Patch Changes
+
+- stats.layout.set puts back a whole Stats page
+
 ## 0.4.0-rc.2
 
 No changes in this release.

@@ -1,5 +1,17 @@
 # @keiko/server
 
+## 0.3.0
+
+### Minor Changes
+
+- Browser sign-ins for the Android app: requests with `x-keiko-app-sign-in` are kept apart from the browser's sessions, `POST /app/code` turns one into a one-time code and `POST /auth/app/redeem` turns the code into the app's session
+- App and server sync while each one's version is in the other's range, set in `release/package.json`: `compatibility` in `@keiko/data`, and `Keiko-Version` and `Keiko-Compatible-App` on every server reply and on `GET /version`
+
+### Patch Changes
+
+- `GET /app/sign-in` is where the Android app's sign-in starts: a page no service worker of the web app answers, which updates the kept web app before it opens `/app-sign-in`
+- Requests to the file store open a new connection each: on loopback a reused one waited about 40 ms for a delayed ACK on every file read
+
 ## 0.3.0-rc.4
 
 No changes in this release.

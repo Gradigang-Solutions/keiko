@@ -1,5 +1,11 @@
 # @keiko/anki
 
+## 0.1.2
+
+### Patch Changes
+
+- `holdsAnkiCollection` and `holdsLibrary` tell a file's kind from its zip directory
+
 ## 0.1.2-rc.0
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @keiko/tokens
 
+## 0.2.0
+
+### Minor Changes
+
+- `systemThemesFrom` makes a light and a dark theme from Android's palette; `systemPapers` names the tone of each background
+- `iconLogos` holds the logo's colours for Keiko, Keiko RC and Keiko dev, beside the cards' geometry (`logoCards`): the Android icons are drawn from them, and with `KEIKO_BUILD` set to `rc` or `dev` the web app's logo keeps them in every theme
+
 ## 0.2.0-rc.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @keiko/store-sqlite
 
+## 0.2.2
+
+### Patch Changes
+
+- `holdsAnkiCollection` and `holdsLibrary` tell a file's kind from its zip directory
+
 ## 0.2.2-rc.1
 
 No changes in this release.
