@@ -1,5 +1,5 @@
 ---
-'@keiko/web': minor
+'@keiko/web': patch
 '@keiko/i18n': minor
 ---
 
