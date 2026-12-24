@@ -25,6 +25,11 @@ describe('the upload link', () => {
 
     const first = await send(token, body)
     expect(first).toMatchObject({ status: 200, added: 2, cards: 2 })
+    expect([first['itemId'], first['firstItemId'], first['lastItemId']]).toEqual([
+      undefined,
+      expect.any(String),
+      expect.any(String),
+    ])
     expect(first['noteIds']).toHaveLength(2)
     expect(await send(token, body)).toMatchObject({ status: 200, proposalId: first['proposalId'] })
     const other = await send(token, written(note('Three?')))

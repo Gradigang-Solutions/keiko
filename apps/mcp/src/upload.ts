@@ -158,6 +158,7 @@ function answered({ outcome, refusal, content }: McpOutcome): Response {
   return json(200, {
     ...(status === 'checked' ? { checked: true } : { proposed: !('closed' in rest) }),
     ...rest,
+    ...('itemId' in rest ? { itemId: undefined, firstItemId: rest.itemId } : {}),
     ...(result as object),
   })
 }

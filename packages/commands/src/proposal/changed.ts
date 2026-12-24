@@ -28,3 +28,8 @@ export function cardEdits(preview: readonly PreviewChange[]): CardEdit[] {
   }
   return edits
 }
+
+export const createdCards = (preview: readonly PreviewChange[]): string[] =>
+  preview.flatMap(({ table, before, after }) =>
+    table === 'cards' && !before && after ? [(after as CardRow).id] : [],
+  )

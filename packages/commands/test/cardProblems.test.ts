@@ -89,6 +89,27 @@ describe('problems told with a change', () => {
     expect(problems!.every(({ noteType }) => noteType === 'Region')).toBe(true)
   })
 
+  test('a renamed id is told only when the CSS names it', async () => {
+    const { typeOf, note, made } = await library()
+    const type = (name: string, css: string) =>
+      made('noteType.create', {
+        name,
+        fields: [{ name: 'Name' }],
+        templates: [{ name: 'Map', front: '{{Name}}', back: '<div id="answer">{{Name}}!</div>' }],
+        css,
+      })
+    expect((await type('Unused', '/* #answer */ .card { color: #abc }')).problems).toBeUndefined()
+    expect((await type('Used', '#answer { color: red }')).problems).toMatchObject([
+      { problem: expect.stringContaining('answer'), template: 'Map' },
+    ])
+    const values = { Name: 'France', Path: '<b id="FR">x</b>' }
+    const back = '{{FrontSide}}<hr id=answer>{{Path}}'
+    expect(await note(await typeOf('{{Name}}', back, PLACE), values)).toBeUndefined()
+    expect(
+      await note(await typeOf('{{Name}}', back, PLACE, '#FR { color: red }'), values),
+    ).toMatchObject([{ problem: expect.stringContaining('FR') }])
+  })
+
   test('ordinary templates raise no alarm, and the rest only what changed', async () => {
     const { bus, made } = await library()
     const type = (name: string, templates: [string, string][], css = '') =>
@@ -135,7 +156,7 @@ describe('problems told with a change', () => {
     const plain = await typeOf('{{Name}}', '{{FrontSide}}<hr id=answer>{{Path}}', PLACE)
     const alike = await batch(
       plain,
-      numbers.map((i) => ({ Name: `R${i}`, Path: `<b id="FR-${i}">x</b>` })),
+      numbers.map((i) => ({ Name: `R${i}`, Path: `<r-${i}>x</r-${i}>` })),
     )
     expect(alike.problems).toMatchObject([{ cards: 300, problem: expect.stringContaining('295') }])
 

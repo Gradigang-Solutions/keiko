@@ -50,7 +50,12 @@ export function markdownToAnki(source: string): string {
 }
 
 export function fieldToHtml(value: string, format: 'markdown' | 'html'): string {
-  return format === 'markdown' ? markdownToHtml(value) : value
+  return format === 'markdown' ? inlined(markdownToHtml(value), value) : value
+}
+
+function inlined(html: string, source: string): string {
+  const only = /^<p>((?:(?!<\/?p[\s>])[\s\S])*)<\/p>\s*$/.exec(html)
+  return only && !/<p[\s>]/i.test(source) ? only[1]! : html
 }
 
 const PLAIN_MARKDOWN = /^[^\\`*_~<>&[\]#$|!\n]*$/

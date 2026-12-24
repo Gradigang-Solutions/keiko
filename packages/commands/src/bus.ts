@@ -138,6 +138,7 @@ type CallOutcome =
       proposalId: string
       itemId: string
       items?: number
+      lastItemId?: string
       closed?: 'applied' | 'discarded' | 'withdrawn'
       summary?: string
       /** The ids a create makes, for later changes in the proposal to name. */
@@ -548,6 +549,7 @@ export function createBus(options: BusOptions): Bus {
           proposalId,
           itemId: found.itemId,
           items: found.items.length,
+          lastItemId: found.lastItemId,
           ...(status === 'pending'
             ? {}
             : { closed: found.proposal.withdrawn ? 'withdrawn' : status }),
@@ -582,7 +584,13 @@ export function createBus(options: BusOptions): Bus {
             ...(own ? { requestId: itemRequest(own, at) } : {}),
           })),
         )
-        return { proposalId, itemId: itemIds[0]!, items: itemIds.length, made }
+        return {
+          proposalId,
+          itemId: itemIds[0]!,
+          items: itemIds.length,
+          lastItemId: itemIds.at(-1)!,
+          made,
+        }
       })
       if (changes.length > 0) recorded(params, changes)
       return { result, changes, runId }
@@ -876,10 +884,11 @@ export function createBus(options: BusOptions): Bus {
           ...(made !== undefined ? { result: made } : {}),
         }
       }
-      const { proposalId, itemId, items, closed, summary, made } = result as {
+      const { proposalId, itemId, items, lastItemId, closed, summary, made } = result as {
         proposalId: string
         itemId: string
         items?: number
+        lastItemId?: string
         closed?: 'applied' | 'discarded' | 'withdrawn'
         summary?: string
         made?: unknown
@@ -889,6 +898,7 @@ export function createBus(options: BusOptions): Bus {
         proposalId,
         itemId,
         ...(items ? { items } : {}),
+        ...(lastItemId ? { lastItemId } : {}),
         ...(closed ? { closed } : {}),
         ...(summary ? { summary } : {}),
         ...(made !== undefined ? { result: made } : {}),

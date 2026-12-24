@@ -28,6 +28,34 @@ const basic = (front: string, more: object = {}) => ({
 })
 
 describe('note.batch.write', () => {
+  test('a later change finds the cards the batch makes, and a run of its items is withdrawn at once', async () => {
+    const { bus, ids, batch } = await library()
+    const tagged = await bus.call('mcp', 'note.tags.update', { query: '', add: ['kept'] })
+    if (tagged.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = tagged
+    const notes = Array.from({ length: 60 }, (_, i) => basic(`Region ${i}?`))
+    const deckId = ids.decks.chemistry
+    const made = await batch({ deckId, noteTypeId: 'basic', notes }, { proposalId })
+    expect(made.items).toBe(60)
+
+    const query = `proposal:${proposalId}/${made.itemId}`
+    const move = { query, deckId: ids.decks.biology }
+    const moved = await bus.call('mcp', 'card.move', move, { proposalId })
+    if (moved.status !== 'proposed') throw new Error('expected a proposal')
+    const withdraw = (itemId: string, lastItemId?: string) =>
+      bus.call('mcp', 'proposal.item.withdraw', { proposalId, itemId, lastItemId })
+    await expect(withdraw(made.itemId, made.lastItemId)).rejects.toMatchObject({ code: 'failed' })
+    await expect(withdraw(made.lastItemId!, made.itemId)).rejects.toMatchObject({
+      code: 'invalidParams',
+    })
+    await withdraw(moved.itemId)
+    expect(await withdraw(made.itemId, made.lastItemId)).toMatchObject({
+      result: { withdrawn: 60, remaining: 1 },
+    })
+    const { items } = await bus.query('proposal.get', { proposalId })
+    expect(items).toMatchObject([{ itemId: tagged.itemId }])
+  })
+
   test('a batch becomes one item per note, applied and undone together', async () => {
     const { bus, store, batch } = await library()
     const deckId = '0193a4b0-0000-7000-8000-000000000001'

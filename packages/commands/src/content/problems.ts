@@ -118,12 +118,21 @@ const TOO_DEEP = 'Its elements are nested too deeply for Keiko to show'
 const finding = (say: Finding['say'], names: readonly string[]): Finding[] =>
   names.length > 0 ? [{ say, names }] : []
 
-function lost(html: string, ids: boolean): Finding[] {
+const namesId = (css: string, id: string) =>
+  css
+    .split(`#${id}`)
+    .slice(1)
+    .some((rest) => !/^[\w-]/.test(rest))
+
+function lost(html: string, css: string): Finding[] {
   if (!html.includes('<')) return []
   const removed = removedFrom(html)
   return [
     ...finding(REMOVED, [...removed.tags.map((tag) => `<${tag}>`), ...removed.attributes]),
-    ...(ids ? finding(RENAMED, removed.ids) : []),
+    ...finding(
+      RENAMED,
+      removed.ids.filter((id) => namesId(css, id)),
+    ),
   ]
 }
 
@@ -193,9 +202,10 @@ function typeProblems({ noteType, templates, css }: ChangedType): CardProblem[] 
       noteType: noteType.name,
       ...(template ? { template: template.name } : {}),
     }))
+  const styles = withoutComments(noteType.css)
   const own = templates.flatMap((template) => {
     const written = `${template.front}\n${template.back}`
-    const removed = unlessTooDeep(() => lost(samplesOf(noteType, template), true))
+    const removed = unlessTooDeep(() => lost(samplesOf(noteType, template), styles))
     return told(
       [
         ...markdownInAttributes(noteType, written),
@@ -361,10 +371,11 @@ function fieldProblems(
   before: NoteRow | null,
   renderField: RenderField,
 ): { field: string; found: Finding }[] {
+  const css = withoutComments(noteType.css)
   return noteType.fields.flatMap((field) => {
     const value = note.fields[field.id] ?? ''
     if (!value.includes('<') || before?.fields[field.id] === value) return []
-    return lost(renderField(value, field.format), field.format === 'html').map(
+    return lost(renderField(value, field.format), field.format === 'html' ? css : '').map(
       ({ say, names }) => ({
         field: field.name,
         found: { say: (all: string) => `${field.name}: ${say(all)}`, names },

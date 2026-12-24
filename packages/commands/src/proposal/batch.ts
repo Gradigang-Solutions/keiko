@@ -87,7 +87,12 @@ export async function batchOfRequest(
   read: ReadTables,
   requestId: string,
   params: unknown,
-): Promise<{ proposal: ProposalRow; itemId: string; items: BatchItem[] } | null> {
+): Promise<{
+  proposal: ProposalRow
+  itemId: string
+  lastItemId: string
+  items: BatchItem[]
+} | null> {
   const prefix = `${batchRequest(requestId, params)}${SEPARATOR}`
   const proposals = await read.all('proposals')
   for (const proposal of proposals) {
@@ -105,7 +110,9 @@ export async function batchOfRequest(
           ]
         : [],
     )
-    if (items[0]) return { proposal, itemId: items[0].itemId, items }
+    const last = items.at(-1)
+    if (items[0] && last)
+      return { proposal, itemId: items[0].itemId, lastItemId: last.itemId, items }
   }
   for (const proposal of proposals)
     if (proposal.status === 'pending') refuseReused(proposal, requestId, null)

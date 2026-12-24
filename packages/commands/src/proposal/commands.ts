@@ -568,33 +568,43 @@ const proposalWithdraw = defineCommand({
 const proposalItemWithdraw = defineCommand({
   id: 'proposal.item.withdraw',
   title: 'Withdraw proposed change',
-  schema: itemRef,
+  schema: itemRef
+    .extend({ lastItemId: entityId.optional() })
+    .describe(
+      'Takes back one change (itemId), or a whole batch: its first item as itemId (an upload’s firstItemId) and its last as lastItemId.',
+    ),
   writes: true,
   undo: false,
   // The AI or MCP client takes back one change of its own pending proposal: never the library.
   ai: 'run',
-  async execute({ proposalId, itemId }, ctx) {
+  async execute({ proposalId, itemId, lastItemId = itemId }, ctx) {
     const proposal = await requireProposal(ctx, proposalId, false)
     if ((ctx.actor === 'ai' || ctx.actor === 'mcp') && proposal.source.actor !== ctx.actor) {
       throw new CommandError('forbidden', `Proposal ${proposalId} isn't yours to change`)
     }
     // Already gone, or the proposal closed by withdrawing its last change: nothing to do.
-    if (!proposal.items.some((item) => item.itemId === itemId)) {
+    const at = (id: string) => proposal.items.findIndex((item) => item.itemId === id)
+    const [first, last] = [at(itemId), at(lastItemId)]
+    if (first < 0 || last < 0) {
       if (proposal.status === 'discarded') return
-      requireItem(proposal, itemId)
+      requireItem(proposal, first < 0 ? itemId : lastItemId)
     }
     if (proposal.status !== 'pending') {
       throw new CommandError('failed', `Proposal ${proposalId} is already ${proposal.status}`)
     }
     // A later change naming what this one creates would no longer apply.
-    const [builds] = dependentsOf(proposal, new Set([itemId]))
+    if (last < first) {
+      throw new CommandError('invalidParams', 'lastItemId comes before itemId in the proposal')
+    }
+    const chosen = new Set(proposal.items.slice(first, last + 1).map((item) => item.itemId))
+    const [builds] = dependentsOf(proposal, chosen)
     if (builds) {
       throw new CommandError(
         'failed',
         `Item ${builds.itemId} (${builds.commandId}) builds on it: withdraw that one first, or the whole proposal`,
       )
     }
-    const items = proposal.items.filter((other) => other.itemId !== itemId)
+    const items = proposal.items.filter((other) => !chosen.has(other.itemId))
     await ctx.store.put('proposals', {
       ...proposal,
       items,
@@ -603,8 +613,8 @@ const proposalItemWithdraw = defineCommand({
         : {}),
     })
     return {
-      withdrawn: itemId,
-      remaining: items.map((other) => ({ itemId: other.itemId, commandId: other.commandId })),
+      withdrawn: lastItemId === itemId ? itemId : chosen.size,
+      remaining: items.length,
       ...(items.length === 0 ? { proposalWithdrawn: true } : {}),
     }
   },
