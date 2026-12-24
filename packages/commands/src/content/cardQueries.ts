@@ -17,6 +17,7 @@ import { studyView } from '../review/queries.ts'
 import { deckPath, entityId, noCard } from './lookup.ts'
 import { currentItems } from '../proposal/commands.ts'
 import { cardContents } from './render.ts'
+import { asApplied, proposalParam, type ItemsOf } from './asApplied.ts'
 import { searchCards, searchQuery, searchSort, sortCards } from './search.ts'
 
 /** Every card, with what reading their faces and fields needs. */
@@ -36,10 +37,13 @@ export async function readCards(ctx: QueryContext): Promise<CardsRead> {
   }
 }
 
-export function searchIn(ctx: QueryContext, read: CardsRead, query: string): Promise<CardRow[]> {
-  return searchCards(ctx.store, read.view, read.contentOf, query, {
-    proposalItems: (proposal) => currentItems(ctx, proposal),
-  })
+export function searchIn(
+  ctx: QueryContext,
+  read: CardsRead,
+  query: string,
+  proposalItems: ItemsOf = (proposal) => currentItems(ctx, proposal),
+): Promise<CardRow[]> {
+  return searchCards(ctx.store, read.view, read.contentOf, query, { proposalItems })
 }
 
 export interface CardSummary {
@@ -193,6 +197,7 @@ const cardSearch = defineQuery({
   schema: z
     .object({
       query: searchQuery,
+      proposalId: proposalParam,
       limit: z.number().int().min(1).max(SEARCH_PAGE.ids).optional(),
       cursor: z.string().regex(/^\d+$/).optional(),
       sort: searchSort.optional(),
@@ -226,30 +231,35 @@ const cardSearch = defineQuery({
         message: `limit is at most ${SEARCH_PAGE.cards}, or ${SEARCH_PAGE.ids} with idsOnly or fields`,
       },
     ),
-  async run({ query, limit = 50, cursor, sort, idsOnly = false, fields, notes = false }, ctx) {
-    const read = await readCards(ctx)
-    const found = await searchIn(ctx, read, query)
-    const sorted = sort
-      ? await sortCards(read.view, read.contentOf, found, [sort].flat(), {
-          tieBreak: (a, b) => (a.id < b.id ? -1 : 1),
-        })
-      : found
-    const seen = new Set<string>()
-    const matches = notes
-      ? sorted.filter((card) => !seen.has(card.noteId) && seen.add(card.noteId))
-      : sorted
-    const offset = cursor ? Number(cursor) : 0
-    const page = matches.slice(offset, offset + limit)
-    const shape: 'cards' | 'ids' | 'fields' = fields ? 'fields' : idsOnly ? 'ids' : 'cards'
-    return {
-      shape,
-      cards: shape === 'cards' ? await Promise.all(page.map((card) => summarize(card, read))) : [],
-      cardIds: page.map((card) => card.id),
-      values: fields ? await Promise.all(page.map((card) => fieldValues(card, fields, read))) : [],
-      total: matches.length,
-      nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
-    }
-  },
+  run: (params, given) =>
+    asApplied(given, params, async (ctx, itemsOf) => {
+      const { query, limit = 50, cursor, sort, idsOnly = false, fields, notes = false } = params
+      const read = await readCards(ctx)
+      const found = await searchIn(ctx, read, query, itemsOf)
+      const sorted = sort
+        ? await sortCards(read.view, read.contentOf, found, [sort].flat(), {
+            tieBreak: (a, b) => (a.id < b.id ? -1 : 1),
+          })
+        : found
+      const seen = new Set<string>()
+      const matches = notes
+        ? sorted.filter((card) => !seen.has(card.noteId) && seen.add(card.noteId))
+        : sorted
+      const offset = cursor ? Number(cursor) : 0
+      const page = matches.slice(offset, offset + limit)
+      const shape: 'cards' | 'ids' | 'fields' = fields ? 'fields' : idsOnly ? 'ids' : 'cards'
+      return {
+        shape,
+        cards:
+          shape === 'cards' ? await Promise.all(page.map((card) => summarize(card, read))) : [],
+        cardIds: page.map((card) => card.id),
+        values: fields
+          ? await Promise.all(page.map((card) => fieldValues(card, fields, read)))
+          : [],
+        total: matches.length,
+        nextCursor: offset + limit < matches.length ? String(offset + limit) : null,
+      }
+    }),
   forAi: ({ shape, cards, cardIds, values, total, nextCursor }, actor) =>
     shape === 'ids'
       ? { cardIds, total, nextCursor }
@@ -310,12 +320,14 @@ const cardCount = defineQuery({
   title: 'Count cards',
   schema: z.object({
     query: searchQuery,
+    proposalId: proposalParam,
     notes: z.boolean().optional().describe('Count the notes the cards belong to instead.'),
   }),
-  async run({ query, notes = false }, ctx) {
-    const found = await searchIn(ctx, await readCards(ctx), query)
-    return notes ? new Set(found.map((card) => card.noteId)).size : found.length
-  },
+  run: ({ query, proposalId, notes = false }, given) =>
+    asApplied(given, { query, proposalId }, async (ctx, itemsOf) => {
+      const found = await searchIn(ctx, await readCards(ctx), query, itemsOf)
+      return notes ? new Set(found.map((card) => card.noteId)).size : found.length
+    }),
 })
 
 const GROUPS_LISTED = 100
@@ -325,6 +337,7 @@ const cardGroupsCount = defineQuery({
   title: 'Count cards by group',
   schema: z.object({
     query: searchQuery,
+    proposalId: proposalParam,
     groupBy: z
       .union([
         z.enum(['deck', 'state', 'flag', 'tag']),
@@ -334,37 +347,38 @@ const cardGroupsCount = defineQuery({
         `What the found cards are counted by: their deck (its path), state (new, learning, review; suspended cards by their state), flag, tag (a card counts under each of its tags; none: null), or a note field's value (field:Level; empty or missing: null). The ${GROUPS_LISTED} largest groups are listed, the others counted together.`,
       ),
   }),
-  async run({ query, groupBy }, ctx) {
-    const read = await readCards(ctx)
-    const found = await searchIn(ctx, read, query)
-    const field = groupBy.startsWith('field:') ? groupBy.slice(6).toLowerCase() : null
-    const counts = new Map<string | null, number>()
-    const add = (value: string | null) => counts.set(value, (counts.get(value) ?? 0) + 1)
-    for (const card of found) {
-      if (field !== null) {
-        const value = (await read.contentOf.fieldsOf(card)).get(field)?.trim()
-        add(value ? clip(value, FIELD_TEXT) : null)
-      } else if (groupBy === 'deck') add(deckPath(read.view.decks, card.deckId))
-      else if (groupBy === 'state') {
-        const state = read.view.states.get(card.id)?.state ?? 'new'
-        add(state === 'relearning' ? 'learning' : state)
-      } else if (groupBy === 'flag') add(card.flag)
-      else if (card.tags.length === 0) add(null)
-      else for (const tag of card.tags) add(tag)
-    }
-    const groups = [...counts]
-      .map(([value, cards]) => ({ value, cards }))
-      .toSorted((a, b) => b.cards - a.cards || String(a.value).localeCompare(String(b.value)))
-    const rest = groups.slice(GROUPS_LISTED)
-    return {
-      total: found.length,
-      groups: groups.slice(0, GROUPS_LISTED),
-      others:
-        rest.length > 0
-          ? { groups: rest.length, cards: rest.reduce((n, g) => n + g.cards, 0) }
-          : null,
-    }
-  },
+  run: ({ query, proposalId, groupBy }, given) =>
+    asApplied(given, { query, proposalId }, async (ctx, itemsOf) => {
+      const read = await readCards(ctx)
+      const found = await searchIn(ctx, read, query, itemsOf)
+      const field = groupBy.startsWith('field:') ? groupBy.slice(6).toLowerCase() : null
+      const counts = new Map<string | null, number>()
+      const add = (value: string | null) => counts.set(value, (counts.get(value) ?? 0) + 1)
+      for (const card of found) {
+        if (field !== null) {
+          const value = (await read.contentOf.fieldsOf(card)).get(field)?.trim()
+          add(value ? clip(value, FIELD_TEXT) : null)
+        } else if (groupBy === 'deck') add(deckPath(read.view.decks, card.deckId))
+        else if (groupBy === 'state') {
+          const state = read.view.states.get(card.id)?.state ?? 'new'
+          add(state === 'relearning' ? 'learning' : state)
+        } else if (groupBy === 'flag') add(card.flag)
+        else if (card.tags.length === 0) add(null)
+        else for (const tag of card.tags) add(tag)
+      }
+      const groups = [...counts]
+        .map(([value, cards]) => ({ value, cards }))
+        .toSorted((a, b) => b.cards - a.cards || String(a.value).localeCompare(String(b.value)))
+      const rest = groups.slice(GROUPS_LISTED)
+      return {
+        total: found.length,
+        groups: groups.slice(0, GROUPS_LISTED),
+        others:
+          rest.length > 0
+            ? { groups: rest.length, cards: rest.reduce((n, g) => n + g.cards, 0) }
+            : null,
+      }
+    }),
 })
 
 const faceNoteTypes = new Map(builtInNoteTypes.map((type) => [type.id, type]))

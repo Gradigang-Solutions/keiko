@@ -33,6 +33,9 @@ import {
   type Scope,
 } from './problems.ts'
 import { cardContents } from './render.ts'
+import { itemsIn, through } from './asApplied.ts'
+import { readCards, searchIn } from './cardQueries.ts'
+import { searchQuery } from './search.ts'
 
 const SHOWN = 6
 const MAX_NOTES = 20
@@ -78,13 +81,14 @@ const schema = z
     proposalId: entityId.optional(),
     deckId: entityId.optional(),
     noteIds: z.array(entityId).min(1).max(MAX_NOTES).optional(),
+    query: searchQuery.optional(),
     picked: z
       .array(z.object({ noteId: entityId, card: z.string() }))
       .max(SHOWN)
       .optional(),
   })
-  .refine((p) => p.proposalId || p.deckId || p.noteIds || p.picked, {
-    message: 'Give a proposalId, a deckId or noteIds',
+  .refine((p) => p.proposalId || p.deckId || p.noteIds || p.query !== undefined || p.picked, {
+    message: 'Give a proposalId, a deckId, noteIds or a query',
   })
   .refine((p) => !(p.proposalId && p.deckId), {
     message: 'Give a proposalId or a deckId, not both',
@@ -129,6 +133,7 @@ async function candidates(
   read: ReadTables,
   { deckId, noteIds, picked }: Params,
   changes: readonly ChangedRow[] | null,
+  matches: readonly CardRow[] | null,
 ): Promise<{ found: Candidate[]; more: boolean }> {
   const cardsOf = reader(read)
   const found: Candidate[] = []
@@ -155,16 +160,54 @@ async function candidates(
     if (!deckId) for (const id of noteIds) byNote.set(id, undefined)
   } else if (changes) {
     for (const id of await changedNotes(read, changes)) byNote.set(id, undefined)
-  }
+  } else if (!deckId) for (const { noteId } of matches ?? []) byNote.set(noteId, undefined)
+  const matched = matches && new Set(matches.map((card) => card.id))
   for (const [noteId, rows] of byNote) {
     if (found.length >= MAX_CARDS) return { found, more: true }
-    found.push(...(await cardsOf(noteId, rows)))
+    const cards = await cardsOf(noteId, rows)
+    found.push(...(matched ? cards.filter(({ row }) => matched.has(row.id)) : cards))
   }
   return { found, more: false }
 }
 
 const lengthOf = ({ note }: Candidate) =>
   Object.values(note.fields).reduce((total, value) => total + value.length, 0)
+
+function bothWays(found: readonly Candidate[], shown: readonly Candidate[], room: number) {
+  const names = new Map<string, string[]>()
+  const waysOf = ({ note, noteType, row }: Candidate) => {
+    const { template } = templateOf(noteType, row.slot)!
+    const key = `${noteType.id}/${template.id}`
+    if (!names.has(key)) {
+      const used = new Set([
+        ...templateFieldNames(template.front),
+        ...templateFieldNames(template.back),
+      ])
+      names.set(
+        key,
+        noteType.fields.flatMap(({ id, name }) => (used.has(name) ? [id] : [])),
+      )
+    }
+    return names
+      .get(key)!
+      .map((id) => `${key}/${id}/${(note.fields[id] ?? '').trim() === '' ? 'empty' : 'filled'}`)
+  }
+  const ways = new Map(found.map((candidate) => [candidate, waysOf(candidate)]))
+  const missing = new Set([...ways.values()].flat())
+  const see = (candidate: Candidate) => {
+    for (const way of ways.get(candidate)!) missing.delete(way)
+  }
+  shown.forEach(see)
+  const picked: Candidate[] = []
+  while (missing.size > 0 && picked.length < room) {
+    const adds = (candidate: Candidate) =>
+      ways.get(candidate)!.filter((way) => missing.has(way)).length
+    const best = found.reduce((most, next) => (adds(next) > adds(most) ? next : most))
+    see(best)
+    picked.push(best)
+  }
+  return picked
+}
 
 function chosen(
   found: readonly Candidate[],
@@ -204,9 +247,12 @@ function chosen(
     )
     return unique(...picked, ...missing)
   }
-  const all = unique(...first, ...wrong, ...longest)
-  if (all.length <= SHOWN) return all
-  return unique(...unique(...wrong).slice(0, SHOWN / 2), ...first, ...longest).slice(0, SHOWN)
+  const base = unique(...first, ...wrong)
+  const kept =
+    base.length <= SHOWN
+      ? base
+      : unique(...unique(...wrong).slice(0, SHOWN / 2), ...first).slice(0, SHOWN)
+  return unique(...kept, ...bothWays(found, kept, SHOWN - kept.length), ...longest).slice(0, SHOWN)
 }
 
 const FONT_FACE = /@font-face\s*\{[^{}]*\}/gi
@@ -310,9 +356,20 @@ async function preview(
   params: Params,
   drafts: readonly DraftItem[] | null,
   proposal: ProposalRow | null,
+  ctx: QueryContext,
 ): Promise<CardPreview> {
   const changes = drafts?.flatMap((draft) => draft.changes) ?? null
-  const { found, more } = await candidates(read, params, changes)
+  const matches = async (query: string) => {
+    const within = drafts ? through(ctx, read) : ctx
+    const itemsOf = proposal ? itemsIn(proposal, drafts ?? []) : undefined
+    return searchIn(within, await readCards(within), query, itemsOf)
+  }
+  const { found, more } = await candidates(
+    read,
+    params,
+    changes,
+    params.query === undefined ? null : await matches(params.query),
+  )
   if (params.picked)
     return { cards: await drawn(read, found), problems: [], cardsRead: found.length }
   const { problems: wrong = [], ...cut } = await problemsIn(read, scopeOf(found))
@@ -334,18 +391,18 @@ async function preview(
 }
 
 async function run(params: Params, ctx: QueryContext): Promise<CardPreview> {
-  if (!params.proposalId) return preview(ctx.store, params, null, null)
+  if (!params.proposalId) return preview(ctx.store, params, null, null, ctx)
   const proposal = await ctx.store.get('proposals', params.proposalId)
   if (!proposal) throw new CommandError('notFound', `No proposal ${params.proposalId}`)
   if (proposal.status === 'pending')
-    return ctx.inProposal(proposal, (read, drafts) => preview(read, params, drafts, proposal))
+    return ctx.inProposal(proposal, (read, drafts) => preview(read, params, drafts, proposal, ctx))
   if (proposal.status === 'applied') {
-    if (!params.picked && !params.noteIds)
+    if (!params.picked && !params.noteIds && params.query === undefined)
       throw new CommandError(
         'failed',
-        `Proposal ${proposal.id} was applied: give the deckId or noteIds, now in the library`,
+        `Proposal ${proposal.id} was applied: give the deckId, noteIds or a query, now in the library`,
       )
-    return preview(ctx.store, params, null, null)
+    return preview(ctx.store, params, null, null, ctx)
   }
   return {
     cards: [],
