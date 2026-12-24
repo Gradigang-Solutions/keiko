@@ -5,20 +5,21 @@ export interface ZipFile {
   data: Uint8Array | string
   size?: number
   crc?: number
+  packed?: number
 }
 
 export function zip(files: readonly ZipFile[]): Uint8Array<ArrayBuffer> {
   const parts: Buffer[] = []
   const directory: Buffer[] = []
   let at = 0
-  for (const { name, data, size, crc } of files) {
+  for (const { name, data, size, crc, packed: claimed } of files) {
     const bytes = Buffer.from(data as string)
     const packed = deflateRawSync(bytes)
     const written = Buffer.from(name)
     const facts = Buffer.alloc(16)
     facts.writeUInt32LE(0, 0)
     facts.writeUInt32LE(crc ?? crc32(bytes), 4)
-    facts.writeUInt32LE(packed.length, 8)
+    facts.writeUInt32LE(claimed ?? packed.length, 8)
     facts.writeUInt32LE(size ?? bytes.length, 12)
     const lengths = Buffer.alloc(4)
     lengths.writeUInt16LE(written.length, 0)

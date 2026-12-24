@@ -63,25 +63,48 @@ export function createLink(
   const url = `${uploads.url}/${uploads.issue({ ...link, purpose: PURPOSE }, LINK_MS)}`
   return `Send it one of these within 15 minutes, with no sign-in:
 - notes.json, holding what note_batch_write takes ({ "deckId", "noteTypeId", "tags", "notes": [{ "fields": {…} }] }): curl -sS --data-binary @notes.json '${url}'
-- a zip of notes.json and the images its fields name (![](map.png)), 200 MB at most: curl -sS --data-binary @notes.zip '${url}'
+- a zip of notes.json and the images its fields name (![](map.png), or <img src="map.png"> in HTML), 200 MB at most: curl -sS --data-binary @notes.zip '${url}'
+Images are PNG, JPEG, GIF, WebP, AVIF or SVG (without script), 10 MB each, with no space, bracket, quote or slash in their names. A note with a "noteId" corrects that note, and "images": [{ "name", "url" }] adds some from the web.
 The reply is JSON: what was proposed, or every problem. After a refusal, fix the notes and send them to the same link; sending the same ones again proposes nothing twice. Another batch needs another link. The link lets whoever has it propose notes for this user: keep it out of files and logs.`
 }
+
+export const BUSY = 'Another batch with images is running: send this one once it has answered'
+
+const IDLE_MS = 60_000
 
 const json = (status: number, body: object) => Response.json(body, { status })
 
 class TooLarge extends Error {}
+
+function arriving<T>(part: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new UploadError('Nothing arrived for a minute: send it again')),
+      IDLE_MS,
+    )
+    part.then(resolve, reject).finally(() => clearTimeout(timer))
+  })
+}
 
 async function spool(request: Request, path: string): Promise<number> {
   const file = await open(path, 'w')
   let size = 0
   try {
     if (Number(request.headers.get('content-length')) > MAX_BATCH_BYTES) throw new TooLarge()
-    for await (const part of request.body ?? []) {
-      size += part.length
-      if (size > MAX_BATCH_BYTES) throw new TooLarge()
-      await file.writeFile(part)
+    const reader = request.body?.getReader()
+    if (!reader) return 0
+    try {
+      for (;;) {
+        const { done, value } = await arriving(reader.read())
+        if (done) return size
+        size += value.length
+        if (size > MAX_BATCH_BYTES) throw new TooLarge()
+        await file.writeFile(value)
+      }
+    } catch (error) {
+      reader.cancel().catch(() => undefined)
+      throw error
     }
-    return size
   } finally {
     await file.close()
   }
@@ -123,7 +146,13 @@ function both(files: ImageSource, addressed: ImageSource): ImageSource {
 }
 
 function answered({ outcome, refusal, content }: McpOutcome): Response {
-  if (refusal) return json(400, { error: refusal.message, problems: refusal.issues })
+  if (refusal)
+    return json(400, {
+      error: refusal.message.startsWith('This retry id already')
+        ? 'This link already proposed another batch: ask for another link'
+        : refusal.message,
+      problems: refusal.issues,
+    })
   if (!outcome || outcome.status === 'done') return json(400, { error: content, problems: [] })
   const { status, result, ...rest } = outcome
   return json(200, {
@@ -136,10 +165,12 @@ function answered({ outcome, refusal, content }: McpOutcome): Response {
 export function createUploads<Caller>({
   uploads,
   net,
+  sending,
   write,
 }: {
   uploads: Uploads<Caller>
   net: ImageNet
+  sending: Set<string>
   write(
     caller: Caller,
     input: Record<string, unknown>,
@@ -147,8 +178,6 @@ export function createUploads<Caller>({
     requestId: string,
   ): Promise<McpOutcome>
 }) {
-  const sending = new Set<string>()
-
   async function receive(caller: Caller, link: Link, request: Request, dir: string) {
     const path = join(dir, 'upload')
     const size = await spool(request, path)
@@ -184,8 +213,7 @@ export function createUploads<Caller>({
     const link = given as unknown as Link
     const caller = await uploads.callerOf(link.userId, link.clientId)
     if (!caller) return json(401, { error: 'This client was disconnected from Keiko' })
-    if (sending.has(link.userId))
-      return json(409, { error: 'Another upload is running: send this one once it has answered' })
+    if (sending.has(link.userId)) return json(409, { error: BUSY })
     sending.add(link.userId)
     const dir = await mkdtemp(join(tmpdir(), 'keiko-upload-'))
     try {

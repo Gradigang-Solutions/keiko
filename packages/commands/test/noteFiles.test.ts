@@ -78,6 +78,53 @@ describe('images a note brings', () => {
     expect(await front(result.noteIds[0]!)).toBe('![](map-bbbbbbbb.png) again')
   })
 
+  test('two batches of one proposal with a name in common each show their own', async () => {
+    const { bus, ids, batch } = await library()
+    const first = await batch([basic('![](map.png)')], [file('map.png')])
+    const { proposalId } = first
+    await batch([basic('![](map.png)')], [file('map.png', 'b')], { proposalId })
+    await batch([{ noteId: first.result.noteIds[0], fields: { Back: 'Text only' } }], [], {
+      proposalId,
+    })
+
+    const { items } = await bus.query('proposal.impact.get', { proposalId })
+    expect(items.map((item) => item.note?.files)).toEqual([
+      { 'map.png': 'a'.repeat(64) },
+      { 'map-bbbbbbbb.png': 'b'.repeat(64) },
+      { 'map.png': 'a'.repeat(64) },
+    ])
+    expect(ids).toBeDefined()
+  })
+
+  test('an image that was deleted before comes back for good, undone or not', async () => {
+    const { bus, store, batch, media } = await library()
+    const add = async () => {
+      const { proposalId } = await batch([basic('![](map.png)')], [file('map.png')])
+      await bus.execute('proposal.apply', { proposalId })
+    }
+    await add()
+    const [row] = await store.all('media')
+    await store.transaction((tx) => tx.put('media', { ...row!, deleted: true }), {
+      hlc: '9'.repeat(15),
+    } as never)
+    await add()
+    await bus.execute('app.undo')
+    expect(await media()).toEqual({ 'map.png': 'a' })
+  })
+
+  test('broken markup in a field is read in one pass', async () => {
+    const { bus, ids, batch } = await library()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Html',
+      fields: [{ name: 'Front', format: 'html' }, { name: 'Back' }],
+      templates: [{ name: 'Card', front: 'x{{Front}}', back: '{{Back}}' }],
+    })
+    const started = Date.now()
+    for (const part of ['<img a ', '<pre a '])
+      await batch([basic(part.repeat(60_000), { noteTypeId, deckId: ids.decks.chemistry })], [])
+    expect(Date.now() - started).toBeLessThan(8000)
+  })
+
   test('a correction whose picture alone changed is a change; the same one again is not', async () => {
     const { bus, ids, batch } = await library()
     const correct = (seed: string) =>

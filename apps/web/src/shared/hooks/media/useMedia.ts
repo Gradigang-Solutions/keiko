@@ -9,11 +9,14 @@ const listeners = new Set<() => void>()
 export interface Media {
   resolve: (name: string) => string | null
   version: number
+  own?: Readonly<Record<string, string>>
 }
 
 // Unknown names are looked up after the render, and the faces render again once they're known; a
 // missing one stays a placeholder.
-export function useMedia(own: Readonly<Record<string, string>> = {}): Media {
+const NONE = {}
+
+export function useMedia(own: Readonly<Record<string, string>> = NONE): Media {
   const { files } = useDevice()
   const [version, setVersion] = useState(0)
   const [asked] = useState(() => new Map<string, string | null>())
@@ -50,5 +53,6 @@ export function useMedia(own: Readonly<Record<string, string>> = {}): Media {
       return url ?? null
     },
     version,
+    own,
   }
 }

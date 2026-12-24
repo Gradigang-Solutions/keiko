@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { describe, expect, test } from 'vitest'
 import { connectTo, png } from './images.ts'
 import { zip, type ZipFile } from './zip.ts'
@@ -26,6 +27,8 @@ describe('the upload link', () => {
     expect(first).toMatchObject({ status: 200, added: 2, cards: 2 })
     expect(first['noteIds']).toHaveLength(2)
     expect(await send(token, body)).toMatchObject({ status: 200, proposalId: first['proposalId'] })
+    const other = await send(token, written(note('Three?')))
+    expect(other).toMatchObject({ status: 400, error: expect.stringContaining('another link') })
     expect(await proposals()).toHaveLength(1)
   })
 
@@ -40,12 +43,17 @@ describe('the upload link', () => {
         { name: 'deck/images/map.png', data: png('map') },
         { name: 'deck/images/r\u00e9gion.png', data: png('region') },
         { name: 'deck/make.py', data: 'print()' },
+        { name: 'deck/READ ME (1).txt', data: 'x' },
         { name: 'deck/.DS_Store', data: 'x' },
         { name: '__MACOSX/deck/._map.png', data: 'x' },
       ]),
     )
 
-    expect(answer).toMatchObject({ status: 200, added: 2, unusedImages: ['make.py'] })
+    expect(answer).toMatchObject({
+      status: 200,
+      added: 2,
+      unusedImages: ['make.py', 'READ ME (1).txt'],
+    })
     expect(stored.size).toBe(2)
     const [proposal] = await proposals()
     expect(proposal!.items.map((item) => item.params)).toMatchObject([
@@ -99,6 +107,12 @@ describe('the upload link', () => {
         map,
         { name: 'other/map.png', data: png('other') },
       ]),
+      'a file claiming the rest of the zip': zip([
+        deck('![](map.png)'),
+        { ...map, packed: 5000 },
+        { name: 'padding.bin', data: randomBytes(9000) },
+      ]),
+      'an unusable name': zip([deck('<img src="my map.png">'), { ...map, name: 'my map.png' }]),
       climbing: zip([deck('![](map.png)'), { ...map, name: '../map.png' }]),
       'no notes': zip([map]),
       'not an image': zip([deck('![](map.png)'), { name: 'map.png', data: '<html>' }]),

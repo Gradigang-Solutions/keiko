@@ -52,13 +52,16 @@ async function entriesOf(source: ByteSource): Promise<ZipEntry[]> {
   const entries = all.filter(({ name }) => !ignored(name))
   const names = new Set<string>()
   let total = 0
-  for (const { name, size, encrypted } of entries) {
+  let packed = 0
+  for (const { name, size, compressedSize, encrypted } of entries) {
     if (encrypted) throw new UploadError('This zip has a password: make it without')
     if (/^\/|\\|(?:^|\/)\.\.?(?:\/|$)/.test(name))
       throw new UploadError(`${name}: a zip's files stay in its own folders`)
     if (names.has(name)) throw new UploadError(`${name} is in this zip twice`)
     names.add(name)
     total += size
+    packed += compressedSize
+    if (packed > source.size || compressedSize > size + size / 100 + 1024) throw broken()
   }
   if (total > MAX_BATCH_BYTES)
     throw new UploadError(
@@ -78,33 +81,30 @@ export async function openNotesZip(
   if (notes.size > MAX_NOTES_BYTES)
     throw new UploadError(`${NOTES} is past ${MAX_NOTES_BYTES / 1024 ** 2} MB: split the notes`)
   const images = new Map<string, ZipEntry>()
-  const problems: string[] = []
+  const clashes = new Map<string, string>()
   for (const entry of entries) {
     if (entry === notes) continue
     const name = entry.name.split('/').at(-1)!.normalize('NFC')
     const other = images.get(name)
-    const problem =
-      nameProblem(name) ??
-      (other && (other.crc !== entry.crc || other.size !== entry.size)
-        ? `has the name of ${other.name}`
-        : null)
-    if (problem) problems.push(`${entry.name}: ${problem}`)
-    else images.set(name, entry)
+    if (!other) images.set(name, entry)
+    else if (other.crc !== entry.crc || other.size !== entry.size)
+      clashes.set(name, `has the name of ${other.name}`)
   }
   return {
     notes: await read(source, notes),
     images: {
       names: [...images.keys()],
-      problems,
+      problems: [],
       sent: [...images].map(([name, { crc, size }]) => [name, crc, size]),
       async load(used) {
         const loaded: LoadedImages = { images: [], problems: [] }
         for (const [name, entry] of images) {
           if (!used.has(name)) continue
-          const bytes = entry.size > MAX_IMAGE_BYTES ? null : await read(source, entry)
-          const problem = bytes
-            ? imageProblem(bytes)
-            : `is larger than ${MAX_IMAGE_BYTES / 1024 ** 2} MB`
+          const named = nameProblem(name) ?? clashes.get(name)
+          const bytes = named || entry.size > MAX_IMAGE_BYTES ? null : await read(source, entry)
+          const problem =
+            named ??
+            (bytes ? imageProblem(name, bytes) : `is larger than ${MAX_IMAGE_BYTES / 1024 ** 2} MB`)
           if (problem) loaded.problems.push(`${entry.name}: ${problem}`)
           else
             loaded.images.push({

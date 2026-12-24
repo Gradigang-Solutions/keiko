@@ -6,6 +6,7 @@ import {
   type JsonValue,
   type ProposalRow,
   type ReadTables,
+  type Row,
   type RowChange,
   type Store,
   type TableName,
@@ -771,7 +772,8 @@ export function createBus(options: BusOptions): Bus {
       // A run that changed nothing (an idempotent repeat) leaves no undo step.
       // A file added stays: another note may use it by then.
       const undoable = outcome.changes.filter(
-        ({ table, before }) => table !== 'media' || before !== null,
+        ({ table, before }) =>
+          table !== 'media' || (before !== null && !(before as Row<'media'>).deleted),
       )
       if (!mode.preview && def.writes && def.undo !== false && undoable.length > 0) {
         await undo.push({

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { addressedImages } from '../src/images.ts'
 import { connectTo, fakeNet, jpeg, png, PUBLIC, textOf } from './images.ts'
 
 const picture = 'https://pictures.example/map.png'
@@ -98,6 +99,84 @@ describe('images by address', () => {
     expect(net.reached.every((address) => address === PUBLIC)).toBe(true)
     expect(stored.size).toBe(0)
     expect(await proposals()).toEqual([])
+  })
+
+  test('hostile images are told apart at once, and none that could run script is kept', async () => {
+    const svg = (inside: string, before = '') =>
+      new TextEncoder().encode(`${before}<svg xmlns="http://www.w3.org/2000/svg">${inside}</svg>`)
+    const bad: Record<string, Uint8Array> = {
+      'comments.svg': new TextEncoder().encode(`${'<!---->'.repeat(500)}<sv`),
+      'doctypes.svg': new TextEncoder().encode(`${'<!DOCTYPE[]>'.repeat(300)}<sv`),
+      'script.svg': svg('<script>alert(1)</script>'),
+      'prefixed.svg': svg('<s:script xmlns:s="http://www.w3.org/2000/svg">alert(1)</s:script>'),
+      'handler.svg': svg('<rect onclick="alert(1)"/>'),
+      'link.svg': svg('<a href="java&#115;cript:alert(1)"><rect/></a>'),
+      'foreign.svg': svg('<foreignObject><iframe src="x"/></foreignObject>'),
+      'entity.svg': svg('&x;', '<!DOCTYPE svg [<!ENTITY x "y">]>'),
+      'drawn.png': svg('<rect/>'),
+    }
+    const good: Record<string, Uint8Array> = {
+      'plain.svg': svg('<path d="M0 0"/>', '\uFEFF<?xml version="1.0"?>\n<!-- a -->\n<!-- b -->'),
+      'doctype.svg': svg(
+        '<text>on = one</text>',
+        '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x">',
+      ),
+    }
+    const at = (name: string) => `https://pictures.example/${name}`
+    const sent = async (pages: Record<string, Uint8Array>) => {
+      const names = Object.keys(pages)
+      const net = fakeNet(Object.fromEntries(names.map((name) => [at(name), pages[name]!])))
+      const connected = await connectTo({ net })
+      const answer = await connected.call([[names.map((name) => `![](${name})`).join(' ')]], {
+        images: names.map((name) => ({ name, url: at(name) })),
+      })
+      return { answer, stored: connected.stored }
+    }
+
+    const started = performance.now()
+    const refused = await sent(bad)
+    expect(performance.now() - started).toBeLessThan(2000)
+    for (const i of Object.keys(bad).keys())
+      expect(textOf(refused.answer)).toContain(`images.${i}: `)
+    expect((await sent(good)).stored.size).toBe(2)
+  })
+
+  test('images past 200 MB together stop the fetching, one batch at a time', async () => {
+    const urls = Array.from({ length: 60 }, (_, i) => `https://pictures.example/${i}`)
+    const large = new Uint8Array(9 * 1024 * 1024)
+    large.set(png(''))
+    const net = fakeNet(Object.fromEntries(urls.map((url) => [url, large])))
+    const { call, stored } = await connectTo({ net })
+    const send = () =>
+      call([[urls.map((_, i) => `![](${i}.png)`).join(' ')]], {
+        images: urls.map((url, i) => ({ name: `${i}.png`, url })),
+      })
+    const answers = (await Promise.all([send(), send()])).map(textOf)
+
+    expect(answers.some((answer) => answer.includes('200 MB'))).toBe(true)
+    expect(answers.some((answer) => answer.includes('once it has answered'))).toBe(true)
+    expect(net.asked.length).toBeLessThan(35)
+    expect(stored.size).toBe(0)
+  })
+
+  test('nothing more is looked up once the time is over', async () => {
+    let lookups = 0
+    const urls = Array.from({ length: 100 }, (_, i) => `https://h${i}.example/a.png`)
+    const source = addressedImages(
+      urls.map((url, i) => ({ name: `${i}.png`, url })),
+      {
+        ...fakeNet({}),
+        resolve() {
+          lookups++
+          return new Promise(() => {})
+        },
+      },
+      50,
+    )
+    const { problems } = await source.load(new Set(source.names))
+
+    expect(problems).toHaveLength(100)
+    expect(lookups).toBeLessThan(10)
   })
 
   test('without room, a file store or a usable name, nothing is kept', async () => {

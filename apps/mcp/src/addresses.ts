@@ -1,4 +1,4 @@
-import { lookup } from 'node:dns/promises'
+import { Resolver } from 'node:dns/promises'
 import { request } from 'node:https'
 import { BlockList, isIP, isIPv6 } from 'node:net'
 
@@ -52,7 +52,11 @@ export interface ImageNet {
 }
 
 export const internet: ImageNet = {
-  resolve: async (host) => (await lookup(host, { all: true })).map(({ address }) => address),
+  async resolve(host) {
+    const resolver = new Resolver({ timeout: 3000, tries: 2 })
+    const found = await Promise.allSettled([resolver.resolve4(host), resolver.resolve6(host)])
+    return found.flatMap((answer) => (answer.status === 'fulfilled' ? answer.value : []))
+  },
   get: (url, address, signal) =>
     new Promise((resolve, reject) => {
       const family = isIPv6(address) ? 6 : 4
@@ -102,11 +106,16 @@ const orAborted = <T>(work: Promise<T>, signal: AbortSignal): Promise<T> =>
 export async function fetchAddress(
   net: ImageNet,
   written: string,
-  { maxBytes, signal }: { maxBytes: number; signal: AbortSignal },
+  {
+    maxBytes,
+    signal,
+    received,
+  }: { maxBytes: number; signal: AbortSignal; received(size: number): void },
 ): Promise<Uint8Array> {
   let url = checkedUrl(written)
   try {
     for (let hop = 0; hop <= REDIRECTS; hop++) {
+      if (signal.aborted) throw unreachable()
       const addresses = await orAborted(net.resolve(url.hostname), signal)
       const [address] = addresses
       if (!address || !addresses.every(isPublic)) throw unreachable()
@@ -121,6 +130,8 @@ export async function fetchAddress(
         let size = 0
         for await (const part of answer.body) {
           size += part.length
+          received(part.length)
+          if (signal.aborted) throw unreachable()
           if (size > maxBytes) throw new AddressError(`is larger than ${maxBytes / 1024 ** 2} MB`)
           parts.push(part)
         }

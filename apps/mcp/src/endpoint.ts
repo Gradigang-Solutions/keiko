@@ -14,7 +14,7 @@ import {
 import { internet, type ImageNet } from './addresses.ts'
 import { addressedImages, type ImageFiles } from './images.ts'
 import type { McpLibraries } from './libraries.ts'
-import { createLink, createUploads, uploadTool, type Uploads } from './upload.ts'
+import { BUSY, createLink, createUploads, uploadTool, type Uploads } from './upload.ts'
 import { imagesParam, WRITE_NOTES, writeNotes } from './notes.ts'
 
 const SLOW_MS = 5_000
@@ -126,16 +126,25 @@ export function createMcpEndpoint(options: {
     return outcome
   }
 
-  function callTool(caller: McpCaller, name: string, given: Record<string, unknown>) {
+  const sending = new Set<string>()
+
+  async function callTool(caller: McpCaller, name: string, given: Record<string, unknown>) {
     if (name !== WRITE_NOTES || !files) return runTool(caller, name, given)
     const { images, ...input } = given
-    return writeNotes({
-      run: (params, own) => runTool(caller, name, params, own),
-      input,
-      source: addressedImages(images, net),
-      files,
-      userId: caller.account.userId,
-    })
+    const { userId } = caller.account
+    if (images !== undefined && sending.has(userId)) return { content: BUSY, error: true }
+    if (images !== undefined) sending.add(userId)
+    try {
+      return await writeNotes({
+        run: (params, own) => runTool(caller, name, params, own),
+        input,
+        source: addressedImages(images, net),
+        files,
+        userId,
+      })
+    } finally {
+      if (images !== undefined) sending.delete(userId)
+    }
   }
 
   function serverFor(caller: McpCaller) {
@@ -175,7 +184,7 @@ export function createMcpEndpoint(options: {
         {
           description: uploadTool.description,
           inputSchema: asIs(uploadTool.inputSchema),
-          annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+          annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         },
         (input) => ({
           content: [
@@ -207,6 +216,7 @@ export function createMcpEndpoint(options: {
     ? createUploads<McpCaller>({
         uploads,
         net,
+        sending,
         write: (caller, input, source, requestId) =>
           writeNotes({
             run: (params, own) => runTool(caller, WRITE_NOTES, params, own),

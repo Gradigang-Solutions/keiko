@@ -186,7 +186,6 @@ export function createFiles(config: FilesConfig) {
     ) {
       const fresh = [...new Map(given.map((file) => [file.hash, file])).values()]
       await eightAtATime(fresh, async (file) => {
-        if ((await stat(userId, file.hash)) !== null) return
         await internal.send(
           new PutObjectCommand({
             Bucket: bucket,

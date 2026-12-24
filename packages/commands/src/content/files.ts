@@ -62,7 +62,7 @@ export const asKept = (read: ReadTables, values: Values, files: readonly NoteFil
   renamed(values, files, async ({ name, hash }) => (await mediaNameFor(read, name, hash)).name)
 
 const SHOWN =
-  /\[sound:([^\]]+)\]|<(?:img|audio|video|source|image)\b[^>]*?\b(?:src|href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi
+  /\[sound:([^\]]+)\]|<(?:img|audio|video|source|image)\b[^<>]*?\b(?:src|href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>]+)/gi
 
 export function imagesShown(noteType: NoteType, values: Values): Set<string> {
   const names = new Set<string>()

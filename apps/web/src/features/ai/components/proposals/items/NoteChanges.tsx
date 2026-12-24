@@ -16,7 +16,7 @@ export function NoteChanges({ note }: { note: NonNullable<ItemImpact['note']> })
           <span dir="auto" className="text-meta text-ink-4">
             {name}
           </span>
-          {before && <NoteField source={before} size="ui" tone="struck" />}
+          {before && <NoteField files={note.files} source={before} size="ui" tone="struck" />}
           {after && <NoteField files={note.files} source={after} size="lead" tone="strong" />}
         </div>
       ))}

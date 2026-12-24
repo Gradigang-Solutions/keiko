@@ -34,24 +34,69 @@ export interface ImageSource {
 const startsWith = (bytes: Uint8Array, text: string, at = 0) =>
   Buffer.from(bytes.subarray(at, at + text.length)).toString('latin1') === text
 
-const isSvg = (bytes: Uint8Array) =>
-  /^\uFEFF?\s*(?:<\?xml[^>]*\?>\s*)?(?:(?:<!--[\s\S]*?-->|<!DOCTYPE[^>[]*(?:\[[^\]]*\])?[^>]*>)\s*)*<svg[\s>]/i.test(
-    new TextDecoder().decode(bytes.subarray(0, 4096)),
-  )
+const SVG_HEAD = 4096
 
-const isImage = (bytes: Uint8Array) =>
+const isSvg = (bytes: Uint8Array): boolean => {
+  const head = new TextDecoder().decode(bytes.subarray(0, SVG_HEAD))
+  let at = 0
+  for (;;) {
+    while (/\s/.test(head[at] ?? '')) at++
+    const end = head.startsWith('<?', at)
+      ? '?>'
+      : head.startsWith('<!--', at)
+        ? '-->'
+        : /^<!doctype/i.test(head.slice(at, at + 9))
+          ? '>'
+          : null
+    if (!end) return /^<svg[\s>]/i.test(head.slice(at, at + 5))
+    const closed = head.indexOf(end, at)
+    if (closed < 0) return false
+    at = closed + end.length
+  }
+}
+
+const character = (_: string, hex: string | undefined, decimal: string | undefined) => {
+  const code = hex ? parseInt(hex, 16) : Number(decimal)
+  return code <= 0x10ffff ? String.fromCodePoint(code) : ''
+}
+
+const ACTIVE = [
+  /<(?:[\w.-]+:)?(?:script|foreignobject|handler|listener|iframe|object|embed)\b/i,
+  /<!entity|<\?xml-stylesheet/i,
+  /[\s"'/]on[a-z]+\s*=\s*["']/i,
+  /attributename\s*=\s*["']\s*(?:on|(?:[\w.-]+:)?href)/i,
+]
+
+const isActive = (bytes: Uint8Array): boolean => {
+  const text = new TextDecoder()
+    .decode(bytes)
+    .replace(/&#(?:x([\da-f]{1,8})|(\d{1,8}));?/gi, character)
+  const encoding = /^\s*<\?xml[^>]{0,200}?encoding\s*=\s*["']([^"']*)/i.exec(text)?.[1]
+  return (
+    (encoding !== undefined && !/^(?:utf-8|us-ascii)$/i.test(encoding)) ||
+    ACTIVE.some((pattern) => pattern.test(text)) ||
+    /(?:java|vb)script:|data:text\/html/i.test(text.replace(/[\s\p{Cc}]+/gu, ''))
+  )
+}
+
+const isPicture = (bytes: Uint8Array) =>
   startsWith(bytes, '\x89PNG\r\n\x1a\n') ||
   startsWith(bytes, '\xff\xd8\xff') ||
   startsWith(bytes, 'GIF87a') ||
   startsWith(bytes, 'GIF89a') ||
   (startsWith(bytes, 'RIFF') && startsWith(bytes, 'WEBP', 8)) ||
   (startsWith(bytes, 'ftyp', 4) &&
-    /avi[fs]/.test(Buffer.from(bytes.subarray(8, 40)).toString('latin1'))) ||
-  isSvg(bytes)
+    /avi[fs]/.test(Buffer.from(bytes.subarray(8, 40)).toString('latin1')))
 
-export function imageProblem(bytes: Uint8Array): string | null {
+export function imageProblem(name: string, bytes: Uint8Array): string | null {
   if (bytes.length > MAX_IMAGE_BYTES) return `is larger than ${MAX_IMAGE_BYTES / 1024 ** 2} MB`
-  return isImage(bytes) ? null : "isn't a PNG, JPEG, GIF, WebP, AVIF or SVG image"
+  const named = /\.svg$/i.test(name)
+  if (isPicture(bytes)) return named ? "isn't an SVG: name it for what it is" : null
+  if (!isSvg(bytes)) return "isn't a PNG, JPEG, GIF, WebP, AVIF or SVG image"
+  if (!named) return 'is an SVG: give it a name ending in .svg'
+  return isActive(bytes)
+    ? 'is an SVG with script, event handlers, embedded pages or entities: take them out'
+    : null
 }
 
 export const nameProblem = (name: string): string | null =>
@@ -73,7 +118,7 @@ export const NO_IMAGES: ImageSource = {
   load: async () => ({ images: [], problems: [] }),
 }
 
-export function addressedImages(given: unknown, net: ImageNet): ImageSource {
+export function addressedImages(given: unknown, net: ImageNet, fetchMs = FETCH_MS): ImageSource {
   if (given === undefined) return NO_IMAGES
   const problems: string[] = []
   const wanted = new Map<string, { at: number; url: string }>()
@@ -97,35 +142,61 @@ export function addressedImages(given: unknown, net: ImageNet): ImageSource {
     problems,
     sent: [...wanted].map(([name, { url }]) => [name, url]),
     async load(used) {
-      const signal = AbortSignal.timeout(FETCH_MS)
-      const queue = [...wanted].filter(([name]) => used.has(name))
       const loaded: LoadedImages = { images: [], problems: [] }
-      const fetched = new Map<string, Promise<Uint8Array>>()
+      const late = AbortSignal.timeout(fetchMs)
+      const full = new AbortController()
+      const signal = AbortSignal.any([late, full.signal])
       let total = 0
+      const fetchOnce = remembered((url) =>
+        fetchAddress(net, url, {
+          maxBytes: MAX_IMAGE_BYTES,
+          signal,
+          received(size) {
+            total += size
+            if (total > MAX_BATCH_BYTES) full.abort()
+          },
+        }),
+      )
+      const queue = [...wanted].filter(([name]) => used.has(name))
       const lane = async () => {
-        for (let next = queue.shift(); next; next = queue.shift()) {
+        for (let next = queue.shift(); next && !full.signal.aborted; next = queue.shift()) {
           const [name, { at, url }] = next
+          const refuse = (why: string) => loaded.problems.push(`images.${at}: ${url} ${why}`)
+          if (late.aborted) {
+            refuse(`wasn't reached within ${fetchMs / 1000} seconds: send fewer at once`)
+            continue
+          }
           try {
-            const running =
-              fetched.get(url) ?? fetchAddress(net, url, { maxBytes: MAX_IMAGE_BYTES, signal })
-            const first = !fetched.has(url)
-            fetched.set(url, running)
-            const bytes = await running
-            if (first) total += bytes.length
-            const problem =
-              total > MAX_BATCH_BYTES
-                ? `takes the images past ${MAX_BATCH_BYTES / 1024 ** 2} MB: send fewer at once`
-                : imageProblem(bytes)
-            if (problem) loaded.problems.push(`images.${at}: ${url} ${problem}`)
+            const bytes = await fetchOnce(url)
+            const problem = imageProblem(name, bytes)
+            if (problem) refuse(problem)
             else loaded.images.push(sentImage(name, bytes))
           } catch (error) {
             if (!(error instanceof AddressError)) throw error
-            loaded.problems.push(`images.${at}: ${url} ${error.message}`)
+            refuse(error.message)
           }
         }
       }
       await Promise.all(Array.from({ length: FETCHES }, lane))
-      return loaded
+      return full.signal.aborted
+        ? {
+            images: [],
+            problems: [
+              `images: more than ${MAX_BATCH_BYTES / 1024 ** 2} MB together: send fewer at once`,
+            ],
+          }
+        : loaded
     },
+  }
+}
+
+function remembered<T>(work: (key: string) => Promise<T>): (key: string) => Promise<T> {
+  const running = new Map<string, Promise<T>>()
+  return (key) => {
+    const known = running.get(key)
+    if (known) return known
+    const started = work(key)
+    running.set(key, started)
+    return started
   }
 }
