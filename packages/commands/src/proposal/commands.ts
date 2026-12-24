@@ -30,7 +30,7 @@ import {
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
-import { validateParams } from '../validate.ts'
+import { takesParams, validateParams } from '../validate.ts'
 
 type CurrentItem = ProposalItem & Pick<DraftItem, 'error' | 'rescheduled'>
 
@@ -490,10 +490,17 @@ const proposalApply = defineCommand({
     const redirects = new Map<string, string>()
     for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
       // Items come from synced data: check each is still something the AI may propose.
-      if (ctx.commands.get(item.commandId)?.ai !== 'propose') {
+      const command = ctx.commands.get(item.commandId)
+      if (command && command.ai !== 'propose') {
         throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
       }
       const params = redirectIds(item.params, redirects)
+      if (!command || !takesParams(command, params)) {
+        throw new CommandError(
+          'newerVersion',
+          `${item.commandId} was proposed by a newer version of Keiko: update to apply it`,
+        )
+      }
       const result = await ctx.execute(item.commandId, params, { proposalId })
       for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
       results.push({ itemId: item.itemId, commandId: item.commandId, result: result ?? null })

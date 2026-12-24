@@ -153,6 +153,7 @@ export const ar: Catalog = {
   'confirm.cancel': 'إلغاء',
 
   'error.failed': 'لم ينجح ذلك. حاول مرة أخرى.',
+  'error.newerVersion': 'حدّث Keiko للقيام بذلك: أنشأه إصدار أحدث.',
   'home.greeting':
     '{time, select, morning {صباح الخير} afternoon {مساء الخير} other {مساء الخير}}{name, select, none {.} other {، {name}.}}',
   'home.greetingNight':

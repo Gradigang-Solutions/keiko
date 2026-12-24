@@ -150,6 +150,7 @@ export const ko: Catalog = {
   'confirm.cancel': '취소',
 
   'error.failed': '잘 되지 않았어요. 다시 시도하세요.',
+  'error.newerVersion': '최신 버전에서 만든 항목이에요. Keiko를 업데이트하세요.',
   'home.greeting':
     '{time, select, morning {좋은 아침이에요} afternoon {좋은 오후예요} other {좋은 저녁이에요}}{name, select, none {.} other {, {name}님.}}',
   'home.greetingNight':

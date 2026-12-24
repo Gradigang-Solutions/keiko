@@ -180,6 +180,7 @@ export const en = {
   'confirm.cancel': 'Cancel',
 
   'error.failed': 'That didn’t work. Try again.',
+  'error.newerVersion': 'Update Keiko to do this: a newer version made it.',
 
   'home.greeting':
     '{time, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}{name, select, none {.} other {, {name}.}}',
