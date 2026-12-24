@@ -28,6 +28,57 @@ const basic = (front: string, more: object = {}) => ({
 })
 
 describe('note.batch.write', () => {
+  test('a note names its deck by path, and the missing ones are proposed once with it', async () => {
+    const { bus, batch, refusal, ids } = await library()
+    const { deckId: europe } = await bus.execute('deck.create', { name: 'Europe', color: 'rose' })
+    const params = {
+      deck: 'Europe::France',
+      noteTypeId: 'basic',
+      notes: [
+        basic('Bretagne?'),
+        basic('Bayern?', { deck: 'europe::Germany::South' }),
+        basic('Normandie?', { deck: 'EUROPE::france' }),
+        basic('Cell?', { deckId: ids.decks.biology }),
+      ],
+    }
+    const { proposalId, itemId, result } = await batch(params, { requestId: 'a' })
+    expect(result).toMatchObject({ decksAdded: 3, added: 4, cards: 4 })
+    expect(result.noteIds).toHaveLength(4)
+    expect(await batch(params, { requestId: 'a' })).toMatchObject({
+      proposalId,
+      itemId,
+      result: { decksAdded: 3, added: 4, noteIds: result.noteIds },
+    })
+
+    const again = await batch(
+      { deck: 'Europe::France', noteTypeId: 'basic', notes: [basic('Corse?')] },
+      { proposalId },
+    )
+    expect(again.result).not.toHaveProperty('decksAdded')
+    await expect(
+      bus.call('mcp', 'proposal.item.withdraw', { proposalId, itemId }),
+    ).rejects.toMatchObject({ code: 'failed' })
+
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await bus.query('card.count', { query: 'deck:Europe::France' })).toBe(3)
+    expect(await bus.query('card.count', { query: 'deck:Europe::Germany::South' })).toBe(1)
+    expect((await bus.query('deck.list')).find(({ id }) => id === europe)).toMatchObject({
+      children: [{ name: 'France', color: 'rose' }, { name: 'Germany' }],
+    })
+
+    const both = { ...params, notes: [basic('One?', { deckId: europe, deck: 'Europe' })] }
+    expect(JSON.stringify(await refusal(both))).toContain('deckId')
+  })
+
+  test('a batch run at once makes the decks it names', async () => {
+    const { bus } = await library()
+    const notes = [basic('Bretagne?'), basic('Corse?')]
+    expect(
+      await bus.execute('note.batch.write', { deck: 'Europe::France', noteTypeId: 'basic', notes }),
+    ).toMatchObject({ decksAdded: 2, added: 2, cards: 2 })
+    expect(await bus.query('card.count', { query: 'deck:Europe::France' })).toBe(2)
+  })
+
   test('a later change finds the cards the batch makes, and a run of its items is withdrawn at once', async () => {
     const { bus, ids, batch } = await library()
     const tagged = await bus.call('mcp', 'note.tags.update', { query: '', add: ['kept'] })

@@ -312,7 +312,7 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   readonly batch?: {
     expand(
       params: ParamsOut<S>,
-      ctx: Pick<CommandContext, 'store'>,
+      ctx: Pick<CommandContext, 'store' | 'ids'>,
       files?: readonly NoteFile[],
     ): Promise<Batch>
     answer(params: ParamsOut<S>, items: readonly BatchItem[], retried?: boolean): NoInfer<R>
