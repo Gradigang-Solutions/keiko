@@ -3,7 +3,7 @@
   "version": "0.7.0",
   "compatibility": {
     "server": ">=0.7.0-rc.3",
-    "app": ">=0.7.0-rc.1"
+    "app": ">=next"
   },
   "private": true,
   "license": "AGPL-3.0-or-later",

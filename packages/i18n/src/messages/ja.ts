@@ -153,6 +153,7 @@ export const ja: Catalog = {
   'confirm.cancel': 'キャンセル',
 
   'error.failed': 'うまくいきませんでした。もう一度お試しください。',
+  'error.newerVersion': '新しいバージョンで作成されたものです。Keiko を更新してください。',
   'home.greeting':
     '{time, select, morning {おはようございます} afternoon {こんにちは} other {こんばんは}}{name, select, none {。} other {、{name}さん。}}',
   'home.greetingNight':

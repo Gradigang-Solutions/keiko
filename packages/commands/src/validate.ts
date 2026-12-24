@@ -62,6 +62,9 @@ function unknownKeys(schema: z.ZodType, value: unknown, path = ''): string[] {
   )
 }
 
+export const takesParams = (def: { schema?: z.ZodType | undefined }, params: unknown) =>
+  !def.schema || unknownKeys(def.schema, params).length === 0
+
 export function validateParams(
   def: { id: string; schema?: z.ZodType | undefined },
   params: unknown,

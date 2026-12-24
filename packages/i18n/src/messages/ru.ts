@@ -158,6 +158,7 @@ export const ru: Catalog = {
   'confirm.cancel': 'Отмена',
 
   'error.failed': 'Не получилось. Попробуйте снова.',
+  'error.newerVersion': 'Обновите Keiko: это создано в более новой версии.',
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
   'home.greetingNight':

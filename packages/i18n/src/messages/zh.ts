@@ -145,6 +145,7 @@ export const zh: Catalog = {
   'confirm.cancel': '取消',
 
   'error.failed': '操作未成功，请重试。',
+  'error.newerVersion': '这是由较新版本创建的，请更新 Keiko。',
   'home.greeting':
     '{time, select, morning {早上好} afternoon {下午好} other {晚上好}}{name, select, none {。} other {，{name}。}}',
   'home.greetingNight': '{name, select, none {还在挑灯夜读呀？} other {{name}，还在挑灯夜读呀？}}',

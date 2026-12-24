@@ -159,6 +159,7 @@ export const fr: Catalog = {
   'confirm.cancel': 'Annuler',
 
   'error.failed': 'Ça n’a pas marché. Réessayez.',
+  'error.newerVersion': 'Mettez Keiko à jour pour le faire : une version plus récente l’a créé.',
   'home.greeting':
     '{time, select, morning {Bonjour} afternoon {Bon après-midi} other {Bonsoir}}{name, select, none {.} other {, {name}.}}',
   'home.greetingNight': '{name, select, none {Nuit studieuse ?} other {Nuit studieuse, {name} ?}}',

@@ -24,6 +24,27 @@ async function proposedCards() {
 }
 
 describe('proposal', () => {
+  test('a change a newer version made says so, and nothing is applied', async () => {
+    const { bus, store, proposalId } = await proposedCards()
+    const proposal = (await store.get('proposals', proposalId))!
+    const [first, second] = proposal.items
+    const withItem = (change: object) =>
+      store.transaction(
+        (tx) => tx.put('proposals', { ...proposal, items: [first!, { ...second!, ...change }] }),
+        { hlc: formatHlc({ ms: 9_000_000_000_000, counter: 0, node: 'newer' }) },
+      )
+    for (const change of [
+      { params: { ...(second!.params as object), later: true } },
+      { commandId: 'note.later' },
+    ]) {
+      await withItem(change)
+      await expect(bus.execute('proposal.apply', { proposalId })).rejects.toMatchObject({
+        code: 'newerVersion',
+      })
+    }
+    expect(await bus.query('card.count', { query: '' })).toBe(5)
+  })
+
   test('the AI calls regular commands, and its data changes become a proposal', async () => {
     const app = await seededApp()
 
