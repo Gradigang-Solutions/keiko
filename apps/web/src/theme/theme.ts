@@ -1,17 +1,30 @@
-import { cssVariables, themes, wallpaperPapers, type ThemeId, type ThemeMode } from '@keiko/tokens'
+import {
+  cssVariables,
+  systemPapers,
+  themeOf,
+  themes,
+  type SystemThemeId,
+  type ThemeId,
+  type ThemeMode,
+} from '@keiko/tokens'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { usePreview } from '@/shared/hooks/screen/usePreview'
 import { shell } from '@/shared/lib/native/shell'
-import { currentTheme } from '@/shared/lib/native/wallpaper'
+import { hasSystemColors, shownTheme } from '@/shared/lib/native/systemThemes'
 import { tabIcon, withBuildLogo } from '@/shared/lib/screen/logo'
 import { rememberedTheme, rememberSplash } from '@/shared/lib/screen/splash'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 
 const dark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
+type ShownId = ThemeId | SystemThemeId
+
+const isShown = (id: string): id is ShownId =>
+  id in themes || (hasSystemColors && id in systemPapers)
+
 // `color-scheme` and `theme-color` are what the browser's own interface reads (Android's navigation bar included).
-function applyTheme(id: ThemeId) {
-  const theme = withBuildLogo(currentTheme(id))
+function applyTheme(id: ShownId) {
+  const theme = withBuildLogo(shownTheme(id))
   const root = document.documentElement
   for (const [name, value] of Object.entries(cssVariables(theme))) {
     root.style.setProperty(name, value)
@@ -29,9 +42,7 @@ function applyTheme(id: ThemeId) {
 // Before the stores open: the splash's theme, else the system's.
 export function applySystemTheme() {
   const last = rememberedTheme()
-  applyTheme(
-    last && last in themes ? (last as ThemeId) : dark().matches ? 'keikoDark' : 'keikoLight',
-  )
+  applyTheme(last && isShown(last) ? last : dark().matches ? 'keikoDark' : 'keikoLight')
 }
 
 function useSystemDark() {
@@ -55,7 +66,7 @@ export function useChosenThemes(): { theme: ThemeId; light: ThemeId; dark: Theme
   const darkTheme = (usePreview('appearance.darkTheme') as ThemeId | undefined) ?? storedDark
   if (chosen === undefined || light === undefined || darkTheme === undefined) return undefined
   if (chosen === 'system') return { theme: systemDark ? darkTheme : light, light, dark: darkTheme }
-  const mode = currentTheme(chosen).mode
+  const mode = themeOf(chosen).mode
   return {
     theme: chosen,
     light: mode === 'light' ? chosen : light,
@@ -63,23 +74,37 @@ export function useChosenThemes(): { theme: ThemeId; light: ThemeId; dark: Theme
   }
 }
 
-export function useThemeFromSettings(): ThemeMode {
+export function useSystemColors(): boolean {
+  const stored = useSettingValue('appearance.systemColors')
+  const preview = usePreview('appearance.systemColors') as boolean | undefined
+  return hasSystemColors && (preview ?? stored ?? false)
+}
+
+export function useShownThemes(): Record<'theme' | ThemeMode, ShownId> | undefined {
   const chosen = useChosenThemes()
+  const systemColors = useSystemColors()
+  if (!chosen || !systemColors) return chosen
+  const theme = themeOf(chosen.theme).mode === 'dark' ? 'systemDark' : 'systemLight'
+  return { theme, light: 'systemLight', dark: 'systemDark' }
+}
+
+export function useThemeFromSettings(): ThemeMode {
+  const chosen = useShownThemes()
   const id = chosen?.theme
   useEffect(() => {
     if (id === undefined) return
     applyTheme(id)
-    const theme = withBuildLogo(currentTheme(id))
+    const theme = withBuildLogo(shownTheme(id))
     const logo = Object.entries(cssVariables(theme)).filter(([name]) => name.startsWith('--logo-'))
     rememberSplash({
       paper: theme.colors.paper,
-      system: id in wallpaperPapers ? wallpaperPapers[id as keyof typeof wallpaperPapers] : null,
+      system: id in systemPapers ? systemPapers[id as SystemThemeId] : null,
       dark: theme.mode === 'dark',
       theme: id,
       logo: Object.fromEntries(logo),
     })
   }, [id])
-  return currentTheme(id ?? rememberedTheme() ?? '').mode
+  return shownTheme(id ?? rememberedTheme() ?? '').mode
 }
 
 export const ThemeContext = createContext<ThemeMode>('light')

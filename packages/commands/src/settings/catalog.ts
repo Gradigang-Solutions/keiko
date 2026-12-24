@@ -266,6 +266,13 @@ export const settingSpecs = {
     schema: z.enum(darkThemeIds),
     default: 'keikoDark',
   }),
+  'appearance.systemColors': setting({
+    title: 'Use system colours',
+    section: 'appearance',
+    scope: 'device',
+    schema: z.boolean(),
+    default: false,
+  }),
   'appearance.cardTextSize': setting({
     title: 'Card text size',
     section: 'appearance',

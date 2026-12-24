@@ -1,6 +1,5 @@
 import type { CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
-import { isOffered } from '@/shared/lib/native/wallpaper'
 
 export const settingKey = (item: CommandListItem | null | undefined) => item?.setting?.key ?? null
 
@@ -41,10 +40,8 @@ export function typedValue(
 }
 
 export const choicesOf = (item: CommandListItem | null, filter: string, label: ValueLabel) =>
-  (item?.options ?? []).filter(
-    (value) =>
-      isOffered(String(value)) &&
-      label(item!, value).toLowerCase().includes(filter.trim().toLowerCase()),
+  (item?.options ?? []).filter((value) =>
+    label(item!, value).toLowerCase().includes(filter.trim().toLowerCase()),
   )
 
 export function firstChoice(item: CommandListItem | null, filter: string, label: ValueLabel) {

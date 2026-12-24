@@ -1,8 +1,7 @@
 import {
   systemColorNames,
+  systemThemesFrom,
   themeOf,
-  wallpaperThemes,
-  wallpaperThemesFrom,
   type SystemColors,
   type Theme,
 } from '@keiko/tokens'
@@ -13,8 +12,8 @@ function systemColors(): SystemColors | null {
 }
 
 const colors = systemColors()
-const made: Record<string, Theme> = colors ? wallpaperThemesFrom(colors) : {}
+const made: Record<string, Theme> = colors ? systemThemesFrom(colors) : {}
 
-export const currentTheme = (id: string): Theme => made[id] ?? themeOf(id)
+export const hasSystemColors = colors !== null
 
-export const isOffered = (id: string) => id in made || !(id in wallpaperThemes)
+export const shownTheme = (id: string): Theme => made[id] ?? themeOf(id)

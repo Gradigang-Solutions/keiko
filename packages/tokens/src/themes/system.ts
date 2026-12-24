@@ -1,6 +1,5 @@
 import { themeFromPalette } from '../palette.ts'
 import type { Theme, ThemeMode } from '../theme.ts'
-import { keikoThemes } from './keiko.ts'
 
 const light = {
   bg: 'system_neutral1_10',
@@ -19,21 +18,20 @@ const dark = {
 } as const
 
 const errors: Record<ThemeMode, string> = { light: '#ba1a1a', dark: '#ffb4ab' }
-const names = { wallpaperLight: 'Wallpaper Light', wallpaperDark: 'Wallpaper Dark' }
 
-export const wallpaperPapers = { wallpaperLight: light.bg, wallpaperDark: dark.bg }
+export const systemPapers = { systemLight: light.bg, systemDark: dark.bg }
 
 export const systemColorNames = [...Object.values(light), ...Object.values(dark)]
 
 export type SystemColors = Record<(typeof systemColorNames)[number], string>
 
-type WallpaperThemes = Record<keyof typeof wallpaperPapers, Theme>
+export type SystemThemeId = keyof typeof systemPapers
 
-export function wallpaperThemesFrom(colors: SystemColors): WallpaperThemes {
-  const theme = (name: string, mode: ThemeMode) => {
+export function systemThemesFrom(colors: SystemColors): Record<SystemThemeId, Theme> {
+  const theme = (mode: ThemeMode) => {
     const { bg, subAlt, text, sub, main } = mode === 'light' ? light : dark
     return themeFromPalette({
-      name,
+      name: 'System',
       bg: colors[bg],
       subAlt: colors[subAlt],
       text: colors[text],
@@ -42,13 +40,5 @@ export function wallpaperThemesFrom(colors: SystemColors): WallpaperThemes {
       error: errors[mode],
     })
   }
-  return {
-    wallpaperLight: theme(names.wallpaperLight, 'light'),
-    wallpaperDark: theme(names.wallpaperDark, 'dark'),
-  }
-}
-
-export const wallpaperThemes: WallpaperThemes = {
-  wallpaperLight: { ...keikoThemes.keikoLight, name: names.wallpaperLight },
-  wallpaperDark: { ...keikoThemes.keikoDark, name: names.wallpaperDark },
+  return { systemLight: theme('light'), systemDark: theme('dark') }
 }

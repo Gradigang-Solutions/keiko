@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   themes,
-  wallpaperThemesFrom,
+  systemThemesFrom,
   type SystemColors,
   type Theme,
   type ThemeColors,
@@ -120,8 +120,8 @@ test("every theme reads: every text at 3:1, body text at 4.5:1 but on Monkeytype
 
 test('a theme made from the colours of a phone’s wallpaper reads too, light and dark', () => {
   for (const colors of Object.values(phones)) {
-    const made = wallpaperThemesFrom(colors)
+    const made = systemThemesFrom(colors)
     expect(unreadable({ ...made })).toEqual([])
-    expect([made.wallpaperLight.mode, made.wallpaperDark.mode]).toEqual(['light', 'dark'])
+    expect([made.systemLight.mode, made.systemDark.mode]).toEqual(['light', 'dark'])
   }
 })

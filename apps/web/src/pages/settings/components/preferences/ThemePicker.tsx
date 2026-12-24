@@ -4,11 +4,12 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { useEffect } from 'react'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useThemeName } from '@/shared/hooks/i18n/useThemeName'
-import { currentTheme, isOffered } from '@/shared/lib/native/wallpaper'
-import { useChosenThemes } from '@/theme/theme'
+import { hasSystemColors } from '@/shared/lib/native/systemThemes'
+import { Segmented } from '@/shared/ui/controls/Segmented'
+import { useChosenThemes, useSystemColors } from '@/theme/theme'
 import { SettingRow } from '@/shared/ui/SettingRow'
 import { SearchSelect } from '../SearchSelect'
+import { SettingSwitch } from '../SettingSwitch'
 import { useSetting } from '../../hooks/useSetting'
 
 export function ThemePicker() {
@@ -18,6 +19,7 @@ export function ThemePicker() {
   const [light, setLight] = useSetting('appearance.lightTheme')
   const [dark, setDark] = useSetting('appearance.darkTheme')
   const chosen = useChosenThemes()
+  const systemColors = useSystemColors()
   const matching = theme === 'system'
   const preview = (id: ThemeId | null) =>
     id
@@ -28,6 +30,15 @@ export function ThemePicker() {
   const darkGroup = { label: t('settings.theme.dark'), ids: darkThemeIds }
   return (
     <>
+      {hasSystemColors && (
+        <SettingRow
+          label={t('settings.theme.systemColors')}
+          description={t('settings.theme.systemColorsBody')}
+          htmlFor="setting-system-colors"
+        >
+          <SettingSwitch id="setting-system-colors" setting="appearance.systemColors" />
+        </SettingRow>
+      )}
       <SettingRow
         label={t('settings.theme.system')}
         description={t('settings.theme.systemBody')}
@@ -40,7 +51,24 @@ export function ThemePicker() {
           onCheckedChange={(on) => chosen && setTheme(on ? 'system' : chosen.theme)}
         />
       </SettingRow>
-      {matching ? (
+      {systemColors ? (
+        !matching && (
+          <SettingRow label={t('settings.theme.theme')}>
+            <Segmented
+              label={t('settings.theme.theme')}
+              value={chosen && themes[chosen.theme].mode}
+              onChange={(mode) => {
+                const next = mode === 'light' ? light : dark
+                if (next) setTheme(next)
+              }}
+              options={[
+                { value: 'light', label: t('settings.theme.light') },
+                { value: 'dark', label: t('settings.theme.dark') },
+              ]}
+            />
+          </SettingRow>
+        )
+      ) : matching ? (
         <>
           <SettingRow label={t('settings.theme.lightTheme')} htmlFor="setting-light-theme">
             <ThemeSelect
@@ -77,12 +105,12 @@ export function ThemePicker() {
 }
 
 const split = ({ label, ids }: { label?: string; ids: readonly ThemeId[] }) => [
-  { label, divided: false, ids: ids.filter((id) => isKeikoTheme(id) && isOffered(id)) },
+  { label, divided: false, ids: ids.filter(isKeikoTheme) },
   { label: undefined, divided: true, ids: ids.filter((id) => !isKeikoTheme(id)) },
 ]
 
 function Swatch({ id, className }: { id: ThemeId; className?: string }) {
-  const { colors } = currentTheme(id)
+  const { colors } = themes[id]
   return (
     <span
       aria-hidden
@@ -110,8 +138,7 @@ function ThemeSelect({
   onPreview: (id: ThemeId | null) => void
 }) {
   const t = useT()
-  const themeName = useThemeName()
-  const theme = value && currentTheme(value)
+  const theme = value && themes[value]
   return (
     <SearchSelect
       {...(id ? { id } : {})}
@@ -128,7 +155,7 @@ function ThemeSelect({
       }
       trigger={
         <>
-          <span className="min-w-0 flex-1 truncate">{value && themeName(value)}</span>
+          <span className="min-w-0 flex-1 truncate">{theme?.name}</span>
           {value && <Swatch id={value} className="h-5 border-0 px-0" />}
         </>
       }
@@ -137,11 +164,11 @@ function ThemeSelect({
         divided: group.divided,
         items: group.ids.map((themeId) => ({
           value: themeId,
-          keywords: [themeName(themeId)],
+          keywords: [themes[themeId].name],
           content: (
             <>
               <Swatch id={themeId} className="h-5" />
-              <span className="min-w-0 flex-1 truncate">{themeName(themeId)}</span>
+              <span className="min-w-0 flex-1 truncate">{themes[themeId].name}</span>
             </>
           ),
         })),

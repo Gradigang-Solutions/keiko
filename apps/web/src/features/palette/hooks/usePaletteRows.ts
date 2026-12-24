@@ -4,8 +4,11 @@ import { useMemo } from 'react'
 import { useAccount } from '@/features/account'
 import { useIsAdmin } from '@/features/admin'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { hasSystemColors } from '@/shared/lib/native/systemThemes'
+import { useSystemColors } from '@/theme/theme'
 import { groupTitles, paletteOf } from '../lib/groups'
 import { rankRows, type Listed, type Picker, type Row } from '../lib/rankRows'
+import { settingKey, themeKeys } from '../lib/values'
 
 const pickTitles: Partial<Record<string, MessageKey>> = {
   'review.start': 'palette.studyDeck',
@@ -21,9 +24,14 @@ export function usePaletteRows(
   const t = useT()
   const { signedIn } = useAccount()
   const { admin } = useIsAdmin()
+  const systemColors = useSystemColors()
   return useMemo(() => {
     const offered = (commands ?? []).filter(
-      (item) => (signedIn || !paletteOf(item).account) && (admin || !paletteOf(item).admin),
+      (item) =>
+        (signedIn || !paletteOf(item).account) &&
+        (admin || !paletteOf(item).admin) &&
+        (hasSystemColors || settingKey(item) !== 'appearance.systemColors') &&
+        !(systemColors && themeKeys.has(settingKey(item) ?? '')),
     )
     const all: Listed[] = offered.filter((item) => paletteOf(item).listed).map((item) => ({ item }))
     for (const item of offered) {
@@ -40,5 +48,5 @@ export function usePaletteRows(
         : (locationOf(row.item) ?? t(groupTitles[paletteOf(row.item).group])),
     }))
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- `titleOf` follows the language
-  }, [commands, text, recent, signedIn, admin])
+  }, [commands, text, recent, signedIn, admin, systemColors])
 }

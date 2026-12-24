@@ -1,10 +1,9 @@
 import type { CommandListItem } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
-import { isKeikoTheme, themes } from '@keiko/tokens'
+import { isKeikoTheme, themes, type ThemeId } from '@keiko/tokens'
 import { Check } from 'lucide-react'
 import { Fragment } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { currentTheme } from '@/shared/lib/native/wallpaper'
 import { Notice } from '@/shared/ui/feedback/Notice'
 import { LauncherHeading } from '@/shared/ui/launcher/LauncherHeading'
 import { PaletteRow } from './PaletteRow'
@@ -66,7 +65,7 @@ export function OptionChoices({
 
 function OptionMark({ settingKey: key, value }: { settingKey: string; value: JsonValue }) {
   if (!themeKeys.has(key) || typeof value !== 'string' || !(value in themes)) return null
-  const { colors } = currentTheme(value)
+  const { colors } = themes[value as ThemeId]
   return (
     <span
       className="flex size-4 items-center justify-center rounded-full border"
