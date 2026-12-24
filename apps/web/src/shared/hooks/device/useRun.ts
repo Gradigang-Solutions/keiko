@@ -1,4 +1,4 @@
-import type { CommandId } from '@keiko/commands'
+import { CommandError, type CommandId } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useCallback, useState } from 'react'
@@ -7,7 +7,8 @@ import { useT } from '../i18n/useT'
 
 export function reportFailure(t: (key: MessageKey) => string, error: unknown) {
   console.error(error)
-  toast.error(t('error.failed'))
+  const newer = error instanceof CommandError && error.code === 'newerVersion'
+  toast.error(t(newer ? 'error.newerVersion' : 'error.failed'))
 }
 
 export function useRun() {

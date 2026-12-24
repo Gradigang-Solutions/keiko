@@ -9,6 +9,7 @@ export type CommandErrorCode =
   | 'confirmationRequired'
   | 'freshSignInRequired'
   | 'cancelled'
+  | 'newerVersion'
   /** The command ran and refused (a name clash, an invalid state…). */
   | 'failed'
 

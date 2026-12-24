@@ -9,6 +9,9 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import type { DeckSection, ItemImpact } from '../../../lib/types'
 import { DeckFields } from './DeckFields'
 import { DeckNote } from './DeckNote'
+import { startsOpen } from '../../../lib/deckItems'
+import { FoldButton } from '../items/Fold'
+import { Problems } from '../items/Problems'
 
 const PAGE = 50
 
@@ -28,6 +31,8 @@ export function DeckNotes({
   const t = useT()
   const run = useRun()
   const [limit, setLimit] = useState(PAGE)
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const open = chosen ?? (uncheckedOnly || startsOpen(proposal.items))
   const notes = [...deck.added, ...deck.corrected]
   const whole = [...(deck.itemId ? [deck.itemId] : []), ...notes]
   const included = whole.filter((id) => items.get(id)?.status === 'accepted').length
@@ -49,10 +54,12 @@ export function DeckNotes({
             })
           }
         />
-        <span dir="auto" className="min-w-0 text-body font-medium text-ink-1">
-          {deck.parent && <span className="font-normal text-ink-4">{deck.parent}::</span>}
-          {deck.name}
-        </span>
+        <FoldButton open={open} onToggle={() => setChosen(!open)}>
+          <span dir="auto" className="min-w-0 text-body font-medium text-ink-1">
+            {deck.parent && <span className="font-normal text-ink-4">{deck.parent}::</span>}
+            {deck.name}
+          </span>
+        </FoldButton>
         <Pill mono caps tone={deck.new ? 'ok' : 'neutral'}>
           {t(deck.new ? 'ask.deck.newDeck' : 'ask.deck.existing')}
         </Pill>
@@ -61,8 +68,11 @@ export function DeckNotes({
           {!deck.new && ` · ${t('ask.deck.hasCards', { count: deck.existingCards })}`}
         </span>
       </div>
-      {deck.itemId && <DeckFields proposal={proposal} deck={{ ...deck, itemId: deck.itemId }} />}
-      {page.length > 0 && (
+      {!open && <Problems items={whole.flatMap((id) => effects.get(id) ?? [])} />}
+      {open && deck.itemId && (
+        <DeckFields proposal={proposal} deck={{ ...deck, itemId: deck.itemId }} />
+      )}
+      {open && page.length > 0 && (
         <Panel as="ul" clip="hidden" size="sm">
           {page.map((id) => {
             const [item, impact] = [items.get(id), effects.get(id)]
@@ -72,14 +82,16 @@ export function DeckNotes({
           })}
         </Panel>
       )}
-      <ShowMore
-        pages={{
-          rows: page,
-          total: shown.length,
-          more: shown.length > limit,
-          showMore: () => setLimit(limit + PAGE),
-        }}
-      />
+      {open && (
+        <ShowMore
+          pages={{
+            rows: page,
+            total: shown.length,
+            more: shown.length > limit,
+            showMore: () => setLimit(limit + PAGE),
+          }}
+        />
+      )}
     </section>
   )
 }

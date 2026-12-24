@@ -153,6 +153,7 @@ export const ja: Catalog = {
   'confirm.cancel': 'キャンセル',
 
   'error.failed': 'うまくいきませんでした。もう一度お試しください。',
+  'error.newerVersion': '新しいバージョンで作成されたものです。Keiko を更新してください。',
   'home.greeting':
     '{time, select, morning {おはようございます} afternoon {こんにちは} other {こんばんは}}{name, select, none {。} other {、{name}さん。}}',
   'home.greetingNight':
@@ -1935,6 +1936,7 @@ export const ja: Catalog = {
   'ask.deck.hasCards': '{count, plural, other {既存のカード#枚}}',
   'ask.deck.leaveOut': '{name}を除外',
   'ask.deck.putBack': '{name}を含める',
+  'ask.deck.failing': '{count, plural, other {# 件の変更を適用できません}}',
   'ask.note.removesCards': '{count, plural, other {カード#枚を削除}}',
   'ask.deck.summary':
     '{cards, plural, other {#枚のカード}} · {topics, plural, =0 {新しいトピックなし} other {新しいトピック#件}}{documents, plural, =0 {} other { · 資料#件}}',

@@ -158,6 +158,7 @@ export const ru: Catalog = {
   'confirm.cancel': 'Отмена',
 
   'error.failed': 'Не получилось. Попробуйте снова.',
+  'error.newerVersion': 'Обновите Keiko: это создано в более новой версии.',
   'home.greeting':
     '{time, select, morning {Доброе утро} afternoon {Добрый день} other {Добрый вечер}}{name, select, none {.} other {, {name}.}}',
   'home.greetingNight':
@@ -2022,6 +2023,8 @@ export const ru: Catalog = {
     '{count, plural, one {уже # карточка} few {уже # карточки} many {уже # карточек} other {уже # карточки}}',
   'ask.deck.leaveOut': 'Исключить {name}',
   'ask.deck.putBack': 'Включить {name}',
+  'ask.deck.failing':
+    '{count, plural, one {# изменение нельзя применить} few {# изменения нельзя применить} many {# изменений нельзя применить} other {# изменения нельзя применить}}',
   'ask.note.removesCards':
     '{count, plural, one {Удаляет # карточку} few {Удаляет # карточки} many {Удаляет # карточек} other {Удаляет # карточки}}',
   'ask.deck.summary':

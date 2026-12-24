@@ -31,8 +31,8 @@ export function PendingSection({
   const count = useProposalCount()
   const { chatId } = proposal.source
   return (
-    <ListRow as="section" className="flex shrink-0 flex-col gap-2.5 px-5 py-4">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ui text-ink-4">
+    <ListRow as="section" className="flex shrink-0 flex-col gap-2.5 px-5 pb-4">
+      <div className="sticky top-0 z-10 -mx-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line-soft bg-surface px-5 py-3 text-ui text-ink-4">
         {chatId && chat ? (
           <TextLink onClick={() => onOpenChat(chatId)}>
             <span dir="auto">{t('ask.fromChat', { title: chat.title ?? t('ask.aChat') })}</span>
@@ -50,6 +50,9 @@ export function PendingSection({
         <span>{format.ago(proposal.createdAt, Date.now())}</span>
         <span>·</span>
         <span>{count(proposal, impact)}</span>
+        <div className="ms-auto">
+          <ProposalActions proposal={proposal} impact={impact} />
+        </div>
       </div>
       {log ? (
         <CommandLog proposal={proposal} />
@@ -58,9 +61,6 @@ export function PendingSection({
       ) : (
         <ItemList proposal={proposal} impact={impact} onBrowse={onBrowse} className="gap-2.5" />
       )}
-      <div className="flex justify-end">
-        <ProposalActions proposal={proposal} impact={impact} />
-      </div>
     </ListRow>
   )
 }

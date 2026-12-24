@@ -153,6 +153,7 @@ export const ar: Catalog = {
   'confirm.cancel': 'إلغاء',
 
   'error.failed': 'لم ينجح ذلك. حاول مرة أخرى.',
+  'error.newerVersion': 'حدّث Keiko للقيام بذلك: أنشأه إصدار أحدث.',
   'home.greeting':
     '{time, select, morning {صباح الخير} afternoon {مساء الخير} other {مساء الخير}}{name, select, none {.} other {، {name}.}}',
   'home.greetingNight':
@@ -1966,6 +1967,8 @@ export const ar: Catalog = {
     '{count, plural, zero {لا بطاقات فيها} one {فيها بطاقة واحدة} two {فيها بطاقتان} few {فيها # بطاقات} many {فيها # بطاقة} other {فيها # بطاقة}}',
   'ask.deck.leaveOut': 'استبعاد {name}',
   'ask.deck.putBack': 'تضمين {name}',
+  'ask.deck.failing':
+    '{count, plural, zero {لا تغييرات متعذرة} one {تعذر تطبيق تغيير واحد} two {تعذر تطبيق تغييرين} few {تعذر تطبيق # تغييرات} many {تعذر تطبيق # تغييرًا} other {تعذر تطبيق # تغيير}}',
   'ask.note.removesCards':
     '{count, plural, zero {لا يزيل بطاقات} one {يزيل بطاقة واحدة} two {يزيل بطاقتين} few {يزيل # بطاقات} many {يزيل # بطاقة} other {يزيل # بطاقة}}',
   'ask.deck.summary':

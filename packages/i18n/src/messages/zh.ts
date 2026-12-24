@@ -145,6 +145,7 @@ export const zh: Catalog = {
   'confirm.cancel': '取消',
 
   'error.failed': '操作未成功，请重试。',
+  'error.newerVersion': '这是由较新版本创建的，请更新 Keiko。',
   'home.greeting':
     '{time, select, morning {早上好} afternoon {下午好} other {晚上好}}{name, select, none {。} other {，{name}。}}',
   'home.greetingNight': '{name, select, none {还在挑灯夜读呀？} other {{name}，还在挑灯夜读呀？}}',
@@ -1859,6 +1860,7 @@ export const zh: Catalog = {
   'ask.deck.hasCards': '{count, plural, other {已有 # 张卡片}}',
   'ask.deck.leaveOut': '排除 {name}',
   'ask.deck.putBack': '包含 {name}',
+  'ask.deck.failing': '{count, plural, other {# 项更改无法应用}}',
   'ask.note.removesCards': '{count, plural, other {移除 # 张卡片}}',
   'ask.deck.summary':
     '{cards, plural, other {# 张卡片}} · {topics, plural, =0 {没有新主题} other {# 个新主题}}{documents, plural, =0 {} other { · # 份文档}}',

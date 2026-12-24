@@ -158,6 +158,7 @@ export const it: Catalog = {
   'confirm.cancel': 'Annulla',
 
   'error.failed': 'Non ha funzionato. Riprova.',
+  'error.newerVersion': 'Aggiorna Keiko per farlo: è stato creato da una versione più recente.',
   'home.greeting':
     '{time, select, morning {Buongiorno} afternoon {Buon pomeriggio} other {Buonasera}}{name, select, none {.} other {, {name}.}}',
   'home.greetingNight':
@@ -1983,6 +1984,8 @@ export const it: Catalog = {
   'ask.deck.hasCards': '{count, plural, one {contiene # scheda} other {contiene # schede}}',
   'ask.deck.leaveOut': 'Escludi {name}',
   'ask.deck.putBack': 'Includi {name}',
+  'ask.deck.failing':
+    '{count, plural, one {# modifica non può essere applicata} other {# modifiche non possono essere applicate}}',
   'ask.note.removesCards': '{count, plural, one {Rimuove # scheda} other {Rimuove # schede}}',
   'ask.deck.summary':
     '{cards, plural, one {# scheda} other {# schede}} · {topics, plural, =0 {nessun nuovo argomento} one {# nuovo argomento} other {# nuovi argomenti}}{documents, plural, =0 {} one { · # documento} other { · # documenti}}',

@@ -150,6 +150,7 @@ export const ko: Catalog = {
   'confirm.cancel': '취소',
 
   'error.failed': '잘 되지 않았어요. 다시 시도하세요.',
+  'error.newerVersion': '최신 버전에서 만든 항목이에요. Keiko를 업데이트하세요.',
   'home.greeting':
     '{time, select, morning {좋은 아침이에요} afternoon {좋은 오후예요} other {좋은 저녁이에요}}{name, select, none {.} other {, {name}님.}}',
   'home.greetingNight':
@@ -1910,6 +1911,7 @@ export const ko: Catalog = {
   'ask.deck.hasCards': '{count, plural, other {기존 카드 #장}}',
   'ask.deck.leaveOut': '{name} 제외',
   'ask.deck.putBack': '{name} 포함',
+  'ask.deck.failing': '{count, plural, other {변경 사항 #개를 적용할 수 없어요}}',
   'ask.note.removesCards': '{count, plural, other {카드 #장 삭제}}',
   'ask.deck.summary':
     '{cards, plural, other {카드 #장}} · {topics, plural, =0 {새 주제 없음} other {새 주제 #개}}{documents, plural, =0 {} other { · 문서 #개}}',

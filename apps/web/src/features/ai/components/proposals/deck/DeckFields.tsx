@@ -23,6 +23,9 @@ export function DeckFields({
   const [name, setName] = useState(proposed)
   useEffect(() => setName(proposed), [proposed])
   const pending = proposal.status === 'pending'
+  const parentProposed = proposal.items.some(
+    (i) => params.parentId && (i.params as { deckId?: string } | null)?.deckId === params.parentId,
+  )
   const patch = (change: Record<string, string | null>) =>
     run('proposal.item.update', { proposalId: proposal.id, itemId: deck.itemId, patch: change })
   const rename = () => {
@@ -46,7 +49,7 @@ export function DeckFields({
         />
       </FormField>
       <FormField label={t('ask.deck.inside')} htmlFor={`${id}-parent`}>
-        {pending ? (
+        {pending && !parentProposed ? (
           <DeckSelect
             id={`${id}-parent`}
             value={params.parentId ?? null}

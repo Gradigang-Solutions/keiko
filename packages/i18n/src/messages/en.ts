@@ -180,6 +180,7 @@ export const en = {
   'confirm.cancel': 'Cancel',
 
   'error.failed': 'That didn’t work. Try again.',
+  'error.newerVersion': 'Update Keiko to do this: a newer version made it.',
 
   'home.greeting':
     '{time, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}{name, select, none {.} other {, {name}.}}',
@@ -2066,6 +2067,8 @@ export const en = {
   'ask.deck.hasCards': '{count, plural, one {has # card} other {has # cards}}',
   'ask.deck.leaveOut': 'Leave out {name}',
   'ask.deck.putBack': 'Include {name}',
+  'ask.deck.failing':
+    '{count, plural, one {# change can’t be applied} other {# changes can’t be applied}}',
   'ask.note.removesCards': '{count, plural, one {Removes # card} other {Removes # cards}}',
   'ask.deck.summary':
     '{cards, plural, one {# card} other {# cards}} · {topics, plural, =0 {no new topic} one {# new topic} other {# new topics}}{documents, plural, =0 {} one { · # document} other { · # documents}}',
