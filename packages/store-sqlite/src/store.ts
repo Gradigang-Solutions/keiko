@@ -217,6 +217,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     { hlc, dryRun = false, run }: { hlc?: string; dryRun?: boolean; run?: WriteRun },
   ) {
     const changes = new Map<string, RowChange>()
+    let stepped = new Map<string, RowChange>()
     const touched = new Set<TableName>()
     // One for the whole transaction: `derive` keeps what it read for it (the scheduling inputs).
     const derived = derivedWrites(touched)
@@ -225,6 +226,16 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
     const changeOf = (table: TableName, id: string, before: () => Row<TableName> | null) => {
       const key = `${table}\0${id}`
       let change = changes.get(key)
+      if (!stepped.has(key)) {
+        const was = change ? change.after : before()
+        stepped.set(key, {
+          table,
+          id,
+          before: was,
+          after: null,
+          hlc: isSynced(table) ? hlc! : null,
+        })
+      }
       if (!change) {
         change = { table, id, before: before(), after: null, hlc: isSynced(table) ? hlc! : null }
         changes.set(key, change)
@@ -286,7 +297,7 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
         // Written earlier in this transaction, then removed: gone, as a removal is.
         for (const id of ids) {
           const change = changes.get(`${table}\0${id}`)
-          if (change) change.after = null
+          if (change) changeOf(table, id, () => null).after = null
         }
         rows.removeMany(table, ids, isSynced(table) ? { hlc: hlc! } : undefined)
         if (isSynced(table)) noteHlc(hlc!)
@@ -296,6 +307,14 @@ export function openSqliteStore(db: SqliteDriver, options: SqliteStoreOptions = 
       },
       // Copies: a change is updated in place as its row is written again, and a caller keeps what it read.
       changes: () => real(changes.values()).map((change) => ({ ...change })),
+      step() {
+        const made = [...stepped].map(([key, change]) => ({
+          ...change,
+          after: changes.get(key)!.after,
+        }))
+        stepped = new Map()
+        return real(made)
+      },
     }
     const result = await inTransaction(async () => {
       const value = await fn(tx)

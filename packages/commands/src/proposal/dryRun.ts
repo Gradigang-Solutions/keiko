@@ -1,7 +1,6 @@
 import {
   redirectIds,
   returnedIdRedirects,
-  sameJson,
   type JsonValue,
   type PreviewChange,
   type ProposalItem,
@@ -50,15 +49,6 @@ function pinnedIds(
     }
   }
   return pinned
-}
-
-function changedSince(earlier: readonly RowChange[], latest: readonly RowChange[]): RowChange[] {
-  const then = new Map(earlier.map((change) => [`${change.table}\0${change.id}`, change.after]))
-  return latest.flatMap((change) => {
-    const key = `${change.table}\0${change.id}`
-    const before = then.has(key) ? then.get(key)! : change.before
-    return sameJson(before, change.after) ? [] : [{ ...change, before }]
-  })
 }
 
 export interface DraftCall {
@@ -134,7 +124,7 @@ export async function draftCall(
     const redirects = new Map<string, string>()
     const included = (earlier?.items ?? []).filter((item) => item.status === 'accepted')
     await replay(run, included, redirects)
-    const before = tx.changes()
+    tx.step()
     // Made exact on the library as the earlier items leave it: what's stored is what applies.
     const frozen = def.freeze ? await def.freeze(parsed, run.context(def)) : null
     const stored = (frozen?.params ?? params) as JsonValue
@@ -153,7 +143,7 @@ export async function draftCall(
     )
     if (brought.length > 0)
       throw new CommandError('failed', brought.map((problem) => problem.message).join('\n'))
-    const changes = changedSince(before, tx.changes())
+    const changes = tx.step()
     // An id it made that the call didn't choose is stored with it, so applying makes that one,
     // which later changes name, even once an edit changes what it's made from.
     const created = new Set(changes.filter((c) => c.before === null).map((c) => c.id))
@@ -178,7 +168,6 @@ export async function draftProposal(run: DryRun, proposal: ProposalRow): Promise
   await run.transact(async (tx) => {
     const redirects = new Map<string, string>()
     for (const item of ordered) {
-      const before = tx.changes()
       let error: string | null = null
       let rescheduled: DraftItem['rescheduled'] = null
       try {
@@ -198,7 +187,7 @@ export async function draftProposal(run: DryRun, proposal: ProposalRow): Promise
       }
       drafts.set(item.itemId, {
         itemId: item.itemId,
-        changes: previewOf(changedSince(before, tx.changes())),
+        changes: previewOf(tx.step()),
         error,
         rescheduled,
       })

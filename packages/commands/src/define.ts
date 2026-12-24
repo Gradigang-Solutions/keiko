@@ -65,7 +65,7 @@ export interface LongRun {
 }
 
 /** Reads see the run's own writes; the derived tables follow at commit. */
-export type CommandStore = Omit<Transaction, 'changes'>
+export type CommandStore = Omit<Transaction, 'changes' | 'step'>
 
 export interface HistoryStep {
   runId: string
