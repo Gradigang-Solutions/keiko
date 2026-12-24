@@ -86,7 +86,7 @@ export const dueInDays = (view: StudyView, due: number) => daysBetween(view.toda
 export async function summarize(card: CardRow, read: CardsRead): Promise<CardSummary> {
   const { view } = read
   const state = view.states.get(card.id) ?? null
-  const { noteType, front, back, aboveLine, answer } = await read.contentOf(card)
+  const { noteType, front, back, addedAbove, answer } = await read.contentOf(card)
   const due = state && state.state !== 'new' ? view.dueOf(card.id) : null
   return {
     id: card.id,
@@ -100,7 +100,7 @@ export async function summarize(card: CardRow, read: CardsRead): Promise<CardSum
     deckPath: deckPath(view.decks, card.deckId),
     front,
     back,
-    above: aboveLine,
+    above: addedAbove,
     answer,
     tags: card.tags,
     flag: card.flag,

@@ -1,4 +1,5 @@
 import {
+  mediaNamesIn,
   plainLine,
   renderCard,
   type CardRow,
@@ -19,7 +20,15 @@ interface CardContent extends Omit<RenderedCard, 'question'> {
   text: string
 }
 
-const none = { front: '', back: '', aboveLine: null, answer: '', media: [], text: '' }
+const none = {
+  front: '',
+  back: '',
+  aboveLine: null,
+  addedAbove: null,
+  answer: '',
+  media: [],
+  text: '',
+}
 
 function textsOf(noteType: NoteType, note: NoteRow): { name: string; text: string }[] {
   return noteType.fields.map((field) => ({
@@ -33,6 +42,7 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
   const notes = new Map<string, Promise<NoteRow | undefined>>()
   const types = new Map<string, Promise<NoteType | undefined>>()
   const texts = new Map<string, Promise<{ name: string; text: string }[]>>()
+  const files = new Map<string, Promise<ReadonlyMap<string, readonly string[]>>>()
   const noteOf = (id: string) => {
     if (!notes.has(id)) notes.set(id, store.get('notes', id))
     return notes.get(id)!
@@ -70,6 +80,16 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
         : [],
     )
   }
+  const filesOf = (card: CardRow): Promise<ReadonlyMap<string, readonly string[]>> => {
+    if (!files.has(card.noteId))
+      files.set(
+        card.noteId,
+        sourcesOf(card).then(
+          (sources) => new Map([...sources].map(([name, text]) => [name, [...mediaNamesIn(text)]])),
+        ),
+      )
+    return files.get(card.noteId)!
+  }
   const contentOf = async (card: CardRow): Promise<CardContent> => {
     const note = await noteOf(card.noteId)
     const noteType = note ? await typeOf(note.noteTypeId) : undefined
@@ -87,5 +107,5 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
   }
   const questionOf = async (card: CardRow): Promise<string> =>
     plainLine((await contentOf(card)).front)
-  return Object.assign(contentOf, { textOf, fieldsOf, sourcesOf, questionOf })
+  return Object.assign(contentOf, { textOf, fieldsOf, sourcesOf, filesOf, questionOf })
 }

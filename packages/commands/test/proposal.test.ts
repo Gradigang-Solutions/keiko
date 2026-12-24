@@ -150,6 +150,25 @@ describe('proposal', () => {
     expect(noteIdIn(await run('note_create', { ...note, proposalId }))).toBe(first)
   })
 
+  test('a retried create names its note when an earlier change no longer applies', async () => {
+    const { bus, ids } = await seededApp()
+    const edit = { noteId: ids.notes.krebs, fields: { Back: '3 NADH' } }
+    const edited = await mcpTools().run(bus, 'note_update', edit)
+    const create = {
+      proposalId: /proposal (\S+),/.exec(edited.content)![1]!,
+      deckId: ids.decks.chemistry,
+      noteTypeId: 'basic',
+      fields: { Front: 'What is the symbol of iron?', Back: 'Fe' },
+      tags: [],
+      retryId: 'a',
+    }
+    const first = await mcpTools().run(bus, 'note_create', create)
+    expect(first.content).toContain('It returns')
+    await bus.execute('card.delete', { cardIds: [ids.cards.krebs] }, { confirmed: true })
+
+    expect((await mcpTools().run(bus, 'note_create', create)).content).toContain('It returns')
+  })
+
   test('a retried bulk change reports what it holds, not what its query finds now', async () => {
     const { bus, ids } = await seededApp()
     const flag = { query: 'tag:biology::cell', flag: 'red', retryId: 'a' }

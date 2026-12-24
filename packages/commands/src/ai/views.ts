@@ -55,8 +55,7 @@ export const faceText = (html: string, max: number) => clip(markedText(html), ma
 
 export function aboveAnswer(front: string, above: string | null): string {
   const text = markedText(above ?? '')
-  const question = markedText(front)
-  return text.startsWith(question) ? text.slice(question.length).trim() : text
+  return text === markedText(front) ? '' : text
 }
 
 export function firstRows<T>(rows: readonly T[]): { rows: T[]; more?: number } {

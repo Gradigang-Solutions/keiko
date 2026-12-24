@@ -128,6 +128,29 @@ describe('note', () => {
       })
   })
 
+  test('an edit isn’t refused for cloze syntax the note held before it added a card', async () => {
+    const { bus, ids } = await seededApp()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Optional',
+      fields: [{ name: 'Word' }, { name: 'Add' }, { name: 'Extra' }],
+      templates: [
+        { name: 'C1', front: '{{Word}}', back: 'z' },
+        { name: 'C2', front: '{{#Add}}{{Word}}{{/Add}}', back: '{{Extra}}' },
+      ],
+    })
+    const fields = { Word: 'a', Extra: '{{c1::x}}' }
+    const note = { deckId: ids.decks.chemistry, noteTypeId, fields, tags: [] }
+    const { noteId } = await bus.execute('note.create', note)
+
+    expect(await bus.call('mcp', 'note.update', { noteId, fields: { Add: 'y' } })).toMatchObject({
+      status: 'proposed',
+    })
+    expect(await bus.call('mcp', 'note.create', note)).toMatchObject({ status: 'proposed' })
+    await expect(
+      bus.call('mcp', 'note.create', { ...note, fields: { ...fields, Add: 'y' } }),
+    ).rejects.toThrow(/C2/)
+  })
+
   test('a note type’s templates decide its cards: one per template whose front shows something', async () => {
     const app = createTestApp()
     const deckId = await deckOf(app)

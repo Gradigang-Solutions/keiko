@@ -5,7 +5,6 @@ import {
   flagColors,
   hex,
   matchesSearch,
-  mediaNamesIn,
   newPositions,
   parseSearch,
   ratings as ratingOrder,
@@ -90,9 +89,6 @@ function presetNames(view: StudyView) {
 const noFields: ReadonlyMap<string, string> = new Map()
 const noFiles: ReadonlyMap<string, readonly string[]> = new Map()
 
-const filesIn = (sources: ReadonlyMap<string, string>) =>
-  new Map([...sources].map(([name, source]) => [name, [...mediaNamesIn(source)]]))
-
 const storedItems: ProposalItems = async (proposal) => proposal.items
 
 type ProposalItems = (proposal: ProposalRow) => Promise<readonly ProposalItem[]>
@@ -129,7 +125,7 @@ export async function searchCards(
   contents: {
     textOf: (card: CardRow) => Promise<string>
     fieldsOf: (card: CardRow) => Promise<ReadonlyMap<string, string>>
-    sourcesOf: (card: CardRow) => Promise<ReadonlyMap<string, string>>
+    filesOf: (card: CardRow) => Promise<ReadonlyMap<string, readonly string[]>>
   },
   query: string,
   options: { proposalItems?: ProposalItems } = {},
@@ -160,8 +156,7 @@ export async function searchCards(
       noteType: type?.name ?? '',
       noteTypeId: type?.id ?? '',
       fields: kinds.has('field') ? await contents.fieldsOf(card) : noFields,
-      files:
-        kinds.has('text') || kinds.has('field') ? filesIn(await contents.sourcesOf(card)) : noFiles,
+      files: kinds.has('text') || kinds.has('field') ? await contents.filesOf(card) : noFiles,
       statuses: statusesOf(view, card),
       flag: card.flag === null ? 0 : flagColors.indexOf(card.flag) + 1,
       ...(presetOf ? { preset: presetOf(card.deckId) } : {}),

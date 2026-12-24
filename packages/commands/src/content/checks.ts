@@ -20,6 +20,7 @@ export interface NoteProblem {
   code: 'unclosed' | 'cloze'
   message: string
   subject: string
+  hidden?: true
 }
 
 type Shape = Pick<NoteType, 'fields' | 'templates'>
@@ -54,6 +55,9 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
   const noteType = note && !note.deleted ? await noteTypeOf(read, note.noteTypeId) : undefined
   if (!note || !noteType) return []
   if (noteType.kind === 'cloze') return unclosedIn(noteType, note.fields)
+  const holding = noteType.fields.filter((field) =>
+    CLOZE_SYNTAX.test(withoutCode(note.fields[field.id] ?? '', field.format)),
+  )
   const found = new Map<string, NoteProblem>()
   for (const { slot } of await cardsOfNote(read, noteId)) {
     const template = templateOf(noteType, slot)?.template
@@ -69,9 +73,8 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
     })
     if (!CLOZE_SYNTAX.test(question + back)) continue
     const shown = [...templateFieldNames(template.front), ...templateFieldNames(template.back)]
-    for (const field of fieldsNamed(noteType, shown)) {
-      if (found.has(field.id)) continue
-      if (!CLOZE_SYNTAX.test(withoutCode(note.fields[field.id] ?? '', field.format))) continue
+    for (const field of holding) {
+      if (found.has(field.id) || !shown.includes(field.name)) continue
       found.set(field.id, {
         code: 'cloze',
         message: `${template.name}: cloze deletions only work in a cloze note type.`,
@@ -79,5 +82,8 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
       })
     }
   }
-  return [...found.values()]
+  return holding.map(
+    (field) =>
+      found.get(field.id) ?? { code: 'cloze', message: '', subject: field.id, hidden: true },
+  )
 }

@@ -71,6 +71,13 @@ export interface DraftCall {
   changes: RowChange[]
 }
 
+export interface ItemOfRequest {
+  proposalId: string
+  item: ProposalItem
+  earlier: ProposalItem[]
+  needed: ProposalItem[]
+}
+
 async function replay(
   run: DryRun,
   items: readonly ProposalItem[],
@@ -98,16 +105,17 @@ async function replay(
 
 export async function draftedAgain(
   run: DryRun,
-  earlier: readonly ProposalItem[],
-  item: ProposalItem,
+  { item, earlier, needed }: Pick<ItemOfRequest, 'item' | 'earlier' | 'needed'>,
 ): Promise<{ made?: unknown }> {
-  try {
-    const { result: made } = await run.transact(() => replay(run, [...earlier, item], new Map()))
-    return made === undefined ? {} : { made }
-  } catch (error) {
-    if (!(error instanceof CommandError)) throw error
-    return {}
+  for (const before of [earlier, needed]) {
+    try {
+      const made = await run.transact(() => replay(run, [...before, item], new Map()))
+      return made.result === undefined ? {} : { made: made.result }
+    } catch (error) {
+      if (!(error instanceof CommandError)) throw error
+    }
   }
+  return {}
 }
 
 /** Previewed on top of the proposal's earlier included items, so it can build on them. */
@@ -139,7 +147,9 @@ export async function draftCall(
     const made = await run.invoke(def, redirected)
     const after = check ? await check(redirected, made, tx) : []
     const brought = after.filter(
-      (problem) => !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
+      (problem) =>
+        !problem.hidden &&
+        !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
     )
     if (brought.length > 0)
       throw new CommandError('failed', brought.map((problem) => problem.message).join('\n'))

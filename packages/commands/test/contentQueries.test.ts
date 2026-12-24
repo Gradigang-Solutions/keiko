@@ -318,6 +318,29 @@ describe('content queries', () => {
     expect(await read('card_get', { cardId: ids.cards.krebs })).not.toHaveProperty('aboveAnswer')
   })
 
+  test('the text above the answer line is read whole when it only begins like the question', async () => {
+    const { bus, ids } = await seededApp()
+    const aboveOf = async (name: string, back: string) => {
+      const { noteTypeId } = await bus.execute('noteType.create', {
+        name,
+        fields: [{ name: 'Word' }, { name: 'Form' }, { name: 'Note' }],
+        templates: [{ name: 'Card 1', front: '{{Word}}', back }],
+      })
+      const { cardIds } = await bus.execute('note.create', {
+        deckId: ids.decks.chemistry,
+        noteTypeId,
+        fields: { Word: 'run', Form: 'running', Note: 'gerund' },
+        tags: [],
+      })
+      const { content } = await mcpTools().run(bus, 'card_get', { cardId: cardIds[0] })
+      return JSON.parse(content).aboveAnswer
+    }
+
+    expect(await aboveOf('Form', '{{Form}}<hr id=answer>{{Note}}')).toBe('running')
+    expect(await aboveOf('Both', '{{FrontSide}} {{Form}}<hr id=answer>{{Note}}')).toBe('running')
+    expect(await aboveOf('Repeated', '{{Word}}<hr id=answer>{{Note}}')).toBeUndefined()
+  })
+
   test('search finds a card by the files its fields name, apart from its text', async () => {
     const { bus, ids } = await seededApp()
     const { noteTypeId } = await bus.execute('noteType.create', {

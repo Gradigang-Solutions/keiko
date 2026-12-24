@@ -15,6 +15,7 @@ import {
   utf8Length,
 } from '@keiko/core'
 import { z } from 'zod'
+import type { ItemOfRequest } from './dryRun.ts'
 import { faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
@@ -99,12 +100,6 @@ export interface ProposedChange {
  */
 const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
 
-export interface ItemOfRequest {
-  proposalId: string
-  item: ProposalItem
-  earlier: ProposalItem[]
-}
-
 export async function itemOfRequest(
   read: ReadTables,
   requestId: string,
@@ -114,11 +109,14 @@ export async function itemOfRequest(
     const at = proposal.items.findIndex((item) => item.requestId === requestId)
     if (at < 0) continue
     const item = proposal.items[at]!
-    const needed = new Set(requirementsOf(proposal, item.itemId))
-    const earlier = proposal.items
-      .slice(0, at)
-      .filter((other) => other.status === 'accepted' || needed.has(other))
-    return { proposalId: proposal.id, item, earlier }
+    const required = new Set(requirementsOf(proposal, item.itemId))
+    const before = proposal.items.slice(0, at)
+    return {
+      proposalId: proposal.id,
+      item,
+      earlier: before.filter((other) => other.status === 'accepted' || required.has(other)),
+      needed: before.filter((other) => required.has(other)),
+    }
   }
   return null
 }

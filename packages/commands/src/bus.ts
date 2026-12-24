@@ -38,13 +38,14 @@ import {
   type QueryId,
   type QueryMap,
 } from './registry.ts'
-import { heldBy, itemOfRequest, writeProposal, type ItemOfRequest } from './proposal/commands.ts'
+import { heldBy, itemOfRequest, writeProposal } from './proposal/commands.ts'
 import {
   draftCall,
   draftedAgain,
   draftProposal,
   previewOf,
   type DryRun,
+  type ItemOfRequest,
 } from './proposal/dryRun.ts'
 import { createSettingsReader } from './settings/read.ts'
 import { validateParams } from './validate.ts'
@@ -502,14 +503,15 @@ export function createBus(options: BusOptions): Bus {
       throw new CommandError('failed', `${def.id} can't be proposed`)
     }
     const current = newRun(actor, execute)
-    const proposedAlready = async ({ proposalId, item, earlier }: ItemOfRequest) => {
+    const proposedAlready = async (already: ItemOfRequest) => {
+      const { proposalId, item } = already
       const summary = heldBy(item, params)
       return {
         result: {
           proposalId,
           itemId: item.itemId,
           ...(summary ? { summary } : {}),
-          ...(await draftedAgain(dryRunOf(current), earlier, item)),
+          ...(await draftedAgain(dryRunOf(current), already)),
         },
         changes: [],
         runId: current.runId,

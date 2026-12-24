@@ -16,8 +16,8 @@ async function cardText(ctx: CommandContext, cardId: string) {
   const card = await ctx.store.get('cards', cardId)
   if (!card || card.deleted) throw await noCard(ctx.store, cardId)
   const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
-  const { front, aboveLine, answer } = await cardContents(ctx.store, decks)(card)
-  const back = [aboveAnswer(front, aboveLine), markedText(answer)].filter(Boolean).join(' ')
+  const { front, addedAbove, answer } = await cardContents(ctx.store, decks)(card)
+  const back = [aboveAnswer(front, addedAbove), markedText(answer)].filter(Boolean).join(' ')
   return { card, title: plainLine(front), front: line(markedText(front)), back: line(back) }
 }
 
