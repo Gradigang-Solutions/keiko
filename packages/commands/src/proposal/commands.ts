@@ -17,6 +17,7 @@ import {
 import { z } from 'zod'
 import { refuseReused } from './batch.ts'
 import type { ItemOfRequest } from './dryRun.ts'
+import { withoutReplacedFiles } from './replacedFiles.ts'
 import { clip, faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
@@ -488,7 +489,8 @@ const proposalApply = defineCommand({
     // All or nothing: a failing item fails the whole apply. Later items follow ids an earlier
     // create resolved differently (a deck that already existed).
     const redirects = new Map<string, string>()
-    for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
+    const accepted = proposal.items.filter((i) => i.status === 'accepted')
+    for (const item of withoutReplacedFiles(accepted)) {
       // Items come from synced data: check each is still something the AI may propose.
       const command = ctx.commands.get(item.commandId)
       if (command && command.ai !== 'propose') {
@@ -820,6 +822,24 @@ const proposalGet = defineQuery({
   }),
 })
 
+const LISTED_NAMES = 5
+
+function madeBy(items: readonly ProposalItem[]) {
+  const names = (commandId: string) =>
+    items.flatMap((item) => {
+      const { name, parentId } = item.params as { name?: unknown; parentId?: unknown }
+      return item.commandId === commandId && !parentId && typeof name === 'string' ? [name] : []
+    })
+  const newDecks = names('deck.create').slice(0, LISTED_NAMES)
+  const newNoteTypes = names('noteType.create').slice(0, LISTED_NAMES)
+  const notes = items.filter((item) => item.commandId === 'note.create').length
+  return {
+    ...(newDecks.length > 0 ? { newDecks } : {}),
+    ...(newNoteTypes.length > 0 ? { newNoteTypes } : {}),
+    ...(notes > 0 ? { notes } : {}),
+  }
+}
+
 const proposalList = defineQuery({
   id: 'proposal.list',
   title: 'Pending proposals',
@@ -835,6 +855,7 @@ const proposalList = defineQuery({
         ...proposal,
         items: items.length,
         accepted: items.filter((item) => item.status === 'accepted').length,
+        ...madeBy(items),
       }))
     const sorted = rows.toSorted((a, b) => b.createdAt - a.createdAt || compareIds(a.id, b.id))
     if (!asksPage(params)) return sorted

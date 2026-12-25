@@ -4,6 +4,7 @@ const LINK_MS = 15 * 60_000
 const PURPOSE = 'cardPreview'
 const PER_PAGE = 2
 const MAX_TOKEN = 8192
+const LAYOUT = 'Not checked here: only an open page tells what a card cuts off'
 
 export interface Previews {
   url: string
@@ -89,6 +90,7 @@ export async function previewCards(
         back,
       })),
       problems,
+      ...(pages.length > 0 ? { layout: LAYOUT } : {}),
       ...(moreProblems ? { moreProblems } : {}),
       cardsRead,
       ...(cardsChecked ? { cardsChecked } : {}),
@@ -99,7 +101,7 @@ export async function previewCards(
     const how =
       pages.length === 0
         ? 'No card to show.'
-        : `Each page shows ${PER_PAGE} cards as they are when it loads: reload it after your next changes. The links work for 15 minutes. A side that cuts something off says so in red above it. In a browser, wait for body[data-ready]. From a shell: npx -y playwright screenshot --full-page --viewport-size=1720,1000 --wait-for-selector='body[data-ready]' '<page>' cards.png (once: npx -y playwright install chromium). Without a browser, go by the texts and problems, and give the user the links. Whoever has a link can read its cards.`
+        : `Each page shows ${PER_PAGE} cards as they are when it loads: reload it after your next changes. The links work for 15 minutes. What a side cuts off is said in red above it. In a browser, wait for body[data-ready]. From a shell: npx -y playwright screenshot --full-page --viewport-size=1720,1000 --wait-for-selector='body[data-ready]' '<page>' cards.png (once: npx -y playwright install chromium). Without a browser, go by the texts and problems, and give the user the links. Whoever has a link can read its cards.`
     return { content: `${JSON.stringify(answer)}\n${how}` }
   } catch (error) {
     if (!(error instanceof CommandError)) throw error

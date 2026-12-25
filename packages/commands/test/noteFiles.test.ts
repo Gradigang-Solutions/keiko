@@ -153,6 +153,28 @@ describe('images a note brings', () => {
     expect(await media()).toEqual({})
   })
 
+  test('an image replaced before it was accepted is not added, unless something else shows it', async () => {
+    const { bus, batch, media, front } = await library()
+    const { proposalId, result } = await batch(
+      [basic('![](same.png)'), basic('![](old.png)'), basic('![](shared.png)')],
+      [file('same.png'), file('old.png', 'b'), file('shared.png', 'c')],
+    )
+    const [same, other, shared] = result.noteIds as [string, string, string]
+    await batch([basic('Also ![](shared.png)')], [], { proposalId })
+    await batch(
+      [
+        { noteId: same, fields: { Front: '![](same.png)' } },
+        { noteId: other, fields: { Front: '![](new.png)' } },
+        { noteId: shared, fields: { Front: 'No image' } },
+      ],
+      [file('same.png', 'd'), file('new.png', 'e')],
+      { proposalId },
+    )
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await media()).toEqual({ 'same.png': 'd', 'new.png': 'e', 'shared.png': 'c' })
+    expect([await front(same), await front(other)]).toEqual(['![](same.png)', '![](new.png)'])
+  })
+
   test('a name matches however its accents are written, and missing images are told', async () => {
     const { bus, batch, media } = await library()
     const { proposalId, result } = await batch(

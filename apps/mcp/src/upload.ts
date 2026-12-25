@@ -66,7 +66,7 @@ curl -sS --data-binary @notes.zip -o reply.json '${url}'; head -c 800 reply.json
 
 - notes.json holds what note_batch_write takes: { "deck": "Europe::France", "noteTypeId", "tags", "notes": [{ "fields": {…}, "deck" }] }. Decks not there yet are made. Send it alone, or
 - a zip of notes.json and the images its fields (![](map.png), or <img src="map.png"> in HTML) or its note type's templates name, 200 MB at most.
-Images are PNG, JPEG, GIF, WebP, AVIF or SVG (without script), 10 MB each, with no space, bracket, quote or slash in their names. "images": [{ "name", "url" }] adds some from the web. A note with a "noteId" corrects that note, pending ones too: give only the fields that change, and no image again.
+Images are PNG, JPEG, GIF, WebP, AVIF or SVG (without script), 10 MB each, with no space, bracket, quote or slash in their names. About 1000 pixels wide is sharp on a card, however tall. "images": [{ "name", "url" }] adds some from the web. A note with a "noteId" corrects that note, pending ones too: give only the fields that change, and no image again unless you replace it: name the new one in its field, under the same name or another.
 The reply is JSON: what was proposed, then noteIds in the order sent (keep them for corrections), or every problem. After a refusal, fix the notes and send them to the same link; sending the same ones again proposes nothing twice. Another batch needs another link. Whoever has the link can propose notes for this user: don't publish it.`
 }
 
