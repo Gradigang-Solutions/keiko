@@ -1942,6 +1942,7 @@ export const ko: Catalog = {
   'preview.closed': '이 제안은 거절되었거나 철회되었습니다.',
   'preview.empty': '이 카드는 더 이상 없습니다.',
   'preview.failed': '카드를 불러올 수 없습니다.',
+  'preview.cutOff': '카드 가장자리에서 잘림: {what}',
   'connect.title': '앱을 Keiko에 연결',
   'connect.titleApp': '{app}을(를) Keiko에 연결',
   'connect.loading': '잠시만요…',

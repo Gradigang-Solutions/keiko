@@ -2011,6 +2011,7 @@ export const es: Catalog = {
   'preview.closed': 'Esta propuesta se rechazó o se retiró.',
   'preview.empty': 'Estas tarjetas ya no existen.',
   'preview.failed': 'No se pudieron cargar las tarjetas.',
+  'preview.cutOff': 'Cortado en el borde de la tarjeta: {what}',
   'connect.title': 'Conectar una app a Keiko',
   'connect.titleApp': 'Conectar {app} a Keiko',
   'connect.loading': 'Un momento…',

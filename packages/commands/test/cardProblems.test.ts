@@ -177,15 +177,16 @@ describe('problems told with a change', () => {
 
   test('what the template reference shows works', async () => {
     const { made, note } = await library()
+    const { largeImage, ...templates } = TEMPLATE_EXAMPLES
     const { problems, ...reference } = await made('noteType.create', {
       name: 'Reference',
       fields: [{ name: 'Name' }, { name: 'Extra' }, { name: 'Path', format: 'html' }],
-      templates: Object.entries(TEMPLATE_EXAMPLES).map(([name, front]) => ({
+      templates: Object.entries(templates).map(([name, front]) => ({
         name,
         front: `{{Name}}${front}`,
         back: '{{FrontSide}}<hr id=answer>{{Extra}}',
       })),
-      css: '.card { font-size: 20px } .nightMode .place { color: white }',
+      css: `.card { font-size: 20px } .nightMode .place { color: white } ${largeImage}`,
     })
     expect(reference).toHaveProperty('noteTypeId')
     expect(problems).toBeUndefined()

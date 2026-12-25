@@ -2000,6 +2000,7 @@ export const ar: Catalog = {
   'preview.closed': 'رُفض هذا الاقتراح أو سُحب.',
   'preview.empty': 'لم تعد هذه البطاقات موجودة.',
   'preview.failed': 'تعذّر تحميل البطاقات.',
+  'preview.cutOff': 'مقصوص عند حافة البطاقة: {what}',
   'connect.title': 'ربط تطبيق بـ Keiko',
   'connect.titleApp': 'ربط {app} بـ Keiko',
   'connect.loading': 'لحظة…',

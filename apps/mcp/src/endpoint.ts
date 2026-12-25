@@ -13,7 +13,8 @@ import {
   type StandardSchemaWithJSON,
 } from '@modelcontextprotocol/server'
 import { internet, type ImageNet } from './addresses.ts'
-import { addressedImages, type ImageFiles } from './images.ts'
+import { addressedImages, type ImageFiles, type SentImage } from './images.ts'
+import { rememberedSizes } from './imageSize.ts'
 import type { McpLibraries } from './libraries.ts'
 import { createPreviewPage, previewCards, previewTool, type Previews } from './preview.ts'
 import { BUSY, createLink, createUploads, uploadTool, type Uploads } from './upload.ts'
@@ -101,7 +102,15 @@ export function createMcpEndpoint(options: {
   uploads?: Uploads<McpCaller>
   previews?: Previews
 }) {
-  const { libraries, files, uploads, previews, net = internet } = options
+  const { libraries, uploads, previews, net = internet } = options
+  const sizes = rememberedSizes()
+  const files = options.files && {
+    ...options.files,
+    async store(userId: string, images: readonly SentImage[]) {
+      await options.files!.store(userId, images)
+      sizes.keep(userId, images)
+    },
+  }
   const tools = mcpTools({ include })
 
   async function runTool(caller: McpCaller, name: string, input: unknown, own?: McpCallOptions) {
@@ -229,6 +238,7 @@ export function createMcpEndpoint(options: {
             { userId, clientId: caller.clientId ?? '' },
             input,
             libraryOf(caller),
+            sizes.of(userId),
           )
           return {
             content: [{ type: 'text' as const, text: outcome.content }],

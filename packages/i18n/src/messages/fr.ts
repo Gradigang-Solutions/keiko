@@ -2034,6 +2034,7 @@ export const fr: Catalog = {
   'preview.closed': 'Cette proposition a été refusée ou retirée.',
   'preview.empty': 'Ces cartes n’existent plus.',
   'preview.failed': 'Impossible de charger les cartes.',
+  'preview.cutOff': 'Coupé au bord de la carte : {what}',
   'connect.title': 'Connecter une app à Keiko',
   'connect.titleApp': 'Connecter {app} à Keiko',
   'connect.loading': 'Un instant…',

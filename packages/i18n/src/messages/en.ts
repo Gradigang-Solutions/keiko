@@ -35,6 +35,7 @@ export const en = {
   'preview.closed': 'This proposal was rejected or withdrawn.',
   'preview.empty': 'These cards no longer exist.',
   'preview.failed': 'The cards couldn’t be loaded.',
+  'preview.cutOff': 'Cut off at the card’s edge: {what}',
   'connect.title': 'Connect an app to Keiko',
   'connect.titleApp': 'Connect {app} to Keiko',
   'connect.loading': 'One moment…',
