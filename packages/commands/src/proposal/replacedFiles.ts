@@ -1,6 +1,6 @@
-import type { JsonValue, ProposalItem } from '@keiko/core'
+import { mediaNamesIn, type JsonValue, type ProposalItem } from '@keiko/core'
 import type { NoteFile } from '../content/files.ts'
-import { isNameMadeFor } from '../content/media.ts'
+import { sourceNameOf } from '../content/media.ts'
 
 interface NoteParams {
   noteId?: string
@@ -13,41 +13,81 @@ const paramsOf = (item: ProposalItem) => (item.params ?? {}) as unknown as NoteP
 const writesNote = ({ commandId }: ProposalItem) =>
   commandId === 'note.create' || commandId === 'note.update'
 
-function textsLeft(items: readonly ProposalItem[]): string[] {
+const MOVES_FIELDS = /^(?:noteType\.field\.\w+|note\.type\.set)$/
+
+function stringsIn(value: JsonValue): string[] {
+  if (typeof value === 'string') return [value]
+  if (value === null || typeof value !== 'object') return []
+  return Object.values(value).flatMap((part) => stringsIn(part as JsonValue))
+}
+
+const namesIn = (texts: readonly string[]) =>
+  new Set(
+    texts.flatMap((text) =>
+      [...mediaNamesIn(text), ...text.split(/[\s"'()<>[\]\\]+/)].map((name) =>
+        name.normalize('NFC'),
+      ),
+    ),
+  )
+
+interface Shown {
+  names: Set<string>
+  replaced: Set<string>
+}
+
+function shownBy(items: readonly ProposalItem[]): Shown[] {
   const later = new Map<string, Set<string>>()
   return items
     .toReversed()
     .map((item) => {
-      if (!writesNote(item)) return JSON.stringify(item.params).normalize('NFC')
+      if (MOVES_FIELDS.test(item.commandId)) later.clear()
+      if (!writesNote(item))
+        return { names: namesIn(stringsIn(item.params)), replaced: new Set<string>() }
       const { noteId, fields = {} } = paramsOf(item)
-      const written = (noteId && later.get(noteId)) || new Set<string>()
-      const left = Object.entries(fields).filter(([name]) => !written.has(name.toLowerCase()))
-      if (noteId)
-        later.set(
-          noteId,
-          new Set([...written, ...Object.keys(fields).map((name) => name.toLowerCase())]),
+      const rewritten = (noteId && later.get(noteId)) || new Set<string>()
+      const texts = Object.entries(fields).map(
+        ([name, text]) => [name.trim().toLowerCase(), text] as const,
+      )
+      const pick = (isRewritten: boolean) =>
+        namesIn(
+          texts.filter(([name]) => rewritten.has(name) === isRewritten).map(([, text]) => text),
         )
-      return left.map(([, text]) => text.normalize('NFC')).join('\n')
+      const shown = { names: pick(false), replaced: pick(true) }
+      if (noteId) later.set(noteId, new Set([...rewritten, ...texts.map(([name]) => name)]))
+      return shown
     })
     .toReversed()
 }
 
-const wordsIn = (text: string) => text.split(/[\s"'()<>[\]\\]+/)
-
 export function withoutReplacedFiles(items: readonly ProposalItem[]): ProposalItem[] {
-  const texts = textsLeft(items)
-  const needed = ({ name, hash }: NoteFile) =>
-    texts.some((text, i) => {
-      const own = writesNote(items[i]!)
-        ? paramsOf(items[i]!).files?.find((file) => file.name === name)
-        : undefined
-      if (own && own.hash !== hash) return false
-      return text.includes(name) || wordsIn(text).some((word) => isNameMadeFor(word, name))
-    })
+  if (!items.some((item) => item.commandId === 'note.update')) return [...items]
+  const shown = shownBy(items)
+  const users = new Map<string, Set<number>>()
+  for (const [i, { names }] of shown.entries())
+    for (const name of names)
+      for (const known of [name, sourceNameOf(name)])
+        if (known !== null) users.set(known, (users.get(known) ?? new Set()).add(i))
+  const filesOf = items.map(
+    (item) =>
+      new Map(
+        (writesNote(item) ? (paramsOf(item).files ?? []) : []).map(({ name, hash }) => [
+          name,
+          hash,
+        ]),
+      ),
+  )
+  const needs = new Map<string, Set<string | undefined>>()
+  for (const [name, at] of users)
+    needs.set(name, new Set([...at].map((i) => filesOf[i]!.get(name))))
+  const isReplaced = (at: number, { name, hash }: NoteFile) => {
+    const { names, replaced } = shown[at]!
+    const others = needs.get(name)
+    return replaced.has(name) && !names.has(name) && !others?.has(undefined) && !others?.has(hash)
+  }
   return items.map((item, at) => {
     const { files } = paramsOf(item)
     if (!writesNote(item) || !files) return item
-    const kept = files.filter((file) => texts[at]!.includes(file.name) || needed(file))
+    const kept = files.filter((file) => !isReplaced(at, file))
     return kept.length === files.length
       ? item
       : {

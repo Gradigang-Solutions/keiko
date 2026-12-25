@@ -24,6 +24,11 @@ export function isNameMadeFor(name: string, sourceName: string): boolean {
   )
 }
 
+export function sourceNameOf(name: string): string | null {
+  const [stem, extension] = split(name)
+  return /-[0-9a-f]{8}$/.test(stem) ? `${stem.slice(0, -9)}${extension}` : null
+}
+
 export async function hasMedia(read: ReadTables, name: string): Promise<boolean> {
   for (const known of new Set([name, name.normalize('NFC')])) {
     const row = await read.get('media', mediaId(known))

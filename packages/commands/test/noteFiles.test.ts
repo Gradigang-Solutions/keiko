@@ -175,6 +175,59 @@ describe('images a note brings', () => {
     expect([await front(same), await front(other)]).toEqual(['![](same.png)', '![](new.png)'])
   })
 
+  test('an image joins its note however the note writes its name', async () => {
+    const { bus, batch, media } = await library()
+    const { proposalId } = await batch(
+      [basic('![](S%C3%A3o_Paulo.png)'), basic('<img src="AT&amp;T.png">')],
+      [file('S\u00e3o_Paulo.png'), file('AT&T.png', 'b')],
+    )
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await media()).toEqual({ 'S\u00e3o_Paulo.png': 'a', 'AT&T.png': 'b' })
+  })
+
+  test('an image sent for a name its note already shows joins it', async () => {
+    const { bus, batch, media } = await library()
+    const flag = basic('![](flag.png)')
+    const { proposalId, result } = await batch([flag], [])
+    expect(result).toMatchObject({ missingImages: ['flag.png'] })
+
+    const sent = await batch(
+      [{ noteId: result.noteIds[0], fields: { Front: '![](flag.png)' } }],
+      [file('flag.png')],
+      { proposalId },
+    )
+    expect(sent.result).toMatchObject({ changed: 1, unchanged: 0 })
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await media()).toEqual({ 'flag.png': 'a' })
+  })
+
+  test('an image stays when its field was renamed before another took the name', async () => {
+    const { bus, batch, media } = await library()
+    const made = await bus.call('mcp', 'noteType.create', {
+      name: 'Place',
+      fields: [{ name: 'Name' }, { name: 'Image' }],
+      templates: [{ name: 'Card', front: '{{Name}}', back: '{{Image}}' }],
+    })
+    if (made.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = made
+    const { noteTypeId } = made.result as { noteTypeId: string }
+    const { result } = await batch(
+      [{ noteTypeId, fields: { Name: 'France', Image: '![](map.png)' } }],
+      [file('map.png')],
+      { proposalId },
+    )
+    const change = { noteTypeId, field: 'Image', name: 'Map' }
+    await bus.call('mcp', 'noteType.field.rename', change, { proposalId })
+    await bus.call('mcp', 'noteType.field.add', { noteTypeId, name: 'Image' }, { proposalId })
+    await batch(
+      [{ noteId: result.noteIds[0], fields: { Image: '![](flag.png)' } }],
+      [file('flag.png', 'b')],
+      { proposalId },
+    )
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await media()).toEqual({ 'map.png': 'a', 'flag.png': 'b' })
+  })
+
   test('a name matches however its accents are written, and missing images are told', async () => {
     const { bus, batch, media } = await library()
     const { proposalId, result } = await batch(

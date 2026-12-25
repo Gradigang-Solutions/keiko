@@ -96,7 +96,10 @@ async function correction(
   const note = await requireNote(read, noteId)
   const noteType = await requireNoteType(read, note.noteTypeId)
   const values = await asKept(read, valuesById(noteType, fields), files)
-  const same = Object.entries(values).every(([id, value]) => (note.fields[id] ?? '') === value)
+  const held = await Promise.all(files.map(({ name, hash }) => mediaNameFor(read, name, hash)))
+  const same =
+    held.every((file) => file.held) &&
+    Object.entries(values).every(([id, value]) => (note.fields[id] ?? '') === value)
   return { noteType, params: same ? null : { noteId, fields, ...withFiles(files) } }
 }
 
