@@ -34,7 +34,10 @@ export function DeckNotes({
   const [chosen, setChosen] = useState<boolean | null>(null)
   const open = chosen ?? (uncheckedOnly || startsOpen(proposal.items))
   const notes = [...deck.added, ...deck.corrected]
-  const whole = [...(deck.itemId ? [deck.itemId] : []), ...notes]
+  const whole = [
+    ...(deck.itemId ? [deck.itemId] : []),
+    ...notes.flatMap((id) => [id, ...(effects.get(id)?.merged ?? [])]),
+  ]
   const included = whole.filter((id) => items.get(id)?.status === 'accepted').length
   const shown = uncheckedOnly ? notes.filter((id) => items.get(id)?.status === 'rejected') : notes
   if (uncheckedOnly && shown.length === 0) return null

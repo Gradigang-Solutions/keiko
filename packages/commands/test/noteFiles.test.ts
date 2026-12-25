@@ -91,7 +91,6 @@ describe('images a note brings', () => {
     expect(items.map((item) => item.note?.files)).toEqual([
       { 'map.png': 'a'.repeat(64) },
       { 'map-bbbbbbbb.png': 'b'.repeat(64) },
-      { 'map.png': 'a'.repeat(64) },
     ])
     expect(ids).toBeDefined()
   })

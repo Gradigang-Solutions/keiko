@@ -37,6 +37,32 @@ describe('the upload link', () => {
     expect(await proposals()).toHaveLength(1)
   })
 
+  test('a pending note is corrected without its image again', async () => {
+    const { link, send, written, proposals } = await uploading()
+    const made = await send(
+      (await link()).token,
+      zip([
+        { name: 'notes.json', data: written(note('![](map.png)')) },
+        { name: 'map.png', data: png('map') },
+      ]),
+    )
+    const { proposalId, noteIds } = made as unknown as { proposalId: string; noteIds: string[] }
+    const { token } = await link({ proposalId })
+    const corrected = await send(
+      token,
+      JSON.stringify({ notes: [{ noteId: noteIds[0], fields: { Back: 'Europe' } }] }),
+    )
+    expect(corrected).toMatchObject({ status: 200, proposalId, changed: 1 })
+    expect(corrected['missingImages']).toBeUndefined()
+    expect(await proposals()).toHaveLength(1)
+    const again = await send(
+      (await link({ proposalId })).token,
+      written(note('![](map.png) again')),
+    )
+    expect(again).toMatchObject({ status: 200, added: 1 })
+    expect(again['missingImages']).toBeUndefined()
+  })
+
   test('a zip brings notes and images, whatever folder or system made it', async () => {
     const { link, send, deck, stored, proposals } = await uploading()
     const { token } = await link()

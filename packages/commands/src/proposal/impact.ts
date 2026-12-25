@@ -34,6 +34,7 @@ import { deckSections } from './decks.ts'
 import { CommandError } from '../errors.ts'
 import { cardEdits } from './changed.ts'
 import { currentItems } from './commands.ts'
+import { mergedImpacts } from './merged.ts'
 import { studyView } from '../review/queries.ts'
 
 /** Past it, a count (and Browse) says the rest. */
@@ -72,6 +73,7 @@ export interface ItemImpact {
   itemId: string
   commandId: string
   status: ProposalItem['status']
+  merged: string[]
   kind: ImpactKind
   creates: TableName | null
   topic: string | null
@@ -567,6 +569,7 @@ const proposalImpactGet = defineQuery({
         itemId: item.itemId,
         commandId: item.commandId,
         status: item.status,
+        merged: [],
         kind,
         creates: description.creates ?? null,
         topic: text?.topic ?? material?.topic ?? created,
@@ -595,14 +598,20 @@ const proposalImpactGet = defineQuery({
     }
     const cards = new Set(items.flatMap((item) => item.cards.lines.map((line) => line.cardId)))
     const split = splitOf(proposal, items)
+    const shown = mergedImpacts(proposal.items, items)
+    const listed = new Set(shown.map((item) => item.itemId))
+    const decksShown = split ? [] : await deckSections(ctx, proposal, items, decks)
     return {
       proposal: stored,
       status: proposal.status,
       split,
-      decks: split ? [] : await deckSections(ctx, proposal, items, decks),
+      decks: decksShown.map((deck) => ({
+        ...deck,
+        corrected: deck.corrected.filter((id) => listed.has(id)),
+      })),
       deck: await deckOf(ctx, proposal, items, decks),
       cards: Math.max(cards.size, ...items.map((item) => item.cards.total)),
-      items,
+      items: shown,
     }
   },
 })

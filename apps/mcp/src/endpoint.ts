@@ -54,6 +54,7 @@ This connection is to ${ownerOf(account)}: every tool reads and proposes in that
 Changing the library:
 - Every command that changes something is not applied: it becomes a proposed change the user reviews in Keiko and accepts or rejects. Say what you proposed; don't present it as done.
 - Changes that belong together go into one proposal: pass the proposalId your first change returned to the next ones. They build on each other: to propose a deck and its cards, choose the deck's id, use it for the cards, and propose them into the same proposal. One the user has applied or rejected takes no more changes: start another. Withdraw a proposal the user no longer wants (proposal_withdraw).
+- To revise what is still pending, never start over: send only what changes, with the same proposalId. Its notes, note types and images are there to correct and use as if applied: noteType_field_add and noteType_update for the cards' look, then note_batch_write or an upload with each noteId and the fields that change. The user sees the result, not each step.
 - More than a few notes, new or corrected, go in one call: note_batch_write takes hundreds, with images at web addresses. When you can run code, have a script make the notes and images and send them to a link (note_upload_create) instead of writing them out.
 
 ${WRITING_RULES}

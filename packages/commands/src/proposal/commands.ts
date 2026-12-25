@@ -552,7 +552,7 @@ const proposalWithdraw = defineCommand({
         throw new CommandError('forbidden', `Proposal ${proposalId} isn't yours to withdraw`)
       }
     }
-    if (proposal.status === 'discarded') return
+    if (proposal.status === 'discarded') return { withdrawn: proposalId }
     if (proposal.status === 'applied') {
       throw new CommandError('failed', `Proposal ${proposalId} was already applied`)
     }
@@ -562,6 +562,7 @@ const proposalWithdraw = defineCommand({
       closedAt: ctx.clock.now(),
       withdrawn: true,
     })
+    return { withdrawn: proposalId }
   },
 })
 
