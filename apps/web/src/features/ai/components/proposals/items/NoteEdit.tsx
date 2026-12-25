@@ -1,28 +1,32 @@
-import type { ProposalItem, ProposalRow } from '@keiko/core'
+import type { ProposalRow } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { fieldsProposed } from '../../../lib/fieldsProposed'
+import type { ItemImpact } from '../../../lib/types'
 
 export function NoteEdit({
   proposal,
-  item,
+  impact,
   onDone,
 }: {
   proposal: ProposalRow
-  item: ProposalItem
+  impact: ItemImpact
   onDone: () => void
 }) {
   const t = useT()
   const { bus } = useDevice()
-  const initial = ((item.params as Record<string, unknown>)['fields'] ?? {}) as Record<
-    string,
-    string
-  >
-  const [fields, setFields] = useState(initial)
+  const proposed = fieldsProposed(proposal, impact)
+  const [fields, setFields] = useState(proposed.fields)
   useOpenWork(true)
+  const save = async () => {
+    for (const { itemId, patch } of proposed.edited(fields))
+      await bus.execute('proposal.item.update', { proposalId: proposal.id, itemId, patch })
+    onDone()
+  }
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
       {Object.entries(fields).map(([name, value]) => (
@@ -43,16 +47,7 @@ export function NoteEdit({
         </Button>
         <Button
           size="sm"
-          onClick={() =>
-            void bus
-              .execute('proposal.item.update', {
-                proposalId: proposal.id,
-                itemId: item.itemId,
-                patch: { fields },
-              })
-              .then(onDone)
-              .catch((error: unknown) => reportFailure(t, error))
-          }
+          onClick={() => void save().catch((error: unknown) => reportFailure(t, error))}
         >
           {t('editor.save')}
         </Button>

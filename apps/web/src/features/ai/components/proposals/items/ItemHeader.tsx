@@ -40,7 +40,7 @@ export function ItemHeader({
         </Button>
       )}
       {proposal.status === 'pending' && (
-        <Button variant="outline" size="xs" onClick={() => toggle(item)}>
+        <Button variant="outline" size="xs" onClick={() => toggle(impact)}>
           {rejected ? <Check /> : <X />}
           {t(rejected ? 'ask.include' : 'ask.reject')}
         </Button>

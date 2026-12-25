@@ -42,10 +42,9 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
       </PanelHeader>
       <ul className="flex flex-col border-b border-line-soft">
         {split
-          .order(proposal.items)
+          .order(impact.items)
           .slice(0, SHOWN)
           .map((item) => {
-            const effect = impact.items.find((entry) => entry.itemId === item.itemId)
             return (
               <ListRow
                 as="li"
@@ -61,10 +60,10 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
                   aria-label={t(item.status === 'accepted' ? 'ask.reject' : 'ask.include')}
                   onCheckedChange={() => toggle(item)}
                 />
-                {effect && <KindTag item={effect} role={split.role(item.itemId)} />}
+                <KindTag item={item} role={split.role(item.itemId)} />
                 <NoteField
-                  files={effect?.note?.files}
-                  source={title(effect)}
+                  files={item.note?.files}
+                  source={title(item)}
                   size="lead"
                   tone="strong"
                   className="line-clamp-1 min-w-0 [&_img]:max-h-8"
@@ -72,9 +71,9 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
               </ListRow>
             )
           })}
-        {proposal.items.length > SHOWN && (
+        {impact.items.length > SHOWN && (
           <ListRow as="li" className="px-4 py-2 text-ui text-ink-4">
-            {t('ask.moreChanges', { count: proposal.items.length - SHOWN })}
+            {t('ask.moreChanges', { count: impact.items.length - SHOWN })}
           </ListRow>
         )}
       </ul>

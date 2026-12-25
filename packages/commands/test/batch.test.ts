@@ -63,6 +63,77 @@ describe('note.batch.write', () => {
     ).toBeGreaterThan(0)
   })
 
+  test('corrections to what a proposal makes show in it, and apply with it', async () => {
+    const { bus, store, batch, ids } = await library()
+    const typed = await bus.call('mcp', 'noteType.create', {
+      name: 'Painting',
+      fields: [{ name: 'Title' }, { name: 'Artist' }],
+      templates: [{ name: 'Artist', front: '{{Title}}', back: '{{Artist}}' }],
+    })
+    if (typed.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = typed
+    const { noteTypeId } = typed.result as { noteTypeId: string }
+    const written = await batch(
+      {
+        deck: 'Art',
+        noteTypeId,
+        notes: [
+          { fields: { Title: 'Guernica', Artist: 'Picaso' } },
+          { fields: { Title: 'Olympia', Artist: 'Manet' } },
+        ],
+      },
+      { proposalId },
+    )
+    const [guernica, olympia] = written.result.noteIds as [string, string]
+    await bus.call('mcp', 'noteType.field.add', { noteTypeId, name: 'Museum' }, { proposalId })
+    await batch(
+      {
+        notes: [
+          { noteId: guernica, fields: { Artist: 'Picasso', Museum: 'Reina Sofía' } },
+          { noteId: ids.notes.krebs, fields: { Front: 'Changed' } },
+        ],
+      },
+      { proposalId },
+    )
+
+    const seen = async () => {
+      const impact = await bus.query('proposal.impact.get', { proposalId })
+      const of = (id: string) => {
+        const item = impact.proposal.items.find(
+          ({ commandId, params }) =>
+            commandId === 'note.create' && (params as { noteId: string }).noteId === id,
+        )!
+        return impact.items.find(({ itemId }) => itemId === item.itemId)!
+      }
+      return { impact, of }
+    }
+    const { impact, of } = await seen()
+    expect(impact.items.map(({ commandId }) => commandId)).toEqual([
+      'noteType.create',
+      'deck.create',
+      'note.create',
+      'note.create',
+      'note.update',
+    ])
+    expect(of(guernica).note!.after).toEqual(['Guernica', 'Picasso', 'Reina Sofía'])
+    expect(of(guernica).merged).toHaveLength(1)
+    expect(of(olympia).merged).toEqual([])
+    expect(impact.decks.find(({ name }) => name === 'Art')).toMatchObject({
+      cards: 2,
+      corrected: [],
+    })
+
+    const whole = { proposalId, itemIds: [of(guernica).itemId, ...of(guernica).merged] }
+    await bus.execute('proposal.item.reject', whole)
+    const left = await seen()
+    expect(left.of(guernica)).toMatchObject({ status: 'rejected', merged: whole.itemIds.slice(1) })
+    await bus.execute('proposal.item.accept', whole)
+    await bus.execute('proposal.apply', { proposalId })
+    const note = (await store.get('notes', guernica))!
+    expect(Object.values(note.fields)).toEqual(['Guernica', 'Picasso', 'Reina Sofía'])
+    expect((await seen()).of(guernica).note!.after).toEqual(['Guernica', 'Picasso', 'Reina Sofía'])
+  })
+
   test('a long proposal is read briefly, a page of the size asked for', async () => {
     const { bus, batch } = await library()
     const { proposalId } = await batch({
@@ -597,13 +668,13 @@ describe('a batch and the deck proposed for it', () => {
     expect(closed.issues).toEqual([])
   })
 
-  test('a correction to a note of the same proposal shows under its deck', async () => {
+  test('a correction to a note of the same proposal is part of that note', async () => {
     const { batch, proposalId, into, decks } = await proposing('Birds')
     const { result } = await batch(into, { proposalId })
     await batch({ notes: [{ noteId: result.noteIds[0], fields: { Back: 'B' } }] }, { proposalId })
 
     expect((await decks()).map((deck) => [deck.added.length, deck.corrected.length])).toEqual([
-      [2, 1],
+      [2, 0],
     ])
   })
 

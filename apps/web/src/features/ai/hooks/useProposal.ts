@@ -1,9 +1,9 @@
-import type { ProposalItem, ProposalRow } from '@keiko/core'
+import type { ProposalRow } from '@keiko/core'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import { metaLine } from '@/shared/lib/metaLine'
-import type { DeckImpact, DeckSection, Impact } from '../lib/types'
+import type { DeckImpact, DeckSection, Impact, ItemImpact } from '../lib/types'
 
 const notesOf = (deck: DeckSection) => [...deck.added, ...deck.corrected]
 
@@ -36,7 +36,7 @@ export function useProposalCount() {
           ])
         : impact && impact.cards > 0
           ? t('ask.contextCards', { count: impact.cards })
-          : t('ask.changes', { count: proposal.items.length })
+          : t('ask.changes', { count: impact?.items.length ?? proposal.items.length })
 }
 
 export function useDeckSummary() {
@@ -51,9 +51,9 @@ export function useDeckSummary() {
 
 export function useToggle(proposalId: string) {
   const run = useRun()
-  return (item: { itemId: string; status: ProposalItem['status'] }) =>
+  return (item: Pick<ItemImpact, 'itemId' | 'status' | 'merged'>) =>
     run(item.status === 'accepted' ? 'proposal.item.reject' : 'proposal.item.accept', {
       proposalId,
-      itemId: item.itemId,
+      itemIds: [item.itemId, ...item.merged],
     })
 }

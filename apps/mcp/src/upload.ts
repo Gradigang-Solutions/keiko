@@ -61,11 +61,13 @@ export function createLink(
     ...(dryRun === true ? { dryRun } : {}),
   }
   const url = `${uploads.url}/${uploads.issue({ ...link, purpose: PURPOSE }, LINK_MS)}`
-  return `Send it one of these within 15 minutes, with no sign-in:
-- notes.json, holding what note_batch_write takes ({ "deck": "Europe::France", "noteTypeId", "tags", "notes": [{ "fields": {…}, "deck" }] }; decks not there yet are made): curl -sS --data-binary @notes.json '${url}'
-- a zip of notes.json and the images its fields (![](map.png), or <img src="map.png"> in HTML) or its note type's templates name, 200 MB at most: curl -sS --data-binary @notes.zip '${url}'
-Images are PNG, JPEG, GIF, WebP, AVIF or SVG (without script), 10 MB each, with no space, bracket, quote or slash in their names. A note with a "noteId" corrects that note, and "images": [{ "name", "url" }] adds some from the web.
-The reply is JSON: what was proposed, or every problem. After a refusal, fix the notes and send them to the same link; sending the same ones again proposes nothing twice. Another batch needs another link. The link lets whoever has it propose notes for this user: keep it out of files and logs.`
+  return `Send notes to this link within 15 minutes, with no sign-in:
+curl -sS --data-binary @notes.zip -o reply.json '${url}'; head -c 800 reply.json
+
+- notes.json holds what note_batch_write takes: { "deck": "Europe::France", "noteTypeId", "tags", "notes": [{ "fields": {…}, "deck" }] }. Decks not there yet are made. Send it alone, or
+- a zip of notes.json and the images its fields (![](map.png), or <img src="map.png"> in HTML) or its note type's templates name, 200 MB at most.
+Images are PNG, JPEG, GIF, WebP, AVIF or SVG (without script), 10 MB each, with no space, bracket, quote or slash in their names. "images": [{ "name", "url" }] adds some from the web. A note with a "noteId" corrects that note, pending ones too: give only the fields that change, and no image again.
+The reply is JSON: what was proposed, then noteIds in the order sent (keep them for corrections), or every problem. After a refusal, fix the notes and send them to the same link; sending the same ones again proposes nothing twice. Another batch needs another link. Whoever has the link can propose notes for this user: don't publish it.`
 }
 
 export const BUSY = 'Another batch with images is running: send this one once it has answered'
@@ -155,11 +157,13 @@ function answered({ outcome, refusal, content }: McpOutcome): Response {
     })
   if (!outcome || outcome.status === 'done') return json(400, { error: content, problems: [] })
   const { status, result, ...rest } = outcome
+  const { noteIds, ...counts } = result as { noteIds?: unknown }
   return json(200, {
     ...(status === 'checked' ? { checked: true } : { proposed: !('closed' in rest) }),
     ...rest,
     ...('itemId' in rest ? { itemId: undefined, firstItemId: rest.itemId } : {}),
-    ...(result as object),
+    ...counts,
+    ...(noteIds === undefined ? {} : { noteIds }),
   })
 }
 

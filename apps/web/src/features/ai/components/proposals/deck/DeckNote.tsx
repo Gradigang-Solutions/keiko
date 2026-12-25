@@ -31,7 +31,7 @@ export function DeckNote({
   if (editing)
     return (
       <ListRow as="li">
-        <NoteEdit proposal={proposal} item={item} onDone={() => setEditing(false)} />
+        <NoteEdit proposal={proposal} impact={impact} onDone={() => setEditing(false)} />
       </ListRow>
     )
   return (
@@ -40,7 +40,7 @@ export function DeckNote({
         checked={!rejected}
         disabled={!pending}
         aria-label={t(rejected ? 'ask.include' : 'ask.reject')}
-        onCheckedChange={() => toggle(item)}
+        onCheckedChange={() => toggle(impact)}
         className="mt-1"
       />
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1', rejected && 'opacity-50')}>

@@ -23,14 +23,14 @@ export function ItemList({
         item: proposal.items.find((entry) => entry.itemId === effect.itemId),
         effect,
       }))
-    : split.order(proposal.items).map((item) => ({
-        item,
-        effect: impact.items.find((entry) => entry.itemId === item.itemId),
+    : split.order(impact.items).map((effect) => ({
+        item: proposal.items.find((entry) => entry.itemId === effect.itemId),
+        effect,
       }))
   return (
     <ol className={cn('flex flex-col', className)}>
       {pairs.map(({ item, effect }, i) =>
-        item && effect ? (
+        item ? (
           <ItemView
             key={item.itemId}
             proposal={proposal}
