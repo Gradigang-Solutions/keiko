@@ -66,6 +66,10 @@ const deckList = defineQuery({
       rootId: entityId
         .optional()
         .describe('One deck alone, with its subdecks: a deck_list result cut short reads on here.'),
+      topLevel: z
+        .boolean()
+        .optional()
+        .describe('Leaves the subdecks out; the figures still include them.'),
       today: z
         .boolean()
         .optional()
@@ -147,7 +151,8 @@ const deckList = defineQuery({
     const top = root ? [root] : decks.filter((deck) => deck.parentId === null)
     const sort = params.sort ?? 'name'
     const nodes = async (rows: DeckRow[]): Promise<DeckNode[]> => {
-      const built = await Promise.all(rows.map(node))
+      const whole = await Promise.all(rows.map(node))
+      const built = params.topLevel ? whole.map((deck) => ({ ...deck, children: [] })) : whole
       if (!params.today && sort !== 'due') return built
       const today = await todayQueues(
         ctx,

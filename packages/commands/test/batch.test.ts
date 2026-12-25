@@ -63,6 +63,23 @@ describe('note.batch.write', () => {
     ).toBeGreaterThan(0)
   })
 
+  test('an agent sees at a glance what each proposal makes, and its top-level decks', async () => {
+    const { bus, batch } = await library()
+    const { proposalId } = await batch({
+      deck: 'Europe::France',
+      noteTypeId: 'basic',
+      notes: [basic('Bretagne?')],
+    })
+    expect(await bus.query('proposal.list', {})).toMatchObject([{ newDecks: ['Europe'], notes: 1 }])
+    await bus.execute('proposal.apply', { proposalId })
+    const { content } = await mcpTools().run(bus, 'deck_list', { topLevel: true }, 'Claude')
+    expect(JSON.parse(content)).toMatchObject([
+      { path: 'Biology', cards: 3 },
+      { path: 'Chemistry' },
+      { path: 'Europe', cards: 1 },
+    ])
+  })
+
   test('corrections to what a proposal makes show in it, and apply with it', async () => {
     const { bus, store, batch, ids } = await library()
     const typed = await bus.call('mcp', 'noteType.create', {

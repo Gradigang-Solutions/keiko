@@ -12,5 +12,5 @@ export const TEMPLATE_REFERENCE = `Templates are HTML with Anki's syntax:
 - Drawings are inline SVG, shapes and text only (no defs, use, image or gradients). A field can fill an attribute if its format is html: ${TEMPLATE_EXAMPLES.drawing}
 - A file of the library shows with <img src="name">, never with url().
 - Style with classes and css: ids are renamed, and <style> and scripts removed. Dark mode adds the class nightMode to .card itself: .card.nightMode { … }, .nightMode .place { … }. Most colours are fitted to it already (see colors).
-- Cards are read on a phone, about 316 pixels wide, and what goes past the sides is cut off (no negative margins): size drawings with viewBox, not width. ${TEMPLATE_EXAMPLES.largeImage} shows images as large as a card allows. In card_preview, @media and vw follow the browser's window instead.
+- Cards are read on a phone, about 316 pixels wide, and what goes past the sides is cut off (no negative margins): size drawings with viewBox, not width. ${TEMPLATE_EXAMPLES.largeImage} shows images as large as a card allows. In card_preview, @media, vw and vh follow the browser's window instead.
 Look at the result with card_preview when you have it.`

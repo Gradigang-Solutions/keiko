@@ -27,7 +27,7 @@ interface Entry {
 }
 
 /** Params that page, order or add to a list, or pick a subtree, rather than narrow it. */
-const PAGING_KEYS = new Set(['limit', 'cursor', 'rootId', 'sort', 'today'])
+const PAGING_KEYS = new Set(['limit', 'cursor', 'rootId', 'sort', 'today', 'topLevel'])
 
 function readOnOf(schema: z.ZodType | undefined): ReadOn {
   const inner = schema instanceof z.ZodOptional ? (schema.unwrap() as z.ZodType) : schema
