@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { MEDIA_NAME, MEDIA_NAME_MAX, type JsonValue } from '@keiko/core'
 import { AddressError, fetchAddress, type ImageNet } from './addresses.ts'
+import { imageSize } from './imageSize.ts'
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 export const MAX_BATCH_BYTES = 200 * 1024 * 1024
@@ -11,6 +12,7 @@ export interface SentImage {
   name: string
   hash: string
   size: number
+  pixels: [width: number, height: number] | null
   bytes(): Promise<Uint8Array>
 }
 
@@ -108,6 +110,7 @@ export const sentImage = (name: string, bytes: Uint8Array): SentImage => ({
   name,
   hash: createHash('sha256').update(bytes).digest('hex'),
   size: bytes.length,
+  pixels: imageSize(bytes),
   bytes: async () => bytes,
 })
 

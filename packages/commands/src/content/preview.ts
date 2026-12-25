@@ -42,6 +42,10 @@ const MAX_NOTES = 20
 const MAX_CARDS = 5000
 const TEXT = 500
 
+const imageSizes = z.record(z.string(), z.tuple([z.number(), z.number()]))
+
+export type ImageSizes = z.output<typeof imageSizes>
+
 /** @public Named in the declarations emitted for what returns it. */
 export interface PreviewCard {
   noteId: string
@@ -86,6 +90,7 @@ const schema = z
       .array(z.object({ noteId: entityId, card: z.string() }))
       .max(SHOWN)
       .optional(),
+    imageSizes: imageSizes.optional(),
   })
   .refine((p) => p.proposalId || p.deckId || p.noteIds || p.query !== undefined || p.picked, {
     message: 'Give a proposalId, a deckId, noteIds or a query',
@@ -209,10 +214,50 @@ function bothWays(found: readonly Candidate[], shown: readonly Candidate[], room
   return picked
 }
 
+async function extremes(
+  read: ReadTables,
+  found: readonly Candidate[],
+  sizes: ImageSizes,
+): Promise<Candidate[]> {
+  if (Object.keys(sizes).length === 0) return []
+  const known = new Map(
+    (await read.all('media')).flatMap((row) => {
+      const size = row.deleted ? undefined : sizes[row.blobId]
+      return size ? [[row.name.normalize('NFC'), size] as const] : []
+    }),
+  )
+  const images = found.flatMap((candidate) => {
+    const { note, noteType, row } = candidate
+    const { template } = templateOf(noteType, row.slot)!
+    const used = new Set(templateFieldNames(`${template.front}${template.back}`))
+    const text = noteType.fields
+      .flatMap(({ id, name }) => (used.has(name) ? [note.fields[id] ?? ''] : []))
+      .join('\n')
+    return [...mediaNamesIn(text)].flatMap((name) => {
+      const size = known.get(name.normalize('NFC'))
+      return size ? [{ candidate, size, drawn: /\.svg$/i.test(name) }] : []
+    })
+  })
+  type Image = (typeof images)[number]
+  const most = (from: readonly Image[], of: (size: Image['size']) => number) =>
+    from.length === 0
+      ? []
+      : [from.reduce((best, next) => (of(next.size) > of(best.size) ? next : best)).candidate]
+  return [
+    ...most(images, ([width, height]) => width / height),
+    ...most(images, ([width, height]) => height / width),
+    ...most(
+      images.filter(({ drawn }) => !drawn),
+      ([width, height]) => -width * height,
+    ),
+  ]
+}
+
 function chosen(
   found: readonly Candidate[],
   problems: readonly CardProblem[],
   everyNote: boolean,
+  shapes: readonly Candidate[],
 ): Candidate[] {
   if (found.length <= SHOWN) return [...found]
   const groups = [
@@ -238,7 +283,12 @@ function chosen(
   const unique = (...cards: (Candidate | undefined)[]) => [
     ...new Set(cards.filter((card) => card !== undefined)),
   ]
-  const first = groups.map((group) => group[0])
+  const first = groups.map((group, i) => {
+    const { note } = shapes[i % shapes.length] ?? {}
+    return group.find((candidate) => candidate.note === note) ?? group[0]
+  })
+  const seen = new Set(first.map((candidate) => candidate?.note))
+  const unseen = shapes.filter(({ note }) => !seen.has(note))
   if (everyNote) {
     const picked = unique(...first, ...wrong).slice(0, SHOWN)
     const shown = new Set(picked.map(({ note }) => note.id))
@@ -252,7 +302,11 @@ function chosen(
     base.length <= SHOWN
       ? base
       : unique(...unique(...wrong).slice(0, SHOWN / 2), ...first).slice(0, SHOWN)
-  return unique(...kept, ...bothWays(found, kept, SHOWN - kept.length), ...longest).slice(0, SHOWN)
+  const shaped = unique(...kept, ...unseen).slice(0, SHOWN)
+  return unique(...shaped, ...bothWays(found, shaped, SHOWN - shaped.length), ...longest).slice(
+    0,
+    SHOWN,
+  )
 }
 
 const FONT_FACE = /@font-face\s*\{[^{}]*\}/gi
@@ -381,7 +435,15 @@ async function preview(
     return error ? [{ problem: `${item?.commandId} (${itemId}) can't be applied: ${error}` }] : []
   })
   return {
-    cards: await drawn(read, chosen(found, problems, params.noteIds !== undefined)),
+    cards: await drawn(
+      read,
+      chosen(
+        found,
+        problems,
+        params.noteIds !== undefined,
+        await extremes(read, found, params.imageSizes ?? {}),
+      ),
+    ),
     problems: [...failed.slice(0, SHOWN), ...problems],
     ...cut,
     ...(notFound.length > 0 ? { notFound } : {}),

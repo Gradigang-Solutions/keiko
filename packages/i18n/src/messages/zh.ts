@@ -1891,6 +1891,7 @@ export const zh: Catalog = {
   'preview.closed': '此提议已被拒绝或撤回。',
   'preview.empty': '这些卡片已不存在。',
   'preview.failed': '无法加载卡片。',
+  'preview.cutOff': '在卡片边缘被截断：{what}',
   'connect.title': '将应用连接到 Keiko',
   'connect.titleApp': '将 {app} 连接到 Keiko',
   'connect.loading': '请稍候…',

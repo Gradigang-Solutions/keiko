@@ -8,12 +8,12 @@ import { useCardPreview } from '../hooks/useCardPreview'
 
 export function ShownCards() {
   const t = useT()
-  const state = useCardPreview()
+  const { state, cut } = useCardPreview()
   if (state.step === 'loading') return null
   if (state.step !== 'cards')
     return <p className="text-lead text-ink-2">{t(`preview.${state.step}`)}</p>
   return state.cards.map((card, i) => (
-    <CardBlock key={`${i}/${card.card}`} shown={card} scope={`preview-${i}`} />
+    <CardBlock key={`${i}/${card.card}`} shown={card} scope={`preview-${i}`} cut={cut} />
   ))
 }
 
@@ -35,7 +35,15 @@ function facesOf(
   }
 }
 
-function CardBlock({ shown, scope }: { shown: ShownCard; scope: string }) {
+function CardBlock({
+  shown,
+  scope,
+  cut,
+}: {
+  shown: ShownCard
+  scope: string
+  cut: ReadonlyMap<string, string[]>
+}) {
   const t = useT()
   const playLabel = t('card.playSound')
   const { card, face, files } = shown
@@ -53,24 +61,35 @@ function CardBlock({ shown, scope }: { shown: ShownCard; scope: string }) {
         {faces &&
           SCREENS.map(({ mode, theme }) => (
             <ThemeContext.Provider key={mode} value={mode}>
-              {[false, true].map((revealed) => (
-                <div
-                  key={String(revealed)}
-                  data-theme={mode}
-                  style={{ ...cssVariables(theme), colorScheme: mode }}
-                  className="flex w-[390px] max-w-full contain-paint flex-col rounded-2xl bg-paper p-3 text-ink-1 *:flex-1"
-                >
-                  <CardPaper phone>
-                    <CardSides
-                      faces={faces}
-                      revealed={revealed}
-                      phone
-                      scope={scope}
-                      platform="mobile"
-                    />
-                  </CardPaper>
-                </div>
-              ))}
+              {[false, true].map((revealed) => {
+                const screen = `${scope}/${mode}/${revealed ? 'back' : 'front'}`
+                const lost = cut.get(screen) ?? []
+                return (
+                  <div key={String(revealed)} className="flex w-[390px] max-w-full flex-col gap-1">
+                    {lost.length > 0 && (
+                      <p className="text-ui text-red">
+                        {t('preview.cutOff', { what: lost.join(', ') })}
+                      </p>
+                    )}
+                    <div
+                      data-screen={screen}
+                      data-theme={mode}
+                      style={{ ...cssVariables(theme), colorScheme: mode }}
+                      className="flex flex-1 contain-paint flex-col rounded-2xl bg-paper p-3 text-ink-1 *:flex-1"
+                    >
+                      <CardPaper phone>
+                        <CardSides
+                          faces={faces}
+                          revealed={revealed}
+                          phone
+                          scope={scope}
+                          platform="mobile"
+                        />
+                      </CardPaper>
+                    </div>
+                  </div>
+                )
+              })}
             </ThemeContext.Provider>
           ))}
       </div>

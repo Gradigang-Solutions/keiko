@@ -2056,6 +2056,7 @@ export const ru: Catalog = {
   'preview.closed': 'Это предложение отклонено или отозвано.',
   'preview.empty': 'Этих карточек больше нет.',
   'preview.failed': 'Не удалось загрузить карточки.',
+  'preview.cutOff': 'Обрезано по краю карточки: {what}',
   'connect.title': 'Подключить приложение к Keiko',
   'connect.titleApp': 'Подключить {app} к Keiko',
   'connect.loading': 'Минутку…',

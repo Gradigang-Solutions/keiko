@@ -1967,6 +1967,7 @@ export const ja: Catalog = {
   'preview.closed': 'この提案は却下されたか、取り下げられました。',
   'preview.empty': 'これらのカードはもうありません。',
   'preview.failed': 'カードを読み込めませんでした。',
+  'preview.cutOff': 'カードの端で切れています：{what}',
   'connect.title': 'アプリを Keiko に接続',
   'connect.titleApp': '{app} を Keiko に接続',
   'connect.loading': '少々お待ちください…',

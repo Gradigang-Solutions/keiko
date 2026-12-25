@@ -1,4 +1,4 @@
-import { CommandError, type Bus, type McpOutcome } from '@keiko/commands'
+import { CommandError, type Bus, type ImageSizes, type McpOutcome } from '@keiko/commands'
 
 const LINK_MS = 15 * 60_000
 const PURPOSE = 'cardPreview'
@@ -22,7 +22,7 @@ const ids = { type: 'string' }
 export const previewTool = {
   name: 'card_preview',
   description:
-    "Shows cards as Keiko draws them, also those of a pending proposal: links to pages with front and back, light and dark, at a phone's width, to look at before the user does. It picks a few cards that stand for all (each card of the note type, and each field both filled and empty when notes differ), gives their text, and tells what is wrong over all of them (a side that shows nothing, a file that is missing, what Keiko removes). Look once you have made or changed a note type.",
+    "Shows cards as Keiko draws them, also those of a pending proposal: links to pages with front and back, light and dark, at a phone's width, to look at before the user does. It picks a few cards that stand for all (each card of the note type, each field both filled and empty when notes differ, and the widest, tallest and smallest of the images you sent), gives their text, and tells what is wrong over all of them (a side that shows nothing, a file that is missing, what Keiko removes). Look once you have made or changed a note type.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -53,6 +53,7 @@ export async function previewCards(
   { userId, clientId }: { userId: string; clientId: string },
   input: Record<string, unknown>,
   library: Library,
+  imageSizes: ImageSizes,
 ): Promise<McpOutcome> {
   const { proposalId, deckId, noteIds, query } = input
   const target = {
@@ -62,7 +63,9 @@ export async function previewCards(
     ...(query === undefined ? {} : { query }),
   }
   try {
-    const found = await library((bus) => bus.query('card.preview.get', target as never))
+    const found = await library((bus) =>
+      bus.query('card.preview.get', { ...target, imageSizes } as never),
+    )
     if (found.closed) return { content: `The user or you closed that proposal`, error: true }
     const { cards, problems, cardsRead, more, moreProblems, cardsChecked, notFound } = found
     const picked = cards.map(({ noteId, card }) => ({ noteId, card }))
@@ -96,7 +99,7 @@ export async function previewCards(
     const how =
       pages.length === 0
         ? 'No card to show.'
-        : `Each page shows ${PER_PAGE} cards as they are when it loads: reload it after your next changes. The links work for 15 minutes. In a browser, wait for body[data-ready]. From a shell: npx -y playwright screenshot --full-page --viewport-size=1720,1000 --wait-for-selector='body[data-ready]' '<page>' cards.png (once: npx -y playwright install chromium). Without a browser, go by the texts and problems, and give the user the links. Whoever has a link can read its cards.`
+        : `Each page shows ${PER_PAGE} cards as they are when it loads: reload it after your next changes. The links work for 15 minutes. A side that cuts something off says so in red above it. In a browser, wait for body[data-ready]. From a shell: npx -y playwright screenshot --full-page --viewport-size=1720,1000 --wait-for-selector='body[data-ready]' '<page>' cards.png (once: npx -y playwright install chromium). Without a browser, go by the texts and problems, and give the user the links. Whoever has a link can read its cards.`
     return { content: `${JSON.stringify(answer)}\n${how}` }
   } catch (error) {
     if (!(error instanceof CommandError)) throw error

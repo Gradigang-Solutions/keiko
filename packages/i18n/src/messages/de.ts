@@ -2027,6 +2027,7 @@ export const de: Catalog = {
   'preview.closed': 'Dieser Vorschlag wurde abgelehnt oder zurückgezogen.',
   'preview.empty': 'Diese Karten gibt es nicht mehr.',
   'preview.failed': 'Die Karten konnten nicht geladen werden.',
+  'preview.cutOff': 'Am Kartenrand abgeschnitten: {what}',
   'connect.title': 'Eine App mit Keiko verbinden',
   'connect.titleApp': '{app} mit Keiko verbinden',
   'connect.loading': 'Einen Moment…',
