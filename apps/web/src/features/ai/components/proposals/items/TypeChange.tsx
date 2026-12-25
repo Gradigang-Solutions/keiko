@@ -1,14 +1,25 @@
-import type { ProposalItem } from '@keiko/core'
+import type { ProposalItem, ProposalRow } from '@keiko/core'
 import type { ItemImpact } from '../../../lib/types'
 import { CommandCall } from '../CommandCall'
 import { NoteField } from './NoteField'
 
 const IMAGES_ONLY = new Set(['noteTypeId', 'files'])
 
-export function TypeChange({ item, impact }: { item: ProposalItem; impact: ItemImpact }) {
+const imagesAlone = (item: ProposalItem) =>
+  Object.keys(item.params as object).every((key) => IMAGES_ONLY.has(key))
+
+export function TypeChange({
+  proposal,
+  item,
+  impact,
+}: {
+  proposal: ProposalRow
+  item: ProposalItem
+  impact: ItemImpact
+}) {
   const { images } = impact
-  const imagesOnly =
-    images && Object.keys(item.params as object).every((key) => IMAGES_ONLY.has(key))
+  const imagesOnly = images && imagesAlone(item)
+  const merged = new Set(impact.merged)
   return (
     <>
       {images && (
@@ -24,6 +35,11 @@ export function TypeChange({ item, impact }: { item: ProposalItem; impact: ItemI
         </>
       )}
       {impact.kind === 'change' && !imagesOnly && <CommandCall item={item} titled={false} />}
+      {proposal.items
+        .filter((later) => merged.has(later.itemId) && !imagesAlone(later))
+        .map((later) => (
+          <CommandCall key={later.itemId} item={later} />
+        ))}
     </>
   )
 }

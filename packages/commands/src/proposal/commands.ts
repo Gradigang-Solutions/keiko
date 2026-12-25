@@ -104,6 +104,10 @@ export interface ProposedChange {
  */
 const MAX_PROPOSAL_BYTES = 24 * 1024 * 1024
 
+export const sizeOf = (value: unknown) => utf8Length(JSON.stringify(value))
+
+export const pastLimit = (bytes: number) => bytes > MAX_PROPOSAL_BYTES
+
 export async function itemOfRequest(
   read: ReadTables,
   requestId: string,
@@ -190,8 +194,8 @@ export async function writeProposal(
       })),
     ],
   }
-  const bytes = utf8Length(JSON.stringify(row))
-  if (bytes > MAX_PROPOSAL_BYTES) {
+  const bytes = sizeOf(row)
+  if (pastLimit(bytes)) {
     const mb = (n: number) => `${Math.ceil(n / (1024 * 1024))} MB`
     throw new CommandError(
       'failed',

@@ -13,6 +13,15 @@ function makerOf(item: ProposalItem): { commandId: string; id: JsonValue | undef
   return null
 }
 
+const gone = (row: JsonValue | null) =>
+  row === null || (row as { deleted?: boolean }).deleted === true
+
+const makes = (item: ProposalItem) =>
+  item.preview.some(
+    ({ table, before, after }) =>
+      (table === 'notes' || table === 'noteTypes') && gone(before) && !gone(after),
+  )
+
 const keyOf = (commandId: string, id: JsonValue | undefined) => `${commandId} ${String(id)}`
 
 function noteAfter(
@@ -40,20 +49,32 @@ function noteAfter(
   }
 }
 
+function valueAfter(maker: ItemImpact, items: readonly ProposalItem[]): ItemImpact['value'] {
+  if (maker.commandId !== 'noteType.create') return maker.value
+  const last = items
+    .flatMap((item) => item.preview)
+    .findLast(({ table, after }) => table === 'noteTypes' && !gone(after))
+  return last ? { before: null, after: (last.after as { name: string }).name } : maker.value
+}
+
 export function mergedImpacts(
   proposed: readonly ProposalItem[],
   impacts: readonly ItemImpact[],
+  pending: boolean,
 ): ItemImpact[] {
   const makers = new Map<string, number>()
   const into = new Map<number, number[]>()
   const gone = new Set<number>()
   for (const [i, item] of proposed.entries()) {
     const { noteId, noteTypeId } = paramsOf(item)
-    if (item.commandId === 'note.create') makers.set(keyOf(item.commandId, noteId), i)
-    if (item.commandId === 'noteType.create') makers.set(keyOf(item.commandId, noteTypeId), i)
+    const isMaker = !pending || item.status === 'rejected' || makes(item)
+    if (isMaker && item.commandId === 'note.create') makers.set(keyOf(item.commandId, noteId), i)
+    if (isMaker && item.commandId === 'noteType.create')
+      makers.set(keyOf(item.commandId, noteTypeId), i)
     const made = makerOf(item)
     const at = made?.id ? makers.get(keyOf(made.commandId, made.id)) : undefined
-    if (at === undefined || impacts[i]!.error || proposed[at]!.status !== item.status) continue
+    if (at === undefined || proposed[at]!.status !== item.status) continue
+    if (impacts[i]!.error && item.status === 'accepted') continue
     into.set(at, [...(into.get(at) ?? []), i])
     gone.add(i)
   }
@@ -67,6 +88,10 @@ export function mergedImpacts(
       {
         ...impact,
         merged: later.map((at) => proposed[at]!.itemId),
+        value: valueAfter(
+          impact,
+          pairs.map(({ item }) => item),
+        ),
         note: impact.note && noteAfter(impact.note, pairs),
         images: shown[0]
           ? {

@@ -30,11 +30,12 @@ import {
   type QueryContext,
 } from '../define.ts'
 import type { NoteFile } from '../content/files.ts'
-import { deckSections } from './decks.ts'
+import { cardsAdded, deckSections } from './decks.ts'
 import { CommandError } from '../errors.ts'
 import { cardEdits } from './changed.ts'
 import { currentItems } from './commands.ts'
 import { mergedImpacts } from './merged.ts'
+import { writtenFields, type WrittenField } from './writtenFields.ts'
 import { studyView } from '../review/queries.ts'
 
 /** Past it, a count (and Browse) says the rest. */
@@ -98,6 +99,7 @@ export interface ItemImpact {
     changed: { name: string; before: string; after: string }[]
     cardsRemoved: number
     files: Record<string, string>
+    fields: WrittenField[]
   } | null
   images: { noteType: string; files: Record<string, string> } | null
   rows: Record<string, number>
@@ -269,6 +271,7 @@ async function noteOf(
           .flatMap((row) => fieldValues(row).flatMap((text) => [...mediaNamesIn(text)]))
           .flatMap((name) => (images.has(name) ? [[name, images.get(name)!]] : [])),
       ),
+      fields: [],
     }
   }
   const { fields, files: sent = [] } = (item.params ?? {}) as {
@@ -277,7 +280,7 @@ async function noteOf(
   }
   const files = Object.fromEntries(sent.map(({ name, hash }) => [name, hash]))
   return fields && typeof fields === 'object'
-    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved, files }
+    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved, files, fields: [] }
     : null
 }
 
@@ -327,9 +330,6 @@ export interface DeckTopic {
   cards: number
 }
 
-const cardsOf = (item: ProposalItem) =>
-  item.preview.filter((change) => change.table === 'cards' && change.before === null).length
-
 /** Parent and colour come from the item's params, which an edit changes. */
 async function deckOf(
   ctx: QueryContext,
@@ -350,6 +350,8 @@ async function deckOf(
       .filter((change) => change.table === 'topics' && change.before === null && change.after)
       .map((change) => (change.after as TopicRow).path),
   )
+  const added = cardsAdded(proposal.items)
+  const cardsOf = (item: ProposalItem) => added.get(item.itemId) ?? 0
   const topics = new Map<string, DeckTopic>()
   const topic = (path: string) => {
     const found = topics.get(path)
@@ -380,8 +382,8 @@ async function deckOf(
       })
       if (included && impact.material.kind === 'document') documents++
     }
+    if (impact.kind === 'note' && included) cards += cardsOf(item)
     if (impact.kind === 'note' && impact.creates === 'notes') {
-      if (included) cards += cardsOf(item)
       // The note as its dry run wrote it (tags normalised), else as proposed.
       const note = item.preview.find((change) => change.table === 'notes')?.after as
         NoteRow | undefined
@@ -598,7 +600,12 @@ const proposalImpactGet = defineQuery({
     }
     const cards = new Set(items.flatMap((item) => item.cards.lines.map((line) => line.cardId)))
     const split = splitOf(proposal, items)
-    const shown = mergedImpacts(proposal.items, items)
+    const fieldsOf = await writtenFields(ctx, proposal.items)
+    const shown = mergedImpacts(proposal.items, items, proposal.status === 'pending').map((item) =>
+      item.note
+        ? { ...item, note: { ...item.note, fields: fieldsOf([item.itemId, ...item.merged]) } }
+        : item,
+    )
     const listed = new Set(shown.map((item) => item.itemId))
     const decksShown = split ? [] : await deckSections(ctx, proposal, items, decks)
     return {

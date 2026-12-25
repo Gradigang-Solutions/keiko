@@ -142,7 +142,24 @@ describe('the cards of a preview', () => {
     })
   })
 
-  test('a small edit to a note type is proposed as the whole text it leaves', async () => {
+  test('a small edit left out of a proposal stays out, whatever a later one changes', async () => {
+    const { bus, noteTypeId, propose } = await library()
+    await bus.execute('noteType.update', { noteTypeId, css: '.a{color:red}\n.b{margin:0}' })
+    const edit = (find: string, replace: string) => ({
+      noteTypeId,
+      edits: [{ find, replace }],
+    })
+    const { proposalId } = await propose('noteType.update', edit('color:red', 'color:blue'))
+    await bus.call('mcp', 'noteType.update', edit('margin:0', 'margin:9px'), { proposalId })
+    const { items } = await bus.query('proposal.get', { proposalId })
+    await bus.execute('proposal.item.reject', { proposalId, itemId: items[0]!.itemId })
+    await bus.execute('proposal.apply', { proposalId })
+    expect((await bus.query('noteType.get', { noteTypeId })).css).toBe(
+      '.a{color:red}\n.b{margin:9px}',
+    )
+  })
+
+  test('a small edit to a note type is proposed as it was given', async () => {
     const { bus, noteTypeId, propose } = await library()
     await bus.execute('noteType.update', { noteTypeId, css: '.a{color:red}\n.b{color:red}' })
     const edits = [
@@ -151,12 +168,14 @@ describe('the cards of a preview', () => {
     ]
     const { proposalId } = await propose('noteType.update', { noteTypeId, edits })
     const { items } = await bus.query('proposal.get', { proposalId })
-    expect(items[0]!.params).toEqual({
-      noteTypeId,
-      css: '.a{color:red}\n.b{color:$&}',
-      templates: [{ template: 'Region', front: '<b>{{Capital}}</b>' }],
-    })
+    expect(items[0]!.params).toEqual({ noteTypeId, edits })
     await bus.execute('proposal.apply', { proposalId })
+    expect(await bus.query('noteType.get', { noteTypeId })).toMatchObject({
+      css: '.a{color:red}\n.b{color:$&}',
+      templates: expect.arrayContaining([
+        expect.objectContaining({ name: 'Region', front: '<b>{{Capital}}</b>' }),
+      ]),
+    })
     expect(
       await bus.execute('noteType.update', { noteTypeId, edits: edits.slice(1) }),
     ).toMatchObject({

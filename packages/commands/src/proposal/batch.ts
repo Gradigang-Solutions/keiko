@@ -5,7 +5,8 @@ import type { NoteFile } from '../content/files.ts'
 import type { AnyCommand, Batch, BatchItem } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
-import { draftedItem, invokeChecked, previewOf, replayed, type DryRun } from './dryRun.ts'
+import { pastLimit, requireOpen, sizeOf } from './commands.ts'
+import { draftedItem, invokeChecked, pauseAt, previewOf, replayed, type DryRun } from './dryRun.ts'
 
 export interface DraftedBatchItem extends BatchItem {
   makes: string[]
@@ -22,25 +23,40 @@ export async function draftBatch(
   const { result } = await run.transact(async (tx) => {
     const redirects = await replayed(run, tx, proposalId)
     const { calls, problems, told } = await def.batch!.expand(parsed, run.context(def), files)
+    const decks = calls.filter((call) => call.commandId === 'deck.create')
+    await requireOpen(
+      tx,
+      { ...(proposalId ? { proposalId } : {}), startIfClosed: true },
+      decks.map((call) => call.params),
+    )
     const items: DraftedBatchItem[] = []
-    for (const { at, commandId, params } of calls) {
+    let bytes = 0
+    for (const [done, { at, commandId, params }] of calls.entries()) {
+      await pauseAt(run, done)
       tx.step()
       try {
         const command = run.commands.get(commandId)!
         const checked = validateParams(command, redirectIds(params, redirects))
         const made = await invokeChecked(run, command, checked, tx)
         const drafted = draftedItem(command, params, checked, made, tx.step())
-        items.push({
-          at,
+        const { makes } = drafted
+        const item = {
           commandId,
           params: drafted.params,
           preview: previewOf(drafted.changes),
-          makes: drafted.makes,
-        })
+          makes,
+        }
+        items.push({ at, ...item })
+        bytes += sizeOf(item)
       } catch (error) {
         if (!(error instanceof CommandError)) throw error
         problems.push(problemOf(at, error))
       }
+      if (pastLimit(bytes))
+        throw new CommandError(
+          'failed',
+          `Nothing was written: these ${total} notes are past the 24 MB a proposal can hold (it syncs as one row), at notes.${Math.min(at, total - 1)}. Send them in several proposals.`,
+        )
     }
     if (problems.length > 0) throw refusedBatch(problems, total)
     if (items.length === 0)
