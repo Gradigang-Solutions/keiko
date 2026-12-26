@@ -1,7 +1,6 @@
 import {
   mediaNamesIn,
   plainLine,
-  renderCard,
   type CardRow,
   type DeckRow,
   type NoteRow,
@@ -9,8 +8,8 @@ import {
   type ReadTables,
   type RenderedCard,
 } from '@keiko/core'
-import { fieldText, fieldToTextHtml } from '@keiko/markdown'
 import { deckPath, noteTypeOf } from './lookup.ts'
+import type { Renderer } from './renderer.ts'
 
 interface CardContent extends Omit<RenderedCard, 'question'> {
   note: NoteRow | undefined
@@ -30,15 +29,19 @@ const none = {
   text: '',
 }
 
-function textsOf(noteType: NoteType, note: NoteRow): { name: string; text: string }[] {
-  return noteType.fields.map((field) => ({
-    name: field.name,
-    text: fieldText(note.fields[field.id] ?? '', field.format),
-  }))
+async function textsOf(renderer: Renderer, noteType: NoteType, note: NoteRow) {
+  const texts: { name: string; text: string }[] = []
+  for (const { id, name, format } of noteType.fields)
+    texts.push({ name, text: await renderer.plain(note.fields[id] ?? '', format) })
+  return texts
 }
 
 // Reads follow the cards given, never the collection.
-export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckRow>) {
+export function cardContents(
+  store: ReadTables,
+  decks: ReadonlyMap<string, DeckRow>,
+  renderer: Renderer,
+) {
   const notes = new Map<string, Promise<NoteRow | undefined>>()
   const types = new Map<string, Promise<NoteType | undefined>>()
   const texts = new Map<string, Promise<{ name: string; text: string }[]>>()
@@ -58,7 +61,7 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
         (async () => {
           const note = await noteOf(card.noteId)
           const noteType = note ? await typeOf(note.noteTypeId) : undefined
-          return note && noteType ? textsOf(noteType, note) : []
+          return note && noteType ? textsOf(renderer, noteType, note) : []
         })(),
       )
     }
@@ -94,14 +97,13 @@ export function cardContents(store: ReadTables, decks: ReadonlyMap<string, DeckR
     const note = await noteOf(card.noteId)
     const noteType = note ? await typeOf(note.noteTypeId) : undefined
     if (!note || !noteType) return { note, noteType, ...none }
-    const { question, ...parts } = renderCard({
+    const { question, ...parts } = await renderer.cardText({
       noteType,
       values: note.fields,
       slot: card.slot,
       tags: note.tags,
       deckPath: deckPath(decks, card.deckId),
       flag: card.flag,
-      renderField: fieldToTextHtml,
     })
     return { note, noteType, front: question, ...parts, text: await textOf(card) }
   }

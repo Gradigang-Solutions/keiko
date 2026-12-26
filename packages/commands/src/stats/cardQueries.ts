@@ -105,7 +105,7 @@ const statsHardestCardsGet = defineQuery({
           (a.card.id < b.card.id ? -1 : 1),
       )
       .slice(0, limit)
-    const contentOf = cardContents(ctx.store, view.decks)
+    const contentOf = cardContents(ctx.store, view.decks, ctx.renderer)
     return Promise.all(
       hardest.map(async ({ card, state }) => ({
         cardId: card.id,

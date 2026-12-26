@@ -3,17 +3,14 @@ import {
   renderCard,
   templateOf,
   type CardRow,
-  type FieldFormat,
   type NoteRow,
   type NoteType,
   type NoteTypeRow,
   type NoteTypeTemplate,
   type ReadTables,
 } from '@keiko/core'
-import { fieldToHtml, removedFrom, renderHtml } from '@keiko/markdown'
-import type { Pace } from '../pace.ts'
-import { isTooLong } from './checks.ts'
 import { noteTypeOf } from './lookup.ts'
+import { isTooLarge, isTooLong, type Renderer } from './renderer.ts'
 
 const LISTED = 5
 const MAX_CARDS = 5000
@@ -49,54 +46,38 @@ const DRAWS =
 const hasText = (html: string) =>
   html.replace(/<[^<>]*>/g, '').replace(/&nbsp;|&#xa0;|\s/gi, '') !== ''
 
-const drawnBy = (html: string) => renderHtml(html, { media: (name) => name })
-
-const showsNothing = (html: string) => {
-  const drawn = drawnBy(html)
-  return !DRAWS.test(drawn) && !hasText(drawn)
-}
+const showsNothing = (drawn: string) => !DRAWS.test(drawn) && !hasText(drawn)
 
 const NOTHING_ON_FRONT = 'The front shows nothing'
 const NOTHING_ON_BACK = 'The back adds nothing to the front'
+const TOO_LARGE = 'Too large to check: show less text, or fewer elements, on one card'
 
-function faceProblem(
+async function faceProblem(
   noteType: NoteType,
   note: NoteRow,
   slot: string,
-  renderField: RenderField,
-): { problem: string | null; characters: number } {
-  const { question, back, aboveLine, answer } = renderCard({
+  renderer: Renderer,
+): Promise<{ problem: string | null; characters: number }> {
+  const card = await renderer.card({
     noteType,
     values: note.fields,
     slot,
     tags: note.tags,
     deckPath: '',
     flag: null,
-    renderField,
   })
-  const problem = () => {
-    if (showsNothing(question)) return NOTHING_ON_FRONT
-    if (aboveLine !== null && !showsNothing(answer)) return null
+  if (!card) return { problem: TOO_LARGE, characters: 0 }
+  const { question, back, aboveLine, answer } = card
+  const problem = async () => {
+    const front = await renderer.drawn(question)
+    if (showsNothing(front)) return NOTHING_ON_FRONT
+    if (aboveLine !== null && !showsNothing(await renderer.drawn(answer))) return null
     const shown = aboveLine ?? back
-    return shown === question || drawnBy(shown).trim() === drawnBy(question).trim()
+    return shown === question || (await renderer.drawn(shown)).trim() === front.trim()
       ? NOTHING_ON_BACK
       : null
   }
-  return { problem: problem(), characters: question.length + back.length }
-}
-
-type RenderField = (value: string, format: FieldFormat) => string
-
-function rememberedFields(): RenderField {
-  const rendered = new Map<string, string>()
-  return (value, format) => {
-    const key = `${format}:${value}`
-    const known = rendered.get(key)
-    if (known !== undefined) return known
-    const html = fieldToHtml(value, format)
-    rendered.set(key, html)
-    return html
-  }
+  return { problem: await problem(), characters: question.length + back.length }
 }
 
 interface Finding {
@@ -127,9 +108,10 @@ const namesId = (css: string, id: string) =>
     .slice(1)
     .some((rest) => !/^[\w-]/.test(rest))
 
-function lost(html: string, css: string): Finding[] {
+async function lost(renderer: Renderer, html: string, css: string): Promise<Finding[]> {
   if (!html.includes('<')) return []
-  const removed = removedFrom(html)
+  if (isTooLarge(html)) return [{ say: () => TOO_LARGE, names: [''] }]
+  const removed = await renderer.removed(html)
   return [
     ...finding(REMOVED, [...removed.tags.map((tag) => `<${tag}>`), ...removed.attributes]),
     ...finding(
@@ -198,7 +180,10 @@ function samplesOf(noteType: NoteType, template: NoteTypeTemplate): string {
     .join('\n')
 }
 
-function typeProblems({ noteType, templates, css }: ChangedType): CardProblem[] {
+async function typeProblems(
+  { noteType, templates, css }: ChangedType,
+  renderer: Renderer,
+): Promise<CardProblem[]> {
   const told = (found: readonly Finding[], template?: NoteTypeTemplate) =>
     found.map(({ say, names }) => ({
       problem: say(listed(names)),
@@ -206,24 +191,27 @@ function typeProblems({ noteType, templates, css }: ChangedType): CardProblem[] 
       ...(template ? { template: template.name } : {}),
     }))
   const styles = withoutComments(noteType.css)
-  const own = templates.flatMap((template) => {
+  const own: CardProblem[] = []
+  for (const template of templates) {
     const written = `${template.front}\n${template.back}`
-    const removed = unlessTooDeep(() => lost(samplesOf(noteType, template), styles))
-    return told(
-      [
-        ...markdownInAttributes(noteType, written),
-        ...(removed ?? [{ say: () => TOO_DEEP, names: [''] }]),
-        ...filesByUrl(written),
-      ],
-      template,
+    const removed = await unlessTooDeep(() => lost(renderer, samplesOf(noteType, template), styles))
+    own.push(
+      ...told(
+        [
+          ...markdownInAttributes(noteType, written),
+          ...(removed ?? [{ say: () => TOO_DEEP, names: [''] }]),
+          ...filesByUrl(written),
+        ],
+        template,
+      ),
     )
-  })
+  }
   return css ? [...own, ...told(filesByUrl(noteType.css))] : own
 }
 
-function unlessTooDeep<T>(work: () => T): T | null {
+async function unlessTooDeep<T>(work: () => Promise<T>): Promise<T | null> {
   try {
-    return work()
+    return await work()
   } catch (error) {
     if (error instanceof RangeError) return null
     throw error
@@ -269,9 +257,9 @@ async function scopeOf(read: ReadTables, changes: readonly ChangedRow[]): Promis
 export async function cardProblems(
   read: ReadTables,
   changes: readonly ChangedRow[],
-  pace: Pace,
+  renderer: Renderer,
 ): Promise<FoundProblems> {
-  return problemsIn(read, await scopeOf(read, changes), pace)
+  return problemsIn(read, await scopeOf(read, changes), renderer)
 }
 
 export function tellProblems() {
@@ -319,44 +307,42 @@ export function tellProblems() {
 export async function problemsIn(
   read: ReadTables,
   { types, notes }: Scope,
-  pace: Pace,
+  renderer: Renderer,
 ): Promise<FoundProblems> {
   const known = new Map<string, Promise<NoteType | undefined>>()
   const typeOf = (id: string) => {
     if (!known.has(id)) known.set(id, noteTypeOf(read, id))
     return known.get(id)!
   }
-  const renderField = rememberedFields()
+  const { pace } = renderer
   const { tell, told } = tellProblems()
   const started = pace.spent()
   const size = { cards: 0, characters: 0 }
   let cut = false
+  const full = () =>
+    size.cards >= MAX_CARDS || size.characters >= MAX_CHARACTERS || pace.spent() - started > MAX_MS
   for (const [noteId, before] of notes) {
     await pace.breathe()
-    if (
-      size.cards >= MAX_CARDS ||
-      size.characters >= MAX_CHARACTERS ||
-      pace.spent() - started > MAX_MS
-    ) {
+    if (full()) {
       cut = true
       break
     }
     const note = await read.get('notes', noteId)
     const noteType = note && (await typeOf(note.noteTypeId))
     if (!note || !noteType) continue
-    if (noteType.fields.some(({ id, format }) => isTooLong(note.fields[id] ?? '', format))) {
-      cut = true
-      continue
-    }
     const slots = slotsOf(await read.where('cards', 'noteId', noteId), noteType, note)
-    size.cards += slots.length
-    const checked = unlessTooDeep(() => {
+    const checked = await unlessTooDeep(async () => {
       const inFields =
-        before === undefined ? [] : fieldProblems(noteType, note, before, renderField)
+        before === undefined ? [] : await fieldProblems(noteType, note, before, renderer)
       for (const slot of slots) {
+        if (full()) {
+          cut = true
+          break
+        }
+        size.cards++
         const at = { noteType, noteId, slot }
         for (const { field, found } of inFields) tell(found, at, { field })
-        const { problem, characters } = faceProblem(noteType, note, slot, renderField)
+        const { problem, characters } = await faceProblem(noteType, note, slot, renderer)
         size.characters += characters
         const template = templateOf(noteType, slot)!.template.name
         if (problem) tell({ say: () => problem, names: [] }, at, { template })
@@ -366,7 +352,9 @@ export async function problemsIn(
     if (!checked)
       for (const slot of slots) tell({ say: () => TOO_DEEP, names: [] }, { noteType, noteId, slot })
   }
-  const problems = [...types.flatMap(typeProblems), ...told()]
+  const ofTypes: CardProblem[] = []
+  for (const type of types) ofTypes.push(...(await typeProblems(type, renderer)))
+  const problems = [...ofTypes, ...told()]
   const more = problems.length - MAX_PROBLEMS
   return {
     ...(problems.length > 0 ? { problems: problems.slice(0, MAX_PROBLEMS) } : {}),
@@ -380,21 +368,21 @@ function slotsOf(cards: readonly CardRow[], noteType: NoteType, note: NoteRow): 
   return cards.filter((card) => !card.deleted && made.has(card.slot)).map((card) => card.slot)
 }
 
-function fieldProblems(
+async function fieldProblems(
   noteType: NoteType,
   note: NoteRow,
   before: NoteRow | null,
-  renderField: RenderField,
-): { field: string; found: Finding }[] {
+  renderer: Renderer,
+): Promise<{ field: string; found: Finding }[]> {
   const css = withoutComments(noteType.css)
-  return noteType.fields.flatMap((field) => {
-    const value = note.fields[field.id] ?? ''
-    if (!value.includes('<') || before?.fields[field.id] === value) return []
-    return lost(renderField(value, field.format), field.format === 'html' ? css : '').map(
-      ({ say, names }) => ({
-        field: field.name,
-        found: { say: (all: string) => `${field.name}: ${say(all)}`, names },
-      }),
-    )
-  })
+  const problems: { field: string; found: Finding }[] = []
+  for (const { id, name, format } of noteType.fields) {
+    const value = note.fields[id] ?? ''
+    if (!value.includes('<') || before?.fields[id] === value || isTooLong(value, format)) continue
+    const html = await renderer.html(value, format)
+    if (isTooLarge(html)) continue
+    for (const { say, names } of await lost(renderer, html, format === 'html' ? css : ''))
+      problems.push({ field: name, found: { say: (all) => `${name}: ${say(all)}`, names } })
+  }
+  return problems
 }

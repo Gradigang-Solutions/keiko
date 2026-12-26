@@ -37,7 +37,7 @@ Stored data keeps its shape. An app too old to know `files` still refuses the pr
 One renderer in `packages/commands`, used by the image lookup, the card checks, the previews and the card queries:
 
 - it renders a field once per request and remembers it;
-- it adds up a card's size before building it (each field's length times its uses on the card, HTML counting a tenth), and past 200,000 doesn't build it: a proposed one is reported as too large to check, a query answers with the start of its text;
+- it adds up a card's size before building it (each field's length times its uses on the card; HTML counts a tenth of its length and four for each tag, which is what takes time), and past 200,000 doesn't build it: a proposed one is reported as too large to check, a query answers with the start of its text;
 - it gives other requests a turn after each field and each card, and holds the 5 second limit.
 
 Callers can't reach the Markdown package directly; lint enforces it for `packages/commands`.

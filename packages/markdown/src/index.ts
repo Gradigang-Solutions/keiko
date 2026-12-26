@@ -1,4 +1,3 @@
-import { plainText } from '@keiko/core'
 import type { Element, ElementContent, Root, Text } from 'hast'
 import { themedPaint, themedStyle } from './colors.ts'
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize'
@@ -31,7 +30,7 @@ const markdown = unified()
   .use(rehypeStringify, { allowDangerousHtml: true })
 
 /** Not safe to show on its own: `renderHtml` finishes it. */
-function markdownToHtml(source: string): string {
+export function markdownToHtml(source: string): string {
   if (source.trim() === '') return ''
   return String(markdown.processSync(source))
 }
@@ -49,8 +48,12 @@ export function markdownToAnki(source: string): string {
     )
 }
 
-export function fieldToHtml(value: string, format: 'markdown' | 'html'): string {
-  return format === 'markdown' ? inlined(markdownToHtml(value), value) : value
+export function fieldToHtml(
+  value: string,
+  format: 'markdown' | 'html',
+  toHtml = markdownToHtml,
+): string {
+  return format === 'markdown' ? inlined(toHtml(value), value) : value
 }
 
 function inlined(html: string, source: string): string {
@@ -62,10 +65,14 @@ const PLAIN_MARKDOWN = /^[^\\`*_~<>&[\]#$|!\n]*$/
 const BLOCK_START = /^\s*([-+]|\d+[.)])(\s|$)/
 
 /** Math left as written: for reading as text (lists, search, the AI), never for showing. */
-export function fieldToTextHtml(value: string, format: 'markdown' | 'html'): string {
+export function fieldToTextHtml(
+  value: string,
+  format: 'markdown' | 'html',
+  toHtml = markdownToHtml,
+): string {
   if (format === 'html') return value
   if (PLAIN_MARKDOWN.test(value) && !BLOCK_START.test(value)) return value
-  return markdownToHtml(value)
+  return toHtml(value)
     .replace(
       /<pre><code class="language-math math-display">([\s\S]*?)<\/code><\/pre>/g,
       (_, math: string) => `<p>$$${math}$$</p>`,
@@ -74,11 +81,6 @@ export function fieldToTextHtml(value: string, format: 'markdown' | 'html'): str
       /<code class="language-math math-inline">([\s\S]*?)<\/code>/g,
       (_, math: string) => `$${math}$`,
     )
-}
-
-/** The one plain text of a field: search, sorting, lists, the AI. */
-export function fieldText(value: string, format: 'markdown' | 'html'): string {
-  return plainText(fieldToTextHtml(value, format))
 }
 
 export function renderHtml(html: string, options: RenderOptions = {}): string {

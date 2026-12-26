@@ -9,8 +9,9 @@ import {
 import { z } from 'zod'
 import type { CommandContext } from '../define.ts'
 import { CommandError } from '../errors.ts'
-import { isTooLong, withoutCode } from './checks.ts'
+import { withoutCode } from './checks.ts'
 import { addMedia, hasMedia, mediaName, mediaNamed, permanentName } from './media.ts'
+import { isTooLong, type Renderer } from './renderer.ts'
 
 const noteFile = z.object({
   name: mediaName,
@@ -204,12 +205,17 @@ const SHOWN =
 const shownIn = (text: string) =>
   [...text.matchAll(SHOWN)].flatMap(([shown]) => [...mediaNamesIn(shown)])
 
-export function imagesShown(noteType: NoteType, values: Values): Set<string> {
+export async function imagesShown(
+  renderer: Renderer,
+  noteType: NoteType,
+  values: Values,
+): Promise<Set<string>> {
   const names = new Set<string>()
   for (const field of noteType.fields) {
     const text = values[field.id]
     if (!text || isTooLong(text, field.format) || !MAY_SHOW.test(text)) continue
-    for (const name of shownIn(withoutCode(text, field.format))) names.add(composed(name))
+    const read = await withoutCode(renderer, text, field.format)
+    for (const name of shownIn(read)) names.add(composed(name))
   }
   return names
 }

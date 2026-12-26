@@ -1,4 +1,4 @@
-import type { Pace } from './pace.ts'
+import type { Renderer } from './content/renderer.ts'
 import type { Images, ToldImages } from './content/files.ts'
 import type {
   Actor,
@@ -148,6 +148,7 @@ export interface CommandContext {
   readonly history: UndoHistory
   readonly commands: ReadonlyMap<string, CommandInfo>
   readonly services: Services
+  readonly renderer: Renderer
 }
 
 interface BlobContext {
@@ -212,7 +213,7 @@ export interface QueryContext {
   readonly now: number
   readonly timeZone: string
   readonly history: Pick<UndoHistory, 'steps'>
-  readonly pace: Pace
+  readonly renderer: Renderer
   dryRun(proposal: ProposalRow): Promise<DraftItem[]>
   inProposal<R>(
     proposal: ProposalRow,
@@ -292,7 +293,10 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
     params: ParamsOut<S>,
     result: NoInfer<R> | undefined,
     read: ReadTables,
-  ): Promise<readonly { code: string; message: string; subject?: string; hidden?: true }[]>
+    renderer: Renderer,
+  ): Promise<
+    readonly { code: string; message: string; subject?: string; size?: number; hidden?: true }[]
+  >
   looks?: true
   /**
    * The params the proposal stores in place of the call's, made exact in its dry run (a search

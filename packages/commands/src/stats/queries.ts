@@ -663,7 +663,7 @@ const topicWeakSpotsGet = defineQuery({
       has: (cardId) => cards.has(cardId),
     }).slice(0, WEAK_SPOTS_SHOWN)
     // Only the ones shown are rendered.
-    const contentOf = cardContents(ctx.store, view.decks)
+    const contentOf = cardContents(ctx.store, view.decks, ctx.renderer)
     return Promise.all(
       weakest.map(async ({ cardId, again, lastAgainAt }) => ({
         cardId,

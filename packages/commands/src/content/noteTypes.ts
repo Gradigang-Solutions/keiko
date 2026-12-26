@@ -12,7 +12,6 @@ import {
   type NoteTypeSnapshot,
   type NoteTypeTemplate,
 } from '@keiko/core'
-import { fieldText } from '@keiko/markdown'
 import { z } from 'zod'
 import { editedTexts, type TextEdit } from './textEdits.ts'
 import { defineCommand, defineQuery, type CommandContext } from '../define.ts'
@@ -39,6 +38,7 @@ import {
   noteTypeSnapshotOf,
   requireNoteType,
 } from './lookup.ts'
+import type { Renderer } from './renderer.ts'
 import { reconcileCards } from './notes.ts'
 import { markDeleted, namedId } from './writes.ts'
 import { TEMPLATE_REFERENCE } from './templateReference.ts'
@@ -732,11 +732,12 @@ const noteTypeGet = defineQuery({
   }),
 })
 
-const noteLine = (fields: Record<string, string>, type: NoteType) =>
-  type.fields
-    .map((field) => fieldText(fields[field.id] ?? '', field.format).replaceAll('\n', ' '))
-    .filter(Boolean)
-    .join(' · ')
+async function noteLine(renderer: Renderer, fields: Record<string, string>, type: NoteType) {
+  const texts: string[] = []
+  for (const field of type.fields)
+    texts.push((await renderer.plain(fields[field.id] ?? '', field.format)).replaceAll('\n', ' '))
+  return texts.filter(Boolean).join(' · ')
+}
 
 const noteTypeCardList = defineQuery({
   id: 'noteType.card.list',
@@ -772,7 +773,7 @@ const noteTypeCardList = defineQuery({
         break
       }
       const note = notes[index]!
-      const label = noteLine(note.fields, type)
+      const label = await noteLine(ctx.renderer, note.fields, type)
       if (wanted && !label.toLowerCase().includes(wanted)) continue
       const cards = (await ctx.store.where('cards', 'noteId', note.id))
         .filter((card) => !card.deleted && (!slot || type.kind === 'cloze' || card.slot === slot))

@@ -577,9 +577,6 @@ importers:
 
   packages/markdown:
     dependencies:
-      '@keiko/core':
-        specifier: workspace:*
-        version: link:../core
       colord:
         specifier: ^2.10.0
         version: 2.10.0

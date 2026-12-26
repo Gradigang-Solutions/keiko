@@ -721,7 +721,7 @@ const proposalGet = defineQuery({
       return { itemId: item.itemId, writes, error: item.error }
     })
     const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
-    const contentOf = cardContents(ctx.store, decks)
+    const contentOf = cardContents(ctx.store, decks, ctx.renderer)
     const offset = cursor ? Number(cursor) : 0
     const cards: ItemCards[] = []
     for (const item of proposal.items) {

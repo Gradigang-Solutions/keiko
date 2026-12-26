@@ -118,7 +118,7 @@ async function correction(
 
 async function expand(
   params: Params,
-  ctx: Pick<CommandContext, 'store' | 'ids'>,
+  ctx: Pick<CommandContext, 'store' | 'ids' | 'renderer'>,
   images: Images = imagesOf([]),
   idOf: (id: string) => string = (id) => id,
 ): Promise<Batch> {
@@ -139,8 +139,9 @@ async function expand(
   const use = (files: readonly NoteFile[]) => {
     for (const file of files) used.add(file.name)
   }
-  const see = (noteType: NoteType, fields: Record<string, string>) => {
-    for (const name of imagesShown(noteType, valuesById(noteType, fields))) shown.add(name)
+  const see = async (noteType: NoteType, fields: Record<string, string>) => {
+    for (const name of await imagesShown(ctx.renderer, noteType, valuesById(noteType, fields)))
+      shown.add(name)
   }
   const types = new Map<string, NoteType>()
   const corrected = new Map<string, number>()
@@ -154,7 +155,7 @@ async function expand(
         const change = await correction(read, { ...note, noteId: note.noteId }, images)
         types.set(change.noteType.id, change.noteType)
         use(change.files)
-        see(change.noteType, change.values)
+        await see(change.noteType, change.values)
         if (change.params) batch.calls.push({ at, commandId: 'note.update', params: change.params })
         continue
       }
@@ -169,7 +170,7 @@ async function expand(
       const noteType = types.get(typeId) ?? (await noteTypeOf(read, typeId))
       if (noteType) {
         types.set(typeId, noteType)
-        see(noteType, fields)
+        await see(noteType, fields)
       }
       batch.calls.push({
         at,

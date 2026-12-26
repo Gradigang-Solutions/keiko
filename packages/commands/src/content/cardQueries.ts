@@ -32,7 +32,7 @@ export async function readCards(ctx: QueryContext): Promise<CardsRead> {
   let positions: ReadonlyMap<string, number> | null = null
   return {
     view,
-    contentOf: cardContents(ctx.store, view.decks),
+    contentOf: cardContents(ctx.store, view.decks, ctx.renderer),
     positionOf: (cardId) => (positions ??= newPositions(view.cards)).get(cardId) ?? null,
   }
 }
@@ -165,7 +165,7 @@ const cardGet = defineQuery({
     const view = await studyView(ctx, { cardIds: [cardId] })
     const read: CardsRead = {
       view,
-      contentOf: cardContents(ctx.store, view.decks),
+      contentOf: cardContents(ctx.store, view.decks, ctx.renderer),
       // A position counts over every card, which this read avoids.
       positionOf: () => null,
     }

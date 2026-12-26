@@ -50,7 +50,8 @@ import {
   type DryRun,
   type ItemOfRequest,
 } from './proposal/dryRun.ts'
-import { createPace } from './pace.ts'
+import { createRenderer, type Renderer } from './content/renderer.ts'
+import { createPace, UNPACED } from './pace.ts'
 import { createSettingsReader } from './settings/read.ts'
 import type { NoteFile } from './content/files.ts'
 import { refuseInternal, takesFiles, validateParams } from './validate.ts'
@@ -213,6 +214,7 @@ interface Run {
   clearsHistory?: boolean
   prepared?: JsonValue
   effects: Set<RunEffect>
+  renderer: Renderer
 }
 
 function effectsOf(def: AnyCommand, params: unknown): readonly RunEffect[] {
@@ -408,6 +410,7 @@ export function createBus(options: BusOptions): Bus {
       timeZone: timeZone(),
       tx: null,
       effects: new Set(),
+      renderer: createRenderer(UNPACED),
       signal: execute.signal ?? NEVER_ABORTED,
       onProgress: execute.onProgress ?? (() => {}),
     }
@@ -453,6 +456,7 @@ export function createBus(options: BusOptions): Bus {
       },
       commands: commandInfo,
       services: run.tx ? withoutNetwork(services, commandId) : services,
+      renderer: run.renderer,
     }
   }
 
@@ -494,11 +498,12 @@ export function createBus(options: BusOptions): Bus {
   }
 
   function dryRunOf(run: Run): DryRun {
+    run.renderer = createRenderer(createPace(nextTask))
     return {
       transact: (fn) => transact(run, fn, { dryRun: true }),
       invoke: (def, params) => invoke(run, def, params),
       context: (def) => contextFor(run, def.id),
-      pace: createPace(nextTask),
+      renderer: run.renderer,
       commands: commandsById,
     }
   }
@@ -851,7 +856,7 @@ export function createBus(options: BusOptions): Bus {
         now: now(),
         timeZone: queryOptions?.timeZone ?? timeZone(),
         history: { steps: history.steps },
-        pace: createPace(nextTask),
+        renderer: createRenderer(createPace(nextTask)),
         dryRun: (proposal: ProposalRow) =>
           draftProposal(dryRunOf(newRun(proposal.source.actor, {})), proposal),
         inProposal: (proposal, read) =>

@@ -13,7 +13,7 @@ import type { AnyCommand, CommandContext, DraftItem } from '../define.ts'
 import { filesOf, imagesOf, readImages, type Images, type NoteFile } from '../content/files.ts'
 import { cardProblems } from '../content/problems.ts'
 import { CommandError } from '../errors.ts'
-import type { Pace } from '../pace.ts'
+import type { Renderer } from '../content/renderer.ts'
 import { rescheduleReach } from '../review/queries.ts'
 import { validateParams } from '../validate.ts'
 
@@ -22,7 +22,7 @@ export interface DryRun {
   transact<R>(fn: (tx: Transaction) => Promise<R>): Promise<{ result: R; changes: RowChange[] }>
   invoke(def: AnyCommand, params: unknown): Promise<unknown>
   context(def: AnyCommand): CommandContext
-  readonly pace: Pace
+  readonly renderer: Renderer
   readonly commands: ReadonlyMap<string, AnyCommand>
 }
 
@@ -80,7 +80,7 @@ async function replay(
 ): Promise<unknown> {
   let result: unknown
   for (const item of items) {
-    await run.pace.breathe()
+    await run.renderer.pace.breathe()
     const def = run.commands.get(item.commandId)
     if (!def) continue
     try {
@@ -152,13 +152,18 @@ export async function invokeChecked(
   // Only a problem the change brings refuses the call; one that was there before (an edit to a
   // note that already broke a rule) doesn't.
   const check = def.checkProposal
-  const prior = check ? await check(parsed, undefined, tx) : []
+  const prior = check ? await check(parsed, undefined, tx, run.renderer) : []
   const made: unknown = await run.invoke(def, parsed)
-  const after = check ? await check(parsed, made, tx) : []
+  const after = check ? await check(parsed, made, tx, run.renderer) : []
   const brought = after.filter(
     (problem) =>
       !problem.hidden &&
-      !prior.some((p) => p.code === problem.code && p.subject === problem.subject),
+      !prior.some(
+        (p) =>
+          p.code === problem.code &&
+          p.subject === problem.subject &&
+          (problem.size ?? 0) <= (p.size ?? 0),
+      ),
   )
   if (brought.length > 0)
     throw new CommandError('failed', brought.map((problem) => problem.message).join('\n'))
@@ -222,7 +227,7 @@ export async function draftCall(
     const drafted = draftedItem(def, stored, redirected, made, tx.step())
     const found = {
       ...frozen?.told,
-      ...(def.looks ? await cardProblems(tx, drafted.changes, run.pace) : {}),
+      ...(def.looks ? await cardProblems(tx, drafted.changes, run.renderer) : {}),
     }
     return {
       ...drafted,
@@ -242,7 +247,7 @@ async function draftItems(
 ): Promise<DraftItem[]> {
   const drafts: DraftItem[] = []
   for (const item of items) {
-    await run.pace.breathe()
+    await run.renderer.pace.breathe()
     let error: string | null = null
     let rescheduled: DraftItem['rescheduled'] = null
     try {

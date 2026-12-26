@@ -21,6 +21,24 @@
   },
   "overrides": [
     {
+      "files": ["**/packages/commands/src/**"],
+      "excludeFiles": ["**/packages/commands/src/content/renderer.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@keiko/markdown",
+                "allowImportNames": ["markdownToAnki"],
+                "message": "Render through ctx.renderer: it limits the size of a card and gives other work a turn."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/apps/web/src/shared/**"],
       "rules": {
         "no-restricted-imports": [

@@ -53,7 +53,7 @@ export async function firstSpan(
   ordered: readonly CardRow[],
   count: number,
 ): Promise<string> {
-  const contents = cardContents(ctx.store, view.decks)
+  const contents = cardContents(ctx.store, view.decks, ctx.renderer)
   const positions = newPositions(view.cards)
   const label = async (card: CardRow | undefined) => {
     if (!card) return null
@@ -78,7 +78,7 @@ export async function inFirstOrder(
 ): Promise<CardRow[]> {
   return sortCards(
     view,
-    cardContents(ctx.store, view.decks),
+    cardContents(ctx.store, view.decks, ctx.renderer),
     cards,
     [sort ?? { by: 'position' }].flat(),
     {
@@ -103,7 +103,12 @@ export async function selectedCards(
     return options.known ? requireKnownCards(ctx.store, cardIds) : requireCards(ctx.store, cardIds)
   }
   const view = options.view ?? (await selectionView(ctx))
-  const found = await searchCards(ctx.store, view, cardContents(ctx.store, view.decks), query ?? '')
+  const found = await searchCards(
+    ctx.store,
+    view,
+    cardContents(ctx.store, view.decks, ctx.renderer),
+    query ?? '',
+  )
   if (!first) return found.toReversed()
   return (await inFirstOrder(ctx, view, found, first.sort)).slice(0, first.count)
 }
@@ -114,7 +119,12 @@ async function cardsSpan(
   first: NonNullable<Selection['first']>,
 ) {
   const view = await selectionView(ctx)
-  const found = await searchCards(ctx.store, view, cardContents(ctx.store, view.decks), query)
+  const found = await searchCards(
+    ctx.store,
+    view,
+    cardContents(ctx.store, view.decks, ctx.renderer),
+    query,
+  )
   return firstSpan(ctx, view, await inFirstOrder(ctx, view, found, first.sort), first.count)
 }
 

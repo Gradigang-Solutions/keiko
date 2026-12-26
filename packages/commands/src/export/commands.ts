@@ -19,7 +19,7 @@ import {
   type ReviewRow,
   type StudyView,
 } from '@keiko/core'
-import { fieldText, markdownToAnki } from '@keiko/markdown'
+import { markdownToAnki } from '@keiko/markdown'
 import { z } from 'zod'
 import { defineCommand } from '../define.ts'
 import type { ExportService, Services } from '../services.ts'
@@ -436,7 +436,8 @@ const statsExport = defineCommand({
         const note = await ctx.store.get('notes', card.noteId)
         const type = note ? await noteTypeOf(ctx.store, note.noteTypeId) : undefined
         const field = type?.fields[0]
-        const value = note && field ? fieldText(note.fields[field.id] ?? '', field.format) : ''
+        const value =
+          note && field ? await ctx.renderer.plain(note.fields[field.id] ?? '', field.format) : ''
         questions.set(card.noteId, value.replaceAll(/\s+/g, ' ').slice(0, 200))
       }
       return questions.get(card.noteId)!

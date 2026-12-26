@@ -14,7 +14,7 @@ import {
   topicPath,
   unlessDeleted,
 } from './lookup.ts'
-import { noteProblems, unclosedIn } from './checks.ts'
+import { longProblems, noteProblems, unclosedIn } from './checks.ts'
 import {
   addFiles,
   filesParam,
@@ -89,7 +89,8 @@ export async function reconcileCards(
   const all = await ctx.store.where('cards', 'noteId', note.id)
   const live = all.filter((card) => !card.deleted)
   if (slots.length === 0 && !(options.keep && live.length > 0)) {
-    const unclosed = noteType.kind === 'cloze' ? unclosedIn(noteType, note.fields) : []
+    const unclosed =
+      noteType.kind === 'cloze' ? await unclosedIn(ctx.renderer, noteType, note.fields) : []
     throw new CommandError(
       'failed',
       unclosed.length > 0
@@ -137,13 +138,17 @@ export const shownIn =
   }
 
 const missingFrom = async (
-  { store }: CommandContext,
+  { store, renderer }: CommandContext,
   images: Images,
   noteType: NoteType,
   fields: Record<string, string>,
 ) =>
   toldImages({
-    missing: await missingOf(store, images, imagesShown(noteType, valuesById(noteType, fields))),
+    missing: await missingOf(
+      store,
+      images,
+      await imagesShown(renderer, noteType, valuesById(noteType, fields)),
+    ),
   })
 
 const REFUSED =
@@ -217,7 +222,8 @@ const noteCreate = defineCommand({
     })
     return { noteId, cardIds, createdTopicIds }
   },
-  checkProposal: async (_params, result, read) => (result ? noteProblems(read, result.noteId) : []),
+  checkProposal: async (_params, result, read, renderer) =>
+    result ? noteProblems(read, result.noteId, renderer) : [],
 })
 
 const noteUpdate = defineCommand({
@@ -254,7 +260,7 @@ const noteUpdate = defineCommand({
     await ctx.store.put('notes', { ...note, fields: { ...note.fields, ...changes } })
     await reconcileCards(ctx, { id: noteId, fields: { ...note.fields, ...changes } }, noteType)
   },
-  checkProposal: ({ noteId }, _result, read) => noteProblems(read, noteId),
+  checkProposal: ({ noteId }, _result, read, renderer) => noteProblems(read, noteId, renderer),
 })
 
 async function queriedNotes(ctx: CommandContext, query: string, first: Selection['first']) {
@@ -423,6 +429,11 @@ const noteTypeSet = defineCommand({
   }),
   writes: true,
   ai: 'propose',
+  async checkProposal({ noteIds }, _result, read) {
+    const found = []
+    for (const noteId of new Set(noteIds)) found.push(...(await longProblems(read, noteId)))
+    return found
+  },
   async execute({ noteIds, noteTypeId, fieldMap = {}, templateMap = {} }, ctx) {
     const notes = []
     for (const noteId of new Set(noteIds)) notes.push(await requireNote(ctx.store, noteId))

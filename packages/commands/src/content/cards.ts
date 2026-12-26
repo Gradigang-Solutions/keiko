@@ -313,7 +313,7 @@ async function repositionOrder(
 ): Promise<CardRow[]> {
   const cards = await selectedCards(ctx, selection, { view })
   if (sort) {
-    return sortCards(view, cardContents(ctx.store, view.decks), cards, sort, {
+    return sortCards(view, cardContents(ctx.store, view.decks, ctx.renderer), cards, sort, {
       seed: ctx.clock.hlc,
       tieBreak: byNewOrder,
     })

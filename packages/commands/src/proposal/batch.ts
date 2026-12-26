@@ -44,7 +44,7 @@ export async function draftBatch(
     const items: DraftedBatchItem[] = []
     let bytes = 0
     for (const { at, commandId, params } of calls) {
-      await run.pace.breathe()
+      await run.renderer.pace.breathe()
       tx.step()
       try {
         const command = run.commands.get(commandId)!
@@ -77,7 +77,7 @@ export async function draftBatch(
       ? await cardProblems(
           tx,
           items.flatMap((item) => item.preview),
-          run.pace,
+          run.renderer,
         )
       : {}
     return { items, told: { ...told, ...found } }

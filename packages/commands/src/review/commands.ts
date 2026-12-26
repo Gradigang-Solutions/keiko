@@ -169,7 +169,7 @@ const reviewStart = defineCommand({
       )
       const queue = buildCustomQueue(
         study,
-        await customCards(ctx.store, study, scope),
+        await customCards(ctx.store, study, scope, ctx.renderer),
         custom.preset,
       )
       if (queue.length === 0) return { empty: true, nextDueAt: null }

@@ -13,7 +13,6 @@ import {
   type ReviewRating,
   type StudyView,
 } from '@keiko/core'
-import { fieldText, fieldToTextHtml } from '@keiko/markdown'
 import {
   deckPath,
   deckSubtree,
@@ -42,7 +41,6 @@ import { clip, markedText, tagsLine } from './views.ts'
 import { groupBy } from '../groupBy.ts'
 import { editDistance, similarity, trigrams } from '../content/similarity.ts'
 import { whole } from '../paging.ts'
-import { UNPACED } from '../pace.ts'
 
 /** Computed for the model, so it reasons over the numbers rather than counting reviews itself. */
 
@@ -56,7 +54,7 @@ export function readsOf(ctx: CommandContext): QueryContext {
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
     history: ctx.history,
-    pace: UNPACED,
+    renderer: ctx.renderer,
     dryRun: notInside,
     inProposal: notInside,
   }
@@ -84,17 +82,15 @@ function noteTexts(q: QueryContext) {
           const note = await q.store.get('notes', card.noteId)
           const type = note ? await noteTypeOf(q.store, note.noteTypeId) : undefined
           if (!note || note.deleted || !type) return '(note missing)'
-          return type.fields
-            .map((field) => [
+          const lines: [string, string][] = []
+          for (const field of type.fields) {
+            const text = await q.renderer.text(note.fields[field.id] ?? '', field.format)
+            lines.push([
               field.name,
-              clip(
-                markedText(fieldToTextHtml(note.fields[field.id] ?? '', field.format)).replace(
-                  /\s+/g,
-                  ' ',
-                ),
-                DIGEST_FIELD_CHARS,
-              ),
+              clip(markedText(text).replace(/\s+/g, ' '), DIGEST_FIELD_CHARS),
             ])
+          }
+          return lines
             .filter(([, value]) => value !== '')
             .slice(0, 2)
             .map(([name, value]) => `${name}: “${value}”`)
@@ -256,7 +252,10 @@ export async function weakSpotsDigest(
       types.set(note.noteTypeId, await noteTypeOf(q.store, note.noteTypeId))
     const type = types.get(note.noteTypeId)
     const cue = type?.fields[0]
-    cueOf.set(note.id, trigrams(cue ? fieldText(note.fields[cue.id] ?? '', cue.format) : ''))
+    cueOf.set(
+      note.id,
+      trigrams(cue ? await q.renderer.plain(note.fields[cue.id] ?? '', cue.format) : ''),
+    )
   }
   const textOf = noteTexts(q)
   lines.push('', 'The cards (most Again first):')

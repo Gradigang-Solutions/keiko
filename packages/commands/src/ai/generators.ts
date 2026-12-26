@@ -151,7 +151,7 @@ async function cardQuestion(ctx: CommandContext, cardId: string): Promise<string
   const card = await ctx.store.get('cards', cardId)
   if (!card || card.deleted) return null
   const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
-  const { front } = await cardContents(ctx.store, decks)(card)
+  const { front } = await cardContents(ctx.store, decks, ctx.renderer)(card)
   return plainLine(front) || null
 }
 

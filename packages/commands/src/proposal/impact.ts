@@ -449,7 +449,7 @@ const proposalImpactGet = defineQuery({
     touched.delete('')
     const view = await studyView(ctx, { cardIds: [...touched] })
     const decks = await liveDecks(ctx.store)
-    const contentOf = cardContents(ctx.store, view.decks)
+    const contentOf = cardContents(ctx.store, view.decks, ctx.renderer)
     const cardsById = new Map(
       (await ctx.store.getMany('cards', [...touched])).flatMap((card) =>
         card ? [[card.id, card]] : [],

@@ -1,7 +1,6 @@
 import {
   cardSlots,
   mediaNamesIn,
-  renderCard,
   templateFieldNames,
   templateOf,
   type CardRow,
@@ -33,6 +32,7 @@ import {
   type Scope,
 } from './problems.ts'
 import { cardContents } from './render.ts'
+import type { Renderer } from './renderer.ts'
 import { itemsIn, through } from './asApplied.ts'
 import { readCards, searchIn } from './cardQueries.ts'
 import { searchQuery } from './search.ts'
@@ -317,10 +317,14 @@ const fontFiles = (css: string) =>
     [...rule.matchAll(URL_NAME)].map((match) => match[1]!.trim()),
   )
 
-async function drawn(read: ReadTables, shown: readonly Candidate[]): Promise<PreviewCard[]> {
+async function drawn(
+  read: ReadTables,
+  shown: readonly Candidate[],
+  renderer: Renderer,
+): Promise<PreviewCard[]> {
   if (shown.length === 0) return []
   const decks = new Map((await read.all('decks')).map((deck) => [deck.id, deck]))
-  const contentOf = cardContents(read, decks)
+  const contentOf = cardContents(read, decks, renderer)
   const hashes = new Map(
     (await read.all('media')).flatMap((row) =>
       row.deleted ? [] : [[row.name.normalize('NFC'), row.blobId] as const],
@@ -330,15 +334,19 @@ async function drawn(read: ReadTables, shown: readonly Candidate[]): Promise<Pre
     shown.map(async ({ row, note, noteType, card }) => {
       const path = deckPath(decks, row.deckId)
       const content = await contentOf(row)
-      const { question, back } = renderCard({
-        noteType,
-        values: note.fields,
-        slot: row.slot,
-        tags: note.tags,
-        deckPath: path,
-        flag: row.flag,
-      })
-      const names = [...mediaNamesIn(`${question}\n${back}`), ...fontFiles(noteType.css)]
+      const names = [
+        ...mediaNamesIn(
+          renderer.asWritten({
+            noteType,
+            values: note.fields,
+            slot: row.slot,
+            tags: note.tags,
+            deckPath: path,
+            flag: row.flag,
+          }),
+        ),
+        ...fontFiles(noteType.css),
+      ]
       return {
         noteId: note.id,
         card,
@@ -356,7 +364,11 @@ async function drawn(read: ReadTables, shown: readonly Candidate[]): Promise<Pre
   )
 }
 
-async function missingFiles(read: ReadTables, found: readonly Candidate[]): Promise<CardProblem[]> {
+async function missingFiles(
+  read: ReadTables,
+  found: readonly Candidate[],
+  renderer: Renderer,
+): Promise<CardProblem[]> {
   const known = new Set(
     (await read.all('media')).flatMap((row) => (row.deleted ? [] : [row.name.normalize('NFC')])),
   )
@@ -370,7 +382,7 @@ async function missingFiles(read: ReadTables, found: readonly Candidate[]): Prom
     const at = { noteType, noteId: note.id, slot: row.slot }
     const byTemplate = missing(mediaNamesIn(`${front}\n${back}`))
     if (byTemplate.length > 0) tell({ say, names: byTemplate }, at, { template: name, own: false })
-    const own = inNotes.get(note.id) ?? missing(imagesShown(noteType, note.fields))
+    const own = inNotes.get(note.id) ?? missing(await imagesShown(renderer, noteType, note.fields))
     inNotes.set(note.id, own)
     if (own.length > 0) tell({ say, names: own }, at)
   }
@@ -425,9 +437,9 @@ async function preview(
     params.query === undefined ? null : await matches(params.query),
   )
   if (params.picked)
-    return { cards: await drawn(read, found), problems: [], cardsRead: found.length }
-  const { problems: wrong = [], ...cut } = await problemsIn(read, scopeOf(found), ctx.pace)
-  const problems = [...wrong, ...(await missingFiles(read, found))]
+    return { cards: await drawn(read, found, ctx.renderer), problems: [], cardsRead: found.length }
+  const { problems: wrong = [], ...cut } = await problemsIn(read, scopeOf(found), ctx.renderer)
+  const problems = [...wrong, ...(await missingFiles(read, found, ctx.renderer))]
   const seen = new Set(found.map(({ note }) => note.id))
   const notFound = (params.noteIds ?? []).filter((id) => !seen.has(id))
   const failed = (drafts ?? []).flatMap(({ itemId, error }) => {
@@ -443,6 +455,7 @@ async function preview(
         params.noteIds !== undefined,
         await extremes(read, found, params.imageSizes ?? {}),
       ),
+      ctx.renderer,
     ),
     problems: [...failed.slice(0, SHOWN), ...problems],
     ...cut,

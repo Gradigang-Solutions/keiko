@@ -23,6 +23,7 @@ import {
 } from '@keiko/core'
 import { deckSubtree, liveCards, liveDecks, requireTopic } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
+import type { Renderer } from '../content/renderer.ts'
 import { searchCards } from '../content/search.ts'
 import { CommandError } from '../errors.ts'
 import type { SettingsReader } from '../settings/read.ts'
@@ -288,13 +289,14 @@ export async function customCards(
   synced: ReadTables,
   view: StudyView,
   scope: ReviewScope,
+  renderer: Renderer,
 ): Promise<CardRow[]> {
   if (scope.kind === 'topic') {
     const topic = await requireTopic(synced, scope.topicId)
     return view.cards.filter((card) => card.tags.some((tag) => isWithinTopic(tag, topic.path)))
   }
   if (scope.kind === 'search') {
-    return searchCards(synced, view, cardContents(synced, view.decks), scope.query)
+    return searchCards(synced, view, cardContents(synced, view.decks, renderer), scope.query)
   }
   return cardsInScope(view, scope)
 }
