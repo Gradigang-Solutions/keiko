@@ -1,6 +1,6 @@
 {
   "name": "@keiko/app",
-  "version": "0.8.0-rc.1",
+  "version": "0.8.0",
   "compatibility": {
     "server": ">=0.7.0-rc.3",
     "app": ">=0.8.0-rc.0"

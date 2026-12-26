@@ -1,5 +1,16 @@
 # @keiko/server
 
+## 0.4.0
+
+### Minor Changes
+
+- The write tools' answers tell what is wrong with the cards; `card_preview` returns signed links to `/preview`, a page of the web app that opens no library and reads its cards from `POST /mcp/preview`
+- `note.create` and `note.update` take the files a note brings; the MCP server fetches images by address and takes batches by upload link; a proposal's files are kept while it waits and for 30 days once closed; undoing a run leaves the files it added
+
+### Patch Changes
+
+- A stop ends the `subscriptions/listen` streams of MCP clients, and cuts what is still running after 8 seconds before closing the libraries
+
 ## 0.4.0-rc.1
 
 No changes in this release.

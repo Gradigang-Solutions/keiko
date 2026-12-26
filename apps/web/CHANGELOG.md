@@ -1,5 +1,24 @@
 # @keiko/web
 
+## 0.5.0
+
+### Minor Changes
+
+- The write tools' answers tell what is wrong with the cards; `card_preview` returns signed links to `/preview`, a page of the web app that opens no library and reads its cards from `POST /mcp/preview`
+- `noteType.create` and `noteType.update` take the files their templates show, stored with the proposal's item. Over MCP they take images by web address, and an uploaded batch brings its note types' template images as an item of their own
+- `note.create` and `note.update` take the files a note brings; the MCP server fetches images by address and takes batches by upload link; a proposal's files are kept while it waits and for 30 days once closed; undoing a run leaves the files it added
+- `note.batch.write` adds and corrects many notes in one proposed change; `proposal.item.accept` and `reject` take several items; `proposal.impact.get` groups notes by deck; reading a proposal costs one pass
+
+### Patch Changes
+
+- The deck table's folds are a remembered view
+- A file sent with a proposal is named after its content when it's proposed, in the texts that show it too, and each change holds every file it shows: applying adds them as they are, and never drops, renames or replaces one. A name is read as the note or template it's in shows it, by the name sent too. `note.create`, `note.update` and `noteType.template.add` tell the images they name that lead to nothing, and `renamedImages` is gone from the replies. A proposed field takes 50,000 characters, 500,000 in HTML. The card check shares its thread and stops after 5 seconds, and editing a proposed note saves only the fields typed in
+- A proposal of more than 10 changes shows its decks and other changes folded, their notes and images drawn once opened; a folded one tells what can't be applied and the cards it removes
+- `proposal.apply` fails with `newerVersion` when an item has a command or a param this version doesn't know, and the app says to update
+- `card_preview` shows the widest, tallest and smallest of the images sent, its page says what a card's edge cuts off, and the template reference covers clipping, `{{FrontSide}}` and large images
+- `noteType.update` stores its `edits` as given, so one left out stays out; `proposal.impact.get` gives a note's `fields` with the change each was last written in, counts the cards left, and folds only what the proposal makes; a batch past what a proposal holds stops early, long ones let other work run, and a deck the user left out isn't made again by its path
+- `proposal.impact.get` folds what corrects a note or note type of the same proposal into its item (`merged`); the MCP instructions and the upload link say how to revise a pending proposal, and `proposal.withdraw` returns what it withdrew
+
 ## 0.5.0-rc.1
 
 ### Patch Changes

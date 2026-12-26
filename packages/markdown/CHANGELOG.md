@@ -1,5 +1,12 @@
 # @keiko/markdown
 
+## 0.2.0
+
+### Minor Changes
+
+- The write tools' answers tell what is wrong with the cards; `card_preview` returns signed links to `/preview`, a page of the web app that opens no library and reads its cards from `POST /mcp/preview`
+- `fieldToHtml` gives a Markdown field of one paragraph without its `<p>`
+
 ## 0.2.0-rc.0
 
 ### Minor Changes

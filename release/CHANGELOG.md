@@ -1,5 +1,42 @@
 # @keiko/app
 
+## 0.8.0
+
+### Highlights
+
+Building decks with Claude and other connected apps is much faster and smoother. They add or correct hundreds of notes at once instead of a few at a time, put images on your cards, and look at the cards as Keiko draws them, so they can fix them before you review. As before, nothing reaches your library until you accept it.
+
+Reviewing keeps up with them. A large proposal opens fast with its decks folded, you see the images as you review, and when you ask for a correction, it shows in the note it corrects.
+
+Update Keiko on every device: older versions stop syncing with an updated server until they're updated. On Android, install the new APK from this page. If you run your own server, there's no going back to an earlier version once it's updated.
+
+### 🚀 Features
+
+- Claude and other connected apps can add images to a note type's templates, such as a blank map every card shows by @sleiphir in #250
+- Claude and other connected apps can add images to your cards, from the web or from a script, and you see them while reviewing by @sleiphir in #248
+- Claude and other connected apps can look at the cards they make, light and dark, and fix them before you review by @sleiphir in #249
+- Claude and other connected apps can add and correct hundreds of notes at once, and you review them deck by deck by @sleiphir in #247
+
+### 🌟 Enhancements
+
+- Update Keiko on every device: a proposal can now hold images, which earlier versions can't apply, so they sync again once updated. This changes what is stored and can't be undone by going back to an earlier version by @sleiphir in #252
+- Claude and other connected apps build decks with fewer refusals, and searches find cards by the names of their images and sounds by @sleiphir in #246
+- AI assistants connected to Keiko build large decks with fewer calls: they withdraw a whole batch at once, change the cards a proposal makes, and see every note they ask for in a preview by @sleiphir in #254
+- AI assistants connected to Keiko can propose notes with the decks they go in, all at once by @sleiphir in #255
+- Reviewing a large proposal opens fast: its decks start folded, and the buttons stay in view by @sleiphir in #253
+- A Markdown field of one paragraph shows on the line the note type puts it in, so "({{Hint}})" stays on one line by @sleiphir in #254
+- Corrections an AI makes to its own pending proposal show in the notes they correct, not as more changes to review by @sleiphir in #259
+- AI assistants connected to Keiko can search the cards they have proposed before you accept them, and preview the ones that differ by @sleiphir in #256
+- AI assistants connected to Keiko can change a line of a note type's styling or templates without sending it whole by @sleiphir in #257
+
+### 🐛 Fixes
+
+- Decks you fold on the Decks page stay folded when you come back by @sleiphir in #268
+- The server stops within seconds when it's updated, where a connected AI assistant could keep it down for up to 90 by @sleiphir in #258
+- Reviewing a proposal shows note types and notes as they end up, and keeps every edit you make to them by @sleiphir in #263
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.7.0...v0.8.0
+
 ## 0.8.0-rc.1
 
 ### 🐛 Fixes

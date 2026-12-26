@@ -1,5 +1,18 @@
 # @keiko/i18n
 
+## 0.5.0
+
+### Minor Changes
+
+- The write tools' answers tell what is wrong with the cards; `card_preview` returns signed links to `/preview`, a page of the web app that opens no library and reads its cards from `POST /mcp/preview`
+- A proposal of more than 10 changes shows its decks and other changes folded, their notes and images drawn once opened; a folded one tells what can't be applied and the cards it removes
+- `note.batch.write` adds and corrects many notes in one proposed change; `proposal.item.accept` and `reject` take several items; `proposal.impact.get` groups notes by deck; reading a proposal costs one pass
+- `proposal.apply` fails with `newerVersion` when an item has a command or a param this version doesn't know, and the app says to update
+
+### Patch Changes
+
+- `card_preview` shows the widest, tallest and smallest of the images sent, its page says what a card's edge cuts off, and the template reference covers clipping, `{{FrontSide}}` and large images
+
 ## 0.5.0-rc.0
 
 ### Minor Changes
