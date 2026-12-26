@@ -8,7 +8,7 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import type { CommandContext } from '../define.ts'
-import { withoutCode } from './checks.ts'
+import { isTooLong, withoutCode } from './checks.ts'
 import { hasMedia, isNameMadeFor, keepMedia, mediaName, mediaNameFor } from './media.ts'
 
 const noteFile = z.object({
@@ -96,7 +96,7 @@ export function imagesShown(noteType: NoteType, values: Values): Set<string> {
   const names = new Set<string>()
   for (const field of noteType.fields) {
     const text = values[field.id]
-    if (!text || !MAY_SHOW.test(text)) continue
+    if (!text || isTooLong(text, field.format) || !MAY_SHOW.test(text)) continue
     for (const name of shownIn(withoutCode(text, field.format))) names.add(composed(name))
   }
   return names

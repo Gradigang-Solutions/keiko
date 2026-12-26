@@ -235,7 +235,7 @@ describe('note.batch.write', () => {
 
   test('a batch past what a proposal holds is refused early, and lets other work run', async () => {
     const { batch, refusal } = await library()
-    const long = 'x'.repeat(100_000)
+    const long = 'x'.repeat(40_000)
     let ran = 0
     const timers = globalThis as unknown as {
       setInterval(tick: () => void, ms: number): number
@@ -245,7 +245,7 @@ describe('note.batch.write', () => {
     const { message } = await refusal({
       deck: 'Europe',
       noteTypeId: 'basic',
-      notes: Array.from({ length: 400 }, (_, i) => basic(`${i} ${long}`)),
+      notes: Array.from({ length: 1000 }, (_, i) => basic(`${i} ${long}`)),
     })
     expect(message).toContain('24 MB')
     expect(ran).toBeGreaterThan(0)
@@ -258,6 +258,18 @@ describe('note.batch.write', () => {
     })
     timers.clearInterval(timer)
     expect(ran).toBeGreaterThan(3)
+  })
+
+  test('a field too long to show is refused, unless the user wrote it', async () => {
+    const { bus, ids, batch, refusal } = await library()
+    const long = 'word '.repeat(12_000)
+    const deck = { deck: 'Europe', noteTypeId: 'basic' }
+    const { issues } = await refusal({ ...deck, notes: [basic('Short'), basic(long)] })
+    expect(issues).toEqual([expect.stringMatching(/^notes\.1: Front.*50,000/)])
+
+    await bus.execute('note.update', { noteId: ids.notes.krebs, fields: { Back: long } })
+    const notes = [{ noteId: ids.notes.krebs, fields: { Front: 'Corrected' } }]
+    expect((await batch({ notes })).result).toMatchObject({ changed: 1 })
   })
 
   test('a deck the user left out is not made again by its path', async () => {

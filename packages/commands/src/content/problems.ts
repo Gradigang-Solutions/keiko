@@ -12,13 +12,13 @@ import {
 } from '@keiko/core'
 import { fieldToHtml, removedFrom, renderHtml } from '@keiko/markdown'
 import type { Pace } from '../pace.ts'
+import { isTooLong } from './checks.ts'
 import { noteTypeOf } from './lookup.ts'
 
 const LISTED = 5
 const MAX_CARDS = 5000
 const MAX_CHARACTERS = 40_000_000
 const MAX_MS = 5000
-const LONG_FIELD = 50_000
 const MAX_PROBLEMS = 30
 
 /** @public Named in the declarations emitted for what returns it. */
@@ -344,7 +344,7 @@ export async function problemsIn(
     const note = await read.get('notes', noteId)
     const noteType = note && (await typeOf(note.noteTypeId))
     if (!note || !noteType) continue
-    if (Object.values(note.fields).some((value) => value.length > LONG_FIELD)) {
+    if (noteType.fields.some(({ id, format }) => isTooLong(note.fields[id] ?? '', format))) {
       cut = true
       continue
     }

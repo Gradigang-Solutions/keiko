@@ -1,6 +1,6 @@
 /** Also part of what MCP clients are told (`apps/mcp`). */
 export const WRITING_RULES = `Writing cards and material:
-- A note's content is refused only when it can't work: it makes no card, a cloze deletion isn’t closed, or cloze deletions are in a note type that isn't cloze.
+- A note's content is refused only when it can't work: it makes no card, a cloze deletion isn’t closed, cloze deletions are in a note type that isn't cloze, or a field is past 50,000 characters (500,000 in html).
 - Fields are given by name (Basic has Front and Back; Cloze has Text and Back Extra). noteType_get gives each field's format: Markdown, unless it's html. Templates are HTML.
 - Math is LaTeX: $…$ or $$…$$ in Markdown fields, \\(…\\) or \\[…\\] in HTML; chemistry is \\ce{…} inside either.
 - An image is ![](name) in Markdown (![](<my name.png>) with a space) and <img src="name"> in HTML, name being a file in the library, or one sent with the note.

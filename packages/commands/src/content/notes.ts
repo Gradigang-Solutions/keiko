@@ -121,7 +121,7 @@ export async function reconcileCards(
 }
 
 const REFUSED =
-  "Refused only when the note can't work: it makes no card, a cloze deletion isn't closed, or cloze deletions are in a note type that isn't cloze."
+  "Refused only when the note can't work: it makes no card, a cloze deletion isn't closed, cloze deletions are in a note type that isn't cloze, or a field is past 50,000 characters (500,000 in html)."
 
 const noteCreate = defineCommand({
   id: 'note.create',
