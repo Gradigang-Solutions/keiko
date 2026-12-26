@@ -11,11 +11,14 @@ import {
   type ReadTables,
 } from '@keiko/core'
 import { fieldToHtml, removedFrom, renderHtml } from '@keiko/markdown'
+import type { Pace } from '../pace.ts'
+import { isTooLong } from './checks.ts'
 import { noteTypeOf } from './lookup.ts'
 
 const LISTED = 5
 const MAX_CARDS = 5000
 const MAX_CHARACTERS = 40_000_000
+const MAX_MS = 5000
 const MAX_PROBLEMS = 30
 
 /** @public Named in the declarations emitted for what returns it. */
@@ -266,8 +269,9 @@ async function scopeOf(read: ReadTables, changes: readonly ChangedRow[]): Promis
 export async function cardProblems(
   read: ReadTables,
   changes: readonly ChangedRow[],
+  pace: Pace,
 ): Promise<FoundProblems> {
-  return problemsIn(read, await scopeOf(read, changes))
+  return problemsIn(read, await scopeOf(read, changes), pace)
 }
 
 export function tellProblems() {
@@ -315,6 +319,7 @@ export function tellProblems() {
 export async function problemsIn(
   read: ReadTables,
   { types, notes }: Scope,
+  pace: Pace,
 ): Promise<FoundProblems> {
   const known = new Map<string, Promise<NoteType | undefined>>()
   const typeOf = (id: string) => {
@@ -323,16 +328,26 @@ export async function problemsIn(
   }
   const renderField = rememberedFields()
   const { tell, told } = tellProblems()
+  const started = pace.spent()
   const size = { cards: 0, characters: 0 }
   let cut = false
   for (const [noteId, before] of notes) {
-    if (size.cards >= MAX_CARDS || size.characters >= MAX_CHARACTERS) {
+    await pace.breathe()
+    if (
+      size.cards >= MAX_CARDS ||
+      size.characters >= MAX_CHARACTERS ||
+      pace.spent() - started > MAX_MS
+    ) {
       cut = true
       break
     }
     const note = await read.get('notes', noteId)
     const noteType = note && (await typeOf(note.noteTypeId))
     if (!note || !noteType) continue
+    if (noteType.fields.some(({ id, format }) => isTooLong(note.fields[id] ?? '', format))) {
+      cut = true
+      continue
+    }
     const slots = slotsOf(await read.where('cards', 'noteId', noteId), noteType, note)
     size.cards += slots.length
     const checked = unlessTooDeep(() => {

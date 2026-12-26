@@ -93,7 +93,7 @@ export async function previewCards(
       ...(pages.length > 0 ? { layout: LAYOUT } : {}),
       ...(moreProblems ? { moreProblems } : {}),
       cardsRead,
-      ...(cardsChecked ? { cardsChecked } : {}),
+      ...(cardsChecked === undefined ? {} : { cardsChecked }),
       ...(notFound ? { notFound } : {}),
       ...(more ? { more: 'The first cards only' } : {}),
       pages,

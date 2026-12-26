@@ -6,7 +6,7 @@ import type { AnyCommand, Batch, BatchItem } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
 import { pastLimit, requireOpen, sizeOf } from './commands.ts'
-import { draftedItem, invokeChecked, pauseAt, previewOf, replayed, type DryRun } from './dryRun.ts'
+import { draftedItem, invokeChecked, previewOf, replayed, type DryRun } from './dryRun.ts'
 
 export interface DraftedBatchItem extends BatchItem {
   makes: string[]
@@ -31,8 +31,8 @@ export async function draftBatch(
     )
     const items: DraftedBatchItem[] = []
     let bytes = 0
-    for (const [done, { at, commandId, params }] of calls.entries()) {
-      await pauseAt(run, done)
+    for (const { at, commandId, params } of calls) {
+      await run.pace.breathe()
       tx.step()
       try {
         const command = run.commands.get(commandId)!
@@ -65,6 +65,7 @@ export async function draftBatch(
       ? await cardProblems(
           tx,
           items.flatMap((item) => item.preview),
+          run.pace,
         )
       : {}
     return { items, told: { ...told, ...found } }

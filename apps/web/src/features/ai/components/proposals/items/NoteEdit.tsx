@@ -5,7 +5,7 @@ import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { fieldsProposed } from '../../../lib/fieldsProposed'
+import { editsTyped } from '../../../lib/editsTyped'
 import type { ItemImpact } from '../../../lib/types'
 
 export function NoteEdit({
@@ -19,24 +19,24 @@ export function NoteEdit({
 }) {
   const t = useT()
   const { bus } = useDevice()
-  const proposed = fieldsProposed(proposal, impact)
-  const [fields, setFields] = useState(proposed.fields)
+  const fields = impact.note?.fields ?? []
+  const [typed, setTyped] = useState<Record<string, string>>({})
   useOpenWork(true)
   const save = async () => {
-    for (const { itemId, patch } of proposed.edited(fields))
+    for (const { itemId, patch } of editsTyped(proposal, fields, typed))
       await bus.execute('proposal.item.update', { proposalId: proposal.id, itemId, patch })
     onDone()
   }
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
-      {Object.entries(fields).map(([name, value]) => (
-        <label key={name} className="flex flex-col gap-1 text-meta text-ink-4">
+      {fields.map(({ id, name, value }) => (
+        <label key={id} className="flex flex-col gap-1 text-meta text-ink-4">
           <span dir="auto">{name}</span>
           <textarea
             dir="auto"
-            value={value}
+            value={typed[id] ?? value}
             rows={2}
-            onChange={(event) => setFields({ ...fields, [name]: event.target.value })}
+            onChange={(event) => setTyped({ ...typed, [id]: event.target.value })}
             className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-body text-ink-1"
           />
         </label>

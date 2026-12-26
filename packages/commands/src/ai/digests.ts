@@ -42,6 +42,7 @@ import { clip, markedText, tagsLine } from './views.ts'
 import { groupBy } from '../groupBy.ts'
 import { editDistance, similarity, trigrams } from '../content/similarity.ts'
 import { whole } from '../paging.ts'
+import { UNPACED } from '../pace.ts'
 
 /** Computed for the model, so it reasons over the numbers rather than counting reviews itself. */
 
@@ -55,6 +56,7 @@ export function readsOf(ctx: CommandContext): QueryContext {
     now: ctx.clock.now(),
     timeZone: ctx.clock.timeZone,
     history: ctx.history,
+    pace: UNPACED,
     dryRun: notInside,
     inProposal: notInside,
   }

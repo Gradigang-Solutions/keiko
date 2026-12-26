@@ -14,6 +14,7 @@ import {
   filesOfTemplates,
   imagesShown,
   renamedOf,
+  settled,
   toldImages,
   type NoteFile,
 } from './files.ts'
@@ -130,8 +131,9 @@ async function expand(
   const corrected = new Map<string, number>()
   for (const [at, note] of params.notes.entries()) {
     try {
-      const { values: fields, files } = filesNamed(note.fields, available)
-      for (const file of files) used.add(file.name)
+      const sentWith = filesNamed(note.fields, available)
+      for (const file of sentWith.files) used.add(file.name)
+      const { values: fields, files } = await settled(read, sentWith.values, sentWith.files)
       if (note.noteId !== undefined) {
         const first = corrected.get(note.noteId)
         if (first !== undefined)
@@ -139,7 +141,7 @@ async function expand(
         corrected.set(note.noteId, at)
         const change = await correction(read, { ...note, noteId: note.noteId, fields }, files)
         types.set(change.noteType.id, change.noteType)
-        see(change.noteType, fields)
+        see(change.noteType, sentWith.values)
         if (change.params) batch.calls.push({ at, commandId: 'note.update', params: change.params })
         continue
       }
@@ -151,7 +153,7 @@ async function expand(
       const noteType = types.get(noteTypeId) ?? (await noteTypeOf(read, noteTypeId))
       if (noteType) {
         types.set(noteTypeId, noteType)
-        see(noteType, fields)
+        see(noteType, sentWith.values)
       }
       batch.calls.push({
         at,

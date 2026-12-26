@@ -220,8 +220,9 @@ export function createUploads<Caller>({
     if (!caller) return json(401, { error: 'This client was disconnected from Keiko' })
     if (sending.has(link.userId)) return json(409, { error: BUSY })
     sending.add(link.userId)
-    const dir = await mkdtemp(join(tmpdir(), 'keiko-upload-'))
+    let dir: string | null = null
     try {
+      dir = await mkdtemp(join(tmpdir(), 'keiko-upload-'))
       return await receive(caller, link, request, dir)
     } catch (error) {
       if (error instanceof UploadError) return json(400, { error: error.message, problems: [] })
@@ -233,7 +234,7 @@ export function createUploads<Caller>({
       return json(500, { error: 'Something went wrong here: send it again' })
     } finally {
       sending.delete(link.userId)
-      await rm(dir, { recursive: true, force: true })
+      if (dir) await rm(dir, { recursive: true, force: true })
     }
   }
 }

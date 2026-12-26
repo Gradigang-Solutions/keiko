@@ -13,6 +13,8 @@ import type { AnyCommand, CommandContext, DraftItem } from '../define.ts'
 import type { ToldImages } from '../content/files.ts'
 import { cardProblems } from '../content/problems.ts'
 import { CommandError } from '../errors.ts'
+import type { Pace } from '../pace.ts'
+import { withFilesOf } from './files.ts'
 import { rescheduleReach } from '../review/queries.ts'
 import { takesFiles, validateParams } from '../validate.ts'
 
@@ -21,14 +23,8 @@ export interface DryRun {
   transact<R>(fn: (tx: Transaction) => Promise<R>): Promise<{ result: R; changes: RowChange[] }>
   invoke(def: AnyCommand, params: unknown): Promise<unknown>
   context(def: AnyCommand): CommandContext
-  pause(): Promise<void>
+  readonly pace: Pace
   readonly commands: ReadonlyMap<string, AnyCommand>
-}
-
-const PAUSE_EVERY = 100
-
-export const pauseAt = async (run: DryRun, done: number) => {
-  if (done > 0 && done % PAUSE_EVERY === 0) await run.pause()
 }
 
 export const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
@@ -82,14 +78,15 @@ async function replay(
   run: DryRun,
   items: readonly ProposalItem[],
   redirects: Map<string, string>,
+  paramsWithFiles = withFilesOf(items),
 ): Promise<unknown> {
   let result: unknown
-  for (const [done, item] of items.entries()) {
-    await pauseAt(run, done)
+  for (const item of items) {
+    await run.pace.breathe()
     const def = run.commands.get(item.commandId)
     if (!def) continue
     try {
-      const params = redirectIds(item.params, redirects)
+      const params = redirectIds(paramsWithFiles(item), redirects)
       result = await run.invoke(def, validateParams(def, params))
       for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
     } catch (error) {
@@ -129,7 +126,7 @@ export async function replayed(
   // A create that found the thing already there (a deck by name) returns another id; later
   // items follow it.
   const redirects = new Map<string, string>()
-  await replay(run, earlier ? included(earlier) : [], redirects)
+  if (earlier) await replay(run, included(earlier), redirects, withFilesOf(earlier.items))
   return redirects
 }
 
@@ -206,7 +203,7 @@ export async function draftCall(
       redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
     const made = await invokeChecked(run, def, redirected, tx)
     const drafted = draftedItem(def, withoutUnused(def, stored, made), redirected, made, tx.step())
-    const found = def.looks ? await cardProblems(tx, drafted.changes) : {}
+    const found = def.looks ? await cardProblems(tx, drafted.changes, run.pace) : {}
     return {
       ...drafted,
       ...(frozen?.summary ? { summary: frozen.summary } : {}),
@@ -222,10 +219,11 @@ async function draftItems(
   tx: Transaction,
   items: readonly ProposalItem[],
   redirects: Map<string, string>,
+  paramsWithFiles: (item: ProposalItem) => JsonValue,
 ): Promise<DraftItem[]> {
   const drafts: DraftItem[] = []
-  for (const [done, item] of items.entries()) {
-    await pauseAt(run, done)
+  for (const item of items) {
+    await run.pace.breathe()
     let error: string | null = null
     let rescheduled: DraftItem['rescheduled'] = null
     try {
@@ -234,7 +232,7 @@ async function draftItems(
       if (def?.ai !== 'propose') {
         throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
       }
-      const params = redirectIds(item.params, redirects)
+      const params = redirectIds(paramsWithFiles(item), redirects)
       const parsed = validateParams(def, params)
       rescheduled = await rescheduleReach(def, parsed, tx, run.commands)
       const result = await run.invoke(def, parsed)
@@ -255,7 +253,9 @@ export async function draftProposal(run: DryRun, proposal: ProposalRow): Promise
     ...included(proposal),
     ...proposal.items.filter((item) => item.status !== 'accepted'),
   ]
-  const { result } = await run.transact((tx) => draftItems(run, tx, ordered, new Map()))
+  const { result } = await run.transact((tx) =>
+    draftItems(run, tx, ordered, new Map(), withFilesOf(proposal.items)),
+  )
   const drafts = new Map(result.map((draft) => [draft.itemId, draft]))
   return proposal.items.map((item) => drafts.get(item.itemId)!)
 }
@@ -266,7 +266,7 @@ export async function readInProposal<R>(
   read: (tables: ReadTables, drafts: DraftItem[]) => Promise<R>,
 ): Promise<R> {
   const { result } = await run.transact(async (tx) =>
-    read(tx, await draftItems(run, tx, included(proposal), new Map())),
+    read(tx, await draftItems(run, tx, included(proposal), new Map(), withFilesOf(proposal.items))),
   )
   return result
 }
