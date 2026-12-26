@@ -7,6 +7,8 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { useMinute } from '@/shared/hooks/read/useMinute'
 import { useQuery } from '@/shared/hooks/read/useQuery'
+import { useView } from '@/shared/hooks/screen/useView'
+import { saveView } from '@/shared/lib/screen/views'
 import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
 import { useStartReview } from '@/features/review'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
@@ -22,7 +24,8 @@ export function DeckList({ selected }: { selected: string | null }) {
   const minute = useMinute()
   const decks = useQuery('deck.list', undefined, [minute])
   const [filter, setFilter] = useState('')
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+  const folded = useView('decks.folded')
+  const collapsed = useMemo(() => new Set(folded), [folded])
   const input = useRef<HTMLInputElement>(null)
   const startReview = useStartReview()
   const rows = useMemo(
@@ -85,12 +88,10 @@ export function DeckList({ selected }: { selected: string | null }) {
         phone={phone}
         minute={minute}
         onToggle={(id) =>
-          setCollapsed((current) => {
-            const next = new Set(current)
-            if (next.has(id)) next.delete(id)
-            else next.add(id)
-            return next
-          })
+          saveView(
+            'decks.folded',
+            collapsed.has(id) ? folded.filter((other) => other !== id) : [...folded, id],
+          )
         }
         onOpen={open}
       />

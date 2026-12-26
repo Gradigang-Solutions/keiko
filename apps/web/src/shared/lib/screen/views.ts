@@ -18,6 +18,7 @@ export interface Views {
   'newCard.deck': string | null
   'newCard.noteType': string
   'decks.selected': string | null
+  'decks.folded': string[]
   'topics.filter': TopicFilter
   'topics.sort': { by: TopicOrder; descending?: boolean }
   'topics.view': TopicView
@@ -47,6 +48,7 @@ const defaults: Views = {
   'newCard.deck': null,
   'newCard.noteType': 'basic',
   'decks.selected': null,
+  'decks.folded': [],
   'topics.filter': 'all',
   'topics.sort': { by: 'mastery', descending: true },
   'topics.view': 'grid',
