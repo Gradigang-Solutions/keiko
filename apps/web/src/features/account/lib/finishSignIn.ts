@@ -3,6 +3,7 @@ import type { WebDevice } from '@/shared/lib/device'
 import { currentAccount, noteSession } from '@/shared/lib/account/auth/sessions'
 import { dropInvite } from '@/shared/lib/account/auth/invite'
 import { signInNote, signInSettled } from '@/shared/lib/account/auth/startSignIn'
+import { keepAdminAccess } from './keepAdminAccess'
 import { reloadLibrary } from './openLibrary'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 import { registerDevice } from './registerDevice'
@@ -24,6 +25,7 @@ export async function finishSignIn(device: WebDevice, account: SignedInAccount):
   await reloadLibrary(device)
   // Not waited for: a device that isn't registered still syncs.
   void registerDevice(device).catch((error: unknown) => console.error(error))
+  void keepAdminAccess(device, account.userId).catch((error: unknown) => console.error(error))
 }
 
 export async function recordSignIn(

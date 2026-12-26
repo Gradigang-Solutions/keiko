@@ -17,7 +17,7 @@ import { settleSignOut, signOutOwed } from '@/shared/lib/account/auth/signOut'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 import { signOutByItself } from '@/shared/lib/account/switchAccount'
 import type { Library } from '@/shared/lib/account/library'
-import { finishSignIn, leaveFor, recordSignIn } from '@/features/account'
+import { finishSignIn, keepAdminAccess, leaveFor, recordSignIn } from '@/features/account'
 import { signInIsLate } from '../startup/browserReturn'
 import { SWITCHED_OFFLINE } from '@/shared/lib/account/leaving'
 
@@ -91,4 +91,5 @@ async function resumeOwn(device: WebDevice, sessions: DeviceSession[]): Promise<
     recorded.email === own.account.email &&
     recorded.image === own.account.image
   if (!same) await finishSignIn(device, own.account)
+  else void keepAdminAccess(device, own.account.userId).catch(console.error)
 }
