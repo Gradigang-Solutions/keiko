@@ -15,7 +15,7 @@ import {
   unlessDeleted,
 } from './lookup.ts'
 import { noteProblems, unclosedIn } from './checks.ts'
-import { keepFiles, noteFiles } from './files.ts'
+import { addFiles, filesParam, noteFiles, withImages } from './files.ts'
 import { searchQuery } from './search.ts'
 import {
   countOf,
@@ -144,7 +144,12 @@ const noteCreate = defineCommand({
   impact: { kind: 'note', creates: 'notes' },
   keys: 'Mod+Enter',
   keysScope: 'cardForm',
+  async freeze(params, ctx, images) {
+    const { values, files } = await withImages(ctx.store, params.fields, images)
+    return { params: { ...params, fields: values, ...filesParam(files) } }
+  },
   async execute({ deckId, noteTypeId, fields, tags, source, files, noteId: requested }, ctx) {
+    await addFiles(ctx, files)
     if (requested) {
       const made = await ctx.store.get('notes', requested)
       if (made && !made.deleted) {
@@ -160,7 +165,7 @@ const noteCreate = defineCommand({
       }
     }
     const noteType = await requireNoteType(ctx.store, noteTypeId)
-    const values = await keepFiles(ctx, valuesById(noteType, fields), files)
+    const values = valuesById(noteType, fields)
     const noteTags = unique(tags).toSorted()
     const createdTopicIds = await ensureTopics(ctx, noteTags)
     const noteId = requested ?? ctx.ids.next()
@@ -196,11 +201,18 @@ const noteUpdate = defineCommand({
   ai: 'propose',
   looks: true,
   impact: { kind: 'note' },
+  async freeze(params, ctx, images) {
+    const note = await requireNote(ctx.store, params.noteId)
+    const shown = Object.values(note.fields)
+    const { values, files } = await withImages(ctx.store, params.fields, images, shown)
+    return { params: { ...params, fields: values, ...filesParam(files) } }
+  },
   async execute({ noteId, fields, files }, ctx) {
+    await addFiles(ctx, files)
     const note = await requireNote(ctx.store, noteId)
     const noteType = await requireNoteType(ctx.store, note.noteTypeId)
     const changes: Record<string, string> = {}
-    const values = await keepFiles(ctx, valuesById(noteType, fields), files)
+    const values = valuesById(noteType, fields)
     for (const [id, value] of Object.entries(values)) {
       if ((note.fields[id] ?? '') !== value) changes[id] = value
     }

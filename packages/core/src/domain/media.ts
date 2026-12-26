@@ -6,11 +6,16 @@ const REFERENCE =
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
+const characterOf = (_: string, name?: string, hex?: string, decimal?: string) =>
+  name
+    ? ENTITIES[name.toLowerCase()]!
+    : String.fromCodePoint(hex ? parseInt(hex, 16) : Number(decimal))
+
 // Kept as written when it doesn't URL-decode (`50%_off.png`), as Anki does.
 export function mediaNameIn(written: string): string | null {
   const value = written
     .trim()
-    .replace(/&(amp|lt|gt|quot|apos);/gi, (_, name: string) => ENTITIES[name.toLowerCase()]!)
+    .replace(/&(?:(amp|lt|gt|quot|apos)|#x([0-9a-f]{1,5})|#(\d{1,6}));/gi, characterOf)
   if (!value || value.startsWith('#') || /^[a-z][a-z0-9+.-]*:|^\/\//i.test(value)) return null
   try {
     return decodeURIComponent(value)

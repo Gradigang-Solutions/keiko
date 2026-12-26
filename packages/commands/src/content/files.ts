@@ -8,13 +8,15 @@ import {
 } from '@keiko/core'
 import { z } from 'zod'
 import type { CommandContext } from '../define.ts'
+import { CommandError } from '../errors.ts'
 import { isTooLong, withoutCode } from './checks.ts'
-import { hasMedia, isNameMadeFor, keepMedia, mediaName, mediaNameFor } from './media.ts'
+import { addMedia, hasMedia, mediaName, mediaNamed, permanentName } from './media.ts'
 
 const noteFile = z.object({
   name: mediaName,
   hash: z.string().refine(isFileHash, 'A file id (its SHA-256)'),
   size: z.number().int().min(0),
+  sourceName: mediaName.exactOptional(),
 })
 
 export type NoteFile = z.output<typeof noteFile>
@@ -27,60 +29,106 @@ type Values = Record<string, string>
 
 const composed = (name: string) => name.normalize('NFC')
 
-const mapped = (values: Values, change: (text: string) => string): Values =>
-  Object.fromEntries(Object.entries(values).map(([key, text]) => [key, change(text)]))
+const namesIn = (texts: Iterable<string>) =>
+  new Set([...texts].flatMap((text) => [...mediaNamesIn(text)].map(composed)))
 
-const namesIn = (values: Values) =>
-  new Set(Object.values(values).flatMap((text) => [...mediaNamesIn(text)]))
+const sourceOf = ({ name, sourceName }: NoteFile) => sourceName ?? name
 
-export function filesNamed(
-  values: Values,
-  files: ReadonlyMap<string, NoteFile>,
-): { values: Values; files: NoteFile[] } {
-  if (files.size === 0) return { values, files: [] }
-  const named = [...new Set([...namesIn(values)].map(composed))].flatMap(
-    (name) => files.get(name) ?? [],
-  )
-  const written = mapped(values, (text) =>
-    renameMedia(text, (name) => (files.has(composed(name)) ? composed(name) : undefined)),
-  )
-  return { values: written, files: named }
+export interface Images {
+  readonly sent: readonly NoteFile[]
+  isSent(name: string): boolean
+  named(name: string): NoteFile | undefined
+  find(name: string): NoteFile | undefined
 }
 
-async function renamed(
-  values: Values,
-  files: readonly NoteFile[],
-  nameOf: (file: NoteFile) => Promise<string>,
-): Promise<Values> {
-  const named = namesIn(values)
-  const names = new Map<string, string>()
-  for (const file of files) if (named.has(file.name)) names.set(file.name, await nameOf(file))
-  return names.size === 0
-    ? values
-    : mapped(values, (text) => renameMedia(text, (name) => names.get(name)))
-}
+export const filesOf = (items: readonly { params: unknown }[]): NoteFile[] =>
+  items.flatMap(({ params }) => (params as { files?: NoteFile[] } | null)?.files ?? [])
 
-export const keepFiles = (ctx: CommandContext, values: Values, files: readonly NoteFile[] = []) =>
-  renamed(
-    values,
-    files,
-    async ({ name, hash, size }) => (await keepMedia(ctx, name, { blobId: hash, size })).name,
-  )
+const byName = (files: readonly NoteFile[]) =>
+  new Map(files.map((file) => [composed(file.name), file]))
 
-export const asKept = (read: ReadTables, values: Values, files: readonly NoteFile[]) =>
-  renamed(values, files, async ({ name, hash }) => (await mediaNameFor(read, name, hash)).name)
+const bySource = (files: readonly NoteFile[]) =>
+  new Map(files.map((file) => [composed(sourceOf(file)), file]))
 
-export async function settled(read: ReadTables, values: Values, files: readonly NoteFile[]) {
-  const sent = files.filter(({ hash }) => hash !== UNREAD_HASH)
+export function imagesOf(given: readonly NoteFile[], earlier: readonly NoteFile[] = []): Images {
+  const sent = given.map(({ name, hash, size }) => {
+    const own = permanentName(name, hash)
+    return { name: own, hash, size, ...(own === name ? {} : { sourceName: name }) }
+  })
+  const now = new Map([...byName(sent), ...bySource(sent)])
+  const names = new Map([...byName(earlier), ...byName(sent)])
+  const sources = bySource(earlier)
   return {
-    values: await asKept(read, values, sent),
-    files: await Promise.all(
-      files.map(async (file) =>
-        file.hash === UNREAD_HASH
-          ? file
-          : { ...file, name: (await mediaNameFor(read, file.name, file.hash)).name },
-      ),
-    ),
+    sent,
+    isSent: (name) => now.has(composed(name)),
+    named: (name) => names.get(composed(name)),
+    find: (name) => {
+      const key = composed(name)
+      return now.get(key) ?? names.get(key) ?? sources.get(key)
+    },
+  }
+}
+
+export const sentNames = (files: readonly NoteFile[]) => files.map(sourceOf)
+
+export async function withImages(
+  read: ReadTables,
+  values: Values,
+  images: Images,
+  shown: Iterable<string> = [],
+): Promise<{ values: Values; files: NoteFile[] }> {
+  const already = namesIn(shown)
+  const files = new Map<string, NoteFile>()
+  const renames = new Map<string, string>()
+  for (const name of namesIn(Object.values(values))) {
+    const keeps = !images.isSent(name) && already.has(name) && (await hasMedia(read, name))
+    const file = keeps ? images.named(name) : images.find(name)
+    if (!file) continue
+    files.set(file.name, file)
+    renames.set(name, file.name)
+  }
+  return {
+    values:
+      renames.size === 0
+        ? values
+        : Object.fromEntries(
+            Object.entries(values).map(([key, text]) => [
+              key,
+              renameMedia(text, (name) => renames.get(composed(name))),
+            ]),
+          ),
+    files: [...files.values()],
+  }
+}
+
+export const filesParam = (files: readonly NoteFile[]) =>
+  files.length > 0 ? { files: [...files] } : {}
+
+function* textsIn(value: unknown): Generator<string> {
+  if (typeof value === 'string') yield value
+  else if (value && typeof value === 'object')
+    for (const entry of Object.values(value)) yield* textsIn(entry)
+}
+
+export function carrying<P>(params: P, known: readonly NoteFile[]): P {
+  const { files = [], ...rest } = params as { files?: NoteFile[] }
+  const own = byName(files)
+  const others = byName(known)
+  const more = [...namesIn(textsIn(rest))].flatMap((name) =>
+    own.has(name) || !others.has(name) ? [] : [others.get(name)!],
+  )
+  return more.length === 0 ? params : { ...params, files: [...files, ...more] }
+}
+
+export async function addFiles(ctx: CommandContext, files: readonly NoteFile[] = []) {
+  for (const { name, hash, size, sourceName } of files) {
+    const known = await mediaNamed(ctx.store, name)
+    if (known && known.blobId !== hash)
+      throw new CommandError(
+        'failed',
+        `Another image in the library is named ${name}: send this one again, or rename it`,
+      )
+    if (!known) await addMedia(ctx, { name, blobId: hash, size, sourceName })
   }
 }
 
@@ -105,116 +153,91 @@ export function imagesShown(noteType: NoteType, values: Values): Set<string> {
 export interface ToldImages {
   unusedImages?: string[]
   missingImages?: string[]
-  renamedImages?: Record<string, string>
   keptInTemplates?: string[]
 }
 
 export const toldImages = ({
   unused = [],
   missing = [],
-  renamed = {},
   kept = [],
 }: {
   unused?: string[]
   missing?: string[]
-  renamed?: Record<string, string>
   kept?: string[]
 }): ToldImages => ({
   ...(unused.length > 0 ? { unusedImages: unused } : {}),
   ...(missing.length > 0 ? { missingImages: missing } : {}),
-  ...(Object.keys(renamed).length > 0 ? { renamedImages: renamed } : {}),
   ...(kept.length > 0 ? { keptInTemplates: kept } : {}),
 })
 
-const sidesOf = (templates: readonly NoteTypeTemplate[]): Values =>
-  Object.fromEntries(
-    templates.flatMap(({ id, front, back }) => [
-      [`front ${id}`, front],
-      [`back ${id}`, back],
-    ]),
-  )
+const sides = ({ front, back }: NoteTypeTemplate) => [front, back]
 
-export interface TemplateFile {
-  file: NoteFile
-  shows: 'no' | 'renamed' | 'yes'
-  name: string
-  taken: boolean
-  settled: boolean
-}
+export const templateImages = z
+  .array(z.object({ template: z.string(), from: z.string(), to: mediaName }))
+  .optional()
+  .meta({ internal: true })
 
-export async function filesOfTemplates(
+export type TemplateImage = NonNullable<z.output<typeof templateImages>>[number]
+
+export async function imagesOfTemplates(
   read: ReadTables,
   templates: readonly NoteTypeTemplate[],
-  sent: readonly NoteFile[],
-): Promise<TemplateFile[]> {
-  if (sent.length === 0) return []
-  const written = namesIn(sidesOf(templates))
-  const names = new Set([...written].map(composed))
-  return Promise.all(
-    sent.map(async (file) => {
-      const { name, held } = await mediaNameFor(read, file.name, file.hash)
-      const renamed =
-        file.hash === UNREAD_HASH
-          ? [...names].some((one) => isNameMadeFor(one, file.name))
-          : held && names.has(name)
-      return {
-        file,
-        shows: names.has(file.name) ? 'yes' : renamed ? 'renamed' : 'no',
-        name,
-        taken: name !== file.name,
-        settled: held && written.has(name),
-      }
-    }),
-  )
-}
-
-export async function keepTemplateFiles<T extends NoteTypeTemplate>(
-  ctx: CommandContext,
-  templates: readonly T[],
-  sent: readonly NoteFile[] = [],
-  changed: readonly NoteTypeTemplate[] = templates,
-): Promise<{ templates: T[]; told: ToldImages }> {
-  const found = await filesOfTemplates(ctx.store, templates, sent)
-  const inChanged = await filesOfTemplates(ctx.store, changed, sent)
-  const kept = found.filter(
-    ({ shows, taken }, i) => shows === 'yes' && taken && inChanged[i]!.shows === 'no',
-  )
-  const free = found.filter(({ taken }) => !taken).map(({ file }) => file)
-  const written: T[] = []
+  images: Images,
+  {
+    changed = [],
+    before = [],
+    replace = () => true,
+  }: {
+    changed?: readonly NoteTypeTemplate[]
+    before?: readonly NoteTypeTemplate[]
+    replace?: (file: NoteFile) => boolean
+  } = {},
+): Promise<{ images: TemplateImage[]; files: NoteFile[]; missing: string[]; kept: string[] }> {
+  const files = new Map<string, NoteFile>()
+  const found: TemplateImage[] = []
+  const missing = new Set<string>()
+  const kept = new Set<string>()
   for (const template of templates) {
-    const own = changed.some(({ id }) => id === template.id) ? sent : free
-    const { values, files } = filesNamed(
-      sidesOf([template]),
-      new Map(own.map((file) => [file.name, file])),
-    )
-    const after = await keepFiles(ctx, values, files)
-    written.push({
-      ...template,
-      front: after[`front ${template.id}`]!,
-      back: after[`back ${template.id}`]!,
-    })
+    const rewritten = changed.some(({ id }) => id === template.id)
+    const old = before.find(({ id }) => id === template.id)
+    const already = namesIn(old ? sides(old) : [])
+    const shown = new Set(sides(template).flatMap(shownIn).map(composed))
+    for (const name of namesIn(sides(template))) {
+      const row = await mediaNamed(read, name)
+      const sent =
+        images.sent.find((file) => composed(file.name) === name) ??
+        images.sent.findLast((file) =>
+          [name, composed(row?.sourceName ?? name)].includes(composed(sourceOf(file))),
+        )
+      const file = rewritten
+        ? (sent ?? (row && already.has(name) ? images.named(name) : images.find(name)))
+        : sent
+      if (!file) {
+        if (rewritten && !row && shown.has(name) && !name.includes('{{')) missing.add(name)
+        continue
+      }
+      if (!rewritten && row && row.name !== file.name && !replace(file)) {
+        kept.add(sourceOf(file))
+        continue
+      }
+      files.set(file.name, file)
+      if (name !== composed(file.name))
+        found.push({ template: template.id, from: name, to: file.name })
+    }
   }
-  const missing: string[] = []
-  for (const { id, front, back } of written) {
-    if (!changed.some((one) => one.id === id)) continue
-    for (const name of shownIn(`${front}\n${back}`))
-      if (!name.includes('{{') && !missing.includes(name) && !(await hasMedia(ctx.store, name)))
-        missing.push(name)
-  }
-  return {
-    templates: written,
-    told: toldImages({
-      unused: found.filter(({ shows }) => shows === 'no').map(({ file }) => file.name),
-      missing,
-      renamed: renamedOf(found.filter((one) => one.shows !== 'no' && !kept.includes(one))),
-      kept: kept.map(({ file }) => file.name),
-    }),
-  }
+  return { images: found, files: [...files.values()], missing: [...missing], kept: [...kept] }
 }
 
-export const renamedOf = (found: readonly { file: NoteFile; name: string }[]) =>
-  Object.fromEntries(
-    found
-      .filter(({ file, name }) => name !== file.name && file.hash !== UNREAD_HASH)
-      .map(({ file, name }) => [file.name, name]),
-  )
+export const withTemplateImages = <T extends NoteTypeTemplate>(
+  templates: readonly T[],
+  images: readonly TemplateImage[] = [],
+): T[] =>
+  templates.map((template) => {
+    const to = new Map(
+      images.flatMap((one) => (one.template === template.id ? [[one.from, one.to]] : [])),
+    )
+    const renamed = (text: string) => renameMedia(text, (name) => to.get(composed(name)))
+    return to.size === 0
+      ? template
+      : { ...template, front: renamed(template.front), back: renamed(template.back) }
+  })

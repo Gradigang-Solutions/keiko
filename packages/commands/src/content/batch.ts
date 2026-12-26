@@ -9,18 +9,19 @@ import {
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import {
-  asKept,
-  filesNamed,
-  filesOfTemplates,
+  filesParam,
+  imagesOf,
+  imagesOfTemplates,
   imagesShown,
-  renamedOf,
-  settled,
+  sentNames,
   toldImages,
+  withImages,
+  type Images,
   type NoteFile,
 } from './files.ts'
 import { deckName, deckPaths } from './decks.ts'
 import { entityId, requireNote, noteTypeOf, requireNoteType, topicPath } from './lookup.ts'
-import { mediaNameFor } from './media.ts'
+import { hasMedia } from './media.ts'
 import { valuesById } from './notes.ts'
 
 const LISTED_PROBLEMS = 50
@@ -77,13 +78,16 @@ export const problemOf = (at: number, error: CommandError): BatchProblem => ({
   message: [error.message, ...error.issues].join('; '),
 })
 
-const withFiles = (files: readonly NoteFile[]) => (files.length > 0 ? { files: [...files] } : {})
-
 async function correction(
   read: ReadTables,
   { noteId, fields, deckId, deck, noteTypeId, tags }: Params['notes'][number] & { noteId: string },
-  files: readonly NoteFile[],
-): Promise<{ noteType: NoteType; params: JsonValue | null }> {
+  images: Images,
+): Promise<{
+  noteType: NoteType
+  values: Record<string, string>
+  files: NoteFile[]
+  params: JsonValue | null
+}> {
   const elsewhere = [
     ...(deckId || deck ? ['its deck with card.move'] : []),
     ...(noteTypeId ? ['its note type with note.type.set'] : []),
@@ -96,18 +100,25 @@ async function correction(
     )
   const note = await requireNote(read, noteId)
   const noteType = await requireNoteType(read, note.noteTypeId)
-  const values = await asKept(read, valuesById(noteType, fields), files)
-  const held = await Promise.all(files.map(({ name, hash }) => mediaNameFor(read, name, hash)))
+  const { values, files } = await withImages(read, fields, images, Object.values(note.fields))
+  const held = await Promise.all(files.map(({ name }) => hasMedia(read, name)))
   const same =
-    held.every((file) => file.held) &&
-    Object.entries(values).every(([id, value]) => (note.fields[id] ?? '') === value)
-  return { noteType, params: same ? null : { noteId, fields, ...withFiles(files) } }
+    held.every(Boolean) &&
+    Object.entries(valuesById(noteType, values)).every(
+      ([id, value]) => (note.fields[id] ?? '') === value,
+    )
+  return {
+    noteType,
+    values,
+    files,
+    params: same ? null : { noteId, fields: values, ...filesParam(files) },
+  }
 }
 
 async function expand(
   params: Params,
   ctx: Pick<CommandContext, 'store' | 'ids'>,
-  sent: readonly NoteFile[] = [],
+  images: Images = imagesOf([]),
 ): Promise<Batch> {
   const read = ctx.store
   const batch: Batch = { calls: [], problems: [] }
@@ -121,27 +132,25 @@ async function expand(
       batch.calls.push({ at: place(), commandId: 'deck.create', params: made })
     return found.deckId
   }
-  const available = new Map(sent.map((file) => [file.name, file]))
   const used = new Set<string>()
   const shown = new Set<string>()
-  const see = (noteType: NoteType, fields: Record<string, string>) => {
-    for (const name of imagesShown(noteType, valuesById(noteType, fields))) shown.add(name)
+  const see = (noteType: NoteType, fields: Record<string, string>, files: readonly NoteFile[]) => {
+    for (const file of files) used.add(file.name)
+    for (const name of imagesShown(noteType, valuesById(noteType, fields)))
+      if (!images.named(name)) shown.add(name)
   }
   const types = new Map<string, NoteType>()
   const corrected = new Map<string, number>()
   for (const [at, note] of params.notes.entries()) {
     try {
-      const sentWith = filesNamed(note.fields, available)
-      for (const file of sentWith.files) used.add(file.name)
-      const { values: fields, files } = await settled(read, sentWith.values, sentWith.files)
       if (note.noteId !== undefined) {
         const first = corrected.get(note.noteId)
         if (first !== undefined)
           throw new CommandError('failed', `The same note as notes.${first}: give it once`)
         corrected.set(note.noteId, at)
-        const change = await correction(read, { ...note, noteId: note.noteId, fields }, files)
+        const change = await correction(read, { ...note, noteId: note.noteId }, images)
         types.set(change.noteType.id, change.noteType)
-        see(change.noteType, sentWith.values)
+        see(change.noteType, change.values, change.files)
         if (change.params) batch.calls.push({ at, commandId: 'note.update', params: change.params })
         continue
       }
@@ -150,10 +159,11 @@ async function expand(
       const missing = [...(deckId ? [] : ['deck or deckId']), ...(noteTypeId ? [] : ['noteTypeId'])]
       if (!deckId || !noteTypeId)
         throw new CommandError('failed', `Needs ${missing.join(' and ')}, its own or the batch's`)
+      const { values: fields, files } = await withImages(read, note.fields, images)
       const noteType = types.get(noteTypeId) ?? (await noteTypeOf(read, noteTypeId))
       if (noteType) {
         types.set(noteTypeId, noteType)
-        see(noteType, sentWith.values)
+        see(noteType, fields, files)
       }
       batch.calls.push({
         at,
@@ -163,7 +173,7 @@ async function expand(
           noteTypeId,
           fields,
           tags: note.tags ?? params.tags ?? [],
-          ...withFiles(files),
+          ...filesParam(files),
         },
       })
     } catch (error) {
@@ -173,50 +183,30 @@ async function expand(
   }
   const inNotes = new Set(used)
   const kept = new Set<string>()
-  for (const noteType of types.values()) {
+  for (const noteType of images.sent.length > 0 ? types.values() : []) {
     if (noteType.builtIn) continue
-    const files: NoteFile[] = []
-    for (const { file, shows, taken, settled } of await filesOfTemplates(
-      read,
-      noteType.templates,
-      sent,
-    )) {
-      if (shows === 'no') continue
-      used.add(file.name)
-      if (shows === 'renamed' || settled) continue
-      if (taken && inNotes.has(file.name)) kept.add(file.name)
-      else files.push(file)
-    }
-    if (files.length > 0)
+    const found = await imagesOfTemplates(read, noteType.templates, images, {
+      replace: (file) => !inNotes.has(file.name),
+    })
+    for (const file of found.files) used.add(file.name)
+    for (const name of found.kept) kept.add(name)
+    const held = await Promise.all(found.files.map(({ name }) => hasMedia(read, name)))
+    if (found.images.length > 0 || held.includes(false))
       batch.calls.push({
         at: place(),
         commandId: 'noteType.update',
-        params: { noteTypeId: noteType.id, files },
+        params: { noteTypeId: noteType.id, ...filesParam(found.files), images: found.images },
       })
   }
-  const renamed = renamedOf(
-    await Promise.all(
-      sent
-        .filter((file) => used.has(file.name))
-        .map(async (file) => ({
-          file,
-          name: (await mediaNameFor(read, file.name, file.hash)).name,
-        })),
-    ),
-  )
-  const unknown = [...shown].filter((name) => !available.has(name))
   const known = new Set(
-    unknown.length > 0
+    shown.size > 0
       ? (await read.all('media')).flatMap((row) => (row.deleted ? [] : [row.name.normalize('NFC')]))
       : [],
   )
-  const unusedImages = [...available.keys()].filter((name) => !used.has(name))
-  const missingImages = unknown.filter((name) => !known.has(name))
   batch.told = {
     ...toldImages({
-      unused: unusedImages,
-      missing: missingImages,
-      renamed,
+      unused: sentNames(images.sent.filter(({ name }) => !used.has(name))),
+      missing: [...shown].filter((name) => !known.has(name)),
       kept: [...kept],
     }),
   }
@@ -247,7 +237,6 @@ function answer(
   cardsRemoved?: number
   unusedImages?: string[]
   missingImages?: string[]
-  renamedImages?: Record<string, string>
   keptInTemplates?: string[]
 } {
   const noteIds = params.notes.map((note) => note.noteId ?? null)
@@ -280,7 +269,7 @@ const noteBatchWrite = defineCommand({
   ai: 'propose',
   looks: true,
   impact: { kind: 'note' },
-  batch: { expand: (params, ctx, files) => expand(params, ctx, files), answer },
+  batch: { expand, answer },
   async execute(params, ctx) {
     const { calls, problems } = await expand(params, ctx)
     const items: BatchItem[] = []

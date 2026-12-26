@@ -88,8 +88,8 @@ describe('the upload link', () => {
     expect(stored.size).toBe(2)
     const [proposal] = await proposals()
     expect(proposal!.items.map((item) => item.params)).toMatchObject([
-      { files: [{ name: 'map.png' }] },
-      { files: [{ name: 'r\u00e9gion.png' }] },
+      { files: [{ sourceName: 'map.png' }] },
+      { files: [{ sourceName: 'r\u00e9gion.png' }] },
     ])
   })
 

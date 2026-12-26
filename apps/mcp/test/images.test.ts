@@ -24,8 +24,8 @@ describe('images by address', () => {
     ])
     const [proposal] = await proposals()
     expect(proposal!.items.map((item) => item.params)).toMatchObject([
-      { files: [{ name: 'map.png', hash: [...stored.keys()][0], size: png('map').length }] },
-      { files: [{ name: 'b.jpg' }] },
+      { files: [{ sourceName: 'map.png', hash: [...stored.keys()][0], size: png('map').length }] },
+      { files: [{ sourceName: 'b.jpg' }] },
       {},
     ])
     expect(net.asked).toEqual([picture, 'https://pictures.example/b'])
@@ -119,7 +119,7 @@ describe('images by address', () => {
     expect(textOf(await create('https://pictures.example/blank.png'))).toContain('Proposed')
     expect(stored.size).toBe(1)
     const [proposal] = await proposals()
-    expect(proposal!.items[0]!.params).toMatchObject({ files: [{ name: 'blank.png' }] })
+    expect(proposal!.items[0]!.params).toMatchObject({ files: [{ sourceName: 'blank.png' }] })
   })
 
   test('hostile images are told apart at once, and none that could run script is kept', async () => {

@@ -143,7 +143,9 @@ test('an MCP client signs in with OAuth, proposes into the library, and is refus
     server.app.fetch(new Request(`${API}/mcp/preview`, { method: 'POST', body: token }))
   const { cards } = (await (await open()).json()) as { cards: { files: Record<string, string> }[] }
   const shown = await globalThis.fetch(
-    cards.map((card) => card.files['map.png']).find((url) => url !== undefined)!,
+    cards
+      .map((card) => card.files[`map-${hash.slice(0, 8)}.png`])
+      .find((url) => url !== undefined)!,
   )
   expect(new Uint8Array(await shown.arrayBuffer())).toEqual(image)
 

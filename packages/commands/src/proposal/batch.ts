@@ -6,7 +6,14 @@ import type { AnyCommand, Batch, BatchItem } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
 import { pastLimit, requireOpen, sizeOf } from './commands.ts'
-import { draftedItem, invokeChecked, previewOf, replayed, type DryRun } from './dryRun.ts'
+import {
+  draftedItem,
+  imagesFor,
+  invokeChecked,
+  previewOf,
+  replayed,
+  type DryRun,
+} from './dryRun.ts'
 
 export interface DraftedBatchItem extends BatchItem {
   makes: string[]
@@ -22,7 +29,11 @@ export async function draftBatch(
   const total = (parsed as { notes: unknown[] }).notes.length
   const { result } = await run.transact(async (tx) => {
     const redirects = await replayed(run, tx, proposalId)
-    const { calls, problems, told } = await def.batch!.expand(parsed, run.context(def), files)
+    const { calls, problems, told } = await def.batch!.expand(
+      parsed,
+      run.context(def),
+      await imagesFor(tx, proposalId, files),
+    )
     const decks = calls.filter((call) => call.commandId === 'deck.create')
     await requireOpen(
       tx,

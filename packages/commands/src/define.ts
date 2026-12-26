@@ -1,5 +1,5 @@
 import type { Pace } from './pace.ts'
-import type { HeldMedia } from './proposal/files.ts'
+import type { Images, ToldImages } from './content/files.ts'
 import type {
   Actor,
   IdGenerator,
@@ -14,7 +14,6 @@ import type {
 import type { z } from 'zod'
 import type { SettingsReader } from './settings/read.ts'
 import type { Services } from './services.ts'
-import type { NoteFile } from './content/files.ts'
 
 /** `propose`: the call becomes a proposal item; `never`: only a person may call it. */
 export type AiAccess = 'run' | 'propose' | 'never'
@@ -144,8 +143,6 @@ export interface CommandContext {
   readonly drafting: boolean
   /** In the same transaction and undo step. */
   execute(id: string, params?: unknown, options?: { proposalId?: string }): Promise<unknown>
-  /** Media its nested commands add from now on waits for `keepShown`. */
-  holdMedia(): Pick<HeldMedia, 'keepShown'>
   progress(progress: Progress): void
   readonly signal: Signal
   readonly history: UndoHistory
@@ -304,7 +301,8 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
   freeze?(
     params: ParamsOut<S>,
     ctx: CommandContext,
-  ): Promise<{ params: ParamsIn<S>; summary?: string }>
+    images: Images,
+  ): Promise<{ params: ParamsIn<S>; summary?: string; told?: ToldImages }>
   /**
    * The decks, presets and settings a change would leave, read before it runs, so interfaces can
    * count the cards it reschedules.
@@ -318,7 +316,7 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
     expand(
       params: ParamsOut<S>,
       ctx: Pick<CommandContext, 'store' | 'ids'>,
-      files?: readonly NoteFile[],
+      images?: Images,
     ): Promise<Batch>
     answer(params: ParamsOut<S>, items: readonly BatchItem[], retried?: boolean): NoInfer<R>
   }

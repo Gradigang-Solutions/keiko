@@ -50,7 +50,6 @@ import {
   type DryRun,
   type ItemOfRequest,
 } from './proposal/dryRun.ts'
-import { holdMedia, type HeldMedia } from './proposal/files.ts'
 import { createPace } from './pace.ts'
 import { createSettingsReader } from './settings/read.ts'
 import type { NoteFile } from './content/files.ts'
@@ -209,7 +208,6 @@ interface Run {
   at: number
   timeZone: string
   tx: Transaction | null
-  held?: HeldMedia
   signal: Signal
   onProgress: (progress: Progress) => void
   clearsHistory?: boolean
@@ -416,8 +414,7 @@ export function createBus(options: BusOptions): Bus {
   }
 
   function commandStore(run: Run, commandId: string): CommandStore {
-    const tx = run.held?.store ?? run.tx
-    if (tx) return tx
+    if (run.tx) return run.tx
     const refuse = (): never => {
       throw new CommandError('failed', `${commandId} doesn't write data`)
     }
@@ -446,7 +443,6 @@ export function createBus(options: BusOptions): Bus {
       actor: run.actor,
       drafting: proposalId !== undefined || isExternal(run.actor),
       execute: (id, params, nested) => runNested(run, id, params, nested?.proposalId ?? proposalId),
-      holdMedia: () => (run.held = holdMedia(run.tx!)),
       progress: run.onProgress,
       signal: run.signal,
       history: {
@@ -616,7 +612,7 @@ export function createBus(options: BusOptions): Bus {
       if (already) return proposedAlready(already)
     }
     await requireOpen(options.store, call, params)
-    const draft = await draftCall(dryRunOf(current), def, params, parsed, call.proposalId)
+    const draft = await draftCall(dryRunOf(current), def, params, parsed, call)
     const told = {
       ...(draft.summary ? { summary: draft.summary } : {}),
       ...(draft.made !== undefined ? { made: draft.made } : {}),
