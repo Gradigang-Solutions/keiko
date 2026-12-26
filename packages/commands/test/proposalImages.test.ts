@@ -67,15 +67,36 @@ async function accepted(seed: number): Promise<{ wrong: string[]; images: number
     const all = (await items()).flatMap((i) => (i.params as { files?: File[] }).files ?? [])
     return all.findLast((file) => (file.sourceName ?? file.name) === name)?.hash
   }
-  const write = async (files: readonly File[], shown: string, from = NAMES) => {
+  const sourceOf = async (name: string) => {
+    const all = (await items()).flatMap((i) => (i.params as { files?: File[] }).files ?? [])
+    const file = all.find((one) => one.name === name)
+    const row = (await store.all('media')).find((one) => one.name === name && !one.deleted)
+    return { hash: file?.hash ?? row?.blobId, source: file?.sourceName ?? row?.sourceName }
+  }
+  const shownAs = async (name: string, shown: readonly (readonly string[])[]) => {
+    for (const texts of shown) {
+      const names = texts.flatMap((text) => [...mediaNamesIn(text)].map(composed))
+      const known: Awaited<ReturnType<typeof sourceOf>>[] = []
+      for (const one of names) known.push(await sourceOf(one))
+      const found =
+        known.find(({ hash }, i) => hash && names[i] === name) ??
+        known.find(({ hash, source }) => hash && source === name)
+      if (found) return found.hash
+    }
+    return undefined
+  }
+  const write = async (
+    files: readonly File[],
+    shown: readonly (readonly string[])[] = [],
+    from: readonly string[] = NAMES,
+  ) => {
     const mark = `w${++marks}`
     const names = Array.from({ length: 1 + below(2) }, () => pick(from))
     const library = await media()
     const blobs: (string | undefined)[] = []
     for (const name of names) {
       const now = files.find((file) => file.name === name)?.hash
-      const already = [...mediaNamesIn(shown)].map(composed).includes(name)
-      const before = already && library.has(name) ? library.get(name) : await sentBefore(name)
+      const before = (await shownAs(name, shown)) ?? (await sentBefore(name))
       blobs.push(now ?? before ?? library.get(name))
     }
     expected.set(mark, blobs)
@@ -92,7 +113,7 @@ async function accepted(seed: number): Promise<{ wrong: string[]; images: number
         hash: pick(['a', 'b', 'c']).repeat(64),
         size: 1,
       }))
-  const call = async (id: string, params: object, files: File[]) => {
+  const call = async (id: string, params: object, files: readonly File[]) => {
     const outcome = await bus.call('mcp', id as never, params as never, {
       files,
       ...(proposalId ? { proposalId } : {}),
@@ -112,13 +133,30 @@ async function accepted(seed: number): Promise<{ wrong: string[]; images: number
     const row = (change?.after ?? (await store.get('notes', noteId))) as {
       fields: Record<string, string>
     } | null
-    return Object.values(row?.fields ?? {}).join('\n')
+    return Object.values(row?.fields ?? {})
+  }
+
+  const templatesNow = async () => {
+    const impact = proposalId ? await bus.query('proposal.impact.get', { proposalId }) : null
+    const change = impact?.proposal.items
+      .flatMap((item) => (item.status === 'accepted' ? item.preview : []))
+      .findLast((row) => row.table === 'noteTypes' && row.id === noteTypeId)
+    const row = (change?.after ?? (await store.get('noteTypes', noteTypeId))) as NoteTypeRow
+    return row.templates.map((template) => template.back)
+  }
+  const tellsMissing = (
+    names: readonly string[],
+    result: { missingImages?: string[] } | undefined,
+  ) => {
+    const missing = [...new Set(names)].toSorted().join()
+    const told = (result?.missingImages ?? []).toSorted().join()
+    if (missing !== told) wrong.push(`${seed}: told [${told}], missing [${missing}]`)
   }
 
   const steps = [
     async () => {
       const files = send()
-      const [front, back] = [await write(files, ''), await write(files, '')]
+      const [front, back] = [await write(files), await write(files)]
       const fields = { Front: front.text, Back: back.text }
       const result = await call(
         'note.batch.write',
@@ -126,20 +164,41 @@ async function accepted(seed: number): Promise<{ wrong: string[]; images: number
         files,
       )
       noteIds.push(result.noteIds![0]!)
-      const missing = new Set([...front.missing, ...back.missing])
-      if ([...missing].toSorted().join() !== (result.missingImages ?? []).toSorted().join())
-        wrong.push(`${seed}: told ${result.missingImages?.join()}, missing ${[...missing].join()}`)
+      tellsMissing([...front.missing, ...back.missing], result)
     },
     async () => {
       const noteId = pick(noteIds)
       const files = send()
-      const { text } = await write(files, await shownBy(noteId))
-      const fields = { [pick(['Front', 'Back'])]: text }
-      await call('note.batch.write', { notes: [{ noteId, fields }] }, files)
+      const [front = '', back = ''] = await shownBy(noteId)
+      const field = pick(['Front', 'Back'])
+      const { text, missing } = await write(files, [
+        [field === 'Front' ? front : back],
+        [front, back],
+      ])
+      const alone = below(3) === 0 && files.length === 0
+      const change = { noteId, fields: { [field]: text } }
+      const result = alone
+        ? await call('note.update', change, [])
+        : await call('note.batch.write', { notes: [change] }, files)
+      tellsMissing(missing, result)
+    },
+    async () => {
+      const { text, missing } = await write([])
+      const fields = { Front: text, Back: 'A' }
+      const result = await call('note.create', { deckId, noteTypeId, fields, tags: [] }, [])
+      tellsMissing(missing, result)
     },
     async () => {
       const files = send([OF_TEMPLATE])
-      const { text } = await write(files, '', [OF_TEMPLATE])
+      const { text, missing } = await write(files, [await templatesNow()], [OF_TEMPLATE])
+      const name = `Card ${marks}`
+      const template = { noteTypeId, name, front: '{{Front}}', back: `{{Back}} ${text}` }
+      tellsMissing(missing, await call('noteType.template.add', template, files))
+    },
+    async () => {
+      const files = send([OF_TEMPLATE])
+      const now = await templatesNow()
+      const { text } = await write(files, [now.slice(0, 1), now], [OF_TEMPLATE])
       const templates = [{ template: 'Card', back: `{{Back}} ${text}` }]
       await call('noteType.update', { noteTypeId, templates }, files)
     },

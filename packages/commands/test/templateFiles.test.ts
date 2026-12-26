@@ -177,6 +177,38 @@ describe('images a template shows', () => {
     ])
   })
 
+  test('stay whichever earlier change is left out, and by the name the agent sent', async () => {
+    const { bus, deckId, call, region, media, front, apply } = await library()
+    const made = await call('noteType.create', region())
+    await apply(made.proposalId)
+    const { noteTypeId } = made.result
+    const batch = (Name: string, letter: string, proposalId?: string) =>
+      call(
+        'note.batch.write',
+        { deckId, noteTypeId, notes: [{ fields: { Name } }] },
+        [file('blank.svg', letter)],
+        proposalId,
+      )
+    const { proposalId } = await batch('France', 'a')
+    await batch('Spain', 'b', proposalId)
+    const find = '<img src="blank.svg">'
+    const edits = [{ template: 'Map', find, replace: `${find}<br>` }]
+    await call('noteType.update', { noteTypeId, edits }, [], proposalId)
+    const { items } = await bus.query('proposal.get', { proposalId })
+    const first = items.find((item) => item.commandId === 'noteType.update')!
+    await bus.execute('proposal.item.reject', { proposalId, itemId: first.itemId })
+    await apply(proposalId)
+    expect(await front(noteTypeId)).toBe('<img src="blank-bbbbbbbb.svg"><br>{{Name}}')
+    expect(await media()).toMatchObject({ 'blank-bbbbbbbb.svg': 'b' })
+
+    const copy = await call('noteType.create', { name: 'Copy', from: noteTypeId }, [
+      file('blank.svg', 'c'),
+    ])
+    expect(copy.result).not.toHaveProperty('unusedImages')
+    await apply(copy.proposalId)
+    expect(await front(copy.result.noteTypeId)).toContain('blank-cccccccc.svg')
+  })
+
   test('are never an agent’s to name by hash', async () => {
     const { bus, region } = await library()
     await expect(

@@ -31,7 +31,7 @@ import {
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
-import { takesParams, validateParams } from '../validate.ts'
+import { takesFiles, takesParams, validateParams } from '../validate.ts'
 
 type CurrentItem = ProposalItem & Pick<DraftItem, 'error' | 'rescheduled'>
 
@@ -363,9 +363,11 @@ const proposalItemUpdate = defineCommand({
   async execute({ proposalId, itemId, patch }, ctx) {
     const proposal = await requireProposal(ctx, proposalId)
     const item = requireItem(proposal, itemId)
-    const params = carrying(editedParams(item.params, patch), filesOf(proposal.items))
-    if (sameJson(params, item.params)) return
     const command = ctx.commands.get(item.commandId)
+    const edited = editedParams(item.params, patch)
+    const params =
+      command && takesFiles(command) ? carrying(edited, filesOf(proposal.items)) : edited
+    if (sameJson(params, item.params)) return
     // Checked as the bus checks a call (unknown keys too), so applying it can't fail on params.
     if (command) {
       try {

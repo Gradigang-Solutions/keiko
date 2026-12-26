@@ -20,9 +20,10 @@ Accepting may leave images nothing shows. "Clear deleted items" removes them.
 - **A permanent name.** A sent image is named after its content when it is proposed: `map.png` becomes `map-3f2a91c0.png`, always, not only when the name is taken. The stem is shortened to fit the length limit, and Unicode is composed. A file already named so keeps its name.
 - **Written into the text once, when proposed.** Fields and new templates are stored with the permanent name; an edit of a note type stores which name of which template becomes which. A name is looked up in this order:
   1. the images sent with this call;
-  2. for a correction, the images the note already shows;
+  2. the images the corrected note or template already shows, by permanent name or by the name they were sent under. When two match, the change is refused and says which;
   3. the images already sent to the proposal, by permanent name or by the name they were sent under, the latest first;
   4. the library.
+- **An image that wasn't fetched is never stored**, whatever the check before fetching said.
 - **Each change carries the images it names**, in its `files` param as today, a copy included when an earlier change brought the image. Withdrawing or leaving out another change can't affect it.
 - **Accepting adds every image of the accepted changes**, and never drops one as unused. An edit made while reviewing that moves an image to another note copies it there.
 - **A taken name with other content fails the accept** with a message. With permanent names this only concerns proposals made on `main` before this change.

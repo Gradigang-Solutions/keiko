@@ -6,11 +6,11 @@ export const WRITE_NOTES = 'note_batch_write'
 const LISTED_PROBLEMS = 50
 
 const IN_TEMPLATES =
-  'Images to fetch and keep under a name the templates use: <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, send them with notes of this type (note_upload_create).'
+  'Images to fetch, each by the name the templates show it with: <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, send them with notes of this type (note_upload_create).'
 
 const IMAGES: Readonly<Record<string, string>> = {
   [WRITE_NOTES]:
-    'Images to fetch and keep under a name the notes\' fields or their note type\'s templates use: ![](map.png) or <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, note_upload_create.',
+    'Images to fetch, each by the name the notes\' fields or their note type\'s templates show it with: ![](map.png) or <img src="map.png">. PNG, JPEG, GIF, WebP, AVIF or SVG, 10 MB each, at public https addresses. For images of your own, note_upload_create.',
   noteType_create: IN_TEMPLATES,
   noteType_update: IN_TEMPLATES,
 }

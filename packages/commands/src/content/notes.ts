@@ -15,7 +15,16 @@ import {
   unlessDeleted,
 } from './lookup.ts'
 import { noteProblems, unclosedIn } from './checks.ts'
-import { addFiles, filesParam, noteFiles, withImages } from './files.ts'
+import {
+  addFiles,
+  filesParam,
+  imagesShown,
+  missingOf,
+  noteFiles,
+  toldImages,
+  withImages,
+  type Images,
+} from './files.ts'
 import { searchQuery } from './search.ts'
 import {
   countOf,
@@ -120,6 +129,23 @@ export async function reconcileCards(
   return created
 }
 
+export const shownIn =
+  (noteType: NoteType, note: Pick<NoteRow, 'fields'>) =>
+  (field: string): string[][] => {
+    const id = noteType.fields.find(({ name }) => lower(name) === lower(field))?.id
+    return [[(id && note.fields[id]) || ''], Object.values(note.fields)]
+  }
+
+const missingFrom = async (
+  { store }: CommandContext,
+  images: Images,
+  noteType: NoteType,
+  fields: Record<string, string>,
+) =>
+  toldImages({
+    missing: await missingOf(store, images, imagesShown(noteType, valuesById(noteType, fields))),
+  })
+
 const REFUSED =
   "Refused only when the note can't work: it makes no card, a cloze deletion isn't closed, cloze deletions are in a note type that isn't cloze, or a field is past 50,000 characters (500,000 in html)."
 
@@ -146,7 +172,11 @@ const noteCreate = defineCommand({
   keysScope: 'cardForm',
   async freeze(params, ctx, images) {
     const { values, files } = await withImages(ctx.store, params.fields, images)
-    return { params: { ...params, fields: values, ...filesParam(files) } }
+    const noteType = await requireNoteType(ctx.store, params.noteTypeId)
+    return {
+      params: { ...params, fields: values, ...filesParam(files) },
+      told: await missingFrom(ctx, images, noteType, values),
+    }
   },
   async execute({ deckId, noteTypeId, fields, tags, source, files, noteId: requested }, ctx) {
     await addFiles(ctx, files)
@@ -203,9 +233,13 @@ const noteUpdate = defineCommand({
   impact: { kind: 'note' },
   async freeze(params, ctx, images) {
     const note = await requireNote(ctx.store, params.noteId)
-    const shown = Object.values(note.fields)
+    const noteType = await requireNoteType(ctx.store, note.noteTypeId)
+    const shown = shownIn(noteType, note)
     const { values, files } = await withImages(ctx.store, params.fields, images, shown)
-    return { params: { ...params, fields: values, ...filesParam(files) } }
+    return {
+      params: { ...params, fields: values, ...filesParam(files) },
+      told: await missingFrom(ctx, images, noteType, values),
+    }
   },
   async execute({ noteId, fields, files }, ctx) {
     await addFiles(ctx, files)

@@ -317,6 +317,7 @@ export interface CommandDefinition<Id extends string, S extends Schema, R, P = u
       params: ParamsOut<S>,
       ctx: Pick<CommandContext, 'store' | 'ids'>,
       images?: Images,
+      idOf?: (id: string) => string,
     ): Promise<Batch>
     answer(params: ParamsOut<S>, items: readonly BatchItem[], retried?: boolean): NoInfer<R>
   }

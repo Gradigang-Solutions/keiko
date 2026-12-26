@@ -560,13 +560,7 @@ export function createBus(options: BusOptions): Bus {
       const already = await batchAlready(options.store)
       if (already) return unwritten(already)
       await requireOpen(options.store, call, params)
-      const { items, told } = await draftBatch(
-        dryRunOf(current),
-        def,
-        parsed,
-        call.proposalId,
-        call.files,
-      )
+      const { items, told } = await draftBatch(dryRunOf(current), def, parsed, call)
       const made: unknown = { ...(batch.answer(parsed, items) as object), ...told }
       if (call.dryRun)
         return unwritten({

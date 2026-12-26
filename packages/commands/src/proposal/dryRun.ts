@@ -10,7 +10,7 @@ import {
   type Transaction,
 } from '@keiko/core'
 import type { AnyCommand, CommandContext, DraftItem } from '../define.ts'
-import { filesOf, imagesOf, type Images, type NoteFile } from '../content/files.ts'
+import { filesOf, imagesOf, readImages, type Images, type NoteFile } from '../content/files.ts'
 import { cardProblems } from '../content/problems.ts'
 import { CommandError } from '../errors.ts'
 import type { Pace } from '../pace.ts'
@@ -128,13 +128,19 @@ export async function replayed(
   return redirects
 }
 
+export interface SentWith {
+  proposalId?: string | undefined
+  files?: readonly NoteFile[] | undefined
+  dryRun?: unknown
+}
+
 export async function imagesFor(
   read: ReadTables,
-  proposalId: string | undefined,
-  files: readonly NoteFile[] = [],
+  { proposalId, files = [], dryRun }: SentWith,
 ): Promise<Images> {
   const given = proposalId ? await read.get('proposals', proposalId) : undefined
-  return imagesOf(files, given?.status === 'pending' ? filesOf(given.items) : [])
+  const earlier = given?.status === 'pending' ? filesOf(given.items) : []
+  return dryRun ? imagesOf(files, earlier) : readImages(files, earlier)
 }
 
 export async function invokeChecked(
@@ -195,21 +201,18 @@ export async function draftCall(
   def: AnyCommand,
   params: unknown,
   parsed: unknown,
-  {
-    proposalId,
-    files,
-  }: { proposalId?: string | undefined; files?: readonly NoteFile[] | undefined },
+  call: SentWith,
 ): Promise<DraftCall> {
   const given = params as JsonValue
   const { result: draft } = await run.transact(async (tx) => {
-    const redirects = await replayed(run, tx, proposalId)
+    const redirects = await replayed(run, tx, call.proposalId)
     tx.step()
     // Made exact on the library as the earlier items leave it: what's stored is what applies.
     const frozen = def.freeze
       ? await def.freeze(
           withoutFiles(validateParams(def, redirectIds(given, redirects))),
           run.context(def),
-          await imagesFor(tx, proposalId, files),
+          await imagesFor(tx, call),
         )
       : null
     const stored = frozen ? withIdsOf(given, frozen.params as JsonValue, redirects) : given
