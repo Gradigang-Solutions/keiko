@@ -91,7 +91,5 @@ Before each release, with its candidate's APK from the Release workflow:
 
 ## Deploying
 
-The server, `ampere`, is configured in the `nix-conf` repository.
-
-- **Production** (keiko.sn.ls) pins an app tag: `?ref=refs/tags/v0.3.0` on the `keiko` input. Deploying a release means changing that ref and updating the lock; rolling back means pinning the previous tag, which isn't possible across a release that changed stored data.
-- **The preview** (preview.keiko.sn.ls, on Tailscale only) follows `main`, with its own database, files and accounts. A candidate is rehearsed there: the preview on the current release, a device that has used it, then the candidate and a reload, so the device's database upgrades the way users' will.
+- **Production** runs a release's tag. Rolling back means running the previous one, which isn't possible across a release that changed stored data.
+- **The preview** follows `main`, with its own database, files and accounts. A candidate is rehearsed there: the preview on the current release, a device that has used it, then the candidate and a reload, so the device's database upgrades the way users' will.
