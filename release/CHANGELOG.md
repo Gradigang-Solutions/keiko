@@ -1,5 +1,13 @@
 # @keiko/app
 
+## 0.8.0-rc.1
+
+### 🐛 Fixes
+
+- Decks you fold on the Decks page stay folded when you come back by @sleiphir in #268
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.8.0-rc.0...v0.8.0-rc.1
+
 ## 0.8.0-rc.0
 
 ### 🚀 Features

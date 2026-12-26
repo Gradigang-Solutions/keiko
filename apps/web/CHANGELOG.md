@@ -1,5 +1,11 @@
 # @keiko/web
 
+## 0.5.0-rc.1
+
+### Patch Changes
+
+- The deck table's folds are a remembered view
+
 ## 0.5.0-rc.0
 
 ### Minor Changes
