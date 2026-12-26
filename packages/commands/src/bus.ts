@@ -70,6 +70,7 @@ export interface QueryOptions {
   reads?: ReadTables
   /** The server reads one library for devices in several zones. */
   timeZone?: string
+  paced?: boolean
 }
 
 export interface ConfirmationRequest {
@@ -856,7 +857,9 @@ export function createBus(options: BusOptions): Bus {
         now: now(),
         timeZone: queryOptions?.timeZone ?? timeZone(),
         history: { steps: history.steps },
-        renderer: createRenderer(createPace(nextTask)),
+        renderer: createRenderer(
+          isExternal(actor) || queryOptions?.paced ? createPace(nextTask) : UNPACED,
+        ),
         dryRun: (proposal: ProposalRow) =>
           draftProposal(dryRunOf(newRun(proposal.source.actor, {})), proposal),
         inProposal: (proposal, read) =>

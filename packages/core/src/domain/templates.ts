@@ -109,45 +109,66 @@ export interface RenderContext {
   frontSide?: string
   cloze?: number
   side: 'front' | 'back'
+  most?: number
 }
 
 export interface Rendered {
   html: string
-  usesContent: boolean
+  cut: boolean
 }
 
 function isEmptyField(value: string): boolean {
   return value.replace(/<br\s*\/?>|<\/?div>|&nbsp;|\s/gi, '') === ''
 }
 
+function valueIn(context: RenderContext, name: string): string | undefined {
+  if (name === 'FrontSide') return context.frontSide ?? ''
+  if (SPECIAL.has(name)) return context.special?.[name] ?? ''
+  return context.fields[name]
+}
+
+export function showsContent(template: string, context: RenderContext): boolean {
+  const shows = (nodes: Node[]): boolean =>
+    nodes.some((node) => {
+      if (node.kind === 'text') return false
+      const value = valueIn(context, node.name)
+      if (node.kind === 'section')
+        return isEmptyField(value ?? '') === node.inverted && shows(node.children)
+      if (value === undefined || SPECIAL.has(node.name)) return false
+      return !isEmptyField(applyFilters(value, node.filters, node.name, context))
+    })
+  return shows(parseTemplate(template))
+}
+
 export function renderTemplate(template: string, context: RenderContext): Rendered {
-  let usesContent = false
-  const valueOf = (name: string): string | undefined => {
-    if (name === 'FrontSide') return context.frontSide ?? ''
-    if (SPECIAL.has(name)) return context.special?.[name] ?? ''
-    return context.fields[name]
+  let left = context.most ?? Infinity
+  const room = (text: string) => {
+    const shown = text.length > left ? text.slice(0, left) : text
+    left -= text.length
+    return shown
   }
   const render = (nodes: Node[]): string => {
     let html = ''
     for (const node of nodes) {
-      if (node.kind === 'text') html += node.text
+      if (left <= 0) break
+      if (node.kind === 'text') html += room(node.text)
       else if (node.kind === 'section') {
-        const value = valueOf(node.name) ?? ''
+        const value = valueIn(context, node.name) ?? ''
         if (isEmptyField(value) === node.inverted) html += render(node.children)
       } else {
-        const value = valueOf(node.name)
+        const value = valueIn(context, node.name)
         if (value === undefined) {
-          html += `{unknown field ${node.name}}`
+          html += room(`{unknown field ${node.name}}`)
           continue
         }
-        const output = applyFilters(value, node.filters, node.name, context)
-        if (!SPECIAL.has(node.name) && !isEmptyField(output)) usesContent = true
-        html += output
+        left -= value.length * Math.max(0, node.filters.length - 1)
+        if (left > 0) html += room(applyFilters(value, node.filters, node.name, context))
       }
     }
     return html
   }
-  return { html: render(parseTemplate(template)), usesContent }
+  const html = render(parseTemplate(template))
+  return { html, cut: left < 0 }
 }
 
 function applyFilters(
@@ -186,9 +207,33 @@ function hint(value: string, field: string): string {
 }
 
 function furigana(value: string, keep: 'both' | 'kanji' | 'kana'): string {
-  return value.replace(/ ?([^ >[]+?)\[(.+?)\]/g, (_match, base: string, reading: string) =>
-    keep === 'kanji' ? base : keep === 'kana' ? reading : `<ruby>${base}<rt>${reading}</rt></ruby>`,
-  )
+  const next = (find: string) => {
+    let at = -1
+    return (from: number) => {
+      if (at !== Infinity && at < from) at = value.indexOf(find, from)
+      if (at === -1) at = Infinity
+      return at
+    }
+  }
+  const closing = next(']')
+  const lineEnds = ['\n', '\r', '\u2028', '\u2029'].map(next)
+  let out = ''
+  let last = 0
+  for (let open = value.indexOf('['); open !== -1; open = value.indexOf('[', open + 1)) {
+    if (open < last) continue
+    let start = open
+    while (start > last && !' >['.includes(value[start - 1]!)) start--
+    const close = closing(open + 2)
+    if (start === open || close === Infinity || lineEnds.some((end) => end(open + 1) < close))
+      continue
+    const base = value.slice(start, open)
+    const reading = value.slice(open + 1, close)
+    out += value.slice(last, start > last && value[start - 1] === ' ' ? start - 1 : start)
+    if (keep === 'both') out += `<ruby>${base}<rt>${reading}</rt></ruby>`
+    else out += keep === 'kanji' ? base : reading
+    last = close + 1
+  }
+  return out + value.slice(last)
 }
 
 type Cloze = { numbers: number[]; children: (string | Cloze)[]; hint: string | null }

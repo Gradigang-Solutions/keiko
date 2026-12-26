@@ -1,4 +1,4 @@
-import { isStatusTag, mediaNameIn, plainText } from '@keiko/core'
+import { isStatusTag, mediaNameIn, plainText, withoutComments } from '@keiko/core'
 import { PAGE_ROWS } from '../paging.ts'
 
 /** Short, so a page of cards stays whole under the tool result's cut. */
@@ -42,8 +42,7 @@ function mediaMark(kind: string, source: string): string {
 
 export const markedText = (html: string): string =>
   plainText(
-    html
-      .replace(/<!--[\s\S]*?-->/g, '')
+    withoutComments(html)
       .replace(MEDIA_TAG, (_, tag: string, attributes: string) =>
         mediaMark(tag.toLowerCase() === 'img' ? 'image' : 'video', sourceIn(attributes)),
       )

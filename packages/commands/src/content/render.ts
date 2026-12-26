@@ -11,7 +11,7 @@ import {
 import { deckPath, noteTypeOf } from './lookup.ts'
 import type { Renderer } from './renderer.ts'
 
-interface CardContent extends Omit<RenderedCard, 'question'> {
+interface CardContent extends Omit<RenderedCard, 'question' | 'cut'> {
   note: NoteRow | undefined
   noteType: NoteType | undefined
   /** HTML to read as text, not to show (as are `back`, `answer`…). */
@@ -97,7 +97,11 @@ export function cardContents(
     const note = await noteOf(card.noteId)
     const noteType = note ? await typeOf(note.noteTypeId) : undefined
     if (!note || !noteType) return { note, noteType, ...none }
-    const { question, ...parts } = await renderer.cardText({
+    const {
+      question,
+      cut: _,
+      ...parts
+    } = await renderer.cardText({
       noteType,
       values: note.fields,
       slot: card.slot,

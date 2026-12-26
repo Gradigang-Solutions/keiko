@@ -54,12 +54,19 @@ const TAGS = '<b>a</b> '
 describe('cards too large to check', () => {
   test.each([
     ['a field shown 200 times', [{ name: 'Text' }], '{{Text}}'.repeat(200), filled(LIST, 49_000)],
+    [
+      'a front repeated through a filter',
+      [{ name: 'Text' }],
+      '{{Text}}',
+      filled('**a** ', 49_000),
+      '{{hint:FrontSide}}'.repeat(400),
+    ],
     ['HTML full of tags', [{ name: 'Text', format: 'html' }], '{{Text}}', filled(TAGS, 490_000)],
-  ] satisfies [string, Field[], string, string][])(
+  ] satisfies [string, Field[], string, string, string?][])(
     '%s: told, and still read, previewed and added',
-    async (_, fields, front, Text) => {
+    async (_, fields, front, Text, back = 'Back') => {
       const { bus, store, typeOf, batch } = await library()
-      const noteTypeId = await typeOf(fields, [{ name: 'Card', front, back: 'Back' }])
+      const noteTypeId = await typeOf(fields, [{ name: 'Card', front, back }])
       const { proposalId, result } = await batch(noteTypeId, [{ Text }])
       expect(result.problems).toMatchObject([{ problem: expect.stringMatching(TOO_LARGE) }])
 
@@ -124,13 +131,27 @@ describe('other work goes on while cards are checked', () => {
   )
 })
 
+test('a screen’s own search gives no turn, so it can’t miss a change made meanwhile', async () => {
+  const { bus, batch } = await library()
+  const notes = Array.from({ length: 8 }, (_, i) => ({
+    Front: filled(LIST, 9000, `${i}`),
+    Back: 'B',
+  }))
+  const { proposalId } = await batch('basic', notes)
+  await bus.execute('proposal.apply', { proposalId })
+  const search = { query: 'a' }
+  expect((await meanwhile(() => bus.query('card.search', search))).turns).toBeLessThan(2)
+  const asked = await meanwhile(() => bus.query('card.search', search, { actor: 'mcp' }))
+  expect(asked.turns).toBeGreaterThan(5)
+})
+
 test('changing the note type can’t carry a field past what its format takes', async () => {
   const { bus, deckId, typeOf } = await library()
   const card = { name: 'Card', front: '{{Text}}', back: 'Back' }
   const from = await typeOf([{ name: 'Text', format: 'html' }], [card])
   const { noteTypeId: to } = await bus.execute('noteType.create', {
     name: 'Markdown',
-    fields: [{ name: 'Text' }],
+    fields: [{ name: 'Text' }, { name: 'More' }],
     templates: [card],
   })
   const noteOf = async (Text: string) =>

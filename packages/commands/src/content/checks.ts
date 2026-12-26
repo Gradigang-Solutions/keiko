@@ -94,7 +94,10 @@ export async function longProblems(read: ReadTables, noteId: string): Promise<No
   const note = await read.get('notes', noteId)
   const noteType = note && !note.deleted ? await noteTypeOf(read, note.noteTypeId) : undefined
   return note && noteType
-    ? tooLong(noteType, note.fields).map((problem) => ({ ...problem, subject: noteId }))
+    ? tooLong(noteType, note.fields).map((problem) => ({
+        ...problem,
+        subject: note.fields[problem.subject]!,
+      }))
     : []
 }
 

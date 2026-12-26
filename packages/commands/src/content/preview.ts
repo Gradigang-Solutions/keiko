@@ -334,19 +334,19 @@ async function drawn(
     shown.map(async ({ row, note, noteType, card }) => {
       const path = deckPath(decks, row.deckId)
       const content = await contentOf(row)
-      const names = [
-        ...mediaNamesIn(
-          renderer.asWritten({
-            noteType,
-            values: note.fields,
-            slot: row.slot,
-            tags: note.tags,
-            deckPath: path,
-            flag: row.flag,
-          }),
-        ),
-        ...fontFiles(noteType.css),
-      ]
+      const { front, back } = templateOf(noteType, row.slot)!.template
+      const built = renderer.built({
+        noteType,
+        values: note.fields,
+        slot: row.slot,
+        tags: note.tags,
+        deckPath: path,
+        flag: row.flag,
+      })
+      const written = built
+        ? [built.question, built.back]
+        : [front, back, ...Object.values(note.fields)]
+      const names = [...mediaNamesIn(written.join('\n')), ...fontFiles(noteType.css)]
       return {
         noteId: note.id,
         card,

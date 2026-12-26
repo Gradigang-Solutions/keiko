@@ -11,7 +11,7 @@ Both failed for the same kind of reason. An image was stored under a name that c
 1. Every image the review shows for an accepted change is in the library after accepting, and is the same file.
 2. Accepting never replaces a file the library holds.
 3. An agent is told at once about a name that leads to no file. No later step guesses.
-4. No single step of a request holds the server for more than about half a second, and checking cards stops after 5 seconds.
+4. No single step of an ordinary request holds the server for more than about half a second, and checking cards stops after 5 seconds.
 
 Accepting may leave images nothing shows. "Clear deleted items" removes them.
 
@@ -37,8 +37,8 @@ Stored data keeps its shape. An app too old to know `files` still refuses the pr
 One renderer in `packages/commands`, used by the image lookup, the card checks, the previews and the card queries:
 
 - it renders a field once per request and remembers it;
-- it adds up a card's size before building it (each field's length times its uses on the card; HTML counts a tenth of its length and four for each tag, which is what takes time), and past 200,000 doesn't build it: a proposed one is reported as too large to check, a query answers with the start of its text;
-- it gives other requests a turn after each field and each card, and holds the 5 second limit.
+- it stops building a card past 2,000,000 characters of HTML, and doesn't check one weighing more than 200,000 (a tenth of its length and four for each tag, which is what takes time): a proposed one is reported as too large to check, a query answers with the start of its text;
+- it gives other work a turn after each field and each card of an agent's request, never during a screen's own read, which would miss what changes meanwhile, and holds the 5 second limit.
 
 Callers can't reach the Markdown package directly; lint enforces it for `packages/commands`.
 
@@ -49,7 +49,7 @@ The field limit (50,000 characters, 500,000 in HTML) also applies to `note.type.
 - **Permanent names, a copy on each change (picked).** Each change is complete by itself, and stored data keeps its shape. Costs: longer file names, and a few repeated lines per proposal.
 - **One list of images on the proposal.** Changes stored data for good. An older app would ignore the list and accept notes without their images.
 - **Keep the names and improve the lookup.** Tried in #261, #262 and #264.
-- **Render in a separate thread that can be stopped.** The only way to interrupt one field. Not needed at half a second; the single renderer leaves room for it.
+- **Render in a separate thread that can be stopped.** The only way to interrupt one field. Text written to be slow (thousands of nested or overlapping marks, one tag with thousands of attributes) still holds the server for seconds; the single renderer leaves room for it.
 
 ## Tests
 

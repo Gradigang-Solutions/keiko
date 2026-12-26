@@ -1,7 +1,9 @@
+import { withoutComments } from './text.ts'
 import {
   clozeFieldNames,
   clozeNumbersIn,
   renderTemplate,
+  showsContent,
   SPECIAL_FIELDS,
   templateFieldNames,
 } from './templates.ts'
@@ -150,7 +152,7 @@ export function cardSlots(
     return [...numbers].toSorted((a, b) => a - b).map(clozeSlot)
   }
   return noteType.templates
-    .filter((template) => renderTemplate(template.front, { fields, side: 'front' }).usesContent)
+    .filter((template) => showsContent(template.front, { fields, side: 'front' }))
     .map((template) => template.id)
 }
 
@@ -178,6 +180,7 @@ export interface RenderedCard {
   /** The whole back when there's no answer line, as Anki shows it. */
   answer: string
   media: string[]
+  cut: boolean
 }
 
 const ANSWER_LINE = /<hr\b[^>]*?\bid\s*=\s*(["']?)answer\1(?=[\s/>])[^>]*>/i
@@ -191,7 +194,7 @@ function splitAtAnswerLine(back: string): { aboveLine: string | null; answer: st
   if (!line) return { aboveLine: null, answer: back }
   const above = back.slice(0, line.index)
   const open: { name: string; tag: string }[] = []
-  const markup = above.replace(/<!--[\s\S]*?-->/g, '')
+  const markup = withoutComments(above)
   for (const tag of markup.matchAll(/<(\/?)([a-z][\w:-]*)\b[^>]*?(\/?)>/gi)) {
     const name = tag[2]!.toLowerCase()
     if (tag[1]) {
@@ -213,10 +216,19 @@ export function renderCard(input: {
   deckPath: string
   flag: FlagColor | null
   renderField?: (value: string, format: FieldFormat) => string
+  most?: number
 }): RenderedCard {
   const found = templateOf(input.noteType, input.slot)
   if (!found)
-    return { question: '', back: '', aboveLine: null, addedAbove: null, answer: '', media: [] }
+    return {
+      question: '',
+      back: '',
+      aboveLine: null,
+      addedAbove: null,
+      answer: '',
+      media: [],
+      cut: false,
+    }
   const { renderField } = input
   const values = renderField
     ? Object.fromEntries(
@@ -235,8 +247,14 @@ export function renderCard(input: {
     Card: found.template.name,
     CardFlag: input.flag ? `flag${flagColors.indexOf(input.flag) + 1}` : '',
   }
-  const base = { fields, special, ...(found.cloze ? { cloze: found.cloze } : {}) }
-  const question = renderTemplate(found.template.front, { ...base, side: 'front' }).html
+  const base = {
+    fields,
+    special,
+    ...(found.cloze ? { cloze: found.cloze } : {}),
+    ...(input.most === undefined ? {} : { most: input.most }),
+  }
+  const front = renderTemplate(found.template.front, { ...base, side: 'front' })
+  const question = front.html
   const back = renderTemplate(found.template.back, { ...base, side: 'back', frontSide: question })
   const split = splitAtAnswerLine(back.html)
   return {
@@ -250,6 +268,7 @@ export function renderCard(input: {
           ).aboveLine
         : split.aboveLine,
     media: [...mediaNamesIn(`${question}\n${back.html}`)],
+    cut: front.cut || back.cut,
   }
 }
 

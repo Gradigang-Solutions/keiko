@@ -1,6 +1,5 @@
 import {
   cardSlots,
-  renderCard,
   templateOf,
   type CardRow,
   type NoteRow,
@@ -108,9 +107,9 @@ const namesId = (css: string, id: string) =>
     .slice(1)
     .some((rest) => !/^[\w-]/.test(rest))
 
-async function lost(renderer: Renderer, html: string, css: string): Promise<Finding[]> {
-  if (!html.includes('<')) return []
-  if (isTooLarge(html)) return [{ say: () => TOO_LARGE, names: [''] }]
+async function lost(renderer: Renderer, html: string | null, css: string): Promise<Finding[]> {
+  if (html !== null && !html.includes('<')) return []
+  if (html === null || isTooLarge(html)) return [{ say: () => TOO_LARGE, names: [''] }]
   const removed = await renderer.removed(html)
   return [
     ...finding(REMOVED, [...removed.tags.map((tag) => `<${tag}>`), ...removed.attributes]),
@@ -163,21 +162,25 @@ function markdownInAttributes(noteType: NoteType, html: string): Finding[] {
   )
 }
 
-function samplesOf(noteType: NoteType, template: NoteTypeTemplate): string {
+function samplesOf(
+  noteType: NoteType,
+  template: NoteTypeTemplate,
+  renderer: Renderer,
+): string | null {
   const cloze = noteType.kind === 'cloze'
-  return [cloze ? '{{c1::x}}' : 'x', '']
-    .map((value) => {
-      const { question, back } = renderCard({
-        noteType,
-        values: Object.fromEntries(noteType.fields.map((field) => [field.id, value])),
-        slot: cloze ? 'c1' : template.id,
-        tags: [],
-        deckPath: '',
-        flag: null,
-      })
-      return `${question}\n${back}`
-    })
-    .join('\n')
+  const samples = [cloze ? '{{c1::x}}' : 'x', ''].map((value) =>
+    renderer.built({
+      noteType,
+      values: Object.fromEntries(noteType.fields.map((field) => [field.id, value])),
+      slot: cloze ? 'c1' : template.id,
+      tags: [],
+      deckPath: '',
+      flag: null,
+    }),
+  )
+  return samples.includes(null)
+    ? null
+    : samples.map((card) => `${card!.question}\n${card!.back}`).join('\n')
 }
 
 async function typeProblems(
@@ -194,7 +197,9 @@ async function typeProblems(
   const own: CardProblem[] = []
   for (const template of templates) {
     const written = `${template.front}\n${template.back}`
-    const removed = await unlessTooDeep(() => lost(renderer, samplesOf(noteType, template), styles))
+    const removed = await unlessTooDeep(() =>
+      lost(renderer, samplesOf(noteType, template, renderer), styles),
+    )
     own.push(
       ...told(
         [

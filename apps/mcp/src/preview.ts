@@ -65,7 +65,7 @@ export async function previewCards(
   }
   try {
     const found = await library((bus) =>
-      bus.query('card.preview.get', { ...target, imageSizes } as never),
+      bus.query('card.preview.get', { ...target, imageSizes } as never, { paced: true }),
     )
     if (found.closed) return { content: `The user or you closed that proposal`, error: true }
     const { cards, problems, cardsRead, more, moreProblems, cardsChecked, notFound } = found
@@ -151,7 +151,7 @@ export function createPreviewPage<Caller>({
     if (!previews.take(userId)) return json(429, { error: 'Too many requests: try again soon' })
     const params = { picked, ...(proposalId === undefined ? {} : { proposalId }) }
     const { cards, closed } = await library(caller)((bus) =>
-      bus.query('card.preview.get', params as never),
+      bus.query('card.preview.get', params as never, { paced: true }),
     ).catch((error: unknown) => {
       if (error instanceof CommandError) return { cards: [], closed: undefined }
       throw error
