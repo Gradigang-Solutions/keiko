@@ -1,5 +1,11 @@
 # @keiko/data
 
+## 0.5.0-rc.0
+
+### Minor Changes
+
+- `note.create` and `note.update` take the files a note brings; the MCP server fetches images by address and takes batches by upload link; a proposal's files are kept while it waits and for 30 days once closed; undoing a run leaves the files it added
+
 ## 0.4.0
 
 ### Minor Changes

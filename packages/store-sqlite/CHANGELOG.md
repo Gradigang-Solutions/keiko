@@ -1,5 +1,12 @@
 # @keiko/store-sqlite
 
+## 0.3.0-rc.0
+
+### Minor Changes
+
+- `note.create` and `note.update` take the files a note brings; the MCP server fetches images by address and takes batches by upload link; a proposal's files are kept while it waits and for 30 days once closed; undoing a run leaves the files it added
+- `note.batch.write` adds and corrects many notes in one proposed change; `proposal.item.accept` and `reject` take several items; `proposal.impact.get` groups notes by deck; reading a proposal costs one pass
+
 ## 0.2.2
 
 ### Patch Changes
