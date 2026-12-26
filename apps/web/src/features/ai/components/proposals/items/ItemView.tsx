@@ -109,7 +109,7 @@ export function ItemView({
                       <MarkdownView source={impact.text.after} size="lead" tone="strong" />
                     </div>
                   )}
-                  <TypeChange item={item} impact={impact} />
+                  <TypeChange proposal={proposal} item={item} impact={impact} />
                 </>
               )}
             </div>

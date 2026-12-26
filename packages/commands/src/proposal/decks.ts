@@ -44,6 +44,26 @@ const decksMade = (item: ProposalItem) =>
       : [],
   )
 
+const gone = (row: unknown) => row === null || (row as { deleted?: boolean }).deleted === true
+
+export function cardsAdded(items: readonly ProposalItem[]): Map<string, number> {
+  const made = new Map<string, { item: ProposalItem; live: boolean }>()
+  for (const status of ['accepted', 'rejected'] as const)
+    for (const item of items) {
+      if (item.status !== status) continue
+      for (const { table, id, before, after } of item.preview) {
+        if (table !== 'cards') continue
+        const known = made.get(id)
+        if (!known && before === null && after) made.set(id, { item, live: !gone(after) })
+        else if (known?.item.status === status) known.live = !gone(after)
+      }
+    }
+  const counts = new Map<string, number>()
+  for (const { item, live } of made.values())
+    if (live) counts.set(item.itemId, (counts.get(item.itemId) ?? 0) + 1)
+  return counts
+}
+
 export async function deckSections(
   ctx: QueryContext,
   proposal: ProposalRow,
@@ -66,6 +86,7 @@ export async function deckSections(
     if (noteId && lands) deckOfNote.set(noteId, lands)
   }
 
+  const added = cardsAdded(proposal.items)
   const sections = new Map<string, DeckSection>()
   const add = (
     deckId: string,
@@ -127,7 +148,7 @@ export async function deckSections(
       entry = add(deckId, { itemId: null, new: false, proposedName: null }, row.name, row.parentId)
     }
     entry[created ? 'added' : 'corrected'].push(item.itemId)
-    if (item.status === 'accepted') entry.cards += cards.length
+    if (item.status === 'accepted') entry.cards += added.get(item.itemId) ?? 0
   }
   for (const entry of sections.values()) {
     if (entry.new) continue

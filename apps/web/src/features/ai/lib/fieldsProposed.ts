@@ -5,35 +5,30 @@ type Fields = Record<string, string>
 
 export function fieldsProposed(
   proposal: ProposalRow,
-  impact: Pick<ItemImpact, 'itemId' | 'merged'>,
+  impact: Pick<ItemImpact, 'note'>,
 ): {
   fields: Fields
   edited: (next: Fields) => { itemId: string; patch: { fields: Fields } }[]
 } {
-  const ids = new Set([impact.itemId, ...impact.merged])
-  const written = proposal.items
-    .filter((item) => ids.has(item.itemId))
-    .map(({ itemId, params }) => ({
-      itemId,
-      fields: ((params as { fields?: Fields }).fields ?? {}) as Fields,
-    }))
-  const fields = Object.assign({}, ...written.map((item) => item.fields)) as Fields
-  const ownerOf = (name: string) => written.findLast((item) => name in item.fields)
+  const written = impact.note?.fields ?? []
   return {
-    fields,
-    edited: (next) =>
-      written.flatMap((item) => {
-        const changed = Object.entries(next).filter(
-          ([name, value]) => value !== fields[name] && ownerOf(name) === item,
-        )
-        return changed.length > 0
-          ? [
-              {
-                itemId: item.itemId,
-                patch: { fields: { ...item.fields, ...Object.fromEntries(changed) } },
-              },
-            ]
-          : []
-      }),
+    fields: Object.fromEntries(written.map(({ name, value }) => [name, value])),
+    edited: (next) => {
+      const changed = written.filter(({ name, value }) => next[name] !== value)
+      return [...new Set(changed.map(({ itemId }) => itemId))].map((itemId) => {
+        const params = proposal.items.find((item) => item.itemId === itemId)?.params
+        const own = (params as { fields?: Fields } | undefined)?.fields ?? {}
+        const edits = changed.filter((field) => field.itemId === itemId)
+        return {
+          itemId,
+          patch: {
+            fields: {
+              ...own,
+              ...Object.fromEntries(edits.map(({ key, name }) => [key, next[name]!])),
+            },
+          },
+        }
+      })
+    },
   }
 }

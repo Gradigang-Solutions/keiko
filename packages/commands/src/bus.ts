@@ -498,6 +498,7 @@ export function createBus(options: BusOptions): Bus {
       transact: (fn) => transact(run, fn, { dryRun: true }),
       invoke: (def, params) => invoke(run, def, params),
       context: (def) => contextFor(run, def.id),
+      pause: nextTask,
       commands: commandsById,
     }
   }

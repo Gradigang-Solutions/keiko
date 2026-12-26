@@ -151,6 +151,117 @@ describe('note.batch.write', () => {
     expect((await seen()).of(guernica).note!.after).toEqual(['Guernica', 'Picasso', 'Reina Sofía'])
   })
 
+  test('a note type and a note corrected before they are accepted show and count as they end up', async () => {
+    const { bus, store, batch } = await library()
+    const type = {
+      name: 'Painting',
+      fields: [{ name: 'Title' }, { name: 'Artist' }],
+      templates: [
+        { name: 'Artist', front: '{{Title}}', back: '{{Artist}}' },
+        { name: 'Title', front: '{{Artist}}', back: '{{Title}}' },
+      ],
+    }
+    const made = await bus.call('mcp', 'noteType.create', type)
+    if (made.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = made
+    const { noteTypeId } = made.result as { noteTypeId: string }
+    const { result } = await batch(
+      { deck: 'Art', noteTypeId, notes: [{ fields: { Title: 'Olympia', Artist: 'Manet' } }] },
+      { proposalId },
+    )
+    const noteId = result.noteIds[0]!
+    await batch({ notes: [{ noteId, fields: { Artist: '' } }] }, { proposalId })
+    await bus.call('mcp', 'noteType.rename', { noteTypeId, name: 'Artwork' }, { proposalId })
+    await bus.call('mcp', 'noteType.update', { noteTypeId, css: '.agent{}' }, { proposalId })
+
+    const seen = await bus.query('proposal.impact.get', { proposalId })
+    expect(seen.items[0]).toMatchObject({ value: { before: null, after: 'Artwork' } })
+    expect(seen.items[0]!.merged).toHaveLength(2)
+    expect(seen.decks).toMatchObject([{ name: 'Art', cards: 1 }])
+
+    const own = await bus.execute('noteType.create', { ...type, css: '.mine{}' })
+    const beside = await bus.query('proposal.impact.get', { proposalId })
+    expect(beside.items[0]!.merged).toEqual([])
+    expect(beside.items.map(({ commandId }) => commandId)).toContain('noteType.update')
+    expect((await store.get('noteTypes', own.noteTypeId))!.css).toBe('.mine{}')
+  })
+
+  test('each field of a corrected note is edited where it was last written', async () => {
+    const { bus, store, batch } = await library()
+    const made = await bus.call('mcp', 'noteType.create', {
+      name: 'Painting',
+      fields: [{ name: 'Title' }, { name: 'Artist' }],
+      templates: [{ name: 'Artist', front: '{{Title}}', back: '{{Artist}}' }],
+    })
+    if (made.status !== 'proposed') throw new Error('expected a proposal')
+    const { proposalId } = made
+    const { noteTypeId } = made.result as { noteTypeId: string }
+    const { result } = await batch(
+      { deck: 'Art', noteTypeId, notes: [{ fields: { Title: 'Olimpia', Artist: 'Monet' } }] },
+      { proposalId },
+    )
+    const noteId = result.noteIds[0]!
+    await batch({ notes: [{ noteId, fields: { title: 'Olympia' } }] }, { proposalId })
+    const change = { noteTypeId, field: 'Artist', name: 'Painter' }
+    await bus.call('mcp', 'noteType.field.rename', change, { proposalId })
+    await batch({ notes: [{ noteId, fields: { Painter: 'Manet' } }] }, { proposalId })
+
+    const noteShown = async () => {
+      const impact = await bus.query('proposal.impact.get', { proposalId })
+      return { ...impact, item: impact.items.find((item) => item.commandId === 'note.create')! }
+    }
+    const { item: shown, proposal } = await noteShown()
+    const whole = { proposalId, itemIds: [shown.itemId, ...shown.merged] }
+    await bus.execute('proposal.item.reject', whole)
+    expect((await noteShown()).item).toMatchObject({ status: 'rejected', merged: shown.merged })
+    await bus.execute('proposal.item.accept', whole)
+
+    const { fields } = shown.note!
+    expect(fields.map(({ name, value }) => [name, value])).toEqual([
+      ['Title', 'Olympia'],
+      ['Painter', 'Manet'],
+    ])
+    for (const { itemId, key, name } of fields) {
+      const { params } = proposal.items.find((item) => item.itemId === itemId)!
+      const patch = { fields: { ...(params as { fields: object }).fields, [key]: `My ${name}` } }
+      await bus.execute('proposal.item.update', { proposalId, itemId, patch })
+    }
+    await bus.execute('proposal.apply', { proposalId })
+    expect(Object.values((await store.get('notes', noteId))!.fields)).toEqual([
+      'My Title',
+      'My Painter',
+    ])
+  })
+
+  test('a batch past what a proposal holds is refused early, and lets other work run', async () => {
+    const { refusal } = await library()
+    const long = 'x'.repeat(100_000)
+    let ran = 0
+    const timers = globalThis as unknown as {
+      setInterval(tick: () => void, ms: number): number
+      clearInterval(timer: number): void
+    }
+    const timer = timers.setInterval(() => ran++, 0)
+    const { message } = await refusal({
+      deck: 'Europe',
+      noteTypeId: 'basic',
+      notes: Array.from({ length: 400 }, (_, i) => basic(`${i} ${long}`)),
+    })
+    timers.clearInterval(timer)
+    expect(message).toContain('24 MB')
+    expect(ran).toBeGreaterThan(0)
+  })
+
+  test('a deck the user left out is not made again by its path', async () => {
+    const { bus, batch, refusal } = await library()
+    const deck = { deck: 'Europe::France', noteTypeId: 'basic' }
+    const { proposalId } = await batch({ ...deck, notes: [basic('Bretagne?')] })
+    const { items } = await bus.query('proposal.get', { proposalId })
+    await bus.execute('proposal.item.reject', { proposalId, itemId: items[0]!.itemId })
+    const { message } = await refusal({ ...deck, notes: [basic('Corse?')] }, { proposalId })
+    expect(message).toContain('The user left out')
+  })
+
   test('a long proposal is read briefly, a page of the size asked for', async () => {
     const { bus, batch } = await library()
     const { proposalId } = await batch({

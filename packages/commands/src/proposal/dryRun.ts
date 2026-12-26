@@ -21,7 +21,14 @@ export interface DryRun {
   transact<R>(fn: (tx: Transaction) => Promise<R>): Promise<{ result: R; changes: RowChange[] }>
   invoke(def: AnyCommand, params: unknown): Promise<unknown>
   context(def: AnyCommand): CommandContext
+  pause(): Promise<void>
   readonly commands: ReadonlyMap<string, AnyCommand>
+}
+
+const PAUSE_EVERY = 100
+
+export const pauseAt = async (run: DryRun, done: number) => {
+  if (done > 0 && done % PAUSE_EVERY === 0) await run.pause()
 }
 
 export const previewOf = (changes: readonly RowChange[]): PreviewChange[] =>
@@ -77,7 +84,8 @@ async function replay(
   redirects: Map<string, string>,
 ): Promise<unknown> {
   let result: unknown
-  for (const item of items) {
+  for (const [done, item] of items.entries()) {
+    await pauseAt(run, done)
     const def = run.commands.get(item.commandId)
     if (!def) continue
     try {
@@ -216,7 +224,8 @@ async function draftItems(
   redirects: Map<string, string>,
 ): Promise<DraftItem[]> {
   const drafts: DraftItem[] = []
-  for (const item of items) {
+  for (const [done, item] of items.entries()) {
+    await pauseAt(run, done)
     let error: string | null = null
     let rescheduled: DraftItem['rescheduled'] = null
     try {

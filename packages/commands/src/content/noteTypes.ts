@@ -311,11 +311,6 @@ const noteTypeUpdate = defineCommand({
   writes: true,
   ai: 'propose',
   looks: true,
-  freeze: async (params, ctx) => ({
-    params: params.edits
-      ? withEdits(await requireEditable(ctx, params.noteTypeId), params)
-      : params,
-  }),
   async execute({ noteTypeId, ...given }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     const { css, templates: edits = [], colors, autoplay, files = [] } = withEdits(type, given)
