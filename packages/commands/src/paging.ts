@@ -32,7 +32,7 @@ export function pageParams(rows: string) {
       .max(MAX_PAGE_ROWS)
       .optional()
       .describe(
-        `Read a page of this many ${rows} (${PAGE_ROWS} is a good page; at most ${MAX_PAGE_ROWS}): the result then has them with total (every one) and nextCursor. Without limit or cursor, the whole list.`,
+        `Read a page of this many ${rows} (${PAGE_ROWS} is a good page; at most ${MAX_PAGE_ROWS}): the result then has them with total (every one) and nextCursor. Without limit or cursor, the list from its start: its reply says when there are more.`,
       ),
     cursor: z
       .string()

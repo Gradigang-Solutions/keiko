@@ -18,7 +18,7 @@ import { z } from 'zod'
 import { refuseReused } from './batch.ts'
 import type { ItemOfRequest } from './dryRun.ts'
 import { carrying, filesOf } from '../content/files.ts'
-import { clip, faceText, LIST_TEXT, readable } from '../ai/views.ts'
+import { clip, faceText, LIST_TEXT, readable, markedText } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
 import {
@@ -663,7 +663,16 @@ const ITEMS_PAGE = { ai: 20, mcp: 50 } as const
 const MAX_ITEMS = 200
 const BRIEF_TEXT = 80
 
-function brief({ params }: ProposalItem) {
+const namesNote = (value: string) => markedText(value.replaceAll(/!\[[^\]]*\]\([^)]*\)/g, ''))
+
+function noteTextOf({ params, preview }: ProposalItem): string | undefined {
+  const { noteId } = (params ?? {}) as { noteId?: string }
+  const note = preview.find(({ table, id }) => table === 'notes' && id === noteId)?.after
+  const values = Object.values((note as { fields?: Record<string, string> } | null)?.fields ?? {})
+  return values.find(namesNote) ?? values.find((value) => value.trim() !== '')
+}
+
+function brief({ params }: ProposalItem, noteText: string | undefined) {
   const { noteId, name, fields } = (params ?? {}) as {
     noteId?: string
     name?: string
@@ -671,7 +680,8 @@ function brief({ params }: ProposalItem) {
   }
   const written =
     fields && typeof fields === 'object' && !Array.isArray(fields) ? Object.values(fields) : []
-  const text = name ?? written.find((value) => typeof value === 'string' && value.trim() !== '')
+  const text =
+    name ?? noteText ?? written.find((value) => typeof value === 'string' && value.trim() !== '')
   return {
     ...(noteId ? { noteId } : {}),
     ...(typeof text === 'string' ? { text: clip(text, BRIEF_TEXT) } : {}),
@@ -706,7 +716,7 @@ const proposalGet = defineQuery({
       .boolean()
       .optional()
       .describe(
-        "One line a change: its id, command and status, and the note's id and first field. To find a card, card_search with proposalId.",
+        "One line a change: its id, command and status, and the note's id and first text. To find a card, card_search with proposalId.",
       ),
   }),
   async run({ proposalId, itemId, cursor, limit, brief: short = false }, ctx) {
@@ -718,7 +728,13 @@ const proposalGet = defineQuery({
     const drafts = (await currentItems(ctx, proposal)).map((item) => {
       const writes: Record<string, number> = {}
       for (const change of item.preview) writes[change.table] = (writes[change.table] ?? 0) + 1
-      return { itemId: item.itemId, writes, error: item.error }
+      const noteText = short ? noteTextOf(item) : undefined
+      return {
+        itemId: item.itemId,
+        writes,
+        error: item.error,
+        ...(noteText === undefined ? {} : { noteText }),
+      }
     })
     const decks = new Map((await liveDecks(ctx.store)).map((deck) => [deck.id, deck]))
     const contentOf = cardContents(ctx.store, decks)
@@ -795,7 +811,7 @@ const proposalGet = defineQuery({
           itemId: item.itemId,
           commandId: item.commandId,
           status,
-          ...brief(item),
+          ...brief(item, draft?.noteText),
           ...(draft?.error ? { fails: draft.error } : {}),
         }
       return {

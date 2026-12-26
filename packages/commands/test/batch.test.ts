@@ -308,6 +308,27 @@ describe('note.batch.write', () => {
     ])
   })
 
+  test('a brief change names its note, also when only its picture is corrected', async () => {
+    const { bus, batch } = await library()
+    const { noteTypeId } = await bus.execute('noteType.create', {
+      name: 'Bird',
+      fields: [{ name: 'Photo' }, { name: 'Name' }],
+      templates: [{ name: 'Card', front: '{{Photo}}', back: '{{Name}}' }],
+    })
+    const photo = (address: string) => `![](https://example.org/${address}.jpg)`
+    const fields = { Photo: photo('wren'), Name: 'Wren' }
+    const { proposalId, result } = await batch({ deck: 'Birds', noteTypeId, notes: [{ fields }] })
+    await batch(
+      { notes: [{ noteId: result.noteIds[0], fields: { Photo: photo('clearer') } }] },
+      { proposalId },
+    )
+    const read = { proposalId, brief: true }
+    const { content } = await mcpTools().run(bus, 'proposal_get', read, 'Claude')
+    const { items } = JSON.parse(content) as { items: { noteId?: string; text: string }[] }
+    const texts = items.filter(({ noteId }) => noteId).map(({ text }) => text)
+    expect(new Set(texts)).toEqual(new Set(['Wren']))
+  })
+
   test('a note names its deck by path, and the missing ones are proposed once with it', async () => {
     const { bus, batch, refusal, ids } = await library()
     const { deckId: europe } = await bus.execute('deck.create', { name: 'Europe', color: 'rose' })
