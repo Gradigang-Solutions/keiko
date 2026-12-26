@@ -10,13 +10,12 @@ import {
   type Transaction,
 } from '@keiko/core'
 import type { AnyCommand, CommandContext, DraftItem } from '../define.ts'
-import type { ToldImages } from '../content/files.ts'
+import { filesOf, imagesOf, readImages, type Images, type NoteFile } from '../content/files.ts'
 import { cardProblems } from '../content/problems.ts'
 import { CommandError } from '../errors.ts'
 import type { Pace } from '../pace.ts'
-import { withFilesOf } from './files.ts'
 import { rescheduleReach } from '../review/queries.ts'
-import { takesFiles, validateParams } from '../validate.ts'
+import { validateParams } from '../validate.ts'
 
 /** One run of the bus, whose transaction is rolled back. */
 export interface DryRun {
@@ -78,7 +77,6 @@ async function replay(
   run: DryRun,
   items: readonly ProposalItem[],
   redirects: Map<string, string>,
-  paramsWithFiles = withFilesOf(items),
 ): Promise<unknown> {
   let result: unknown
   for (const item of items) {
@@ -86,7 +84,7 @@ async function replay(
     const def = run.commands.get(item.commandId)
     if (!def) continue
     try {
-      const params = redirectIds(paramsWithFiles(item), redirects)
+      const params = redirectIds(item.params, redirects)
       result = await run.invoke(def, validateParams(def, params))
       for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
     } catch (error) {
@@ -126,8 +124,23 @@ export async function replayed(
   // A create that found the thing already there (a deck by name) returns another id; later
   // items follow it.
   const redirects = new Map<string, string>()
-  if (earlier) await replay(run, included(earlier), redirects, withFilesOf(earlier.items))
+  if (earlier) await replay(run, included(earlier), redirects)
   return redirects
+}
+
+export interface SentWith {
+  proposalId?: string | undefined
+  files?: readonly NoteFile[] | undefined
+  dryRun?: unknown
+}
+
+export async function imagesFor(
+  read: ReadTables,
+  { proposalId, files = [], dryRun }: SentWith,
+): Promise<Images> {
+  const given = proposalId ? await read.get('proposals', proposalId) : undefined
+  const earlier = given?.status === 'pending' ? filesOf(given.items) : []
+  return dryRun ? imagesOf(files, earlier) : readImages(files, earlier)
 }
 
 export async function invokeChecked(
@@ -169,20 +182,17 @@ export function draftedItem(
   }
 }
 
-function withoutUnused(def: AnyCommand, params: JsonValue, made: unknown): JsonValue {
-  const { unusedImages = [], keptInTemplates = [] } = (made ?? {}) as ToldImages
-  const left = new Set([...unusedImages, ...keptInTemplates])
-  if (left.size === 0 || !takesFiles(def)) return params
-  const { files, ...rest } = params as { files?: { name: string }[] }
-  const used = (files ?? []).filter(({ name }) => !left.has(name))
-  if (used.length > 0) return { ...rest, files: used } as JsonValue
-  try {
-    validateParams(def, rest)
-  } catch (error) {
-    if (!(error instanceof CommandError)) throw error
-    throw new CommandError('failed', `No template shows ${[...left].join(', ')}`)
-  }
-  return rest as JsonValue
+const withoutFiles = (params: unknown) => {
+  const { files: _, ...rest } = params as { files?: unknown }
+  return rest
+}
+
+function withIdsOf(given: JsonValue, frozen: JsonValue, redirects: ReadonlyMap<string, string>) {
+  if (redirects.size === 0) return frozen
+  const ids = Object.entries(given as Record<string, JsonValue>).filter(
+    ([, value]) => typeof value === 'string' && redirects.has(value),
+  )
+  return { ...(frozen as Record<string, JsonValue>), ...Object.fromEntries(ids) }
 }
 
 /** Previewed on top of the proposal's earlier included items, so it can build on them. */
@@ -191,23 +201,33 @@ export async function draftCall(
   def: AnyCommand,
   params: unknown,
   parsed: unknown,
-  proposalId: string | undefined,
+  call: SentWith,
 ): Promise<DraftCall> {
+  const given = params as JsonValue
   const { result: draft } = await run.transact(async (tx) => {
-    const redirects = await replayed(run, tx, proposalId)
+    const redirects = await replayed(run, tx, call.proposalId)
     tx.step()
     // Made exact on the library as the earlier items leave it: what's stored is what applies.
-    const frozen = def.freeze ? await def.freeze(parsed, run.context(def)) : null
-    const stored = (frozen?.params ?? params) as JsonValue
+    const frozen = def.freeze
+      ? await def.freeze(
+          withoutFiles(validateParams(def, redirectIds(given, redirects))),
+          run.context(def),
+          await imagesFor(tx, call),
+        )
+      : null
+    const stored = frozen ? withIdsOf(given, frozen.params as JsonValue, redirects) : given
     const redirected =
       redirects.size || frozen ? validateParams(def, redirectIds(stored, redirects)) : parsed
     const made = await invokeChecked(run, def, redirected, tx)
-    const drafted = draftedItem(def, withoutUnused(def, stored, made), redirected, made, tx.step())
-    const found = def.looks ? await cardProblems(tx, drafted.changes, run.pace) : {}
+    const drafted = draftedItem(def, stored, redirected, made, tx.step())
+    const found = {
+      ...frozen?.told,
+      ...(def.looks ? await cardProblems(tx, drafted.changes, run.pace) : {}),
+    }
     return {
       ...drafted,
       ...(frozen?.summary ? { summary: frozen.summary } : {}),
-      made: Object.keys(found).length > 0 ? { ...(made as object | undefined), ...found } : made,
+      made: Object.keys(found).length > 0 ? { ...found, ...(made as object | undefined) } : made,
     }
   })
   return draft
@@ -219,7 +239,6 @@ async function draftItems(
   tx: Transaction,
   items: readonly ProposalItem[],
   redirects: Map<string, string>,
-  paramsWithFiles: (item: ProposalItem) => JsonValue,
 ): Promise<DraftItem[]> {
   const drafts: DraftItem[] = []
   for (const item of items) {
@@ -232,7 +251,7 @@ async function draftItems(
       if (def?.ai !== 'propose') {
         throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
       }
-      const params = redirectIds(paramsWithFiles(item), redirects)
+      const params = redirectIds(item.params, redirects)
       const parsed = validateParams(def, params)
       rescheduled = await rescheduleReach(def, parsed, tx, run.commands)
       const result = await run.invoke(def, parsed)
@@ -253,9 +272,7 @@ export async function draftProposal(run: DryRun, proposal: ProposalRow): Promise
     ...included(proposal),
     ...proposal.items.filter((item) => item.status !== 'accepted'),
   ]
-  const { result } = await run.transact((tx) =>
-    draftItems(run, tx, ordered, new Map(), withFilesOf(proposal.items)),
-  )
+  const { result } = await run.transact((tx) => draftItems(run, tx, ordered, new Map()))
   const drafts = new Map(result.map((draft) => [draft.itemId, draft]))
   return proposal.items.map((item) => drafts.get(item.itemId)!)
 }
@@ -266,7 +283,7 @@ export async function readInProposal<R>(
   read: (tables: ReadTables, drafts: DraftItem[]) => Promise<R>,
 ): Promise<R> {
   const { result } = await run.transact(async (tx) =>
-    read(tx, await draftItems(run, tx, included(proposal), new Map(), withFilesOf(proposal.items))),
+    read(tx, await draftItems(run, tx, included(proposal), new Map())),
   )
   return result
 }

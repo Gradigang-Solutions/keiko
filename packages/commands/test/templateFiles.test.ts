@@ -48,13 +48,13 @@ describe('images a template shows', () => {
     expect(result).toMatchObject({ unusedImages: ['other.png'] })
     expect(await media()).toEqual({})
     await apply(proposalId)
-    expect(await media()).toEqual({ 'blank.svg': 'a' })
+    expect(await media()).toEqual({ 'blank-aaaaaaaa.svg': 'a' })
 
     const again = await call('noteType.update', { noteTypeId: result.noteTypeId }, [
       file('blank.svg', 'b'),
     ])
     await apply(again.proposalId)
-    expect(await media()).toEqual({ 'blank.svg': 'a', 'blank-bbbbbbbb.svg': 'b' })
+    expect(await media()).toEqual({ 'blank-aaaaaaaa.svg': 'a', 'blank-bbbbbbbb.svg': 'b' })
     expect(await front(result.noteTypeId)).toBe('<img src="blank-bbbbbbbb.svg">{{Name}}')
   })
 
@@ -84,14 +84,14 @@ describe('images a template shows', () => {
     expect(result).not.toHaveProperty('unusedImages')
 
     const preview = await bus.query('card.preview.get', { proposalId })
-    expect(preview.cards[0]!.files).toEqual({ 'blank.svg': 'a'.repeat(64) })
+    expect(preview.cards[0]!.files).toEqual({ 'blank-aaaaaaaa.svg': 'a'.repeat(64) })
 
     const { items } = await bus.query('proposal.get', { proposalId })
     for (const { itemId, commandId } of items)
       if (commandId === 'note.create')
         await bus.execute('proposal.item.reject', { proposalId, itemId })
     await apply(proposalId)
-    expect(await media()).toEqual({ 'blank.svg': 'a' })
+    expect(await media()).toEqual({ 'blank-aaaaaaaa.svg': 'a' })
 
     const next = await call('note.batch.write', { deckId, noteTypeId, notes }, [file('blank.svg')])
     expect(next.result).not.toHaveProperty('unusedImages')
@@ -117,10 +117,10 @@ describe('images a template shows', () => {
     await bus.execute('proposal.item.reject', { proposalId, itemId: items[0]!.itemId })
     await apply(proposalId)
     expect(await bus.query('card.count', { query: '' })).toBe(1)
-    expect(await media()).toEqual({})
+    expect(await media()).toEqual({ 'blank-aaaaaaaa.svg': 'a' })
   })
 
-  test('reach every template that shows them, and a new name is told', async () => {
+  test('reach every template that shows them', async () => {
     const { deckId, call, media, front, apply } = await library()
     const type = {
       name: 'Two',
@@ -142,11 +142,10 @@ describe('images a template shows', () => {
     const free = await edit('a')
     expect(free.result).not.toHaveProperty('unusedImages')
     await apply(free.proposalId)
-    expect(await media()).toEqual({ 'blank.svg': 'a' })
+    expect(await media()).toEqual({ 'blank-aaaaaaaa.svg': 'a' })
     expect((await edit('b')).result).toMatchObject({ keptInTemplates: ['blank.svg'] })
 
     const renamed = await call('noteType.update', { noteTypeId }, [file('blank.svg', 'b')])
-    expect(renamed.result).toMatchObject({ renamedImages: { 'blank.svg': 'blank-bbbbbbbb.svg' } })
     await apply(renamed.proposalId)
     expect(await front(noteTypeId)).toContain('blank-bbbbbbbb.svg')
     const batch = await call(
@@ -155,7 +154,6 @@ describe('images a template shows', () => {
       [file('blank.svg', 'b')],
     )
     expect(batch.result).not.toHaveProperty('unusedImages')
-    expect(batch.result).toMatchObject({ renamedImages: { 'blank.svg': 'blank-bbbbbbbb.svg' } })
   })
 
   test('a batch says when its note type keeps another picture, and the review shows a new one', async () => {
@@ -175,8 +173,40 @@ describe('images a template shows', () => {
     const { items } = await bus.query('proposal.impact.get', { proposalId })
     expect(items.map(({ images }) => images)).toEqual([
       null,
-      { noteType: 'Region', files: { 'blank.svg': 'b'.repeat(64) } },
+      { noteType: 'Region', files: { 'blank-bbbbbbbb.svg': 'b'.repeat(64) } },
     ])
+  })
+
+  test('stay whichever earlier change is left out, and by the name the agent sent', async () => {
+    const { bus, deckId, call, region, media, front, apply } = await library()
+    const made = await call('noteType.create', region())
+    await apply(made.proposalId)
+    const { noteTypeId } = made.result
+    const batch = (Name: string, letter: string, proposalId?: string) =>
+      call(
+        'note.batch.write',
+        { deckId, noteTypeId, notes: [{ fields: { Name } }] },
+        [file('blank.svg', letter)],
+        proposalId,
+      )
+    const { proposalId } = await batch('France', 'a')
+    await batch('Spain', 'b', proposalId)
+    const find = '<img src="blank.svg">'
+    const edits = [{ template: 'Map', find, replace: `${find}<br>` }]
+    await call('noteType.update', { noteTypeId, edits }, [], proposalId)
+    const { items } = await bus.query('proposal.get', { proposalId })
+    const first = items.find((item) => item.commandId === 'noteType.update')!
+    await bus.execute('proposal.item.reject', { proposalId, itemId: first.itemId })
+    await apply(proposalId)
+    expect(await front(noteTypeId)).toBe('<img src="blank-bbbbbbbb.svg"><br>{{Name}}')
+    expect(await media()).toMatchObject({ 'blank-bbbbbbbb.svg': 'b' })
+
+    const copy = await call('noteType.create', { name: 'Copy', from: noteTypeId }, [
+      file('blank.svg', 'c'),
+    ])
+    expect(copy.result).not.toHaveProperty('unusedImages')
+    await apply(copy.proposalId)
+    expect(await front(copy.result.noteTypeId)).toContain('blank-cccccccc.svg')
   })
 
   test('are never an agent’s to name by hash', async () => {

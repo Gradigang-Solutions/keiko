@@ -1,4 +1,11 @@
-import { derivedId, isFileHash, MEDIA_NAME, MEDIA_NAME_MAX, type ReadTables } from '@keiko/core'
+import {
+  derivedId,
+  isFileHash,
+  MEDIA_NAME,
+  MEDIA_NAME_MAX,
+  type ReadTables,
+  type Row,
+} from '@keiko/core'
 import { z } from 'zod'
 import { defineCommand, type CommandContext } from '../define.ts'
 
@@ -15,25 +22,39 @@ function split(name: string): [stem: string, extension: string] {
   return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
 }
 
-export function isNameMadeFor(name: string, sourceName: string): boolean {
-  const [stem, extension] = split(sourceName)
-  return (
-    name.startsWith(`${stem}-`) &&
-    name.endsWith(extension) &&
-    /^[0-9a-f]{8}$/.test(name.slice(stem.length + 1, name.length - extension.length))
-  )
+const nameWith = (stem: string, blobId: string, extension: string) => {
+  const own = `-${blobId.slice(0, 8)}${extension}`
+  const room = MEDIA_NAME_MAX - own.length
+  return `${stem.length > room ? stem.slice(0, room).replace(/[\ud800-\udbff]$/, '') : stem}${own}`
 }
 
-export async function hasMedia(read: ReadTables, name: string): Promise<boolean> {
+const LONGEST_EXTENSION = 10
+
+export function permanentName(name: string, blobId: string): string {
+  const known = name.normalize('NFC')
+  const [stem, extension] = split(known)
+  if (stem.endsWith(`-${blobId.slice(0, 8)}`)) return known
+  return extension.length > LONGEST_EXTENSION
+    ? nameWith(known, blobId, '')
+    : nameWith(stem, blobId, extension)
+}
+
+export async function mediaNamed(
+  read: ReadTables,
+  name: string,
+): Promise<Row<'media'> | undefined> {
   for (const known of new Set([name, name.normalize('NFC')])) {
     const row = await read.get('media', mediaId(known))
-    if (row && !row.deleted) return true
+    if (row && !row.deleted) return row
   }
-  return false
+  return undefined
 }
 
+export const hasMedia = async (read: ReadTables, name: string) =>
+  (await mediaNamed(read, name)) !== undefined
+
 // A name already holding other content gets a unique one, as Anki does.
-export async function mediaNameFor(
+async function mediaNameFor(
   read: ReadTables,
   name: string,
   blobId: string,
@@ -42,9 +63,36 @@ export async function mediaNameFor(
   if (!row || row.deleted) return { name, held: false }
   if (row.blobId === blobId) return { name, held: true }
   const [stem, extension] = split(name)
-  const own = `${stem}-${blobId.slice(0, 8)}${extension}`
+  const own = nameWith(stem, blobId, extension)
   const ownRow = await read.get('media', mediaId(own))
   return { name: own, held: ownRow?.deleted === false && ownRow.blobId === blobId }
+}
+
+export async function addMedia(
+  ctx: CommandContext,
+  {
+    name,
+    blobId,
+    size,
+    sourceName,
+    importId,
+  }: {
+    name: string
+    blobId: string
+    size: number
+    sourceName?: string | undefined
+    importId?: string | undefined
+  },
+) {
+  await ctx.store.put('media', {
+    id: mediaId(name),
+    deleted: false,
+    name,
+    blobId,
+    size,
+    ...(sourceName === undefined || name === sourceName ? {} : { sourceName }),
+    ...(importId ? { importId } : {}),
+  })
 }
 
 export async function keepMedia(
@@ -55,15 +103,7 @@ export async function keepMedia(
 ): Promise<{ name: string; added: boolean }> {
   const { name, held } = await mediaNameFor(ctx.store, sourceName, blobId)
   if (held) return { name, added: false }
-  await ctx.store.put('media', {
-    id: mediaId(name),
-    deleted: false,
-    name,
-    blobId,
-    size,
-    ...(name === sourceName ? {} : { sourceName }),
-    ...(importId ? { importId } : {}),
-  })
+  await addMedia(ctx, { name, blobId, size, sourceName, importId })
   return { name, added: true }
 }
 

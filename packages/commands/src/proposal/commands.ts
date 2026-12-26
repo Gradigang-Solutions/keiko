@@ -17,7 +17,7 @@ import {
 import { z } from 'zod'
 import { refuseReused } from './batch.ts'
 import type { ItemOfRequest } from './dryRun.ts'
-import { withFilesOf } from './files.ts'
+import { carrying, filesOf } from '../content/files.ts'
 import { clip, faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
@@ -31,7 +31,7 @@ import {
 } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { asksPage, asPage, compareIds, pageOf, pageParams } from '../paging.ts'
-import { takesParams, validateParams } from '../validate.ts'
+import { takesFiles, takesParams, validateParams } from '../validate.ts'
 
 type CurrentItem = ProposalItem & Pick<DraftItem, 'error' | 'rescheduled'>
 
@@ -363,9 +363,11 @@ const proposalItemUpdate = defineCommand({
   async execute({ proposalId, itemId, patch }, ctx) {
     const proposal = await requireProposal(ctx, proposalId)
     const item = requireItem(proposal, itemId)
-    const params = editedParams(item.params, patch)
-    if (sameJson(params, item.params)) return
     const command = ctx.commands.get(item.commandId)
+    const edited = editedParams(item.params, patch)
+    const params =
+      command && takesFiles(command) ? carrying(edited, filesOf(proposal.items)) : edited
+    if (sameJson(params, item.params)) return
     // Checked as the bus checks a call (unknown keys too), so applying it can't fail on params.
     if (command) {
       try {
@@ -493,15 +495,13 @@ const proposalApply = defineCommand({
     // All or nothing: a failing item fails the whole apply. Later items follow ids an earlier
     // create resolved differently (a deck that already existed).
     const redirects = new Map<string, string>()
-    const paramsWithFiles = withFilesOf(proposal.items)
-    const media = ctx.holdMedia()
     for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
       // Items come from synced data: check each is still something the AI may propose.
       const command = ctx.commands.get(item.commandId)
       if (command && command.ai !== 'propose') {
         throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
       }
-      const params = redirectIds(paramsWithFiles(item), redirects)
+      const params = redirectIds(item.params, redirects)
       if (!command || !takesParams(command, params)) {
         throw new CommandError(
           'newerVersion',
@@ -512,7 +512,6 @@ const proposalApply = defineCommand({
       for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
       results.push({ itemId: item.itemId, commandId: item.commandId, result: result ?? null })
     }
-    await media.keepShown()
     const applied = await requireProposal(ctx, proposalId)
     await ctx.store.put('proposals', {
       ...closing(applied),

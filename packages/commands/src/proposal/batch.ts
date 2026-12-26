@@ -1,12 +1,19 @@
 import { derivedId, redirectIds, type ProposalRow, type ReadTables } from '@keiko/core'
 import { problemOf, refusedBatch } from '../content/batch.ts'
 import { cardProblems } from '../content/problems.ts'
-import type { NoteFile } from '../content/files.ts'
 import type { AnyCommand, Batch, BatchItem } from '../define.ts'
 import { CommandError } from '../errors.ts'
 import { validateParams } from '../validate.ts'
 import { pastLimit, requireOpen, sizeOf } from './commands.ts'
-import { draftedItem, invokeChecked, previewOf, replayed, type DryRun } from './dryRun.ts'
+import {
+  draftedItem,
+  imagesFor,
+  invokeChecked,
+  previewOf,
+  replayed,
+  type DryRun,
+  type SentWith,
+} from './dryRun.ts'
 
 export interface DraftedBatchItem extends BatchItem {
   makes: string[]
@@ -16,13 +23,18 @@ export async function draftBatch(
   run: DryRun,
   def: AnyCommand,
   parsed: unknown,
-  proposalId: string | undefined,
-  files: readonly NoteFile[] | undefined,
+  call: SentWith,
 ): Promise<{ items: DraftedBatchItem[]; told: Batch['told'] }> {
+  const { proposalId } = call
   const total = (parsed as { notes: unknown[] }).notes.length
   const { result } = await run.transact(async (tx) => {
     const redirects = await replayed(run, tx, proposalId)
-    const { calls, problems, told } = await def.batch!.expand(parsed, run.context(def), files)
+    const { calls, problems, told } = await def.batch!.expand(
+      parsed,
+      run.context(def),
+      await imagesFor(tx, call),
+      (id) => redirects.get(id) ?? id,
+    )
     const decks = calls.filter((call) => call.commandId === 'deck.create')
     await requireOpen(
       tx,

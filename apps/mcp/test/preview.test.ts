@@ -42,7 +42,9 @@ test('an agent gets links to a proposal’s cards, which follow its changes', as
   const cards = body['cards'] as { card: string; files: Record<string, string> }[]
   expect(cards).toHaveLength(2)
   const hash = [...stored.keys()][0]!
-  expect(cards.map((card) => card.files)).toContainEqual({ 'map.png': `https://files/${hash}` })
+  expect(cards.map((card) => card.files)).toContainEqual({
+    [`map-${hash.slice(0, 8)}.png`]: `https://files/${hash}`,
+  })
 
   await phone.bus.execute('sync.run')
   const { items } = await phone.bus.query('proposal.get', { proposalId })
@@ -150,6 +152,5 @@ test('the sample has the widest, the tallest and the smallest image sent', async
       arguments: { proposalId: sent['proposalId'] },
     }),
   )
-  for (const name of ['widest.jpg', 'tallest.webp', 'smallest.gif'])
-    expect(shown).toContain(`[image: ${name}]`)
+  for (const name of ['widest', 'tallest', 'smallest']) expect(shown).toContain(`[image: ${name}-`)
 })

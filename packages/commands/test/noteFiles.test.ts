@@ -5,6 +5,11 @@ import { createTestApp } from '../src/testing/index.ts'
 import { seed } from './fixture.ts'
 
 const file = (name: string, seed = 'a') => ({ name, hash: seed.repeat(64), size: 10 })
+const named = (name: string, seed = 'a') => name.replace('.', `-${seed.repeat(8)}.`)
+const kept = (sourceName: string, seed = 'a') => ({
+  ...file(named(sourceName, seed), seed),
+  sourceName,
+})
 
 async function library() {
   const app = createTestApp({ ids: createUuidV7Ids() })
@@ -44,16 +49,16 @@ describe('images a note brings', () => {
     expect(await media()).toEqual({})
     const { items } = await bus.query('proposal.get', { proposalId })
     expect(items.map((item) => (item.params as { files?: unknown }).files)).toEqual([
-      [file('map.png')],
-      [file('map.png')],
-      [file('left-out.png', 'b')],
+      [kept('map.png')],
+      [kept('map.png')],
+      [kept('left-out.png', 'b')],
     ])
     await bus.execute('proposal.item.reject', { proposalId, itemId: items[2]!.itemId })
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'map.png': 'a' })
+    expect(await media()).toEqual({ [named('map.png')]: 'a' })
     await bus.execute('app.undo')
     expect(await bus.query('card.count', { query: '' })).toBe(5)
-    expect(await media()).toEqual({ 'map.png': 'a' })
+    expect(await media()).toEqual({ [named('map.png')]: 'a' })
   })
 
   test('one under a name another picture has is kept beside it, and shown as its own', async () => {
@@ -74,7 +79,7 @@ describe('images a note brings', () => {
     for (const item of items)
       expect(item.note?.files).toEqual({ 'map-bbbbbbbb.png': 'b'.repeat(64) })
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'map.png': 'a', 'map-bbbbbbbb.png': 'b' })
+    expect(await media()).toEqual({ 'map-aaaaaaaa.png': 'a', 'map-bbbbbbbb.png': 'b' })
     expect(await front(result.noteIds[0]!)).toBe('![](map-bbbbbbbb.png) again')
   })
 
@@ -89,7 +94,7 @@ describe('images a note brings', () => {
 
     const { items } = await bus.query('proposal.impact.get', { proposalId })
     expect(items.map((item) => item.note?.files)).toEqual([
-      { 'map.png': 'a'.repeat(64) },
+      { 'map-aaaaaaaa.png': 'a'.repeat(64) },
       { 'map-bbbbbbbb.png': 'b'.repeat(64) },
     ])
     expect(ids).toBeDefined()
@@ -108,7 +113,7 @@ describe('images a note brings', () => {
     } as never)
     await add()
     await bus.execute('app.undo')
-    expect(await media()).toEqual({ 'map.png': 'a' })
+    expect(await media()).toEqual({ [named('map.png')]: 'a' })
   })
 
   test('broken markup in a field is read in one pass', async () => {
@@ -139,21 +144,27 @@ describe('images a note brings', () => {
     expect((await correct('b')).result).toMatchObject({ changed: 1, unchanged: 0 })
   })
 
-  test('an image edited out of its note while reviewing is not added', async () => {
+  test('an image edited out of its note while reviewing can be put back', async () => {
     const { bus, batch, media } = await library()
-    const { proposalId } = await batch([basic('![](map.png)')], [file('map.png')])
+    const { proposalId, result } = await batch([basic('![](map.png)')], [file('map.png')])
     const { items } = await bus.query('proposal.get', { proposalId })
+    const edit = (Front: string) =>
+      bus.execute('proposal.item.update', {
+        proposalId,
+        itemId: items[0]!.itemId,
+        patch: { fields: { Front, Back: 'A' } },
+      })
 
-    await bus.execute('proposal.item.update', {
-      proposalId,
-      itemId: items[0]!.itemId,
-      patch: { fields: { Front: 'No map', Back: 'A' } },
-    })
+    await edit('No map')
+    await edit(`Again ![](${named('map.png')})`)
+    const [item] = (await bus.query('proposal.impact.get', { proposalId })).items
+    expect(item!.note!.files).toEqual({ [named('map.png')]: 'a'.repeat(64) })
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({})
+    expect(await media()).toEqual({ [named('map.png')]: 'a' })
+    expect(result.noteIds).toHaveLength(1)
   })
 
-  test('an image replaced before it was accepted is not added, unless something else shows it', async () => {
+  test('an image replaced before it was accepted leaves its note, not the library', async () => {
     const { bus, batch, media, front } = await library()
     const { proposalId, result } = await batch(
       [basic('![](same.png)'), basic('![](old.png)'), basic('![](shared.png)')],
@@ -172,13 +183,15 @@ describe('images a note brings', () => {
     )
     await bus.execute('proposal.apply', { proposalId })
     expect(await media()).toEqual({
+      'same-aaaaaaaa.png': 'a',
       'same-dddddddd.png': 'd',
-      'new.png': 'e',
-      'shared.png': 'c',
+      'old-bbbbbbbb.png': 'b',
+      'new-eeeeeeee.png': 'e',
+      'shared-cccccccc.png': 'c',
     })
     expect([await front(same), await front(other)]).toEqual([
       '![](same-dddddddd.png)',
-      '![](new.png)',
+      '![](new-eeeeeeee.png)',
     ])
   })
 
@@ -189,7 +202,7 @@ describe('images a note brings', () => {
       [file('S\u00e3o_Paulo.png'), file('AT&T.png', 'b')],
     )
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'S\u00e3o_Paulo.png': 'a', 'AT&T.png': 'b' })
+    expect(await media()).toEqual({ 'S\u00e3o_Paulo-aaaaaaaa.png': 'a', 'AT&T-bbbbbbbb.png': 'b' })
   })
 
   test('an image sent for a name its note already shows joins it', async () => {
@@ -205,7 +218,7 @@ describe('images a note brings', () => {
     )
     expect(sent.result).toMatchObject({ changed: 1, unchanged: 0 })
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'flag.png': 'a' })
+    expect(await media()).toEqual({ [named('flag.png')]: 'a' })
   })
 
   test('an image belongs to the proposal: any of its notes can show it, whichever brought it', async () => {
@@ -225,7 +238,7 @@ describe('images a note brings', () => {
     const [first, , third] = items as [(typeof items)[0], (typeof items)[0], (typeof items)[0]]
     expect(first.params).toMatchObject({ noteId: brought })
     await bus.execute('proposal.item.reject', { proposalId, itemId: first.itemId })
-    const patch = { fields: { Front: 'Spain ![](flag.png)', Back: 'A' } }
+    const patch = { fields: { Front: `Spain ![](${named('flag.png', 'b')})`, Back: 'A' } }
     await bus.execute('proposal.item.update', { proposalId, itemId: third.itemId, patch })
     await bus.execute('proposal.item.update', {
       proposalId,
@@ -233,8 +246,8 @@ describe('images a note brings', () => {
       patch: { fields: { Back: 'Moved' } },
     })
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'map.png': 'a', 'flag.png': 'b' })
-    expect(await front(edited)).toBe('Spain ![](flag.png)')
+    expect(await media()).toEqual({ 'map-aaaaaaaa.png': 'a', 'flag-bbbbbbbb.png': 'b' })
+    expect(await front(edited)).toBe('Spain ![](flag-bbbbbbbb.png)')
   })
 
   test('two images sent under one name are told apart, in the review as once applied', async () => {
@@ -249,11 +262,14 @@ describe('images a note brings', () => {
     })
     const { items } = await bus.query('proposal.impact.get', { proposalId })
     const { after, files } = items[0]!.note!
-    expect(after).toEqual(['![](map.png)', '![](map-bbbbbbbb.png)'])
-    expect(files).toEqual({ 'map.png': 'a'.repeat(64), 'map-bbbbbbbb.png': 'b'.repeat(64) })
+    expect(after).toEqual(['![](map-aaaaaaaa.png)', '![](map-bbbbbbbb.png)'])
+    expect(files).toEqual({
+      'map-aaaaaaaa.png': 'a'.repeat(64),
+      'map-bbbbbbbb.png': 'b'.repeat(64),
+    })
     await bus.execute('proposal.apply', { proposalId })
     expect(Object.values((await store.get('notes', noteId))!.fields)).toEqual(after)
-    expect(await media()).toEqual({ 'map.png': 'a', 'map-bbbbbbbb.png': 'b' })
+    expect(await media()).toEqual({ 'map-aaaaaaaa.png': 'a', 'map-bbbbbbbb.png': 'b' })
   })
 
   test('an image stays when its field was renamed before another took the name', async () => {
@@ -280,7 +296,7 @@ describe('images a note brings', () => {
       { proposalId },
     )
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'map.png': 'a', 'flag.png': 'b' })
+    expect(await media()).toEqual({ 'map-aaaaaaaa.png': 'a', 'flag-bbbbbbbb.png': 'b' })
   })
 
   test('a name matches however its accents are written, and missing images are told', async () => {
@@ -296,7 +312,7 @@ describe('images a note brings', () => {
     expect(result).toMatchObject({ missingImages: ['gone.mp3', 'lost.png'] })
     expect(result).not.toHaveProperty('unusedImages')
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'r\u00e9gion.png': 'a' })
+    expect(await media()).toEqual({ 'r\u00e9gion-aaaaaaaa.png': 'a' })
   })
 
   test('no tool shows files, and an agent that sends some is refused', async () => {

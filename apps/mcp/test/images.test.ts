@@ -24,8 +24,8 @@ describe('images by address', () => {
     ])
     const [proposal] = await proposals()
     expect(proposal!.items.map((item) => item.params)).toMatchObject([
-      { files: [{ name: 'map.png', hash: [...stored.keys()][0], size: png('map').length }] },
-      { files: [{ name: 'b.jpg' }] },
+      { files: [{ sourceName: 'map.png', hash: [...stored.keys()][0], size: png('map').length }] },
+      { files: [{ sourceName: 'b.jpg' }] },
       {},
     ])
     expect(net.asked).toEqual([picture, 'https://pictures.example/b'])
@@ -119,7 +119,44 @@ describe('images by address', () => {
     expect(textOf(await create('https://pictures.example/blank.png'))).toContain('Proposed')
     expect(stored.size).toBe(1)
     const [proposal] = await proposals()
-    expect(proposal!.items[0]!.params).toMatchObject({ files: [{ name: 'blank.png' }] })
+    expect(proposal!.items[0]!.params).toMatchObject({ files: [{ sourceName: 'blank.png' }] })
+  })
+
+  test('an image that was not needed is never kept, nor shown by a later change', async () => {
+    const url = 'https://pictures.example/blank.png'
+    const { client, stored, proposals } = await connectTo({ net: fakeNet({ [url]: png('blank') }) })
+    const front = '<img src="blank.png">{{Name}}'
+    const call = async (name: string, more: object) => {
+      const [proposal] = await proposals()
+      const answer = await client.callTool({
+        name,
+        arguments: { ...(proposal ? { proposalId: proposal.id } : {}), ...more },
+      })
+      return textOf(answer)
+    }
+    const type = {
+      name: 'Region',
+      fields: [{ name: 'Name' }],
+      templates: [{ name: 'Map', front, back: '{{Name}}!' }],
+      images: [{ name: 'blank.png', url }],
+    }
+    await call('noteType_create', type)
+    expect(await call('noteType_create', type)).toContain('"unusedImages":["blank.png"]')
+    const noteTypeId = '019b8d62-7a80-7000-8000-000000000001'
+    await call('noteType_create', { ...type, noteTypeId })
+    await call('note_batch_write', {
+      deck: 'Europe',
+      noteTypeId,
+      notes: [{ fields: { Name: '![](blank.png)' } }],
+      images: [{ name: 'blank.png', url }],
+    })
+
+    const [proposal] = await proposals()
+    const kept = proposal!.items.flatMap(
+      (item) => (item.params as { files?: { hash: string }[] }).files ?? [],
+    )
+    expect(kept.length).toBeGreaterThan(1)
+    expect(new Set(kept.map((file) => file.hash))).toEqual(new Set(stored.keys()))
   })
 
   test('hostile images are told apart at once, and none that could run script is kept', async () => {
