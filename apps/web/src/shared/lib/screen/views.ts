@@ -37,6 +37,7 @@ export interface Views {
   'stats.scope': { deckId?: string; topicId?: string }
   'palette.recent': string[]
   'streak.shownDay': string | null
+  'admin.access': { userId: string; admin: boolean } | null
 }
 
 const defaults: Views = {
@@ -65,6 +66,7 @@ const defaults: Views = {
   'stats.scope': {},
   'palette.recent': [],
   'streak.shownDay': null,
+  'admin.access': null,
 }
 
 let library = 'none'
