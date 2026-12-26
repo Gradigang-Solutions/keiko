@@ -203,7 +203,7 @@ The machine is backed up daily by its host, containers and volumes included. Rec
 | D7 | Offline library meeting an account with data | Ask: keep the account's, or merge (an ordinary sync: the newest version of each row wins) |
 | D8 | User backups | None on the server: each device's earlier versions (the last three, kept before the library is replaced, restorable) and exports (revised 2026-10-17: server backups removed, as exports and the devices' copies cover them without the server's storage and code) |
 | D9 | Realtime "head moved" channel | Later (server-sent events), after the first release |
-| D10 | Environments | Production, and a preview on Tailscale only that follows `main` ([Deploying](../releases.md#deploying)) |
+| D10 | Environments | Production, and a private preview that follows `main` ([Deploying](../releases.md#deploying)) |
 | D11 | License | AGPL-3.0-or-later: a hosted modification of Keiko stays open, as Anki's |
 
 All taken with the owner on 2026-10-11.
@@ -214,8 +214,6 @@ Keiko runs in two supported ways, each checked in CI on every pull request:
 
 - **Docker**: each release publishes `ghcr.io/gradigang-solutions/keiko-server` and `keiko-web` (amd64 and arm64), and [`deploy/compose.yaml`](../../deploy/compose.yaml) runs them with Postgres and Garage. The web image's Caddy serves the app and routes the domain: `/api` to the server and `/files` to Garage, their prefixes stripped, and the OAuth discovery documents to the server. Given a domain (`KEIKO_DOMAIN`), it gets its own TLS certificate. CI's `docker` job builds the images and checks the stack's routes. Guide: [Hosting with Docker](https://github.com/Gradigang-Solutions/keiko/wiki/Hosting-with-Docker).
 - **NixOS**: the flake's module, `services.keiko.instances.<name>` ([`nix/module.nix`](../../nix/module.nix)), runs the server as its own system user, with a local Postgres database, a bucket in a single-node Garage, and an nginx site routing the domain the same way; TLS and backups stay the host's. A NixOS VM test (`checks.<system>.nixos`) boots it in CI. Guide: [Hosting with Nix](https://github.com/Gradigang-Solutions/keiko/wiki/Hosting-with-Nix).
-
-keiko.sn.ls and its preview run on a NixOS server, configured in the `nix-conf` repository ([Deploying](../releases.md#deploying)).
 
 | Piece | What | Data |
 |---|---|---|
