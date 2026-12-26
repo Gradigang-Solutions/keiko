@@ -311,14 +311,16 @@ async function templatesAccepted(seed: number): Promise<{ wrong: string[]; image
   const names = ['Card 0']
   const effects = new Map<string, { hashes: Record<string, string>; replaces: boolean }>()
   const log: string[] = []
+  const wrong: string[] = []
+  let base: Record<string, string> = mine ? { 'Card 0': mine.repeat(64) } : {}
   let proposalId: string | undefined
   const items = async () =>
     proposalId ? (await bus.query('proposal.get', { proposalId })).items : []
   const sent: string[] = []
-  const shownNow = async () => {
-    const shown: Record<string, string> = mine ? { 'Card 0': mine.repeat(64) } : {}
-    for (const { itemId, status } of await items())
-      if (status === 'accepted')
+  const shownNow = async (only = '') => {
+    const shown = { ...base }
+    for (const { itemId, status, commandId } of await items())
+      if (status === 'accepted' && commandId.includes(only))
         for (const [name, hash] of Object.entries(effects.get(itemId)?.hashes ?? {}))
           if (effects.get(itemId)!.replaces || !shown[name]) shown[name] = hash
     return shown
@@ -348,6 +350,11 @@ async function templatesAccepted(seed: number): Promise<{ wrong: string[]; image
     })) as unknown as { proposalId: string; itemId: string }
     proposalId = outcome.proposalId
     if (file) sent.push(file)
+    const made = (await items()).filter((item) => !before.has(item.itemId))
+    const certain = await shownNow('template.add')
+    const needed = Object.entries(effect).some(([name, hash]) => certain[name] !== hash)
+    if (needed && !made.some((item) => item.commandId.startsWith('noteType.')))
+      wrong.push(`${seed}: ${id} leaves the templates as they are (${log.join('; ')})`)
     for (const { itemId, commandId } of await items())
       if (!before.has(itemId) && commandId.startsWith('noteType.'))
         effects.set(itemId, { hashes: effect, replaces })
@@ -387,18 +394,28 @@ async function templatesAccepted(seed: number): Promise<{ wrong: string[]; image
       log.push(`${status} was ${(await items()).findIndex((item) => item.itemId === itemId)}`)
     },
   ]
-  for (let i = 0; i < 6; i++) {
+  const allApply = async () => {
+    if (!proposalId) return false
+    const { items: reviewed } = await bus.query('proposal.impact.get', { proposalId })
+    return !reviewed.some((item) => item.status === 'accepted' && item.error)
+  }
+  steps.push(async () => {
+    if (!proposalId || !(await allApply())) return
+    const shown = await shownNow()
+    await bus.execute('proposal.apply', { proposalId })
+    base = shown
+    proposalId = undefined
+    sent.length = 0
+    log.push('all accepted')
+  })
+  for (let i = 0; i < 7; i++) {
     try {
       await pick(steps)()
     } catch (error) {
       if (!(error as Error).message.includes('name the one you mean')) throw error
     }
   }
-  if (!proposalId) return { wrong: [], images: 0 }
-  const { items: reviewed } = await bus.query('proposal.impact.get', { proposalId })
-  if (reviewed.some((item) => item.status === 'accepted' && item.error)) {
-    return { wrong: [], images: 0 }
-  }
+  if (!proposalId || !(await allApply())) return { wrong, images: 0 }
   const expected = await shownNow()
   const { cards } = await bus.query('card.preview.get', { proposalId })
   const review = cards
@@ -406,7 +423,6 @@ async function templatesAccepted(seed: number): Promise<{ wrong: string[]; image
     .flatMap(({ face }) => face.noteType.templates)
   await bus.execute('proposal.apply', { proposalId })
   const media = new Map((await store.all('media')).map((row) => [row.name, row.blobId]))
-  const wrong: string[] = []
   const { templates } = (await store.get('noteTypes', noteTypeId))!
   for (const { name, front } of templates) {
     const shown = media.get([...mediaNamesIn(front)][0]!)

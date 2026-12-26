@@ -313,13 +313,13 @@ export async function imagesOfTemplates(
         from: name,
         sourceName,
         to: to.name,
-        replaces: sent !== undefined,
+        replaces: sent !== undefined && (rewritten || replace(sent)),
       })
       if (!to.file) continue
       files.set(to.name, to.file)
       carries = true
     }
-    if (carries) found.push(...own)
+    found.push(...own.filter(({ from, to }) => carries || from !== composed(to)))
     if (rewritten)
       for (const name of sides(template).flatMap(shownIn).map(composed))
         if (!leading.has(name)) shown.add(name)
