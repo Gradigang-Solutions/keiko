@@ -1,17 +1,16 @@
-# Permanent image names and a limit on rendering
+# Permanent image names
 
 ## Intent
 
-An image an agent sends reaches the user's library, whatever happens to the proposal on the way. A request from an agent never holds the server for long.
+An image an agent sends reaches the user's library, whatever happens to the proposal on the way.
 
-Both failed for the same kind of reason. An image was stored under a name that could mean another file, so proposing, previewing, reviewing and accepting each worked out again which file it was, and accepting dropped those it thought unused. Rendering had no limit of its own, so each caller needed one.
+That failed because an image was stored under a name that could mean another file, so proposing, previewing, reviewing and accepting each worked out again which file it was, and accepting dropped those it thought unused.
 
 ## Rules that must hold
 
 1. Every image the review shows for an accepted change is in the library after accepting, and is the same file.
 2. Accepting never replaces a file the library holds.
 3. An agent is told at once about a name that leads to no file. No later step guesses.
-4. No single step of a request holds the server for more than about half a second, and checking cards stops after 5 seconds.
 
 Accepting may leave images nothing shows. "Clear deleted items" removes them.
 
@@ -32,24 +31,11 @@ Removed: `withFilesOf`, `holdMedia`, `keepShown`, `settled`, and the renaming do
 
 Stored data keeps its shape. An app too old to know `files` still refuses the proposal.
 
-## Rendering
-
-One renderer in `packages/commands`, used by the image lookup, the card checks, the previews and the card queries:
-
-- it renders a field once per request and remembers it;
-- it adds up a card's size before building it (each field's length times its uses on the card, HTML counting a tenth), and past 200,000 doesn't build it: a proposed one is reported as too large to check, a query answers with the start of its text;
-- it gives other requests a turn after each field and each card, and holds the 5 second limit.
-
-Callers can't reach the Markdown package directly; lint enforces it for `packages/commands`.
-
-The field limit (50,000 characters, 500,000 in HTML) also applies to `note.type.set`, and a field already past it can be left alone or shortened, not lengthened.
-
 ## Approaches
 
 - **Permanent names, a copy on each change (picked).** Each change is complete by itself, and stored data keeps its shape. Costs: longer file names, and a few repeated lines per proposal.
 - **One list of images on the proposal.** Changes stored data for good. An older app would ignore the list and accept notes without their images.
 - **Keep the names and improve the lookup.** Tried in #261, #262 and #264.
-- **Render in a separate thread that can be stopped.** The only way to interrupt one field. Not needed at half a second; the single renderer leaves room for it.
 
 ## Tests
 
@@ -57,7 +43,5 @@ Written first, and seen failing on today's code:
 
 1. Random proposals, checking rules 1 and 2: notes, note types, templates and edits; images shared, replaced and repaired; accented, encoded, long and `_` names; changes left out, withdrawn and edited in review; a library that gains files meanwhile; accept, undo, accept again.
 2. A name that leads to no file is reported when proposed (rule 3).
-3. Oversized cards are reported and other work runs meanwhile (rule 4): images in every note, a field repeated 200 times, 20 full fields, 40 templates.
-4. `note.type.set` can't carry a field past its limit.
 
 Existing tests that expect an image to keep its plain name change, since the name is the point of this design.
