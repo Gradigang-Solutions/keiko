@@ -18,7 +18,7 @@ Accepting may leave images nothing shows. "Clear deleted items" removes them.
 ## Images
 
 - **A permanent name.** A sent image is named after its content when it is proposed: `map.png` becomes `map-3f2a91c0.png`, always, not only when the name is taken. The stem is shortened to fit the length limit, and Unicode is composed. A file already named so keeps its name.
-- **Written into the text once, when proposed.** Fields and new templates are stored with the permanent name; an edit of a note type stores which name of which template becomes which. A name is looked up in this order:
+- **Written into the text once, when proposed.** Fields and new templates are stored with the permanent name; an edit of a note type stores which image each template shows, by the name it was sent under, so it holds whichever earlier change is left out. Only a change sent an image replaces one that works. A name is looked up in this order:
   1. the images sent with this call;
   2. the images the corrected note or template already shows, by permanent name or by the name they were sent under. When two match, the change is refused and says which;
   3. the images already sent to the proposal, by permanent name or by the name they were sent under, the latest first;

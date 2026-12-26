@@ -268,7 +268,8 @@ async function accepted(seed: number): Promise<{ wrong: string[]; images: number
         images++
         const got = after.get(name) ?? after.get(composed(name))
         const late = blobs[i] === undefined && got === library.get(composed(name))
-        if (got !== blobs[i] && !late)
+        const filled = blobs[i] === undefined && name.startsWith('type-')
+        if (got !== blobs[i] && !late && !filled)
           wrong.push(`${seed} ${round}: ${name.slice(-20)} is ${got?.[0]}, not ${blobs[i]?.[0]}`)
         if (reviewed.has(name) && reviewed.get(name) !== got)
           wrong.push(`${seed} ${round}: the review showed another ${name}`)
@@ -289,4 +290,146 @@ test('every image an agent sends is the one its notes and templates show once ac
   }
   expect(wrong).toEqual([])
   expect(images).toBeGreaterThan(500)
+}, 30_000)
+
+const LOGO = 'logo.svg'
+const TAG = `<img src="${LOGO}">`
+
+async function templatesAccepted(seed: number): Promise<{ wrong: string[]; images: number }> {
+  const { below, pick } = randomly(seed)
+  const { bus, store, files: uploads } = createTestApp({ ids: createUuidV7Ids() })
+  uploads.upload('e'.repeat(64))
+  const { deckId } = await bus.execute('deck.create', { name: 'D', color: 'green' })
+  const { noteTypeId } = await bus.execute('noteType.create', {
+    name: 'Place',
+    fields: [{ name: 'Name' }],
+    templates: [{ name: 'Card 0', front: `${TAG}{{Name}}`, back: 'of:{{Name}}' }],
+  })
+  await bus.execute('note.create', { deckId, noteTypeId, fields: { Name: 'First' }, tags: [] })
+  const mine = below(2) ? 'e' : undefined
+  if (mine) await bus.execute('media.add', { name: LOGO, blobId: mine.repeat(64), size: 1 })
+  const names = ['Card 0']
+  const effects = new Map<string, { hashes: Record<string, string>; replaces: boolean }>()
+  const log: string[] = []
+  let proposalId: string | undefined
+  const items = async () =>
+    proposalId ? (await bus.query('proposal.get', { proposalId })).items : []
+  const sent: string[] = []
+  const shownNow = async () => {
+    const shown: Record<string, string> = mine ? { 'Card 0': mine.repeat(64) } : {}
+    for (const { itemId, status } of await items())
+      if (status === 'accepted')
+        for (const [name, hash] of Object.entries(effects.get(itemId)?.hashes ?? {}))
+          if (effects.get(itemId)!.replaces || !shown[name]) shown[name] = hash
+    return shown
+  }
+  const propose = async (
+    id: string,
+    params: object,
+    files: readonly File[],
+    touched: readonly string[],
+    replaces = true,
+  ) => {
+    const now = await shownNow()
+    const file = files[0]?.hash
+    const seen = names.map((name) => now[name]).filter(Boolean)
+    const own = mine?.repeat(64)
+    const elsewhere = seen.find((hash) => hash === own) ?? seen[0] ?? sent.at(-1) ?? own
+    const effect: Record<string, string> = {}
+    for (const name of new Set([...names, ...touched])) {
+      const filled = !now[name] && id !== 'noteType.template.add' ? file : undefined
+      const hash = touched.includes(name) ? (file ?? now[name] ?? elsewhere) : filled
+      if (hash) effect[name] = hash
+    }
+    const before = new Set((await items()).map((item) => item.itemId))
+    const outcome = (await bus.call('mcp', id as never, params as never, {
+      files,
+      ...(proposalId ? { proposalId } : {}),
+    })) as unknown as { proposalId: string; itemId: string }
+    proposalId = outcome.proposalId
+    if (file) sent.push(file)
+    for (const { itemId, commandId } of await items())
+      if (!before.has(itemId) && commandId.startsWith('noteType.'))
+        effects.set(itemId, { hashes: effect, replaces })
+    log.push(`${id} ${files[0]?.hash[0] ?? '-'} ${touched.join()}`)
+  }
+  const logo = (): File[] => [{ name: LOGO, hash: pick(['a', 'b']).repeat(64), size: 1 }]
+  const some = () => (below(2) ? logo() : [])
+  const steps = [
+    async () => {
+      const name = `Card ${names.length}`
+      const template = { noteTypeId, name, front: `${TAG}{{Name}}`, back: `${name} of:{{Name}}` }
+      await propose('noteType.template.add', template, some(), [name])
+      names.push(name)
+    },
+    async () => propose('noteType.update', { noteTypeId }, logo(), names),
+    async () => {
+      const template = pick(names)
+      const files = some()
+      const find = pick([TAG, 'of:{{Name}}'])
+      const edits = [{ template, find, replace: `<b>${log.length}</b>${find}` }]
+      const front = `${TAG}${log.length}{{Name}}`
+      const whole = below(2) === 0
+      const change = whole ? { templates: [{ template, front }] } : { edits }
+      const replaces = whole || files.length > 0
+      await propose('noteType.update', { noteTypeId, ...change }, files, [template], replaces)
+    },
+    async () => {
+      const notes = [{ fields: { Name: `n${log.length}` } }]
+      await propose('note.batch.write', { deckId, noteTypeId, notes }, logo(), names)
+    },
+    async () => {
+      const all = (await items()).filter((item) => item.commandId === 'noteType.update')
+      if (all.length === 0) return
+      const { itemId, status } = pick(all)
+      const command = status === 'accepted' ? 'proposal.item.reject' : 'proposal.item.accept'
+      await bus.execute(command, { proposalId: proposalId!, itemId })
+      log.push(`${status} was ${(await items()).findIndex((item) => item.itemId === itemId)}`)
+    },
+  ]
+  for (let i = 0; i < 6; i++) {
+    try {
+      await pick(steps)()
+    } catch (error) {
+      if (!(error as Error).message.includes('name the one you mean')) throw error
+    }
+  }
+  if (!proposalId) return { wrong: [], images: 0 }
+  const { items: reviewed } = await bus.query('proposal.impact.get', { proposalId })
+  if (reviewed.some((item) => item.status === 'accepted' && item.error)) {
+    return { wrong: [], images: 0 }
+  }
+  const expected = await shownNow()
+  const { cards } = await bus.query('card.preview.get', { proposalId })
+  const review = cards
+    .filter(({ face }) => face.noteType.id === noteTypeId)
+    .flatMap(({ face }) => face.noteType.templates)
+  await bus.execute('proposal.apply', { proposalId })
+  const media = new Map((await store.all('media')).map((row) => [row.name, row.blobId]))
+  const wrong: string[] = []
+  const { templates } = (await store.get('noteTypes', noteTypeId))!
+  for (const { name, front } of templates) {
+    const shown = media.get([...mediaNamesIn(front)][0]!)
+    if (shown !== expected[name])
+      wrong.push(
+        `${seed}: ${name} is ${shown?.[0]}, not ${expected[name]?.[0]} (${log.join('; ')})`,
+      )
+  }
+  for (const { id, front } of review) {
+    const accepted = templates.find((template) => template.id === id)?.front
+    if (front !== accepted) wrong.push(`${seed}: the review shows ${front}, not ${accepted}`)
+  }
+  return { wrong, images: review.length }
+}
+
+test('a card template shows the last image accepted for it, whichever changes are left out', async () => {
+  const wrong: string[] = []
+  let images = 0
+  for (let seed = 1; seed <= 150; seed++) {
+    const run = await templatesAccepted(seed)
+    wrong.push(...run.wrong)
+    images += run.images
+  }
+  expect(wrong).toEqual([])
+  expect(images).toBeGreaterThan(150)
 }, 30_000)

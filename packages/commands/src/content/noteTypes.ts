@@ -23,12 +23,13 @@ import {
   filesParam,
   imagesOfTemplates,
   noteFiles,
-  sourcesIn,
+  sentNamesIn,
   templateImages,
   toldImages,
   unusedOf,
   withTemplateImages,
   type Images,
+  type SentNames,
 } from './files.ts'
 import {
   allNoteTypes,
@@ -192,7 +193,7 @@ const noteTypeCreate = defineCommand({
       changed: given,
       before: base,
     })
-    const templates = withTemplateImages(given, found.images).map(texts)
+    const templates = (await withTemplateImages(ctx.store, given, found.images)).map(texts)
     return {
       params: {
         ...params,
@@ -288,7 +289,7 @@ interface TypeTexts {
 function withEdits<P extends TypeTexts>(
   type: NoteType,
   params: P,
-  sources: ReadonlyMap<string, string>,
+  sentAs: SentNames,
 ): Omit<P, 'edits'> {
   const { edits = [], ...rest } = params
   let { css } = params
@@ -303,8 +304,8 @@ function withEdits<P extends TypeTexts>(
     const was = [change?.front ?? front, change?.back ?? back]
     const find = was.some((text) => text.includes(edit.find))
       ? edit.find
-      : byTheirNames(edit.find, sources)
-    const replace = find === edit.find ? edit.replace : byTheirNames(edit.replace, sources)
+      : byTheirNames(edit.find, sentAs.get(id))
+    const replace = find === edit.find ? edit.replace : byTheirNames(edit.replace, sentAs.get(id))
     const is = editedTexts(was, { find, replace }, `the template ${name}`)
     if (!change) templates.push((change = { template }))
     if (is[0] !== was[0]) change.front = is[0]!
@@ -384,8 +385,8 @@ const noteTypeUpdate = defineCommand({
   looks: true,
   async freeze(params, ctx, images) {
     const type = await requireEditable(ctx, params.noteTypeId)
-    const sources = await sourcesIn(ctx.store, type.templates)
-    const { edited, rewritten } = withTexts(type, withEdits(type, params, sources).templates)
+    const sentAs = await sentNamesIn(ctx.store, type.templates)
+    const { edited, rewritten } = withTexts(type, withEdits(type, params, sentAs).templates)
     const found = await imagesOfTemplates(ctx.store, edited, images, {
       changed: rewritten,
       before: type.templates,
@@ -410,9 +411,13 @@ const noteTypeUpdate = defineCommand({
   async execute({ noteTypeId, ...given }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     await addFiles(ctx, given.files)
-    const sources = await sourcesIn(ctx.store, type.templates)
-    const { css, templates: edits = [], colors, autoplay } = withEdits(type, given, sources)
-    const templates = withTemplateImages(withTexts(type, edits).edited, given.images)
+    const sentAs = await sentNamesIn(ctx.store, type.templates)
+    const { css, templates: edits = [], colors, autoplay } = withEdits(type, given, sentAs)
+    const templates = await withTemplateImages(
+      ctx.store,
+      withTexts(type, edits).edited,
+      given.images,
+    )
     const imagesOnly =
       css === undefined && edits.length === 0 && colors === undefined && autoplay === undefined
     const changes = {
@@ -591,6 +596,7 @@ const noteTypeTemplateAdd = defineCommand({
       name: templateName,
       front: z.string(),
       back: z.string(),
+      templateId: newId.optional().meta({ internal: true }),
       files: noteFiles,
     })
     .describe("noteType_create's description says what templates can use."),
@@ -600,15 +606,18 @@ const noteTypeTemplateAdd = defineCommand({
   async freeze(params, ctx, images) {
     const type = await requireEditable(ctx, params.noteTypeId)
     const { name, front, back } = params
+    if (type.templates.some((t) => lower(t.name) === lower(name)))
+      return { params, told: toldImages({ unused: unusedOf(images, new Set(), []) }) }
     const given = [{ id: name, name, front, back }]
     const found = await imagesOfTemplates(ctx.store, given, images, {
       changed: given,
       before: type.templates,
     })
-    const written = withTemplateImages(given, found.images)[0]!
+    const written = (await withTemplateImages(ctx.store, given, found.images))[0]!
     return {
       params: {
         ...params,
+        templateId: params.templateId ?? ctx.ids.next(),
         front: written.front,
         back: written.back,
         ...filesParam(found.files),
@@ -616,7 +625,7 @@ const noteTypeTemplateAdd = defineCommand({
       told: toldFrom(images, found),
     }
   },
-  async execute({ noteTypeId, name, front, back, files }, ctx) {
+  async execute({ noteTypeId, templateId, name, front, back, files }, ctx) {
     const type = await requireEditable(ctx, noteTypeId)
     await addFiles(ctx, files)
     if (type.templates.some((t) => lower(t.name) === lower(name))) return
@@ -624,7 +633,7 @@ const noteTypeTemplateAdd = defineCommand({
       throw new CommandError('failed', 'A cloze note type has exactly one template')
     }
     // A new id, never a removed template's (its cards' ids are taken).
-    const template = { id: ctx.ids.next(), name, front, back }
+    const template = { id: templateId ?? ctx.ids.next(), name, front, back }
     await update(ctx, type, { templates: [...type.templates, template] })
     await addMissingCards(ctx, noteTypeId)
   },

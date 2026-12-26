@@ -197,7 +197,8 @@ async function expand(
     for (const file of found.files) used.add(file.name)
     for (const name of found.kept) kept.add(name)
     const held = await Promise.all(found.files.map(({ name }) => hasMedia(read, name)))
-    if (found.images.length > 0 || held.includes(false))
+    const needed = found.images.some(({ from, to }) => from !== to || images.isPending(to))
+    if (needed || held.includes(false))
       batch.calls.push({
         at: place(),
         commandId: 'noteType.update',
