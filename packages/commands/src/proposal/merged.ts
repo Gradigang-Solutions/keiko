@@ -39,12 +39,12 @@ function noteAfter(
       ),
     files: Object.assign(
       {},
-      ...items.map(({ impact }) => impact.note?.files),
       ...params.map(({ files }) =>
         Object.fromEntries(
           ((files ?? []) as unknown as NoteFile[]).map(({ name, hash }) => [name, hash]),
         ),
       ),
+      ...items.map(({ impact }) => impact.note?.files),
     ) as Record<string, string>,
   }
 }

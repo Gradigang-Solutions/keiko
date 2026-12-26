@@ -4,6 +4,7 @@ import type { QueryContext } from '../define.ts'
 
 /** @public Named in the declarations emitted for what returns it. */
 export interface WrittenField {
+  id: string
   name: string
   value: string
   itemId: string
@@ -16,7 +17,7 @@ interface NoteParams {
   fields?: Record<string, string>
 }
 
-interface Written extends WrittenField {
+interface Written extends Omit<WrittenField, 'id'> {
   fieldId: string | null
 }
 
@@ -80,12 +81,14 @@ export async function writtenFields(
       for (const field of own.fields) last.set(field.fieldId ?? nameKey(field.key), field)
     }
     const place = new Map(type?.fields.map((field, i) => [field.id, { name: field.name, i }]))
-    return [...last.values()]
+    return [...last]
+      .map(([id, field]) => ({ id, ...field }))
       .filter(({ fieldId }) => fieldId === null || !type || place.has(fieldId))
       .toSorted(
         (a, b) => (place.get(a.fieldId ?? '')?.i ?? 0) - (place.get(b.fieldId ?? '')?.i ?? 0),
       )
-      .map(({ fieldId, name, value, itemId, key }) => ({
+      .map(({ id, fieldId, name, value, itemId, key }) => ({
+        id,
         name: place.get(fieldId ?? '')?.name ?? name,
         value,
         itemId,

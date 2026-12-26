@@ -50,6 +50,8 @@ import {
   type DryRun,
   type ItemOfRequest,
 } from './proposal/dryRun.ts'
+import { holdMedia, type HeldMedia } from './proposal/files.ts'
+import { createPace } from './pace.ts'
 import { createSettingsReader } from './settings/read.ts'
 import type { NoteFile } from './content/files.ts'
 import { refuseInternal, takesFiles, validateParams } from './validate.ts'
@@ -207,6 +209,7 @@ interface Run {
   at: number
   timeZone: string
   tx: Transaction | null
+  held?: HeldMedia
   signal: Signal
   onProgress: (progress: Progress) => void
   clearsHistory?: boolean
@@ -413,7 +416,7 @@ export function createBus(options: BusOptions): Bus {
   }
 
   function commandStore(run: Run, commandId: string): CommandStore {
-    const tx = run.tx
+    const tx = run.held?.store ?? run.tx
     if (tx) return tx
     const refuse = (): never => {
       throw new CommandError('failed', `${commandId} doesn't write data`)
@@ -443,6 +446,7 @@ export function createBus(options: BusOptions): Bus {
       actor: run.actor,
       drafting: proposalId !== undefined || isExternal(run.actor),
       execute: (id, params, nested) => runNested(run, id, params, nested?.proposalId ?? proposalId),
+      holdMedia: () => (run.held = holdMedia(run.tx!)),
       progress: run.onProgress,
       signal: run.signal,
       history: {
@@ -498,7 +502,7 @@ export function createBus(options: BusOptions): Bus {
       transact: (fn) => transact(run, fn, { dryRun: true }),
       invoke: (def, params) => invoke(run, def, params),
       context: (def) => contextFor(run, def.id),
-      pause: nextTask,
+      pace: createPace(nextTask),
       commands: commandsById,
     }
   }
@@ -857,6 +861,7 @@ export function createBus(options: BusOptions): Bus {
         now: now(),
         timeZone: queryOptions?.timeZone ?? timeZone(),
         history: { steps: history.steps },
+        pace: createPace(nextTask),
         dryRun: (proposal: ProposalRow) =>
           draftProposal(dryRunOf(newRun(proposal.source.actor, {})), proposal),
         inProposal: (proposal, read) =>

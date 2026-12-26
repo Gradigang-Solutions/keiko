@@ -13,6 +13,8 @@ import { cardsOfNote, noteTypeOf } from './lookup.ts'
 
 const CLOZE_SYNTAX = /\{\{c\d+(?:,\d+)*::/i
 
+const MAY_HOLD_CLOZE = /[{&\\]/
+
 function outsideCode(html: string): string {
   const closing = { pre: /<\/pre\s*>/gi, code: /<\/code\s*>/gi }
   const unclosed = new Set<string>()
@@ -57,9 +59,10 @@ export function unclosedIn(
     ...clozeFieldNames(back),
   ])
   const numbers = new Set(
-    fieldsNamed(noteType, shown).flatMap((field) =>
-      unclosedClozes(withoutCode(values[field.id] ?? '', field.format)),
-    ),
+    fieldsNamed(noteType, shown).flatMap((field) => {
+      const value = values[field.id] ?? ''
+      return MAY_HOLD_CLOZE.test(value) ? unclosedClozes(withoutCode(value, field.format)) : []
+    }),
   )
   return [...numbers]
     .toSorted((a, b) => a - b)
@@ -75,9 +78,11 @@ export async function noteProblems(read: ReadTables, noteId: string): Promise<No
   const noteType = note && !note.deleted ? await noteTypeOf(read, note.noteTypeId) : undefined
   if (!note || !noteType) return []
   if (noteType.kind === 'cloze') return unclosedIn(noteType, note.fields)
-  const holding = noteType.fields.filter((field) =>
-    CLOZE_SYNTAX.test(withoutCode(note.fields[field.id] ?? '', field.format)),
-  )
+  const holding = noteType.fields.filter((field) => {
+    const value = note.fields[field.id] ?? ''
+    return MAY_HOLD_CLOZE.test(value) && CLOZE_SYNTAX.test(withoutCode(value, field.format))
+  })
+  if (holding.length === 0) return []
   const found = new Map<string, NoteProblem>()
   for (const { slot } of await cardsOfNote(read, noteId)) {
     const template = templateOf(noteType, slot)?.template

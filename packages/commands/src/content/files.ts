@@ -19,6 +19,8 @@ const noteFile = z.object({
 
 export type NoteFile = z.output<typeof noteFile>
 
+export const UNREAD_HASH = '0'.repeat(64)
+
 export const noteFiles = z.array(noteFile).optional().meta({ internal: true })
 
 type Values = Record<string, string>
@@ -68,6 +70,22 @@ export const keepFiles = (ctx: CommandContext, values: Values, files: readonly N
 export const asKept = (read: ReadTables, values: Values, files: readonly NoteFile[]) =>
   renamed(values, files, async ({ name, hash }) => (await mediaNameFor(read, name, hash)).name)
 
+export async function settled(read: ReadTables, values: Values, files: readonly NoteFile[]) {
+  const sent = files.filter(({ hash }) => hash !== UNREAD_HASH)
+  return {
+    values: await asKept(read, values, sent),
+    files: await Promise.all(
+      files.map(async (file) =>
+        file.hash === UNREAD_HASH
+          ? file
+          : { ...file, name: (await mediaNameFor(read, file.name, file.hash)).name },
+      ),
+    ),
+  }
+}
+
+const MAY_SHOW = /<|!\[|\[sound:/i
+
 const SHOWN =
   /\[sound:([^\]]+)\]|<(?:img|audio|video|source|image)\b[^<>]*?\b(?:src|href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>]+)/gi
 
@@ -78,13 +96,11 @@ export function imagesShown(noteType: NoteType, values: Values): Set<string> {
   const names = new Set<string>()
   for (const field of noteType.fields) {
     const text = values[field.id]
-    if (!text) continue
+    if (!text || !MAY_SHOW.test(text)) continue
     for (const name of shownIn(withoutCode(text, field.format))) names.add(composed(name))
   }
   return names
 }
-
-export const UNREAD_HASH = '0'.repeat(64)
 
 export interface ToldImages {
   unusedImages?: string[]

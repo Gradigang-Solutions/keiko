@@ -234,7 +234,7 @@ describe('note.batch.write', () => {
   })
 
   test('a batch past what a proposal holds is refused early, and lets other work run', async () => {
-    const { refusal } = await library()
+    const { batch, refusal } = await library()
     const long = 'x'.repeat(100_000)
     let ran = 0
     const timers = globalThis as unknown as {
@@ -247,9 +247,17 @@ describe('note.batch.write', () => {
       noteTypeId: 'basic',
       notes: Array.from({ length: 400 }, (_, i) => basic(`${i} ${long}`)),
     })
-    timers.clearInterval(timer)
     expect(message).toContain('24 MB')
     expect(ran).toBeGreaterThan(0)
+    ran = 0
+    const list = '- a\n'.repeat(2500)
+    await batch({
+      deck: 'Europe',
+      noteTypeId: 'basic',
+      notes: Array.from({ length: 6 }, (_, i) => ({ fields: { Front: `${i}?`, Back: list } })),
+    })
+    timers.clearInterval(timer)
+    expect(ran).toBeGreaterThan(3)
   })
 
   test('a deck the user left out is not made again by its path', async () => {

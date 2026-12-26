@@ -171,8 +171,15 @@ describe('images a note brings', () => {
       { proposalId },
     )
     await bus.execute('proposal.apply', { proposalId })
-    expect(await media()).toEqual({ 'same.png': 'd', 'new.png': 'e', 'shared.png': 'c' })
-    expect([await front(same), await front(other)]).toEqual(['![](same.png)', '![](new.png)'])
+    expect(await media()).toEqual({
+      'same-dddddddd.png': 'd',
+      'new.png': 'e',
+      'shared.png': 'c',
+    })
+    expect([await front(same), await front(other)]).toEqual([
+      '![](same-dddddddd.png)',
+      '![](new.png)',
+    ])
   })
 
   test('an image joins its note however the note writes its name', async () => {
@@ -199,6 +206,54 @@ describe('images a note brings', () => {
     expect(sent.result).toMatchObject({ changed: 1, unchanged: 0 })
     await bus.execute('proposal.apply', { proposalId })
     expect(await media()).toEqual({ 'flag.png': 'a' })
+  })
+
+  test('an image belongs to the proposal: any of its notes can show it, whichever brought it', async () => {
+    const { bus, batch, media, front } = await library()
+    const { proposalId, result } = await batch(
+      [basic('![](map.png)'), basic('France'), basic('Spain')],
+      [file('map.png')],
+    )
+    const [brought, corrected, edited] = result.noteIds as [string, string, string]
+    await batch([{ noteId: corrected, fields: { Front: 'France ![](map.png)' } }], [], {
+      proposalId,
+    })
+    await batch([{ noteId: edited, fields: { Back: '![](flag.png)' } }], [file('flag.png', 'b')], {
+      proposalId,
+    })
+    const { items } = await bus.query('proposal.get', { proposalId })
+    const [first, , third] = items as [(typeof items)[0], (typeof items)[0], (typeof items)[0]]
+    expect(first.params).toMatchObject({ noteId: brought })
+    await bus.execute('proposal.item.reject', { proposalId, itemId: first.itemId })
+    const patch = { fields: { Front: 'Spain ![](flag.png)', Back: 'A' } }
+    await bus.execute('proposal.item.update', { proposalId, itemId: third.itemId, patch })
+    await bus.execute('proposal.item.update', {
+      proposalId,
+      itemId: items.at(-1)!.itemId,
+      patch: { fields: { Back: 'Moved' } },
+    })
+    await bus.execute('proposal.apply', { proposalId })
+    expect(await media()).toEqual({ 'map.png': 'a', 'flag.png': 'b' })
+    expect(await front(edited)).toBe('Spain ![](flag.png)')
+  })
+
+  test('two images sent under one name are told apart, in the review as once applied', async () => {
+    const { bus, store, batch, media } = await library()
+    const { proposalId, result } = await batch(
+      [{ fields: { Front: '![](map.png)', Back: '![](map.png)' } }],
+      [file('map.png')],
+    )
+    const noteId = result.noteIds[0]!
+    await batch([{ noteId, fields: { Back: '![](map.png)' } }], [file('map.png', 'b')], {
+      proposalId,
+    })
+    const { items } = await bus.query('proposal.impact.get', { proposalId })
+    const { after, files } = items[0]!.note!
+    expect(after).toEqual(['![](map.png)', '![](map-bbbbbbbb.png)'])
+    expect(files).toEqual({ 'map.png': 'a'.repeat(64), 'map-bbbbbbbb.png': 'b'.repeat(64) })
+    await bus.execute('proposal.apply', { proposalId })
+    expect(Object.values((await store.get('notes', noteId))!.fields)).toEqual(after)
+    expect(await media()).toEqual({ 'map.png': 'a', 'map-bbbbbbbb.png': 'b' })
   })
 
   test('an image stays when its field was renamed before another took the name', async () => {

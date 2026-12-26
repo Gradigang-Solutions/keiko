@@ -17,7 +17,7 @@ import {
 import { z } from 'zod'
 import { refuseReused } from './batch.ts'
 import type { ItemOfRequest } from './dryRun.ts'
-import { withoutReplacedFiles } from './replacedFiles.ts'
+import { withFilesOf } from './files.ts'
 import { clip, faceText, LIST_TEXT, readable } from '../ai/views.ts'
 import { entityId, liveDecks } from '../content/lookup.ts'
 import { cardContents } from '../content/render.ts'
@@ -493,14 +493,15 @@ const proposalApply = defineCommand({
     // All or nothing: a failing item fails the whole apply. Later items follow ids an earlier
     // create resolved differently (a deck that already existed).
     const redirects = new Map<string, string>()
-    const accepted = proposal.items.filter((i) => i.status === 'accepted')
-    for (const item of withoutReplacedFiles(accepted)) {
+    const paramsWithFiles = withFilesOf(proposal.items)
+    const media = ctx.holdMedia()
+    for (const item of proposal.items.filter((i) => i.status === 'accepted')) {
       // Items come from synced data: check each is still something the AI may propose.
       const command = ctx.commands.get(item.commandId)
       if (command && command.ai !== 'propose') {
         throw new CommandError('failed', `${item.commandId} can't be applied from a proposal`)
       }
-      const params = redirectIds(item.params, redirects)
+      const params = redirectIds(paramsWithFiles(item), redirects)
       if (!command || !takesParams(command, params)) {
         throw new CommandError(
           'newerVersion',
@@ -511,6 +512,7 @@ const proposalApply = defineCommand({
       for (const [from, to] of returnedIdRedirects(params, result)) redirects.set(from, to)
       results.push({ itemId: item.itemId, commandId: item.commandId, result: result ?? null })
     }
+    await media.keepShown()
     const applied = await requireProposal(ctx, proposalId)
     await ctx.store.put('proposals', {
       ...closing(applied),

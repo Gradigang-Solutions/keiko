@@ -426,7 +426,7 @@ async function preview(
   )
   if (params.picked)
     return { cards: await drawn(read, found), problems: [], cardsRead: found.length }
-  const { problems: wrong = [], ...cut } = await problemsIn(read, scopeOf(found))
+  const { problems: wrong = [], ...cut } = await problemsIn(read, scopeOf(found), ctx.pace)
   const problems = [...wrong, ...(await missingFiles(read, found))]
   const seen = new Set(found.map(({ note }) => note.id))
   const notFound = (params.noteIds ?? []).filter((id) => !seen.has(id))

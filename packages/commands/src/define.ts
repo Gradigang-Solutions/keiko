@@ -1,3 +1,5 @@
+import type { Pace } from './pace.ts'
+import type { HeldMedia } from './proposal/files.ts'
 import type {
   Actor,
   IdGenerator,
@@ -142,6 +144,8 @@ export interface CommandContext {
   readonly drafting: boolean
   /** In the same transaction and undo step. */
   execute(id: string, params?: unknown, options?: { proposalId?: string }): Promise<unknown>
+  /** Media its nested commands add from now on waits for `keepShown`. */
+  holdMedia(): Pick<HeldMedia, 'keepShown'>
   progress(progress: Progress): void
   readonly signal: Signal
   readonly history: UndoHistory
@@ -211,6 +215,7 @@ export interface QueryContext {
   readonly now: number
   readonly timeZone: string
   readonly history: Pick<UndoHistory, 'steps'>
+  readonly pace: Pace
   dryRun(proposal: ProposalRow): Promise<DraftItem[]>
   inProposal<R>(
     proposal: ProposalRow,

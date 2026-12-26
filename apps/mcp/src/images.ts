@@ -63,7 +63,7 @@ const character = (_: string, hex: string | undefined, decimal: string | undefin
 }
 
 const ACTIVE = [
-  /<(?:[\w.-]+:)?(?:script|foreignobject|handler|listener|iframe|object|embed)\b/i,
+  /<(?:[^\s<>/:]+:)?(?:script|foreignobject|handler|listener|iframe|object|embed)\b/i,
   /<!entity|<\?xml-stylesheet/i,
   /[\s"'/]on[a-z]+\s*=\s*["']/i,
   /attributename\s*=\s*["']\s*(?:on|(?:[\w.-]+:)?href)/i,
