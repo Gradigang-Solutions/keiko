@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "check:changesets": "node --conditions=@keiko/source scripts/check-changesets.ts",
     "check:catalog": "node --conditions=@keiko/source scripts/check-catalog.ts",
-    "bench": "node --conditions=@keiko/source --max-old-space-size=12288 scripts/bench.ts"
+    "bench": "node --conditions=@keiko/source --max-old-space-size=12288 scripts/bench.ts",
+    "doctor": "npx react-doctor@latest"
   },
   "prettier": "@keiko/config/prettier",
   "devDependencies": {
@@ -33,6 +34,7 @@
     "knip": "^6.42.1",
     "oxlint": "^1.87.0",
     "prettier": "^3.9.10",
+    "react-doctor": "^0.9.23",
     "tsdown": "^0.23.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"

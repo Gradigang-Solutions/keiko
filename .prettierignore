@@ -1,5 +1,6 @@
 pnpm-lock.yaml
 docs/
+.agents/
 .claude/
 **/stored/fixtures/
 apps/android/www/
