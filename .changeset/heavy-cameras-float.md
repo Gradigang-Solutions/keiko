@@ -1,5 +1,5 @@
 ---
-'@keiko/app': minor
+'@keiko/app': patch
 ---
 
-feature: The AI assistant and connected apps such as Claude can say which version of Keiko is running
+fix: The AI assistant and connected apps such as Claude can say which version of Keiko is running

@@ -1,5 +1,5 @@
 ---
-'@keiko/commands': minor
+'@keiko/commands': patch
 '@keiko/mcp': patch
 '@keiko/server': patch
 '@keiko/web': patch
