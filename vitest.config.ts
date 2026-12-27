@@ -1,10 +1,16 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 // Resolve workspace packages to their TypeScript source (see `@keiko/source` in package exports).
 const conditions = ['@keiko/source', 'module', 'node', 'development|production']
 
 export default defineConfig({
-  resolve: { conditions },
+  resolve: {
+    conditions,
+    alias: [
+      { find: /^@\//, replacement: fileURLToPath(new URL('./apps/web/src/', import.meta.url)) },
+    ],
+  },
   ssr: { resolve: { conditions, externalConditions: ['@keiko/source'] } },
   test: {
     include: [
