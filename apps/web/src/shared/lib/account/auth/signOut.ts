@@ -78,6 +78,7 @@ export async function settleSignOut(): Promise<void> {
   for (const entry of entries) {
     const token = entry.token ?? tokenOf.get(entry.userId) ?? null
     const held = token !== null && tokens.has(token)
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- each one changes the cookies the next one sends
     const ended = !held || (await revoke(token))
     settled(entry)
     if (!ended) owe({ userId: entry.userId, token })

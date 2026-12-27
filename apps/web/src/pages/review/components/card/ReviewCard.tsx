@@ -36,6 +36,7 @@ export function ReviewCard({
     html: faces ? `${faces.front}${revealed ? faces.back : ''}` : '',
   })
   return (
+    // react-doctor-disable-next-line react-doctor/click-events-have-key-events, react-doctor/no-static-element-interactions -- the reveal button does the same
     <div
       className={cn(
         'flex-1 overflow-y-auto',

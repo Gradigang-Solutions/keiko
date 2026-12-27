@@ -146,6 +146,7 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
         })
       }
       for (const hash of hashes) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- the uploads run in parallel, the reads wait for them
         const bytes = await store.bytes(hash)
         if (!bytes) {
           finished(1)

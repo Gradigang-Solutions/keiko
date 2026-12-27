@@ -104,6 +104,7 @@ function NoteForm({ highlight, onDone }: { highlight: Highlight; onDone: () => v
     >
       <textarea
         dir="auto"
+        // react-doctor-disable-next-line react-doctor/no-autofocus -- the user just opened this field
         autoFocus
         aria-label={t(highlight.note ? 'doc.editNote' : 'doc.addNote')}
         rows={2}

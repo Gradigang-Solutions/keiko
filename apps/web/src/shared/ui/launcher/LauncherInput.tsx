@@ -8,6 +8,7 @@ export function LauncherInput({
 }: Omit<ComponentProps<'input'>, 'className'> & { options: string; active: number | null }) {
   return (
     <input
+      // react-doctor-disable-next-line react-doctor/no-autofocus -- the user just opened this launcher to type
       autoFocus
       dir="auto"
       role="combobox"

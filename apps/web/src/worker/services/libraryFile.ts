@@ -123,6 +123,7 @@ export function libraryFileService(
           (async function* () {
             // Only the files this device holds: what the export holds doesn't depend on a connection.
             for (const id of ids) {
+              // react-doctor-disable-next-line react-doctor/async-await-in-loop -- the zip takes one file at a time
               if (!(await files.blobs.has(id))) continue
               const file = await files.get(id)
               if (file) yield { id, data: new Uint8Array(await file.arrayBuffer()) }
@@ -171,6 +172,7 @@ export function libraryFileService(
             size = 0
           }
           for (const id of opened.files) {
+            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- only one batch is in memory
             const bytes = (await opened.file(id)) as Uint8Array<ArrayBuffer>
             batch.push({ id, bytes })
             size += bytes.length

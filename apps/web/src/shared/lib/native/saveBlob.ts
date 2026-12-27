@@ -34,6 +34,7 @@ export async function saveBlob(blob: Blob, name: string): Promise<boolean> {
   const { id } = await app.startSave()
   try {
     for (let at = 0; at < blob.size; at += PIECE) {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- the pieces are appended in order
       await app.addToSave({ id, piece: await base64Of(blob.slice(at, at + PIECE)) })
     }
     const { saved } = await app.finishSave({ id, name })
