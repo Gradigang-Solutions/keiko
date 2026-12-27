@@ -2,4 +2,4 @@
 '@keiko/app': patch
 ---
 
-fix: The tabs at the bottom of a narrow window open in a new tab with Ctrl or Cmd
+fix: In a narrow window, Ctrl-click or Cmd-click on a tab at the bottom opens it in a new browser tab

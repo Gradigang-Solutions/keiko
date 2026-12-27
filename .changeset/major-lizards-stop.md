@@ -2,4 +2,4 @@
 '@keiko/app': patch
 ---
 
-fix: Screen readers name the field where you write a note on a highlight
+fix: In Browse, Tab reaches the table of cards, and Enter opens the current one

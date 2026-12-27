@@ -2,4 +2,4 @@
 '@keiko/app': patch
 ---
 
-fix: A shortcut that uses the + key shows it
+fix: Keyboard shortcuts that include the + key now show it
