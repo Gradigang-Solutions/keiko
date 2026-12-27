@@ -123,7 +123,12 @@
           "**/src/shared/ui/charts/BarSeries.tsx",
           "**/src/shared/ui/charts/LineSeries.tsx",
           "**/src/pages/home/components/stats/Sparkline.tsx",
-          "**/src/pages/settings/components/ai/log/Spend.tsx"
+          "**/src/pages/settings/components/ai/log/Spend.tsx",
+          "**/src/pages/noteType/components/templates/TemplateCode.tsx",
+          "**/src/pages/noteType/lib/codeExtensions.ts",
+          "**/src/shared/hooks/useCodeMirror.ts",
+          "**/src/shared/lib/editor/codeTheme.ts",
+          "**/src/shared/ui/markdownField/MarkdownField.tsx"
         ],
         "rules": ["react-doctor/prefer-dynamic-import"]
       }
