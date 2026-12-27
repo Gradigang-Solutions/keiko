@@ -24,7 +24,8 @@ const now = () => Date.now()
 export async function openWorkerDevice() {
   const registry = openRegistry(await openOpfsSqlite('/registry.sqlite'))
   const { deviceId, open: library } = registry
-  await Promise.all(registry.removing.map((libraryId) => deleteLibrary(registry, libraryId)))
+  // react-doctor-disable-next-line react-doctor/async-await-in-loop -- there is rarely more than one
+  for (const libraryId of registry.removing) await deleteLibrary(registry, libraryId)
   const names = libraryDatabases(library)
   const store = openSqliteStore(await openOpfsSqlite(names.store))
   const { lastHlc, undoHistory } = await prepareStore(store, {

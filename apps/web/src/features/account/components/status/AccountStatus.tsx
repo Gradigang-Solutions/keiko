@@ -4,6 +4,7 @@ import { useDevice } from '@/shared/hooks/device/useDevice'
 import type { Library } from '@/shared/lib/account/library'
 import { SignInDialog } from '../signIn/SignInDialog'
 import { useAccountStatus } from '../../hooks/useAccountStatus'
+import { markVersionSeen } from '../../lib/seenVersion'
 import { AccountMenu } from './AccountMenu'
 import { StatusTrigger, type StatusVariant } from './StatusTrigger'
 
@@ -22,7 +23,9 @@ export function AccountStatus({ variant = 'sidebar' }: { variant?: StatusVariant
     <>
       <DropdownMenu
         onOpenChange={(open) => {
-          if (open) loadOthers()
+          if (!open) return
+          loadOthers()
+          if (update) markVersionSeen(update)
         }}
       >
         <DropdownMenuTrigger asChild>
@@ -32,7 +35,6 @@ export function AccountStatus({ variant = 'sidebar' }: { variant?: StatusVariant
           variant={variant}
           shown={shown}
           version={version}
-          update={update}
           network={network}
           primary={primary}
           others={others}

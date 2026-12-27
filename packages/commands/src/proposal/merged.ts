@@ -30,14 +30,13 @@ function noteAfter(
 ): NonNullable<ItemImpact['note']> {
   const written = items.findLast(({ item }) => item.preview.some(({ table }) => table === 'notes'))
   const params = items.map(({ item }) => paramsOf(item))
-  const proposed = Object.assign({}, ...params.map(({ fields }) => fields)) as Record<
-    string,
-    string
-  >
   return {
     ...maker,
-    after: written?.impact.note?.after ?? Object.values(proposed),
-    fieldIds: written?.impact.note?.fieldIds ?? Object.keys(proposed),
+    after:
+      written?.impact.note?.after ??
+      Object.values(
+        Object.assign({}, ...params.map(({ fields }) => fields)) as Record<string, string>,
+      ),
     files: Object.assign(
       {},
       ...params.map(({ files }) =>

@@ -36,7 +36,7 @@ export function usePresetDraft({
     'review.reschedule.count',
     edited ? { commandId: 'preset.update', params: { presetId, ...edits } } : null,
   )
-  const long = reach !== undefined && reach.cards >= RECALCULATE_ASK ? reach : null
+  const longReach = reach !== undefined && reach.cards >= RECALCULATE_ASK ? reach : null
   const effective =
     preset && own
       ? edited
@@ -52,10 +52,13 @@ export function usePresetDraft({
     setSaving(true)
     // Closed first: a long save shows its progress in its own dialog.
     onClose()
-    ;(long ? changes.runShown('preset.update', params, long) : bus.execute('preset.update', params))
+    ;(longReach
+      ? changes.runShown('preset.update', params, longReach)
+      : bus.execute('preset.update', params)
+    )
       .catch((error: unknown) => reportFailure(t, error))
       .finally(() => setSaving(false))
   }
   const set: SetStudySetting = (key, value) => setDraft((now) => ({ ...now, [key]: value }))
-  return { preset, own, effective, edited, reach: long, saving, set, save }
+  return { preset, own, effective, edited, reach: longReach, saving, set, save }
 }

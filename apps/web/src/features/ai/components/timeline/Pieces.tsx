@@ -18,24 +18,15 @@ export function Pieces({ pieces, working }: { pieces: readonly Piece[]; working:
   const lastShown = end?.kind === 'piece' ? end.piece : null
   return (
     <>
-      {shown.map((item) => {
-        const last = item === end
-        if (item.kind === 'activity')
-          return <Activity key={item.id} pieces={item.pieces} working={working && last} />
-        const { piece } = item
-        switch (piece.kind) {
-          case 'thinking':
-            return <Thinking key={piece.id} piece={piece} />
-          case 'text':
-            return <MarkdownView key={piece.id} source={piece.text} />
-          case 'tool':
-            return <ActivityRow key={piece.id} piece={piece} />
-          case 'search':
-            return <ActivityRow key={piece.id} piece={piece} />
-          case 'sources':
-            return <Sources key={piece.id} sources={piece.sources} />
-        }
-      })}
+      {shown.map((item, i) =>
+        item.kind === 'activity' ? (
+          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- an answer's pieces never reorder
+          <Activity key={i} pieces={item.pieces} working={working && item === end} />
+        ) : (
+          // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- an answer's pieces never reorder
+          <PieceRow key={item.piece.kind === 'tool' ? item.piece.tool.id : i} piece={item.piece} />
+        ),
+      )}
       {working &&
         shown.at(-1)?.kind !== 'activity' &&
         !(lastShown?.kind === 'thinking' && lastShown.live) && (
@@ -43,6 +34,20 @@ export function Pieces({ pieces, working }: { pieces: readonly Piece[]; working:
         )}
     </>
   )
+}
+
+function PieceRow({ piece }: { piece: Piece }) {
+  switch (piece.kind) {
+    case 'thinking':
+      return <Thinking piece={piece} />
+    case 'text':
+      return <MarkdownView source={piece.text} />
+    case 'tool':
+    case 'search':
+      return <ActivityRow piece={piece} />
+    case 'sources':
+      return <Sources sources={piece.sources} />
+  }
 }
 
 function Thinking({ piece }: { piece: Extract<Piece, { kind: 'thinking' }> }) {

@@ -21,10 +21,10 @@ export function useNewCardForm(request: NewCardRequest, onClose: () => void) {
   const [chosenDeck, setChosenDeck] = useState<string | null>(request.deckId ?? null)
   const deckId =
     chosenDeck ?? decks?.find((deck) => deck.id === lastDeck)?.id ?? decks?.[0]?.id ?? null
-  const [chosenType, setNoteTypeId] = useState(lastType)
+  const [chosenType, setChosenType] = useState(lastType)
   const known = !noteTypes || noteTypes.some((type) => type.id === chosenType)
   const noteTypeId = known ? chosenType : 'basic'
-  const [typed, setValues] = useState<Record<string, string>>({})
+  const [typed, setTyped] = useState<Record<string, string>>({})
   // Only the first note comes from the highlight; later ones (kept open) don't.
   const [first, setFirst] = useState(true)
   const [keepOpen, setKeepOpen] = useState(false)
@@ -67,7 +67,7 @@ export function useNewCardForm(request: NewCardRequest, onClose: () => void) {
       saveView('newCard.noteType', noteTypeId)
       toast(t('newCard.added', { count: cardIds.length }))
       if (keepOpen) {
-        setValues({})
+        setTyped({})
         setRound((n) => n + 1)
       } else {
         onClose()
@@ -79,19 +79,17 @@ export function useNewCardForm(request: NewCardRequest, onClose: () => void) {
     decks,
     lastDeck,
     deckId,
-    setDeckId: (id: string | null) => {
-      if (id) setChosenDeck(id)
-    },
+    setDeckId: setChosenDeck,
     noteTypeId,
     setNoteType: (id: string) => {
-      setNoteTypeId(id)
-      setValues({})
+      setChosenType(id)
+      setTyped({})
       setRound((n) => n + 1)
     },
     noteType,
     values,
     setValue: (name: string, value: string) =>
-      setValues((current) => ({ ...current, [name]: value })),
+      setTyped((current) => ({ ...current, [name]: value })),
     round,
     topics: shownTopics,
     setTopics,

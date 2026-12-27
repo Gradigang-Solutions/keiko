@@ -78,35 +78,34 @@ function LoadedDraft({
   const [saving, during] = useBusy()
   const code = useRef<TemplateCodeHandle>(null)
   const active = type.templates.find((template) => template.id === templateId) ?? first
-  const state = useMemo<DraftState>(() => {
-    const changes = draft ? changesOf(type, draft) : null
-    return {
-      type,
-      edited,
-      dirty,
-      changes,
-      active,
-      selectTemplate: setTemplateId,
-      side,
-      chooseSide: (next) => {
-        setSide(next)
-        if (next !== 'styling') setPreviewSide(next)
-      },
-      previewSide,
-      setPreviewSide,
-      value: side === 'styling' ? edited.css : (edited.templates[active.id]?.[side] ?? ''),
-      edit: (next) => setDraft(withEdit(edited, side, active.id, next)),
-      discard: () => setDraft(null),
-      save: () =>
-        during(async () => {
-          if (!changes) return
-          await bus.execute('noteType.update', changes)
-          setDraft(null)
-        }),
-      saving,
-      code,
-    }
-  }, [bus, type, draft, setDraft, edited, dirty, active, side, previewSide, saving, during])
+  const changes = draft ? changesOf(type, draft) : null
+  const state: DraftState = {
+    type,
+    edited,
+    dirty,
+    changes,
+    active,
+    selectTemplate: setTemplateId,
+    side,
+    chooseSide: (next) => {
+      setSide(next)
+      if (next !== 'styling') setPreviewSide(next)
+    },
+    previewSide,
+    setPreviewSide,
+    value: side === 'styling' ? edited.css : (edited.templates[active.id]?.[side] ?? ''),
+    edit: (next) => setDraft(withEdit(edited, side, active.id, next)),
+    discard: () => setDraft(null),
+    save: () =>
+      during(async () => {
+        if (!changes) return
+        await bus.execute('noteType.update', changes)
+        setDraft(null)
+      }),
+    saving,
+    code,
+  }
+  // react-doctor-disable-next-line react-doctor/context-provider-value-from-unmemoized-local-literal -- it changes at every render of this provider
   return <DraftContext.Provider value={state}>{children}</DraftContext.Provider>
 }
 

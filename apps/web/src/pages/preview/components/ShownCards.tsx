@@ -12,7 +12,10 @@ export function ShownCards() {
   if (state.step === 'loading') return null
   if (state.step !== 'cards')
     return <p className="text-lead text-ink-2">{t(`preview.${state.step}`)}</p>
-  return state.cards.map((card) => <CardBlock key={card.scope} shown={card} cut={cut} />)
+  return state.cards.map((card, i) => (
+    // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- the cards are read once
+    <CardBlock key={`${i}/${card.card}`} shown={card} scope={`preview-${i}`} cut={cut} />
+  ))
 }
 
 const SCREENS = [
@@ -33,10 +36,18 @@ function facesOf(
   }
 }
 
-function CardBlock({ shown, cut }: { shown: ShownCard; cut: ReadonlyMap<string, string[]> }) {
+function CardBlock({
+  shown,
+  scope,
+  cut,
+}: {
+  shown: ShownCard
+  scope: string
+  cut: ReadonlyMap<string, string[]>
+}) {
   const t = useT()
   const playLabel = t('card.playSound')
-  const { scope, card, face, files } = shown
+  const { card, face, files } = shown
   const faces = useMemo(
     () => facesOf(face, scope, files, playLabel),
     [face, files, scope, playLabel],

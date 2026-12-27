@@ -79,16 +79,12 @@ export function rankRows(
       .toSorted((a, b) => b.match!.score - a.match!.score)
       .map(({ row, match }) => rowOf(row, groupOf(row), match!.at))
   }
-  const plain = new Map(
-    all.filter((row) => !row.picker && !row.shortcut).map((row) => [row.item.id, row]),
-  )
-  const recentIds = new Set(recent)
   const recentRows = recent
-    .map((id) => plain.get(id))
+    .map((id) => all.find((row) => row.item.id === id && !row.picker && !row.shortcut))
     .filter((row) => row !== undefined)
     .map((row) => rowOf(row, 'recent', []))
   const rest = all
-    .filter((row) => row.picker || row.shortcut || !recentIds.has(row.item.id))
+    .filter((row) => row.picker || row.shortcut || !recent.includes(row.item.id))
     .map((row) => rowOf(row, groupOf(row), []))
     .toSorted((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group))
   return [...recentRows, ...rest]

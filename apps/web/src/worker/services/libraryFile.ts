@@ -142,7 +142,9 @@ export function libraryFileService(
       const file = picked.get(blobId)
       if (!file)
         throw new LibraryFileError('The library file isn’t on this device anymore: pick it again')
-      const [opened, pool] = await Promise.all([openLibraryFile(blobSource(file)), opfsFiles()])
+      const opened = await openLibraryFile(blobSource(file))
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- a file that isn’t a library fails first
+      const pool = await opfsFiles()
       const path = `/library-import-${crypto.randomUUID()}.sqlite`
       await pool.reserve(2)
       let rows: SyncRow[]

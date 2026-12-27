@@ -22,8 +22,7 @@ export function AddSignInRow({
   const fresh = useFreshSignIn()
   const [busy, during] = useBusy()
   useOpenWork(busy)
-  const held = new Set(linked)
-  const unlinked = useProviders().filter((provider) => !held.has(provider))
+  const unlinked = useProviders().filter((provider) => !linked.includes(provider))
   const passkey = () =>
     during(async () => {
       if (!(await fresh.run(addPasskey))) return

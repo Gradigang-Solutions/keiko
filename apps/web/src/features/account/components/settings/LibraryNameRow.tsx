@@ -5,6 +5,7 @@ import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { libraryLabel } from '@/shared/lib/account/library'
+import { composing } from '@/shared/lib/composing'
 import { reloadLibrary } from '../../lib/openLibrary'
 import { useOpenLibrary } from '../../hooks/useOpenLibrary'
 import { usePhone } from '@/shared/hooks/usePhone'
@@ -39,7 +40,10 @@ export function LibraryNameRow() {
         value={name}
         onChange={(event) => setName(event.target.value)}
         onBlur={() => void save().catch((error: unknown) => reportFailure(t, error))}
-        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+        onKeyDown={(event) => {
+          if (composing(event)) return
+          if (event.key === 'Enter') event.currentTarget.blur()
+        }}
       />
     </SettingRow>
   )

@@ -1,6 +1,6 @@
 import { clozeFieldNames, templateFieldNames, type NoteType } from '@keiko/core'
 
-const names = (face: string) => new Set([...templateFieldNames(face), ...clozeFieldNames(face)])
+const names = (face: string) => [...templateFieldNames(face), ...clozeFieldNames(face)]
 
 export function fieldUses(
   templates: NoteType['templates'],
@@ -8,8 +8,8 @@ export function fieldUses(
 ): { card: string; side: 'front' | 'back' }[] {
   const uses: { card: string; side: 'front' | 'back' }[] = []
   for (const template of templates) {
-    if (names(template.front).has(field)) uses.push({ card: template.name, side: 'front' })
-    if (names(template.back).has(field)) uses.push({ card: template.name, side: 'back' })
+    if (names(template.front).includes(field)) uses.push({ card: template.name, side: 'front' })
+    if (names(template.back).includes(field)) uses.push({ card: template.name, side: 'back' })
   }
   return uses
 }

@@ -10,8 +10,6 @@ import { ContextChip } from '@/features/ai'
 import { ComposerTools } from './ComposerTools'
 import { SendButton } from '@/features/ai'
 
-const attachable: ReadonlySet<string> = new Set(attachmentTypes)
-
 export function Composer({
   chatId,
   context,
@@ -129,7 +127,7 @@ function useAttach(chatId: string) {
   useOpenWork(attaching > 0)
   async function attach(files: readonly File[]) {
     for (const file of files) {
-      if (!attachable.has(file.type)) {
+      if (!(attachmentTypes as readonly string[]).includes(file.type)) {
         toast.error(t('ask.fileType'))
         continue
       }

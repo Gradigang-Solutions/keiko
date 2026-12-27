@@ -16,7 +16,6 @@ export function SignUpMethodsGroup({
   const t = useT()
   const run = useAdminRun(onChange)
   const { available, methods } = registration
-  const allowed = new Set(methods)
   const toggle = (method: SignUpMethod, on: boolean) =>
     run('admin.registration.methods.set', {
       methods: on ? [...methods, method] : methods.filter((other) => other !== method),
@@ -31,7 +30,7 @@ export function SignUpMethodsGroup({
         >
           <Switch
             id={`sign-up-${method}`}
-            checked={allowed.has(method)}
+            checked={methods.includes(method)}
             onCheckedChange={(on) => toggle(method, on)}
           />
         </SettingRow>
