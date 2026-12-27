@@ -2,11 +2,13 @@ import { Shortcut } from '@keiko/ui-web/components/shortcut'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { Sparkle } from 'lucide-react'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { optionId } from '@/shared/lib/launcherKeys'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { CommandRows } from './CommandRows'
 import { PaletteRow } from './PaletteRow'
 import type { PaletteState } from '../hooks/state/usePalette'
 import { OptionChoices } from './OptionChoices'
+import { PALETTE_LIST } from '../lib/groups'
 
 export function PaletteBody({ palette }: { palette: PaletteState }) {
   const t = useT()
@@ -16,6 +18,7 @@ export function PaletteBody({ palette }: { palette: PaletteState }) {
   return (
     <div
       ref={palette.list}
+      id={PALETTE_LIST}
       role="listbox"
       aria-label={t('palette.title')}
       className="min-h-0 flex-1 overflow-y-auto p-2"
@@ -49,6 +52,7 @@ export function PaletteBody({ palette }: { palette: PaletteState }) {
         palette.picks.map((target, i) => (
           <PaletteRow
             key={target.id}
+            id={optionId(PALETTE_LIST, i)}
             active={i === active}
             onHover={() => setActive(i)}
             onClick={() => palette.pick(target)}
@@ -71,6 +75,7 @@ export function PaletteBody({ palette }: { palette: PaletteState }) {
       )}
       {asking && (
         <PaletteRow
+          id={optionId(PALETTE_LIST, 'ask')}
           active={false}
           onHover={() => {}}
           onClick={palette.ask}

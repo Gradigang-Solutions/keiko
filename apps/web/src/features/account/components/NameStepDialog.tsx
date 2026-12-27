@@ -7,35 +7,19 @@ import {
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
 import { Input } from '@keiko/ui-web/components/input'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { endNameStep, useNameStep } from '../hooks/useNameStep'
 import { useRecoveryKeyShown } from '../hooks/useRecoveryKey'
 import { saveProfile } from '../lib/saveProfile'
 import { useAccount } from '../hooks/useAccount'
 import { useBusy } from '@/shared/hooks/device/useRun'
 
-/** In session storage, so the question survives the reload into the new library. */
-const asked = 'keiko:askName'
-const listeners = new Set<() => void>()
-
-const set = (userId: string | null) => {
-  if (userId === null) sessionStorage.removeItem(asked)
-  else sessionStorage.setItem(asked, userId)
-  for (const listener of listeners) listener()
-}
-
-export const askName = (userId: string) => set(userId)
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
-
 export function NameStepDialog() {
   const t = useT()
   const device = useDevice()
-  const userId = useSyncExternalStore(subscribe, () => sessionStorage.getItem(asked))
+  const userId = useNameStep()
   const keyShown = useRecoveryKeyShown()
   const { account } = useAccount()
   const [name, setName] = useState('')
@@ -48,7 +32,7 @@ export function NameStepDialog() {
     return during(
       async () => {
         await saveProfile(device, userId, { name }, { name: name.trim(), email: account.email })
-        set(null)
+        endNameStep()
       },
       (error) => {
         console.error(error)
@@ -58,7 +42,7 @@ export function NameStepDialog() {
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !busy && set(null)}>
+    <Dialog open onOpenChange={(open) => !open && !busy && endNameStep()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl font-normal">{t('name.title')}</DialogTitle>
@@ -82,7 +66,7 @@ export function NameStepDialog() {
           />
           {failed && <p className="text-ui text-amber">{t('name.failed')}</p>}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => set(null)}>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => endNameStep()}>
               {t('name.skip')}
             </Button>
             <Button type="submit" disabled={busy || !name.trim()}>

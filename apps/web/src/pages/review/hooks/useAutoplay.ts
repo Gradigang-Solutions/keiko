@@ -23,9 +23,9 @@ export function useAutoplay({
   html: string
 }) {
   const played = useRef({ showing, sources: new Set<string>() })
-  if (played.current.showing !== showing) played.current = { showing, sources: new Set() }
 
   useEffect(() => {
+    if (played.current.showing !== showing) played.current = { showing, sources: new Set() }
     if (!enabled) return
     // On reveal the question's sounds come first: one refused before a tap plays now.
     const roots = revealed ? [question.current, answer.current] : [question.current]
@@ -33,15 +33,16 @@ export function useAutoplay({
       .flatMap((root) => (root ? [...root.querySelectorAll('audio')] : []))
       .filter((sound) => sound.src && !played.current.sources.has(sound.src))
     if (sounds.length === 0) return
-    let stopped = false
+    const stop = new AbortController()
+    const { signal } = stop
     let timer: ReturnType<typeof setTimeout> | undefined
     const playFrom = (i: number) => {
       const sound = sounds[i]
-      if (stopped || !sound) return
+      if (signal.aborted || !sound) return
       const next = () => {
         timer = setTimeout(() => playFrom(i + 1), PAUSE_MS)
       }
-      sound.addEventListener('ended', next, { once: true })
+      sound.addEventListener('ended', next, { once: true, signal })
       sound.currentTime = 0
       sound
         .play()
@@ -50,7 +51,7 @@ export function useAutoplay({
           sound.removeEventListener('ended', next)
           const name = error instanceof DOMException ? error.name : ''
           if (name === 'NotAllowedError') {
-            stopped = true
+            stop.abort()
             return
           }
           // Stopped while starting: not played, still due.
@@ -62,7 +63,7 @@ export function useAutoplay({
     }
     playFrom(0)
     return () => {
-      stopped = true
+      stop.abort()
       clearTimeout(timer)
       for (const sound of sounds) sound.pause()
     }

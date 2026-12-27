@@ -13,7 +13,8 @@ import { useSorting } from '@/shared/hooks/useSorting'
 import { useStatsFilter } from '@/features/stats'
 import { useStatsCard } from '../../hooks/useStatsCard'
 import { StatsPanel } from '../panels/StatsPanel'
-import { deckSorts, RetentionCell, startingSort } from './columns'
+import { deckSorts, startingSort } from './columns'
+import { RetentionCell } from './RetentionCell'
 
 export function DeckStatsTable() {
   const t = useT()

@@ -4,6 +4,7 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import { LauncherBar } from '@/shared/ui/launcher/LauncherBar'
 import { LauncherInput } from '@/shared/ui/launcher/LauncherInput'
 import type { PaletteState } from '../hooks/state/usePalette'
+import { PALETTE_LIST } from '../lib/groups'
 
 export function PaletteBar({ palette }: { palette: PaletteState }) {
   const t = useT()
@@ -27,6 +28,8 @@ export function PaletteBar({ palette }: { palette: PaletteState }) {
       )}
       <LauncherInput
         ref={palette.input}
+        options={PALETTE_LIST}
+        active={!recording && palette.active < palette.count ? palette.active : null}
         value={palette.text}
         placeholder={
           typing

@@ -1,19 +1,17 @@
 import type { InterfaceLanguage } from '@keiko/core'
 import { directionOf, messagesOf, resolveLanguage, type LanguageSetting } from '@keiko/i18n'
 import { DirectionProvider } from '@keiko/ui-web/components/direction'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { IntlProvider } from 'react-intl'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
 
-function usePreferredLanguages(): readonly string[] {
-  const [languages, setLanguages] = useState(() => navigator.languages)
-  useEffect(() => {
-    const onChange = () => setLanguages(navigator.languages)
-    window.addEventListener('languagechange', onChange)
-    return () => window.removeEventListener('languagechange', onChange)
-  }, [])
-  return languages
+function onLanguageChange(listener: () => void) {
+  window.addEventListener('languagechange', listener)
+  return () => window.removeEventListener('languagechange', listener)
 }
+
+const useLanguage = (setting: LanguageSetting): InterfaceLanguage =>
+  useSyncExternalStore(onLanguageChange, () => resolveLanguage(setting, navigator.languages))
 
 export function LanguageProvider({
   setting,
@@ -22,8 +20,7 @@ export function LanguageProvider({
   setting: LanguageSetting
   children: ReactNode
 }) {
-  const preferred = usePreferredLanguages()
-  const language: InterfaceLanguage = resolveLanguage(setting, preferred)
+  const language = useLanguage(setting)
   const direction = directionOf(language)
   const messages = useMemo(() => messagesOf(language), [language])
   useEffect(() => {

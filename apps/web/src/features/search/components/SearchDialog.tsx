@@ -25,6 +25,7 @@ export function SearchDialog() {
     >
       <SearchBar
         query={search.query}
+        active={search.active < search.rows.length ? search.active : null}
         onType={search.type}
         onKey={search.onKey}
         onCancel={search.close}

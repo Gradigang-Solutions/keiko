@@ -37,3 +37,5 @@ export const groupTitles = {
   decks: 'search.decks',
   actions: 'search.actions',
 } as const
+
+export const SEARCH_LIST = 'search-options'

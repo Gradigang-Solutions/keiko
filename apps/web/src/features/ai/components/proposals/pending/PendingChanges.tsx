@@ -66,8 +66,10 @@ function usePendingProposals(open: boolean) {
   return useQueries(
     async (ask) => {
       if (!open) return null
-      const pending = await ask('proposal.list', {})
-      const chats = await ask('ai.chat.list').catch(() => [])
+      const [pending, chats] = await Promise.all([
+        ask('proposal.list', {}),
+        ask('ai.chat.list').catch(() => []),
+      ])
       const titles = new Map(chats.map((chat) => [chat.id, chat.title]))
       return Promise.all(
         pending.map(async ({ id }) => {

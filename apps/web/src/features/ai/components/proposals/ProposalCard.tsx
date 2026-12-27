@@ -1,13 +1,13 @@
 import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import { TextLink } from '@/shared/ui/buttons/TextLink'
 import { Panel } from '@/shared/ui/panel/Panel'
 import { PanelHeader } from '@/shared/ui/panel/PanelHeader'
 import { ListRow } from '@/shared/ui/rows/ListRow'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
-import { DeckPanelContext } from './deck/DeckPanel'
+import { useOpenDeckPanel } from '../../hooks/useOpenDeckPanel'
 import { KindTag } from './items/KindTag'
 import { NoteField } from './items/NoteField'
 import { ProposalActions } from './ProposalActions'
@@ -27,7 +27,7 @@ export function ProposalCard({ proposalId }: { proposalId: string }) {
   const title = useItemTitle()
   const toggle = useToggle(proposalId)
   const [reviewing, setReviewing] = useState(false)
-  const openPanel = useContext(DeckPanelContext)
+  const openPanel = useOpenDeckPanel()
   if (!data) return null
   const { proposal, impact } = data
   const split = splitOf(impact)

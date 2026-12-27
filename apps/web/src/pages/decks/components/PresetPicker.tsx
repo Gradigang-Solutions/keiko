@@ -1,6 +1,6 @@
 import { Input } from '@keiko/ui-web/components/input'
 import { SelectItem } from '@keiko/ui-web/components/select'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -22,7 +22,7 @@ export function PresetPicker({ deckId, presetId }: { deckId: string; presetId: s
   const [open, setOpen] = useState<'edit' | 'new' | 'rename' | 'delete' | null>(null)
   const [name, setName] = useState('')
   /** Chosen on open, so a retry after a cancelled assignment reuses the preset. */
-  const [newPresetId, setNewPresetId] = useState('')
+  const newPresetId = useRef('')
   const fail = (error: unknown) => reportFailure(t, error)
   return (
     <div className="flex flex-col gap-2">
@@ -51,7 +51,7 @@ export function PresetPicker({ deckId, presetId }: { deckId: string; presetId: s
         <TextLink
           onClick={() => {
             setName('')
-            setNewPresetId(crypto.randomUUID())
+            newPresetId.current = crypto.randomUUID()
             setOpen('new')
           }}
         >
@@ -94,7 +94,7 @@ export function PresetPicker({ deckId, presetId }: { deckId: string; presetId: s
         submitDisabled={!name.trim()}
         onSubmit={() =>
           void bus
-            .execute('preset.create', { name: name.trim(), presetId: newPresetId })
+            .execute('preset.create', { name: name.trim(), presetId: newPresetId.current })
             .then(({ presetId: id }) => long.run('deck.preset.set', { deckId, presetId: id }))
             // Cancelled: the preset exists but the deck doesn't use it yet, so it stays open.
             .then((assigned) => assigned && setOpen(null))

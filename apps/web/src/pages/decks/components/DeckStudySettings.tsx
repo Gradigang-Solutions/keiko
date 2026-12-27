@@ -1,6 +1,6 @@
 import type { EffectiveDeckSettings } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -20,7 +20,6 @@ export function DeckStudySettings({
   const t = useT()
   const long = useLongChanges()
   const [draft, setDraft] = useState<Own>({})
-  useEffect(() => setDraft({}), [deckId])
   const edits = editedSettings(draft, settings)
   const edited = Object.keys(edits).length > 0
   useOpenWork(edited)

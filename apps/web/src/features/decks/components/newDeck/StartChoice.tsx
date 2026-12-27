@@ -2,12 +2,14 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { Sparkle } from 'lucide-react'
 import { useT } from '@/shared/hooks/i18n/useT'
 
+export type Start = 'empty' | 'ai'
+
 export function StartChoice({
   value,
   onChange,
 }: {
-  value: 'empty' | 'ai'
-  onChange: (start: 'empty' | 'ai') => void
+  value: Start
+  onChange: (start: Start) => void
 }) {
   const t = useT()
   return (

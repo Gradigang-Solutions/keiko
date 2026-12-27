@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { LauncherOption } from '@/shared/ui/launcher/LauncherOption'
 
 export function PaletteRow({
+  id,
   active,
   onHover,
   onClick,
@@ -10,6 +11,7 @@ export function PaletteRow({
   detail,
   end,
 }: {
+  id: string
   active: boolean
   onHover: () => void
   onClick: () => void
@@ -19,7 +21,7 @@ export function PaletteRow({
   end?: ReactNode
 }) {
   return (
-    <LauncherOption active={active} onHover={onHover} onClick={onClick}>
+    <LauncherOption id={id} active={active} onHover={onHover} onClick={onClick}>
       {icon}
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="truncate text-body text-ink-1">{title}</span>

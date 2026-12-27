@@ -4,10 +4,12 @@ import { isKeikoTheme, themes, type ThemeId } from '@keiko/tokens'
 import { Check } from 'lucide-react'
 import { Fragment } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { optionId } from '@/shared/lib/launcherKeys'
 import { Notice } from '@/shared/ui/feedback/Notice'
 import { LauncherHeading } from '@/shared/ui/launcher/LauncherHeading'
 import { PaletteRow } from './PaletteRow'
 import type { PaletteState } from '../hooks/state/usePalette'
+import { PALETTE_LIST } from '../lib/groups'
 import { sameValue, settingKey, themeKeys } from '../lib/values'
 
 export function OptionChoices({
@@ -28,9 +30,10 @@ export function OptionChoices({
       {choices.map((value, i) => (
         <Fragment key={JSON.stringify(value)}>
           {isKeikoTheme(String(choices[i - 1])) && !isKeikoTheme(String(value)) && (
-            <div role="separator" className="my-1 h-px bg-line-soft" />
+            <hr className="my-1 border-line-soft" />
           )}
           <PaletteRow
+            id={optionId(PALETTE_LIST, i)}
             active={i === active}
             onHover={() => setActive(i)}
             onClick={() => apply(value)}

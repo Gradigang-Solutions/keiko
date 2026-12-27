@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { sameDeps } from './useQueries'
 
 export function useAsync<T>(read: () => Promise<T>, deps: readonly unknown[]): T | undefined {
   const [state, setState] = useState<{ deps: readonly unknown[]; value: T }>()
-  const latest = useRef(read)
-  latest.current = read
+  const readNow = useEffectEvent(read)
   useEffect(() => {
     let live = true
-    latest
-      .current()
+    readNow()
       .then((value) => live && setState({ deps, value }))
       .catch((error: unknown) => console.error(error))
     return () => {

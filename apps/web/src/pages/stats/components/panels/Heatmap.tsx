@@ -1,6 +1,6 @@
 import { addDays, daysBetween, weekday } from '@keiko/core'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { TooltipBox } from '@/shared/ui/charts/TooltipBox'
@@ -139,10 +139,12 @@ function DayBox({
     const above = square.top - 4 - height
     setPlace({ left, top: above >= margin ? above : square.bottom + 4 })
   }, [square, children])
+  const gone = useEffectEvent(onGone)
   useEffect(() => {
-    window.addEventListener('scroll', onGone, { capture: true, passive: true })
-    return () => window.removeEventListener('scroll', onGone, { capture: true })
-  }, [onGone])
+    const onScroll = () => gone()
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => window.removeEventListener('scroll', onScroll, { capture: true })
+  }, [])
   return createPortal(
     <TooltipBox
       ref={box}

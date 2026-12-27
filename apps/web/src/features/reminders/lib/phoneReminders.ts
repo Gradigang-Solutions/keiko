@@ -25,11 +25,13 @@ export async function phoneReminders(
     return value as QueryMap[K]['result']
   }
   const timeZone = phoneTimeZone()
-  const { day: today, end: until, inWeek } = await ask('review.today.get')
+  const [{ day: today, end: until, inWeek }, general, account] = await Promise.all([
+    ask('review.today.get'),
+    ask('settings.get', { section: 'general' }),
+    ask('account.get'),
+  ])
   const reminders: PlannedReminder[] = []
   const plan: ReminderPlan = { reminders, until, timeZone }
-  const general = await ask('settings.get', { section: 'general' })
-  const account = await ask('account.get')
   if (device.library.accountId && !account?.userId) return plan
 
   const reviewed = (await ask('review.streak.get')).week[inWeek]

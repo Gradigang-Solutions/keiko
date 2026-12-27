@@ -1,5 +1,5 @@
 import type { SignedInAccount } from '@keiko/commands'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { LIMIT_MS, post, signInApart, SignInError } from '@/shared/lib/account/auth/authClient'
 import { currentAccountWithin } from '@/shared/lib/account/auth/sessions'
 import { addressOf, linkTo, requestIn } from '@/shared/lib/native/signInLink'
@@ -12,6 +12,7 @@ import {
   signUpApart,
   type NewAccount,
   type SignInActions,
+  type SignInView,
 } from '@/features/account'
 import { failureText, providerFailure } from '../lib/failure'
 
@@ -31,9 +32,10 @@ export function useAppSignIn() {
   const [request] = useState(() => requestIn(location.search))
   const [state, setState] = useState<AppSignInStep>({ step: request ? 'loading' : 'invalid' })
   const [busy, during] = useBusy()
+  const [view, show] = useState<SignInView>('main')
   const [error, setError] = useState(() => (request ? providerFailure(t, location.search) : null))
 
-  async function load() {
+  const load = useEffectEvent(async () => {
     try {
       const account = await currentAccountWithin(LIMIT_MS)
       setState(account ? { step: 'ready', account } : { step: 'signIn' })
@@ -41,7 +43,7 @@ export function useAppSignIn() {
       setError(failureText(t, failure))
       setState({ step: 'signIn' })
     }
-  }
+  })
 
   useEffect(() => {
     if (!request) return
@@ -50,14 +52,16 @@ export function useAppSignIn() {
     void load()
   }, [request])
 
+  const heldExpired = useEffectEvent(expire)
   const held = state.step === 'ready' ? state.held : undefined
   useEffect(() => {
     if (!held) return
-    const timer = setTimeout(expire, held.until - Date.now())
+    const timer = setTimeout(() => heldExpired(), held.until - Date.now())
     return () => clearTimeout(timer)
   }, [held])
 
   function expire() {
+    show('main')
     setState({ step: 'signIn' })
     setError(t('appSignIn.expired'))
   }
@@ -107,6 +111,8 @@ export function useAppSignIn() {
   }
 
   const signIn: SignInActions = {
+    view,
+    show,
     busy,
     error,
     clearError: () => setError(null),

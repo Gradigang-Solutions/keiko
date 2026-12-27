@@ -30,3 +30,5 @@ export const paletteOf = (item: CommandListItem) =>
 
 export const groupOf = (row: { item: CommandListItem; shortcut?: true }): Group =>
   row.shortcut ? 'shortcuts' : paletteOf(row.item).group
+
+export const PALETTE_LIST = 'palette-options'

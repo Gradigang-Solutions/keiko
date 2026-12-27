@@ -29,20 +29,23 @@ export function useMedia(own: Readonly<Record<string, string>> = NONE): Media {
     const wanted = [...asked].filter(([key]) => !urls.has(key) && !pending.has(key))
     if (wanted.length === 0) return
     for (const [key] of wanted) pending.add(key)
-    void (async () => {
-      let found = false
-      for (const [key, hash] of wanted) {
+    const load = async (key: string, hash: string | null) => {
+      try {
         const name = key.slice(key.indexOf('/') + 1)
         const blob = await (hash ? files.get(hash) : files.byName(name))
-        if (blob) {
-          urls.set(key, URL.createObjectURL(await typedBlob(blob, name)))
-          found = true
-        }
+        if (blob) urls.set(key, URL.createObjectURL(await typedBlob(blob, name)))
+        return blob !== null
+      } catch (error) {
+        console.error(error)
+        return false
+      } finally {
         // Not here yet (a download under way): a later render looks again.
         pending.delete(key)
       }
-      if (found) for (const listener of listeners) listener()
-    })().catch((error: unknown) => console.error(error))
+    }
+    void Promise.all(wanted.map(([key, hash]) => load(key, hash))).then((found) => {
+      if (found.includes(true)) for (const listener of listeners) listener()
+    })
   })
   return {
     resolve: (name) => {

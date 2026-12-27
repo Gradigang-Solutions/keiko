@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { ModalFrame } from '@/shared/ui/dialogs/modal/ModalFrame'
 import { NewDeckForm } from './NewDeckForm'
+import type { Start } from './StartChoice'
 
 export function NewDeckDialog({
   request,
@@ -11,7 +13,13 @@ export function NewDeckDialog({
   onClose: () => void
 }) {
   const t = useT()
-  const [building, setBuilding] = useState(false)
+  const ai = useAiEnabled()
+  const [start, setStart] = useState<Start>('empty')
+  const building = ai && start === 'ai'
+  const close = () => {
+    setStart('empty')
+    onClose()
+  }
   return (
     <ModalFrame
       open={request !== null}
@@ -21,13 +29,14 @@ export function NewDeckDialog({
       phoneLayout="sheet"
       form="new-deck"
       action={t(building ? 'newDeck.build' : 'newDeck.createShort')}
-      onCancel={onClose}
+      onCancel={close}
     >
       {request && (
         <NewDeckForm
           parentId={request.parentId ?? null}
-          onClose={onClose}
-          onBuilding={setBuilding}
+          building={building}
+          onStart={setStart}
+          onClose={close}
         />
       )}
     </ModalFrame>

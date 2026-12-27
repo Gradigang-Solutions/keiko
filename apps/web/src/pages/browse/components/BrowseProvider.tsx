@@ -1,7 +1,6 @@
-import { type BrowseColumn, type BrowseOrder, CommandError } from '@keiko/commands'
-import { createContext, type ReactNode, useEffect, useState } from 'react'
+import { CommandError } from '@keiko/commands'
+import { type ReactNode, useState } from 'react'
 import { useUiAction } from '@/shared/hooks/device/useUiAction'
-import type { CardSummary } from '@/features/cards'
 import { usePhone } from '@/shared/hooks/usePhone'
 import { readPages } from '@/shared/hooks/read/usePages'
 import { useQueries } from '@/shared/hooks/read/useQueries'
@@ -11,42 +10,10 @@ import { useBack } from '@/shared/hooks/screen/useBack'
 import { useView } from '@/shared/hooks/screen/useView'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useScreenKeys } from '@/shared/hooks/keys/useScreenKeys'
+import { BrowseContext, type BrowseState, type Results, type Sort } from '../hooks/useBrowse'
 import { type BrowseSelection, useBrowseSelection } from '../hooks/useBrowseSelection'
 
 const PAGE = 200
-
-type Sort = { by: BrowseOrder; descending?: boolean | undefined }
-
-interface Results {
-  cards: CardSummary[]
-  total: number
-  more: boolean
-  error: string | null
-}
-
-export interface BrowseState extends BrowseSelection {
-  typed: string
-  setTyped: (text: string) => void
-  query: string
-  settleQuery: () => void
-  setQuery: (query: string) => void
-  sort: Sort
-  columns: BrowseColumn[]
-  editor: { open: boolean; width: number }
-  results: Results | undefined
-  cards: CardSummary[]
-  loadMore: () => void
-  shown: string | null
-  setActive: (cardId: string) => void
-  step: (by: 1 | -1) => void
-  editorOpen: boolean
-  maximized: boolean
-  toggleMaximized: () => void
-  editing: string | null
-  setEditing: (cardId: string | null) => void
-}
-
-export const BrowseContext = createContext<BrowseState | null>(null)
 
 export function BrowseProvider({
   initialQuery,
@@ -58,23 +25,29 @@ export function BrowseProvider({
   const phone = usePhone()
   const [typed, setTyped] = useState(initialQuery)
   const [query, settleQuery] = useSettled(typed, 250)
-  useEffect(() => {
+  const [routeQuery, setRouteQuery] = useState(initialQuery)
+  if (routeQuery !== initialQuery) {
+    setRouteQuery(initialQuery)
     setTyped(initialQuery)
     settleQuery(initialQuery)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- when the route's query changes
-  }, [initialQuery])
+  }
 
   const sort = useView('browse.sort')
   const columns = useView('browse.columns')
   const editor = useView('browse.editor')
   const [maximized, setMaximized] = useState(false)
   const [want, setWant] = useState(PAGE)
+  const list = JSON.stringify([query, sort])
+  const [wantedList, setWantedList] = useState(list)
+  if (wantedList !== list) {
+    setWantedList(list)
+    setWant(PAGE)
+  }
   const results = useCardPages(query, sort, want)
   const cards = results?.cards ?? []
   const [active, setActive] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
 
-  useEffect(() => setWant(PAGE), [query, sort])
   // Asking again before they arrive would restart the read for each request.
   const loadMore = () => {
     if (results?.more && cards.length >= want) setWant(cards.length + PAGE)

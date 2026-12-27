@@ -21,38 +21,46 @@ export function CardTableHeader({
   const total = results?.total ?? 0
   return (
     <ColumnHead role="row" columns={template}>
-      <Checkbox
-        aria-label={t('browse.selectAll')}
-        checked={selected.size === 0 ? false : selected.size >= total ? true : 'indeterminate'}
-        onCheckedChange={() =>
-          selected.size > 0 ? run('ui.browse.selection.clear') : run('ui.browse.selection.all')
-        }
-      />
+      <div role="columnheader" className="flex">
+        <Checkbox
+          aria-label={t('browse.selectAll')}
+          checked={selected.size === 0 ? false : selected.size >= total ? true : 'indeterminate'}
+          onCheckedChange={() =>
+            selected.size > 0 ? run('ui.browse.selection.clear') : run('ui.browse.selection.all')
+          }
+        />
+      </div>
       {columns.map((column) => {
         const order = orderOf[column]
         const sorted = order && sort.by === order
         return (
-          <button
+          <div
             key={column}
-            type="button"
-            disabled={!order}
-            className="flex items-center gap-1 text-start disabled:cursor-default"
-            onClick={() =>
-              order &&
-              saveView('browse.sort', {
-                by: order,
-                descending: sort.by === order ? !sortsDescending(sort) : false,
-              })
-            }
+            role="columnheader"
+            aria-sort={sorted ? (sortsDescending(sort) ? 'descending' : 'ascending') : undefined}
+            className="flex min-w-0"
           >
-            {t(`browse.column.${column}`)}
-            {sorted &&
-              (sortsDescending(sort) ? (
-                <ChevronDown className="size-3" />
-              ) : (
-                <ChevronUp className="size-3" />
-              ))}
-          </button>
+            <button
+              type="button"
+              disabled={!order}
+              className="flex items-center gap-1 text-start disabled:cursor-default"
+              onClick={() =>
+                order &&
+                saveView('browse.sort', {
+                  by: order,
+                  descending: sort.by === order ? !sortsDescending(sort) : false,
+                })
+              }
+            >
+              {t(`browse.column.${column}`)}
+              {sorted &&
+                (sortsDescending(sort) ? (
+                  <ChevronDown className="size-3" />
+                ) : (
+                  <ChevronUp className="size-3" />
+                ))}
+            </button>
+          </div>
         )
       })}
     </ColumnHead>

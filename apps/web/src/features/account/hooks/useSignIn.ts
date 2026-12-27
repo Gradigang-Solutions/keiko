@@ -15,8 +15,11 @@ import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 import { useSync } from '@/shared/hooks/sync/useSync'
-import { askName } from '../components/NameStepDialog'
+import type { SignInView } from '../components/signIn/SignInForm'
+import { askName } from './useNameStep'
 import { showRecoveryKey } from './useRecoveryKey'
+
+export type SignIn = ReturnType<typeof useSignIn>
 
 export function useSignIn(onDone?: () => void) {
   const t = useT()
@@ -25,6 +28,7 @@ export function useSignIn(onDone?: () => void) {
   const [busy, during] = useBusy()
   useOpenWork(busy)
   const [error, setError] = useState<string | null>(null)
+  const [view, show] = useState<SignInView>('main')
 
   async function complete(
     account: SignedInAccount,
@@ -78,6 +82,12 @@ export function useSignIn(onDone?: () => void) {
   }
 
   return {
+    view,
+    show,
+    reset: () => {
+      show('main')
+      setError(null)
+    },
     busy,
     error,
     clearError: () => setError(null),

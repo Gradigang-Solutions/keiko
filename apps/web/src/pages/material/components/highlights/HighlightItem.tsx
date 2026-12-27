@@ -105,6 +105,7 @@ function NoteForm({ highlight, onDone }: { highlight: Highlight; onDone: () => v
       <textarea
         dir="auto"
         autoFocus
+        aria-label={t(highlight.note ? 'doc.editNote' : 'doc.addNote')}
         rows={2}
         value={note}
         className="rounded-md border border-line bg-surface px-2 py-1.5 text-ui outline-none focus:border-brand/60"

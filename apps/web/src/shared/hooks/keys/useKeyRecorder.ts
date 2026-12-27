@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { keysOf } from '@/shared/lib/keyNames'
 
 interface Recorder {
@@ -14,8 +14,12 @@ interface Recorder {
  * are swallowed.
  */
 export function useKeyRecorder(on: boolean, recorder: Recorder) {
-  const latest = useRef(recorder)
-  latest.current = recorder
+  const record = useEffectEvent((event: KeyboardEvent): unknown => {
+    if (event.key === 'Escape') return recorder.cancel()
+    if (event.key === 'Backspace' && recorder.reset) return recorder.reset()
+    const pressed = keysOf(event)
+    return pressed ? recorder.keys(pressed) : undefined
+  })
   useEffect(() => {
     if (!on) return
     let saving = false
@@ -23,15 +27,7 @@ export function useKeyRecorder(on: boolean, recorder: Recorder) {
       event.preventDefault()
       event.stopPropagation()
       if (saving) return
-      const { keys, cancel, reset } = latest.current
-      let work: unknown
-      if (event.key === 'Escape') work = cancel()
-      else if (event.key === 'Backspace' && reset) work = reset()
-      else {
-        const pressed = keysOf(event)
-        if (!pressed) return
-        work = keys(pressed)
-      }
+      const work = record(event)
       if (work instanceof Promise) {
         saving = true
         const done = () => {

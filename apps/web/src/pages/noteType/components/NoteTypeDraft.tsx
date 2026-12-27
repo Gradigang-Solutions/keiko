@@ -1,13 +1,5 @@
 import type { QueryMap } from '@keiko/commands'
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useBusy } from '@/shared/hooks/device/useRun'
 import { useOpenWork } from '@/shared/hooks/screen/useOpenWork'
@@ -54,22 +46,13 @@ export function NoteTypeDraft({
 }) {
   const { bus } = useDevice()
   const type = useQuery('noteType.get', { noteTypeId })
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const { draft, setDraft, edited, dirty } = useDraft(type)
   const [templateId, setTemplateId] = useState<string | null>(null)
   const [side, setSide] = useState<Side>('front')
   const [previewSide, setPreviewSide] = useState<'front' | 'back'>('front')
   const [saving, during] = useBusy()
   const code = useRef<TemplateCodeHandle>(null)
 
-  // Taken in as the draft when nothing is edited (a change from elsewhere).
-  const saved = type ? draftOf(type) : null
-  const edited = draft ?? saved
-  const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved))
-  useOpenWork(dirty)
-  useEffect(() => {
-    if (draft && saved && JSON.stringify(draft) === JSON.stringify(saved)) setDraft(null)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- by value
-  }, [JSON.stringify(saved)])
   const active =
     type?.templates.find((template) => template.id === templateId) ?? type?.templates[0] ?? null
 
@@ -102,6 +85,16 @@ export function NoteTypeDraft({
     code,
   }
   return <DraftContext.Provider value={state}>{children}</DraftContext.Provider>
+}
+
+function useDraft(type: NoteTypeDetail | null | undefined) {
+  const [draft, setDraft] = useState<Draft | null>(null)
+  // Taken in as the draft when nothing is edited (a change from elsewhere).
+  const saved = type ? draftOf(type) : null
+  const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved))
+  useOpenWork(dirty)
+  if (draft && saved && !dirty) setDraft(null)
+  return { draft, setDraft, edited: draft ?? saved, dirty }
 }
 
 export function useNoteTypeDraft(): DraftState {

@@ -1,5 +1,7 @@
 import type { KeyboardEvent } from 'react'
 
+export const optionId = (list: string, index: number | 'ask') => `${list}-${index}`
+
 interface LauncherKeys {
   count: number
   setActive: (move: (active: number) => number) => void

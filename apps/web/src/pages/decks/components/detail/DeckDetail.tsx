@@ -60,9 +60,9 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       )}
       <DeckHeader deck={deck} phone={phone} />
       <MetricStrip columns={4} padding="snug">
-        {figures.map(([value, label, tone], i) => (
+        {figures.map(([value, label, tone]) => (
           <Metric
-            key={i}
+            key={label}
             look="cell"
             size="title"
             tone={tone}
@@ -94,6 +94,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       </Section>
       <Section title={t('decks.settings')} heading="label">
         <DeckStudySettings
+          key={deckId}
           deckId={deckId}
           settings={deck.settings as Own}
           effective={deck.effective}

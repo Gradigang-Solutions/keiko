@@ -12,7 +12,7 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -38,9 +38,12 @@ export function PresetDialog({
   const [draft, setDraft] = useState<Own>({})
   const [discarding, setDiscarding] = useState(false)
   const [saving, setSaving] = useState(false)
-  useEffect(() => {
-    if (open) setDraft({})
-  }, [open, presetId])
+  const opened = open ? presetId : null
+  const [lastOpened, setLastOpened] = useState(opened)
+  if (lastOpened !== opened) {
+    setLastOpened(opened)
+    if (opened) setDraft({})
+  }
   const own = preset ? ({ ...(preset.settings as Own), ...draft } as Own) : null
   const edits = preset ? editedSettings(draft, preset.settings as Own) : {}
   const edited = Object.keys(edits).length > 0

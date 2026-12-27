@@ -153,7 +153,7 @@ export function SelectSheetLabel({ className, ...props }: React.ComponentProps<'
 
 export function SelectSheetSeparator() {
   if (React.useContext(RegisterContext)) return null
-  return <div role="separator" className="my-1 h-px bg-line-soft" />
+  return <hr className="my-1 border-line-soft" />
 }
 
 export function SelectSheetTrigger({

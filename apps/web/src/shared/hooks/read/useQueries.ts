@@ -1,6 +1,6 @@
 import type { AsksPage, PagedQueryId, QueryId, QueryMap } from '@keiko/commands'
 import type { DeviceChange, ReadSource } from '@/shared/lib/device'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useDevice } from '../device/useDevice'
 import { readEnded, readStarted } from '@/shared/lib/readsSettle'
 
@@ -48,8 +48,7 @@ export function useQueries<T>(
 ): T | undefined {
   const device = useDevice()
   const [state, setState] = useState<{ deps: readonly unknown[]; value: T }>()
-  const latest = useRef(read)
-  latest.current = read
+  const readNow = useEffectEvent(read)
 
   useEffect(() => {
     let live = true
@@ -82,7 +81,7 @@ export function useQueries<T>(
       }) as Ask
       let result: T
       try {
-        result = await latest.current(ask)
+        result = await readNow(ask)
       } finally {
         if (live && mine === generation) used = reads
       }

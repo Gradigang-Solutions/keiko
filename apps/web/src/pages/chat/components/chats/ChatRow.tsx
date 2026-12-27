@@ -45,6 +45,7 @@ export function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean
         onChange={(event) => setTitle(event.target.value)}
         onBlur={save}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return
           if (event.key === 'Enter') save()
           if (event.key === 'Escape') {
             setTitle(chat.title)

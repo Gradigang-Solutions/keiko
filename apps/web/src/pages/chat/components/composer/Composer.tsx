@@ -91,7 +91,9 @@ export function Composer({
             // Taken now: clearing the input (to pick the same file again) empties its list.
             const picked = [...(event.target.files ?? [])]
             event.target.value = ''
-            void ensureChat().then(() => attach(picked))
+            void ensureChat()
+              .then(() => attach(picked))
+              .catch(fail)
           }}
         />
         <ComposerTools
@@ -99,7 +101,9 @@ export function Composer({
           coldTokens={coldTokens}
           onAttach={() => fileInput.current?.click()}
           onPick={(item) =>
-            void ensureChat().then(() => run('ai.context.add', { chatId, items: [item] }))
+            void ensureChat()
+              .then(() => bus.execute('ai.context.add', { chatId, items: [item] }))
+              .catch(fail)
           }
           onSearch={setSearch}
         />

@@ -98,11 +98,13 @@ function Meta({
   const live = useQueries(
     async (ask) => {
       // A card deleted elsewhere has no state; other failures are failures.
-      const card = await ask('card.get', { cardId }).catch((error: unknown) => {
-        if (error instanceof CommandError && error.code === 'notFound') return null
-        throw error
-      })
-      const reviews = await ask('card.history.get', { cardId })
+      const [card, reviews] = await Promise.all([
+        ask('card.get', { cardId }).catch((error: unknown) => {
+          if (error instanceof CommandError && error.code === 'notFound') return null
+          throw error
+        }),
+        ask('card.history.get', { cardId }),
+      ])
       let last: number | null = null
       for (const review of reviews) if (last === null || review.at > last) last = review.at
       return { state: card?.state ?? null, last }

@@ -1,7 +1,7 @@
 import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useBusy, useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
@@ -16,16 +16,18 @@ import { FormField } from '@/shared/ui/forms/FormField'
 import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 import { useModalReady } from '@/shared/hooks/useModalReady'
 import { DeckColorPicker } from './DeckColorPicker'
-import { StartChoice } from './StartChoice'
+import { StartChoice, type Start } from './StartChoice'
 
 export function NewDeckForm({
   parentId: initial,
+  building,
+  onStart,
   onClose,
-  onBuilding,
 }: {
   parentId: string | null
   onClose: () => void
-  onBuilding: (building: boolean) => void
+  building: boolean
+  onStart: (start: Start) => void
 }) {
   const t = useT()
   const format = useFormat()
@@ -40,8 +42,6 @@ export function NewDeckForm({
   const retention = useSettingValue('review.retention')
   const [busy, during] = useBusy()
   const ai = useAiEnabled()
-  const [start, setStart] = useState<'empty' | 'ai'>('empty')
-  const building = ai && start === 'ai'
 
   const inherited =
     parentId && parent
@@ -56,7 +56,6 @@ export function NewDeckForm({
 
   const ready = Boolean(name.trim()) && !busy
   useModalReady(ready)
-  useEffect(() => onBuilding(building), [building, onBuilding])
 
   const submit = () => {
     if (!name.trim() || busy) return
@@ -109,7 +108,7 @@ export function NewDeckForm({
       </FormField>
       {ai && (
         <FormField label={t('newDeck.startWith')}>
-          <StartChoice value={start} onChange={setStart} />
+          <StartChoice value={building ? 'ai' : 'empty'} onChange={onStart} />
         </FormField>
       )}
       {inherited && (

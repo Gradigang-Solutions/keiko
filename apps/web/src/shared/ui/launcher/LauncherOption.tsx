@@ -2,12 +2,14 @@ import type { ReactNode } from 'react'
 import { cn } from '@keiko/ui-web/lib/utils'
 
 export function LauncherOption({
+  id,
   active,
   onHover,
   onClick,
   className,
   children,
 }: {
+  id: string
   active: boolean
   onHover: () => void
   onClick: () => void
@@ -16,6 +18,7 @@ export function LauncherOption({
 }) {
   return (
     <div
+      id={id}
       role="option"
       aria-selected={active}
       data-active={active ? '' : undefined}

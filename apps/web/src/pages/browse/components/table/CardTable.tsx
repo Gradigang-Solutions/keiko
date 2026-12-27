@@ -1,5 +1,6 @@
 import { browseColumns } from '@keiko/commands'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useT } from '@/shared/hooks/i18n/useT'
 import { saveView } from '@/shared/lib/screen/views'
 import { useBrowse } from '../../hooks/useBrowse'
 import { useVirtualRows } from '../../hooks/useVirtualRows'
@@ -11,9 +12,21 @@ import { Panel } from '@/shared/ui/panel/Panel'
 const ROW = 44
 
 export function CardTable() {
-  const { cards, columns, selected, toggle, shown, setActive, editor, editorOpen, loadMore } =
-    useBrowse()
-  const active = editorOpen ? shown : null
+  const t = useT()
+  const {
+    cards,
+    results,
+    columns,
+    selected,
+    toggle,
+    shown,
+    setActive,
+    editor,
+    editorOpen,
+    loadMore,
+  } = useBrowse()
+  const [focused, setFocused] = useState(false)
+  const active = editorOpen || focused ? shown : null
   const { frame, width } = useWidth()
   // The docked editor leaves no room for these.
   const chosen = browseColumns.filter(
@@ -32,8 +45,33 @@ export function CardTable() {
     if (i >= 0) rows.scrollToIndex(i, { align: 'auto' })
   }, [active, cards, rows])
   const template = gridTemplate(shownColumns)
+  const list = useId()
+  const rowId = (cardId: string) => `${list}-${cardId}`
+  const drawn = items.some((item) => cards[item.index]?.id === active)
+  const activate = (cardId: string) => {
+    setActive(cardId)
+    if (!editor.open) saveView('browse.editor', { ...editor, open: true })
+  }
   return (
-    <Panel ref={frame} clip="hidden" className="mb-[88px] flex min-h-0 flex-1 flex-col">
+    <Panel
+      ref={frame}
+      clip="hidden"
+      role="grid"
+      tabIndex={0}
+      aria-label={t('screen.browse')}
+      aria-multiselectable
+      aria-rowcount={(results?.total ?? 0) + 1}
+      aria-activedescendant={active && drawn ? rowId(active) : undefined}
+      className="mb-[88px] flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      onFocus={(event) => {
+        if (event.target === event.currentTarget)
+          setFocused(event.currentTarget.matches(':focus-visible'))
+      }}
+      onBlur={() => setFocused(false)}
+      onKeyDown={(event) => {
+        if (event.target === event.currentTarget && event.key === 'Enter' && shown) activate(shown)
+      }}
+    >
       <CardTableHeader columns={shownColumns} template={template} />
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="relative" style={{ height: rows.getTotalSize() }}>
@@ -42,6 +80,8 @@ export function CardTable() {
             return (
               <CardTableRow
                 key={card.id}
+                id={rowId(card.id)}
+                index={item.index}
                 card={card}
                 columns={shownColumns}
                 template={template}
@@ -50,10 +90,7 @@ export function CardTable() {
                 selected={selected.has(card.id)}
                 active={card.id === active}
                 onToggle={() => toggle(card)}
-                onActivate={() => {
-                  setActive(card.id)
-                  if (!editor.open) saveView('browse.editor', { ...editor, open: true })
-                }}
+                onActivate={() => activate(card.id)}
               />
             )
           })}
