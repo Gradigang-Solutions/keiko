@@ -1,6 +1,6 @@
 FROM --platform=$BUILDPLATFORM node:24-slim AS build
 
-RUN npm install --global pnpm@12.6.0
+RUN npm install --global pnpm@12.31.0
 WORKDIR /app
 COPY . .
 RUN pnpm install --frozen-lockfile --filter @keiko/web...
