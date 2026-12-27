@@ -38,6 +38,28 @@ async function rowsOf(path: string): Promise<SyncRow[]> {
   }
 }
 
+function blobParts() {
+  const blobs: Blob[] = []
+  let chunks: BlobPart[] = []
+  let size = 0
+  const toBlob = () => {
+    blobs.push(new Blob(chunks))
+    chunks = []
+    size = 0
+  }
+  return {
+    add(chunk: Uint8Array) {
+      chunks.push(chunk as Uint8Array<ArrayBuffer>)
+      size += chunk.length
+      if (size >= BATCH_BYTES) toBlob()
+    },
+    whole() {
+      toBlob()
+      return new Blob(blobs)
+    },
+  }
+}
+
 export function libraryFileService(
   store: SqliteStore,
   files: DeviceFiles,
@@ -95,7 +117,7 @@ export function libraryFileService(
         }
         const database = pool.read(path)
         const ids = media ? await filesOfLibrary(store, Date.now()) : []
-        const parts: Uint8Array[] = []
+        const parts = blobParts()
         await writeLibraryFile(
           database,
           (async function* () {
@@ -106,9 +128,9 @@ export function libraryFileService(
               if (file) yield { id, data: new Uint8Array(await file.arrayBuffer()) }
             }
           })(),
-          (chunk) => parts.push(chunk),
+          parts.add,
         )
-        return exports.keep(new Blob(parts as BlobPart[]), name, 'application/zip')
+        return exports.keep(parts.whole(), name, 'application/zip')
       } finally {
         pool.remove(path)
       }
