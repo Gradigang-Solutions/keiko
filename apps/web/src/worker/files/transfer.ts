@@ -153,7 +153,7 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
         }
         if (bytes.length > SMALL_FILE) {
           await start(async () => {
-            await server.upload(bytes)
+            await server.upload(bytes, hash)
             finished(1)
           })
           continue
