@@ -1,5 +1,15 @@
 # @keiko/ui-web
 
+## 0.1.7
+
+### Patch Changes
+
+- Keep the select sheet's context value between renders, and split a shortcut that uses the + key correctly
+- The separators of the phone's menu and select sheets are `<hr>` elements instead of a `div` with `role="separator"`
+- Menu radio groups keep their context value between renders
+- Update Better Auth to 1.7.32, parse5 to 8.1.1 and es-toolkit to 1.54.0.
+- `MenuSheet` memoizes its context value, so opening or closing a phone menu no longer redraws the parts that only read its levels and actions
+
 ## 0.1.6
 
 ### Patch Changes

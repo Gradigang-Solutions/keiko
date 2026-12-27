@@ -1,5 +1,12 @@
 # @keiko/server
 
+## 0.4.1
+
+### Patch Changes
+
+- Adds the app.version.get query, which gives the versions of the app and its server
+- Update Better Auth to 1.7.32, parse5 to 8.1.1 and es-toolkit to 1.54.0.
+
 ## 0.4.0
 
 ### Minor Changes

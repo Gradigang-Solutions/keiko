@@ -1,5 +1,37 @@
 # @keiko/web
 
+## 0.5.1
+
+### Patch Changes
+
+- The highlight's note field has an accessible name: "Add note" or "Edit note", as its button
+- Links that run a command share `CommandLink`, and card faces, field previews and the palette's rows are computed again from what they read, the language included
+- The interface language is read from the browser with `useSyncExternalStore` instead of a copy kept in state by an effect, so a `languagechange` between the first render and the subscription isn't missed
+- `useMedia` keeps its value until a file loads, `CardFace` only takes sanitised HTML, and the browse table has a component per column
+- Large files download two at a time, and so do materials, whose size isn't known
+- Reads that don't need each other's answer are asked for together instead of one after the other: the pending proposals with the chats' titles, a review card's state with its history, and the study day, settings and account the phone's reminders are planned from
+- A phone's review card has a button to reveal the answer, where only a click on the card's `div` did; the retention slider names itself and its figure is an `output`
+- A library file's media are stored about 8 MB at a time, with one flush each, instead of one flush per file
+- Search, the command palette, the topics field, a chat's name, an explanation's follow-up, a proposed deck's name, the library's name and the settings' parsed fields share one check for text still being composed (`isComposing`, and Safari's key code 229), so the Enter that confirms it doesn't act on the field; the account status reads the account once
+- `LongChangesProvider` memoizes its context value, so the progress of a long recalculation redraws only its dialog, and no longer every component that calls `useLongChanges`
+- A PDF's pages, an Anki export's files, the imports on this device and the clean-up of large files are read or removed several at a time, and a command's effects are asked for along with its run
+- Split the hooks and components React Doctor found too complex, and settle state while rendering instead of in effects
+- Adds the app.version.get query, which gives the versions of the app and its server
+- Hooks whose effects call the latest callback (`useQueries`, `useAsync`, `useScreenKeys`, `useKeyRecorder`, `useCodeMirror`…) reach it through `useEffectEvent` instead of a ref written during render, which a render React abandons could leave wrong
+- The edit profile and delete account dialogs keep their fields in a form mounted each time they open, and a deck's study settings are keyed by the deck, instead of effects that reset their state after a first render with the old one
+- The chat composer reports a failure to create the chat or attach to it with a toast, where a new chat that could not be created left an unhandled rejection
+- Autoplay plays a side's sounds in one async loop stopped by an `AbortSignal`, and sound buttons remove their listeners the same way
+- The stats filter's context value is memoized, so the minute's refresh no longer redraws every stats card
+- A file's upload takes its hash when the caller knows it, instead of computing it again
+- Update Better Auth to 1.7.32, parse5 to 8.1.1 and es-toolkit to 1.54.0.
+- The last answer to whether the account is a server admin is kept on the device and asked again once per start and sign-in
+- The launcher inputs are comboboxes that name their active option with `aria-activedescendant`, as the topics field now does, and the browse table is a focusable `grid` with row and cell roles, where Enter opens the current card
+- Lists are keyed by what they show (context items, select groups, days) instead of by index, and a bar's colour is part of its point instead of a parallel list
+- A library file's bytes go to a `Blob` about every 8 MB as it's written, instead of staying in the worker until the end
+- The sign-in dialog and page, and the new deck dialog, own the state they show, instead of copies their forms pushed up from effects; the PDF search looks for what was typed as the text arrives, without an effect
+- The new card form derives its deck, note type and prefilled text, and the browse list, preset dialog, note type editor and parsed settings fields adjust their state while rendering, instead of effects that first drew, or read cards for, the old state
+- `useMedia` looks up a card's files together, and one that fails is looked up again at a later render instead of leaving it and those after it pending
+
 ## 0.5.0
 
 ### Minor Changes

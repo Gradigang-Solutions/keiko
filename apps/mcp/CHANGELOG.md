@@ -1,5 +1,11 @@
 # @keiko/mcp
 
+## 0.3.1
+
+### Patch Changes
+
+- Adds the app.version.get query, which gives the versions of the app and its server
+
 ## 0.3.0
 
 ### Minor Changes

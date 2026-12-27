@@ -1,5 +1,12 @@
 # @keiko/commands
 
+## 0.5.1
+
+### Patch Changes
+
+- `contextKey` is exported
+- Adds the app.version.get query, which gives the versions of the app and its server
+
 ## 0.5.0
 
 ### Minor Changes

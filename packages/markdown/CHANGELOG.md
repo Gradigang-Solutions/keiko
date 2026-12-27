@@ -1,5 +1,12 @@
 # @keiko/markdown
 
+## 0.2.1
+
+### Patch Changes
+
+- `renderHtml` and `renderMarkdown` return `SafeHtml`, a string type only they produce
+- Update Better Auth to 1.7.32, parse5 to 8.1.1 and es-toolkit to 1.54.0.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @keiko/data
 
+## 0.5.1
+
+### Patch Changes
+
+- A file's upload takes its hash when the caller knows it, instead of computing it again
+
 ## 0.5.0
 
 ### Minor Changes

@@ -1,5 +1,35 @@
 # @keiko/app
 
+## 0.8.1
+
+### 🔒 Security
+
+- Update dependencies with known vulnerabilities (Better Auth, parse5, es-toolkit) by @sleiphir in #273
+
+### 🌟 Enhancements
+
+- Recalculating many cards is lighter on slower phones by @sleiphir in #274
+- Documents and images attached to topics download two at a time, not one after the other by @sleiphir in #274
+- Opening a library file with many images and sounds is faster by @sleiphir in #274
+- Exporting a library with a lot of media needs less memory by @sleiphir in #274
+
+### 🐛 Fixes
+
+- When Keiko follows your device's language, a change made while the app opens is no longer missed by @sleiphir in #274
+- An image or sound that can't be loaded no longer keeps a card's other files from showing by @sleiphir in #274
+- Pressing Enter to confirm Japanese, Chinese or Korean text no longer opens a search or command palette result, adds a topic, sends a follow-up question, renames a chat or saves a setting by @sleiphir in #274
+- Screen readers name the field for a highlight's note, and say which result is highlighted in search, the command palette and the topics field, and which card is current in Browse by @sleiphir in #274
+- The AI assistant and connected apps such as Claude can say which version of Keiko is running by @sleiphir in #272
+- Keyboard shortcuts that include the + key now show it by @sleiphir in #274
+- In Browse, Tab reaches the table of cards, and Enter opens the current one by @sleiphir in #274
+- Changing the note type of a card made from a highlight keeps the highlighted text by @sleiphir in #274
+- On a phone, you can show a card's answer with a screen reader or a keyboard by @sleiphir in #274
+- Attaching a file or something from your library to a new chat now tells you when it fails by @sleiphir in #274
+- The Admin button shows as soon as the app opens, instead of after the server answers by @sleiphir in #271
+- In a narrow window, Ctrl-click or Cmd-click on a tab at the bottom opens it in a new browser tab by @sleiphir in #274
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.8.0...v0.8.1
+
 ## 0.8.0
 
 ### Highlights
