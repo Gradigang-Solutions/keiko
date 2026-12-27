@@ -673,6 +673,7 @@ describe('screen queries', () => {
     const [acid, acidBack] = cards.acid
 
     expect(await bus.query('account.get')).toBeNull()
+    expect(await bus.query('app.version.get')).toEqual({ app: '1.2.0', server: '1.3.0' })
     expect(await bus.query('card.face.get', { cardId: cards.krebs })).toMatchObject({
       card: { id: cards.krebs },
       note: { id: notes.krebs },

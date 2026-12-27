@@ -12,6 +12,7 @@ export interface McpLibrariesOptions {
   dir: string | null
   server: SyncServerHost
   keepOpen?: number
+  version?: string
   now?: () => number
 }
 
@@ -80,6 +81,7 @@ export function createMcpLibraries(options: McpLibrariesOptions) {
         timeZone: () => zone,
         ...(lastHlc ? { lastHlc } : {}),
         undoHistory,
+        services: { versions: () => ({ app: null, server: options.version ?? null }) },
       })
       const settings = createSettingsReader(store)
       const library: McpLibrary = {

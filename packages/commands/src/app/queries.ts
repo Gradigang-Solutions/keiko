@@ -10,4 +10,11 @@ const appHistoryList = defineQuery({
   },
 })
 
-export const queries = [appHistoryList] as const
+const appVersionGet = defineQuery({
+  id: 'app.version.get',
+  title: 'Keiko’s version',
+  ai: 'run',
+  run: async (_params, ctx) => ctx.services.versions?.() ?? { app: null, server: null },
+})
+
+export const queries = [appHistoryList, appVersionGet] as const

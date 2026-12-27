@@ -4,6 +4,7 @@ import { createUuidV7Ids, picturePath } from '@keiko/core'
 import { createHttpAccountService, createHttpAdminService, createHttpSyncServer } from '@keiko/data'
 import { openSqliteChats, openSqliteStore } from '@keiko/store-sqlite'
 import { openOpfsSqlite } from '@keiko/store-sqlite/web'
+import { APP_VERSION } from '@/shared/lib/sync/versions'
 import { afterRuns } from './afterRuns'
 import { deviceApi } from './deviceApi'
 import { openDeviceFiles } from './files/deviceFiles'
@@ -80,6 +81,7 @@ export async function openWorkerDevice() {
       chats,
       answers,
       languages: () => navigator.languages,
+      versions: () => ({ app: APP_VERSION, server: serverVersion.version() }),
     },
     sync: {
       files,
