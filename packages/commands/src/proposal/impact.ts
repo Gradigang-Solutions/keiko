@@ -96,6 +96,7 @@ export interface ItemImpact {
   note: {
     before: string[] | null
     after: string[]
+    fieldIds: string[]
     changed: { name: string; before: string; after: string }[]
     cardsRemoved: number
     files: Record<string, string>
@@ -259,6 +260,7 @@ async function noteOf(
     return {
       before: before ? fieldValues(before) : null,
       after: fieldValues(after),
+      fieldIds: Object.keys(after.fields),
       changed: before
         ? (type?.fields ?? []).flatMap(({ id, name }) => {
             const [was, is] = [before.fields[id] ?? '', after.fields[id] ?? '']
@@ -280,7 +282,15 @@ async function noteOf(
   }
   const files = Object.fromEntries(sent.map(({ name, hash }) => [name, hash]))
   return fields && typeof fields === 'object'
-    ? { before: null, after: fieldValues({ fields }), changed: [], cardsRemoved, files, fields: [] }
+    ? {
+        before: null,
+        after: fieldValues({ fields }),
+        fieldIds: Object.keys(fields),
+        changed: [],
+        cardsRemoved,
+        files,
+        fields: [],
+      }
     : null
 }
 

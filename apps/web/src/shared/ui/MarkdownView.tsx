@@ -31,10 +31,9 @@ export function MarkdownView({
   media?: Media
   className?: string
 }) {
-  const version = media?.version
   const html = useMemo(
     () => renderMarkdown(source, media ? { media: media.resolve } : {}),
-    [source, version, media?.own],
+    [source, media],
   )
   // card.css centres card faces outside Tailwind's layers, so only an inline style wins.
   return (

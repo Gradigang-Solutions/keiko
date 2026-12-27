@@ -1,3 +1,4 @@
+import type { SafeHtml } from '@keiko/markdown'
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useState } from 'react'
 import { useTheme } from '@/theme/theme'
@@ -13,7 +14,7 @@ export function CardFace({
   platform = devicePlatform,
   fill = false,
 }: {
-  html: string
+  html: SafeHtml
   scope: string
   css: string
   className?: string

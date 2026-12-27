@@ -1,4 +1,4 @@
-import { attachmentTypes, type ContextItem } from '@keiko/commands'
+import { attachmentTypes, contextKey, type ContextItem } from '@keiko/commands'
 import { toast } from '@keiko/ui-web/components/sonner'
 import { useRef, useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
@@ -53,9 +53,9 @@ export function Composer({
     <div className="rounded-xl border border-line bg-surface shadow-raised focus-within:border-ink-4/50">
       {context.length > 0 && (
         <div className="flex flex-wrap gap-1.5 px-3 pt-3">
-          {context.map((item, i) => (
+          {context.map((item) => (
             <ContextChip
-              key={i}
+              key={contextKey(item)}
               item={item}
               onRemove={() => run('ai.context.remove', { chatId, item })}
             />

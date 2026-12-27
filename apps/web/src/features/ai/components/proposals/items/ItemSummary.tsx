@@ -4,7 +4,7 @@ import { useT } from '@/shared/hooks/i18n/useT'
 import type { ItemImpact } from '../../../lib/types'
 import { useDetail, useHeadline } from '../../../hooks/useDescribe'
 import { NoteChanges } from './NoteChanges'
-import { NoteField } from './NoteField'
+import { NoteFields } from './NoteFields'
 import { TypeChange } from './TypeChange'
 
 export function ItemSummary({
@@ -19,28 +19,16 @@ export function ItemSummary({
   const t = useT()
   const headline = useHeadline()
   const detail = useDetail()
-  const fields = impact.note
-  if (fields && fields.changed.length > 0) return <NoteChanges note={fields} />
-  if (fields)
-    return (
-      <>
-        <NoteField files={fields.files} source={fields.after[0] ?? ''} size="lead" tone="strong" />
-        {fields.after
-          .slice(1)
-          .map((value, i) =>
-            value ? (
-              <NoteField key={i} files={fields.files} source={value} size="ui" tone="muted" />
-            ) : null,
-          )}
-      </>
-    )
-  const note = detail(impact)
+  const { note } = impact
+  if (note)
+    return note.changed.length > 0 ? <NoteChanges note={note} /> : <NoteFields note={note} />
+  const described = detail(impact)
   return (
     <>
       <span dir="auto" className="font-serif text-reading text-ink-1">
         {headline(impact, '')}
       </span>
-      {note && <span className="text-ui text-ink-3">{note}</span>}
+      {described && <span className="text-ui text-ink-3">{described}</span>}
       {impact.error && <span className="text-ui text-red">{t('ask.impact.fails')}</span>}
       {impact.text && (
         <div className="mt-1 flex max-h-80 flex-col gap-2 overflow-y-auto rounded-md border border-line-soft bg-paper px-3.5 py-2.5">

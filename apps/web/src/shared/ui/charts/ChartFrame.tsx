@@ -18,7 +18,7 @@ export function ChartFrame({
 }) {
   return (
     <ChartContainer
-      config={{ value: { label: '', color } }}
+      config={{ value: { color } }}
       className={cn(
         'aspect-auto',
         width === undefined ? 'w-full' : 'shrink-0',

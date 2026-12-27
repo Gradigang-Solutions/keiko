@@ -10,7 +10,7 @@ import type { ItemImpact } from '../../../lib/types'
 import { useToggle } from '../../../hooks/useProposal'
 import { NoteChanges } from '../items/NoteChanges'
 import { NoteEdit } from '../items/NoteEdit'
-import { NoteField } from '../items/NoteField'
+import { NoteFields } from '../items/NoteFields'
 
 export function DeckNote({
   proposal,
@@ -26,7 +26,6 @@ export function DeckNote({
   const [editing, setEditing] = useState(false)
   const pending = proposal.status === 'pending'
   const rejected = item.status === 'rejected'
-  const fields = impact.note?.after ?? []
   const tags = ((item.params as { tags?: unknown }).tags ?? []) as string[]
   if (editing)
     return (
@@ -44,31 +43,12 @@ export function DeckNote({
         className="mt-1"
       />
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1', rejected && 'opacity-50')}>
-        {impact.note && impact.note.changed.length > 0 ? (
-          <NoteChanges note={impact.note} />
-        ) : (
-          <>
-            <NoteField
-              files={impact.note?.files}
-              source={fields[0] ?? ''}
-              size="lead"
-              tone="strong"
-            />
-            {fields
-              .slice(1)
-              .map((value, i) =>
-                value ? (
-                  <NoteField
-                    key={i}
-                    files={impact.note?.files}
-                    source={value}
-                    size="ui"
-                    tone="muted"
-                  />
-                ) : null,
-              )}
-          </>
-        )}
+        {impact.note &&
+          (impact.note.changed.length > 0 ? (
+            <NoteChanges note={impact.note} />
+          ) : (
+            <NoteFields note={impact.note} />
+          ))}
         {impact.error && <span className="text-ui text-red">{t('ask.impact.fails')}</span>}
         {tags.length > 0 && (
           <span dir="ltr" className="self-start font-mono text-caption text-ink-4">

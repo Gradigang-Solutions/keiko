@@ -118,8 +118,7 @@ export function libraryFileService(
       const file = picked.get(blobId)
       if (!file)
         throw new LibraryFileError('The library file isn’t on this device anymore: pick it again')
-      const opened = await openLibraryFile(blobSource(file))
-      const pool = await opfsFiles()
+      const [opened, pool] = await Promise.all([openLibraryFile(blobSource(file)), opfsFiles()])
       const path = `/library-import-${crypto.randomUUID()}.sqlite`
       await pool.reserve(2)
       let rows: SyncRow[]

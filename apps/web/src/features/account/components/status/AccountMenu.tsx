@@ -15,6 +15,7 @@ import { Meter } from '@/shared/ui/figures/Meter'
 import { Avatar } from '../Avatar'
 import { MenuIcon } from './MenuIcon'
 import { MenuNotice, type MenuMessage } from './MenuNotice'
+import { UpdateNotice } from './UpdateNotice'
 import type { StatusShown, StatusVariant } from './StatusTrigger'
 
 export interface MenuAction {
@@ -27,6 +28,7 @@ export function AccountMenu({
   variant,
   shown,
   version,
+  update,
   network,
   primary,
   others,
@@ -35,6 +37,7 @@ export function AccountMenu({
   variant: StatusVariant
   shown: StatusShown
   version: MenuMessage | null
+  update: string | null
   network: MenuMessage | null
   primary: MenuAction
   others: Library[]
@@ -43,6 +46,7 @@ export function AccountMenu({
   const t = useT()
   const device = useDevice()
   const run = useRun()
+  const outlined = shown.outline?.tone === 'warn'
   return (
     <DropdownMenuContent
       side={variant === 'sidebar' || variant === 'rail' ? 'top' : 'bottom'}
@@ -59,7 +63,12 @@ export function AccountMenu({
         </DropdownMenuLabel>
       )}
       {network && <MenuNotice message={network} warn />}
-      {version && <MenuNotice message={version} warn={shown.outline?.tone === 'warn'} />}
+      {version &&
+        (update ? (
+          <UpdateNotice version={update} message={version} warn={outlined} />
+        ) : (
+          <MenuNotice message={version} warn={outlined} />
+        ))}
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={primary.run}>
         <MenuIcon icon={primary.icon} />

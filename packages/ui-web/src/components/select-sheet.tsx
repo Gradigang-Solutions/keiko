@@ -65,21 +65,19 @@ export function SelectSheet({
   const [openInner, setOpenInner] = React.useState(defaultOpen)
   const [labels] = React.useState(createLabels)
   const open = openControlled ?? openInner
-  const setOpen = (next: boolean) => {
-    if (openControlled === undefined) setOpenInner(next)
-    onOpenChange?.(next)
-  }
-  const sheet: Sheet = {
-    value: controlled ?? inner,
-    choose: (next) => {
+  const value = controlled ?? inner
+  const sheet = React.useMemo<Sheet>(() => {
+    const setOpen = (next: boolean) => {
+      if (openControlled === undefined) setOpenInner(next)
+      onOpenChange?.(next)
+    }
+    const choose = (next: string) => {
       if (controlled === undefined) setInner(next)
       onValueChange?.(next)
       setOpen(false)
-    },
-    open,
-    setOpen,
-    labels,
-  }
+    }
+    return { value, choose, open, setOpen, labels }
+  }, [value, open, controlled, openControlled, onValueChange, onOpenChange, labels])
   return <SheetContext value={sheet}>{children}</SheetContext>
 }
 

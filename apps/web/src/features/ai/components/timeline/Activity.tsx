@@ -8,9 +8,9 @@ import { Shimmer } from '@/shared/ui/feedback/Shimmer'
 import { metaLine } from '@/shared/lib/metaLine'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { ActivityRow } from './ActivityRow'
-import { tallyOf, type Piece } from '../../lib/answerPieces'
+import { tallyOf, type ShownPiece } from '../../lib/answerPieces'
 
-export function Activity({ pieces, working }: { pieces: readonly Piece[]; working: boolean }) {
+export function Activity({ pieces, working }: { pieces: readonly ShownPiece[]; working: boolean }) {
   const t = useT()
   const tally = tallyOf(pieces)
   const summary = metaLine([
@@ -32,9 +32,9 @@ export function Activity({ pieces, working }: { pieces: readonly Piece[]; workin
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="mt-2 flex flex-col gap-2 border-s-2 border-line ps-3">
-          {pieces.map((piece, i) =>
+          {pieces.map((piece) =>
             piece.kind === 'thinking' || piece.kind === 'search' || piece.kind === 'tool' ? (
-              <ActivityRow key={piece.kind === 'tool' ? piece.tool.id : i} piece={piece} />
+              <ActivityRow key={piece.id} piece={piece} />
             ) : null,
           )}
         </div>

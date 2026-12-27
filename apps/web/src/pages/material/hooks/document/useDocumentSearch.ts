@@ -2,7 +2,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useBack } from '@/shared/hooks/screen/useBack'
 import { useUiAction } from '@/shared/hooks/device/useUiAction'
-import { pageText, textItems } from '@/features/material'
+import { pageTexts } from '@/features/material'
 
 interface Match {
   page: number
@@ -46,14 +46,9 @@ export function useDocumentSearch(
   useEffect(() => {
     if (!searching || texts || !pdf) return
     let live = true
-    void (async () => {
-      const all: string[] = []
-      for (let n = 1; n <= pdf.numPages; n++) {
-        const content = await (await pdf.getPage(n)).getTextContent()
-        all.push(pageText(textItems(content)))
-      }
+    void pageTexts(pdf).then((all) => {
       if (live) loaded(all)
-    })()
+    })
     return () => {
       live = false
     }

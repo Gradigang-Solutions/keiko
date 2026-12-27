@@ -75,9 +75,10 @@ function useRecentImports() {
   ]
   // One started elsewhere resumes there.
   const here = useAsync(async () => {
-    const found = new Set<string>()
-    for (const row of imports ?? []) if (await files.blobs.has(row.blobId)) found.add(row.blobId)
-    return found
+    const found = await Promise.all(
+      (imports ?? []).map(async ({ blobId }) => ((await files.blobs.has(blobId)) ? [blobId] : [])),
+    )
+    return new Set(found.flat())
   }, [JSON.stringify((imports ?? []).map((row) => row.blobId))])
   return { imports, here }
 }

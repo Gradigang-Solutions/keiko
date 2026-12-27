@@ -1,5 +1,5 @@
 import { ChartTooltip } from '@keiko/ui-web/components/chart'
-import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, LabelList, XAxis, YAxis } from 'recharts'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { axisTick } from './axisTick'
 import { ChartFrame } from './ChartFrame'
@@ -8,7 +8,6 @@ import { PointTooltip, type ChartPoint } from './PointTooltip'
 export function BarSeries({
   points,
   color,
-  colors,
   height = 140,
   ticks = 'some',
   values = false,
@@ -16,7 +15,6 @@ export function BarSeries({
 }: {
   points: readonly ChartPoint[]
   color: string
-  colors?: readonly string[]
   height?: number | 'fill'
   ticks?: 'some' | 'all' | 'none'
   values?: boolean
@@ -45,9 +43,6 @@ export function BarSeries({
           minPointSize={minHeight}
           isAnimationActive={false}
         >
-          {colors?.map((fill, i) => (
-            <Cell key={i} fill={fill} />
-          ))}
           {values && (
             <LabelList
               dataKey="value"

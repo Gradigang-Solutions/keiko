@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDevice } from '../device/useDevice'
 import { typedBlob } from '@/shared/lib/typedBlob'
 
@@ -9,7 +9,6 @@ const listeners = new Set<() => void>()
 export interface Media {
   resolve: (name: string) => string | null
   version: number
-  own?: Readonly<Record<string, string>>
 }
 
 // Unknown names are looked up after the render, and the faces render again once they're known; a
@@ -47,15 +46,17 @@ export function useMedia(own: Readonly<Record<string, string>> = NONE): Media {
       if (found.includes(true)) for (const listener of listeners) listener()
     })
   })
-  return {
-    resolve: (name) => {
-      const hash = Object.hasOwn(own, name) ? own[name]! : null
-      const key = `${hash ?? ''}/${name}`
-      const url = urls.get(key)
-      if (!url) asked.set(key, hash)
-      return url ?? null
-    },
-    version,
-    own,
-  }
+  return useMemo(
+    () => ({
+      resolve: (name) => {
+        const hash = Object.hasOwn(own, name) ? own[name]! : null
+        const key = `${hash ?? ''}/${name}`
+        const url = urls.get(key)
+        if (!url) asked.set(key, hash)
+        return url ?? null
+      },
+      version,
+    }),
+    [own, asked, version],
+  )
 }

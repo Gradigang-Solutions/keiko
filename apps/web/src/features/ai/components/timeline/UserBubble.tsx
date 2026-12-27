@@ -1,4 +1,4 @@
-import type { ChatEntry } from '@keiko/commands'
+import { contextKey, type ChatEntry } from '@keiko/commands'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { ContextChip } from '../ContextChip'
 import { UserCharts } from './UserCharts'
@@ -17,8 +17,8 @@ export function UserBubble({ entry }: { entry: UserEntry }) {
     <div className="flex flex-col items-end gap-1.5">
       {carried.length > 0 && (
         <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5">
-          {carried.map((item, i) => (
-            <ContextChip key={i} item={item} />
+          {carried.map((item) => (
+            <ContextChip key={contextKey(item)} item={item} />
           ))}
         </div>
       )}

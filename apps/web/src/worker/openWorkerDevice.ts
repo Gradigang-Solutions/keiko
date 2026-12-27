@@ -24,7 +24,7 @@ const now = () => Date.now()
 export async function openWorkerDevice() {
   const registry = openRegistry(await openOpfsSqlite('/registry.sqlite'))
   const { deviceId, open: library } = registry
-  for (const libraryId of registry.removing) await deleteLibrary(registry, libraryId)
+  await Promise.all(registry.removing.map((libraryId) => deleteLibrary(registry, libraryId)))
   const names = libraryDatabases(library)
   const store = openSqliteStore(await openOpfsSqlite(names.store))
   const { lastHlc, undoHistory } = await prepareStore(store, {

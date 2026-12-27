@@ -70,10 +70,16 @@ export function ReviewCard({
           <div className="mt-auto flex gap-2 pt-6">
             <FlagMenu cardId={cardId} />
           </div>
+        ) : phone ? (
+          <button
+            type="button"
+            className="mt-auto pt-6 text-center text-ui text-ink-4"
+            onClick={onReveal}
+          >
+            {t('review.tapToReveal')}
+          </button>
         ) : (
-          <p className="mt-auto pt-6 text-center text-ui text-ink-4">
-            {t(phone ? 'review.tapToReveal' : 'review.hint')}
-          </p>
+          <p className="mt-auto pt-6 text-center text-ui text-ink-4">{t('review.hint')}</p>
         )}
       </CardPaper>
     </div>

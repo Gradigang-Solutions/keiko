@@ -18,22 +18,22 @@ export function Pieces({ pieces, working }: { pieces: readonly Piece[]; working:
   const lastShown = end?.kind === 'piece' ? end.piece : null
   return (
     <>
-      {shown.map((item, i) => {
-        const last = i === shown.length - 1
+      {shown.map((item) => {
+        const last = item === end
         if (item.kind === 'activity')
-          return <Activity key={i} pieces={item.pieces} working={working && last} />
+          return <Activity key={item.id} pieces={item.pieces} working={working && last} />
         const { piece } = item
         switch (piece.kind) {
           case 'thinking':
-            return <Thinking key={i} piece={piece} />
+            return <Thinking key={piece.id} piece={piece} />
           case 'text':
-            return <MarkdownView key={i} source={piece.text} />
+            return <MarkdownView key={piece.id} source={piece.text} />
           case 'tool':
-            return <ActivityRow key={piece.tool.id} piece={piece} />
+            return <ActivityRow key={piece.id} piece={piece} />
           case 'search':
-            return <ActivityRow key={i} piece={piece} />
+            return <ActivityRow key={piece.id} piece={piece} />
           case 'sources':
-            return <Sources key={i} sources={piece.sources} />
+            return <Sources key={piece.id} sources={piece.sources} />
         }
       })}
       {working &&
