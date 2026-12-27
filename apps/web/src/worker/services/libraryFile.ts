@@ -17,6 +17,7 @@ import type { WebExports } from './exports'
 
 const KEPT_VERSIONS = 3
 const VERSIONS = 'deviceBackups'
+const BATCH_BYTES = 8 * 1024 * 1024
 
 // A string entry is a version kept before reasons were.
 async function listed(store: SqliteStore): Promise<LibraryVersion[]> {
@@ -135,13 +136,25 @@ export function libraryFileService(
       return {
         rows,
         async keepFiles() {
-          // Stored by its hash, which must be its name: a damaged one stops it (the files kept before it
-          // are whole, and nothing refers to them).
-          for (const id of opened.files) {
-            if ((await files.putBytes((await opened.file(id)) as Uint8Array<ArrayBuffer>)) !== id) {
+          let batch: { id: string; bytes: Uint8Array<ArrayBuffer> }[] = []
+          let size = 0
+          // Stored by its hash, which must be its name: a damaged one stops it (nothing refers to the
+          // files kept by then).
+          const keepBatch = async () => {
+            const hashes = await files.putMany(batch.map(({ bytes }) => bytes))
+            if (batch.some(({ id }, i) => hashes[i] !== id)) {
               throw new LibraryFileError('A file in this library is damaged')
             }
+            batch = []
+            size = 0
           }
+          for (const id of opened.files) {
+            const bytes = (await opened.file(id)) as Uint8Array<ArrayBuffer>
+            batch.push({ id, bytes })
+            size += bytes.length
+            if (size >= BATCH_BYTES) await keepBatch()
+          }
+          await keepBatch()
         },
       }
     },
