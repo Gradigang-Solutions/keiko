@@ -1,8 +1,12 @@
+import type { QueryMap } from '@keiko/commands'
 import { useEffect, useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { useQueries } from '@/shared/hooks/read/useQueries'
 import type { SyncController } from '@/shared/lib/sync/controller'
 import { useSyncView } from '@/shared/hooks/sync/useSyncView'
+import type { SyncView } from '@/shared/lib/sync/view'
+
+type ServerAnswer = 'data' | 'empty' | 'unknown'
 
 /**
  * A signed-in library that never synced asks the server first: an account with data waits for its
@@ -26,44 +30,50 @@ export function useNeedsOnboarding(
   const owner = library.accountId ?? userId ?? ''
   const [decidedFor, setDecidedFor] = useState<string | null>(null)
   const decided = decidedFor === owner
-  const setDecided = () => setDecidedFor(owner)
   const accounts = Boolean(state && (state.signedIn || owner !== ''))
   const server = useAccountHasData(
     owner,
     Boolean(state && accounts && !state.everSynced && !state.setUp),
   )
   if (!state) return undefined
-  if (state.setUp) {
-    if (!decided) setDecided()
-    return false
-  }
-  if (decided) return true
-  const accountComing = !state.signedIn && library.accountId !== null && !state.resumed
-  if (accountComing) return 'wait'
-  if (accounts && !state.everSynced) {
-    if (server === undefined) return 'wait'
-    if (server === 'data') {
-      // The account's library is coming: never the first-run step for it.
-      const stuck = sync.state === 'offline' || sync.state === 'failed' || sync.state === 'blocked'
-      if (!stuck && (state.autoSync || sync.state === 'syncing')) return 'wait'
-      return false
-    }
-  }
-  setDecided()
-  return true
+  const attached = library.accountId !== null
+  const needed =
+    decided && !state.setUp ? true : firstRun({ state, sync, server, accounts, attached })
+  if (!decided && (state.setUp || needed === true)) setDecidedFor(owner)
+  return needed
 }
 
-function useAccountHasData(
-  owner: string,
-  asked: boolean,
-): 'data' | 'empty' | 'unknown' | undefined {
+function firstRun({
+  state,
+  sync,
+  server,
+  accounts,
+  attached,
+}: {
+  state: QueryMap['onboarding.state.get']['result'] & { resumed: boolean }
+  sync: SyncView
+  server: ServerAnswer | undefined
+  accounts: boolean
+  attached: boolean
+}): boolean | 'wait' {
+  if (state.setUp) return false
+  if (!state.signedIn && attached && !state.resumed) return 'wait'
+  if (!accounts || state.everSynced) return true
+  if (server === undefined) return 'wait'
+  if (server !== 'data') return true
+  // The account's library is coming: never the first-run step for it.
+  const stuck = sync.state === 'offline' || sync.state === 'failed' || sync.state === 'blocked'
+  return !stuck && (state.autoSync || sync.state === 'syncing') ? 'wait' : false
+}
+
+function useAccountHasData(owner: string, asked: boolean): ServerAnswer | undefined {
   const device = useDevice()
-  const [answer, setAnswer] = useState<{ owner: string; value: 'data' | 'empty' | 'unknown' }>()
+  const [answer, setAnswer] = useState<{ owner: string; value: ServerAnswer }>()
   const known = answer?.owner === owner ? answer.value : undefined
   useEffect(() => {
     if (!asked || known !== undefined) return
     let live = true
-    const answered = (value: 'data' | 'empty' | 'unknown') => live && setAnswer({ owner, value })
+    const answered = (value: ServerAnswer) => live && setAnswer({ owner, value })
     device
       .serverStatus()
       .then((status) => answered(status.head > 0 ? 'data' : 'empty'))

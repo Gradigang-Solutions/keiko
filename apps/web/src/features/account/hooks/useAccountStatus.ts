@@ -19,6 +19,8 @@ import { useAccount } from './useAccount'
 import { useOpenLibrary } from './useOpenLibrary'
 import { useVersionMessage } from './useVersionMessage'
 
+type Notice = ReturnType<typeof versionNotice>
+
 export function useAccountStatus(signIn: () => void): {
   shown: StatusShown
   version: MenuMessage | null
@@ -27,52 +29,84 @@ export function useAccountStatus(signIn: () => void): {
   primary: MenuAction
   signedIn: boolean
 } {
-  const t = useT()
-  const format = useFormat()
   const sync = useSync()
   const view = useSyncView(sync)
-  const since = useSince(view.lastSyncedAt)
   const notice = versionNotice(view, useSyncExternalStore(onVersionSeen, seenVersion))
   const messageOf = useVersionMessage()
   const version = notice && messageOf(notice)
-  const refused = notice !== null && notice.kind !== 'update'
+  const { signedIn } = useAccount()
+  const shown = useShown(view, notice, version)
+  const primary = usePrimaryAction(view, signedIn, signIn)
+  const network = useNetworkMessage(signedIn && view.state === 'offline' ? view.localNetwork : null)
+  const update = notice?.kind === 'update' ? notice.version : null
+  return { shown, version, network, update, primary, signedIn }
+}
+
+function useShown(view: SyncView, notice: Notice, version: MenuMessage | null): StatusShown {
+  const t = useT()
+  const format = useFormat()
   const { account, signedIn } = useAccount()
+  const refused = notice !== null && notice.kind !== 'update'
   const library = useOpenLibrary()
-  const current: typeof view =
-    view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view
-  const signedOutLine =
-    account?.offline && library.accountId === null ? t('sync.thisDeviceOnly') : t('sync.signedOut')
+  const current = shownView(view)
+  const lines = useStatusLines(current)
   const share = signedIn ? syncShare(current) : null
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
-  const unseen = notice?.kind === 'update' && notice.unseen && !warn
-  const shown: StatusShown = {
+  return {
     name: account?.name || libraryLabel(library, t('library.unnamed')),
     image: account?.image ?? library.profile?.image,
-    line: signedIn ? statusLine(current, since, t, format.number) : signedOutLine,
-    label: signedIn ? statusLabel(current, since, t) : signedOutLine,
+    ...lines,
     percent: share === null ? null : format.percent(share),
     reason: refused ? null : view.reason,
     warn,
     busy: signedIn && (view.state === 'syncing' || view.watching || view.media !== null),
     share,
-    outline:
-      version && (refused || unseen)
-        ? { tone: refused ? 'warn' : 'update', meaning: version.title }
-        : null,
+    outline: outlineOf(notice, version, warn),
   }
-  const primary: MenuAction =
-    !signedIn || view.expired
-      ? { label: t(view.expired ? 'sync.signInAgain' : 'sync.signedOut'), icon: LogIn, run: signIn }
-      : view.phase === 'replaced'
-        ? {
-            label: t('sync.replaced'),
-            icon: TriangleAlert,
-            run: () => sync.show({ kind: 'replaced', count: view.pending }),
-          }
-        : { label: t('sync.now'), icon: RefreshCw, run: () => void sync.syncNow({ asked: true }) }
-  const network = useNetworkMessage(signedIn && view.state === 'offline' ? view.localNetwork : null)
-  const update = notice?.kind === 'update' ? notice.version : null
-  return { shown, version, network, update, primary, signedIn }
+}
+
+const shownView = (view: SyncView): SyncView =>
+  view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view
+
+function useStatusLines(view: SyncView): Pick<StatusShown, 'line' | 'label'> {
+  const t = useT()
+  const format = useFormat()
+  const since = useSince(view.lastSyncedAt)
+  const { account, signedIn } = useAccount()
+  const library = useOpenLibrary()
+  if (signedIn)
+    return { line: statusLine(view, since, t, format.number), label: statusLabel(view, since, t) }
+  const local = account?.offline && library.accountId === null
+  const line = t(local ? 'sync.thisDeviceOnly' : 'sync.signedOut')
+  return { line, label: line }
+}
+
+function outlineOf(
+  notice: Notice,
+  version: MenuMessage | null,
+  warn: boolean,
+): StatusShown['outline'] {
+  if (!notice || !version) return null
+  if (notice.kind !== 'update') return { tone: 'warn', meaning: version.title }
+  return notice.unseen && !warn ? { tone: 'update', meaning: version.title } : null
+}
+
+function usePrimaryAction(view: SyncView, signedIn: boolean, signIn: () => void): MenuAction {
+  const t = useT()
+  const sync = useSync()
+  if (!signedIn || view.expired)
+    return {
+      label: t(view.expired ? 'sync.signInAgain' : 'sync.signedOut'),
+      icon: LogIn,
+      run: signIn,
+    }
+  if (view.phase === 'replaced')
+    return {
+      label: t('sync.replaced'),
+      icon: TriangleAlert,
+      run: () => sync.show({ kind: 'replaced', count: view.pending }),
+    }
+  return { label: t('sync.now'), icon: RefreshCw, run: () => void sync.syncNow({ asked: true }) }
 }
 
 function useNetworkMessage(closed: SyncView['localNetwork']): MenuMessage | null {

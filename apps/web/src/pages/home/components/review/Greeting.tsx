@@ -26,28 +26,26 @@ export function Greeting() {
   if (!read || !today || !decks) return <Pending height={86} />
   const empty = decks.every((deck) => deck.total === 0)
   const due = decks.filter((deck) => (deck.today?.total ?? 0) > 0).length
-  const hour = new Date().getHours()
-  const time = hour < 5 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
   const name = read.name || library.profile?.name || 'none'
-  const lead = empty
-    ? t('home.emptyLead')
-    : queue
-      ? queue.total > 0
-        ? t('home.summary', { reviews: queue.total, decks: due, minutes: queue.estimatedMinutes })
-        : t('home.summaryNothing')
-      : null
+  const lead = () => {
+    if (empty) return t('home.emptyLead')
+    if (!queue) return null
+    if (queue.total === 0) return t('home.summaryNothing')
+    return t('home.summary', { reviews: queue.total, decks: due, minutes: queue.estimatedMinutes })
+  }
   return (
     <PageHeader
       size={phone ? 'compact' : 'page'}
       overline={format.day(today.day, { weekday: 'short', day: 'numeric', month: 'long' })}
-      title={
-        empty
-          ? t('home.welcome', { name })
-          : time === 'night'
-            ? t('home.greetingNight', { name })
-            : t('home.greeting', { time, name })
-      }
-      lead={lead}
+      title={empty ? t('home.welcome', { name }) : greeting(t, name)}
+      lead={lead()}
     />
   )
+}
+
+function greeting(t: ReturnType<typeof useT>, name: string) {
+  const hour = new Date().getHours()
+  if (hour < 5) return t('home.greetingNight', { name })
+  const time = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'
+  return t('home.greeting', { time, name })
 }

@@ -21,44 +21,12 @@ export function RecentRetention() {
   const phone = usePhone()
   const recent = useQuery('stats.retention.recent.get', undefined, [useMinute()], true)
   if (!recent) return <Pending height={84} framed />
-  const { current, previous } = recent
-  const digits = phone ? 0 : 1
-  const change =
-    current !== null && previous !== null
-      ? Number(((current - previous) * 100).toFixed(digits))
-      : null
   const rolling = recent.trend.map(({ day, retention: value }) => {
     const label = format.day(day, { day: 'numeric', month: 'short' })
     return { label, value, tooltip: `${label}: ${value === null ? '–' : format.percent(value, 1)}` }
   })
   const hasTrend = rolling.filter((point) => point.value !== null).length > 1
-  const figure =
-    current === null ? (
-      <BigNumber
-        size={phone ? 'page' : 'figure'}
-        value={
-          <span className="text-ui font-normal tracking-normal text-ink-4">
-            {t('home.retentionEmpty')}
-          </span>
-        }
-      />
-    ) : (
-      <BigNumber
-        size={phone ? 'page' : 'figure'}
-        value={format.percent(current, digits)}
-        unit={
-          change !== null && (
-            <span
-              title={t('home.retentionChange')}
-              className={cn('font-mono text-meta', change < 0 ? 'text-red' : 'text-green')}
-            >
-              {change >= 0 ? '+' : '−'}
-              {format.number(Math.abs(change))}
-            </span>
-          )
-        }
-      />
-    )
+  const figure = <RetentionFigure current={recent.current} previous={recent.previous} />
   if (phone) {
     return (
       <Panel as="button" pad="normal" onClick={() => run('nav.stats.open')}>
@@ -96,6 +64,49 @@ export function RecentRetention() {
         <TrendSkeleton className="h-8 w-35 shrink-0" />
       )}
     </Panel>
+  )
+}
+
+function RetentionFigure({
+  current,
+  previous,
+}: {
+  current: number | null
+  previous: number | null
+}) {
+  const t = useT()
+  const format = useFormat()
+  const phone = usePhone()
+  const size = phone ? 'page' : 'figure'
+  const digits = phone ? 0 : 1
+  if (current === null)
+    return (
+      <BigNumber
+        size={size}
+        value={
+          <span className="text-ui font-normal tracking-normal text-ink-4">
+            {t('home.retentionEmpty')}
+          </span>
+        }
+      />
+    )
+  const change = previous === null ? null : Number(((current - previous) * 100).toFixed(digits))
+  return (
+    <BigNumber
+      size={size}
+      value={format.percent(current, digits)}
+      unit={
+        change !== null && (
+          <span
+            title={t('home.retentionChange')}
+            className={cn('font-mono text-meta', change < 0 ? 'text-red' : 'text-green')}
+          >
+            {change >= 0 ? '+' : '−'}
+            {format.number(Math.abs(change))}
+          </span>
+        )
+      }
+    />
   )
 }
 

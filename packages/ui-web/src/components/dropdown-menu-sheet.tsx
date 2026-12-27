@@ -214,7 +214,8 @@ export function MenuSheetRadioGroup({
   onValueChange?: ((value: string) => void) | undefined
   children?: React.ReactNode
 }) {
-  return <RadioContext value={{ value, onValueChange }}>{children}</RadioContext>
+  const group = React.useMemo(() => ({ value, onValueChange }), [value, onValueChange])
+  return <RadioContext value={group}>{children}</RadioContext>
 }
 
 export function MenuSheetRadioItem({ value, ...props }: ItemProps & { value: string }) {

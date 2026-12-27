@@ -1,21 +1,19 @@
-import { DEFAULT_DECK_COLOR, DEFAULT_NEW_PER_DAY, type DeckColor } from '@keiko/core'
+import { DEFAULT_DECK_COLOR, type DeckColor } from '@keiko/core'
 import { Button } from '@keiko/ui-web/components/button'
 import { Input } from '@keiko/ui-web/components/input'
 import { useState } from 'react'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useBusy, useRun } from '@/shared/hooks/device/useRun'
-import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useQuery, useQueryOrNull } from '@/shared/hooks/read/useQuery'
-import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
+import { useQueryOrNull } from '@/shared/hooks/read/useQuery'
 import { DeckSelect } from '../DeckSelect'
 import { ModalFooter } from '@/shared/ui/dialogs/modal/ModalFooter'
 import { ModalForm } from '@/shared/ui/dialogs/modal/ModalForm'
-import { Notice } from '@/shared/ui/feedback/Notice'
 import { FormField } from '@/shared/ui/forms/FormField'
 import { useAiEnabled } from '@/shared/hooks/useAiEnabled'
 import { useModalReady } from '@/shared/hooks/useModalReady'
 import { DeckColorPicker } from './DeckColorPicker'
+import { InheritedSettings } from './InheritedSettings'
 import { StartChoice, type Start } from './StartChoice'
 
 export function NewDeckForm({
@@ -30,7 +28,6 @@ export function NewDeckForm({
   onStart: (start: Start) => void
 }) {
   const t = useT()
-  const format = useFormat()
   const { bus } = useDevice()
   const run = useRun()
   const [name, setName] = useState('')
@@ -38,21 +35,8 @@ export function NewDeckForm({
   const parent = useQueryOrNull('deck.get', parentId ? { deckId: parentId } : null)
   const [chosen, setChosen] = useState<DeckColor | null>(null)
   const color = chosen ?? (parentId && parent ? parent.color : DEFAULT_DECK_COLOR)
-  const presets = useQuery('preset.list', undefined)
-  const retention = useSettingValue('review.retention')
   const [busy, during] = useBusy()
   const ai = useAiEnabled()
-
-  const inherited =
-    parentId && parent
-      ? {
-          preset: presets?.find((p) => p.id === parent.presetId)?.name ?? null,
-          newPerDay: parent.effective.newPerDay,
-          retention: parent.effective.desiredRetention,
-        }
-      : retention !== undefined
-        ? { preset: null, newPerDay: DEFAULT_NEW_PER_DAY, retention }
-        : null
 
   const ready = Boolean(name.trim()) && !busy
   useModalReady(ready)
@@ -111,17 +95,7 @@ export function NewDeckForm({
           <StartChoice value={building ? 'ai' : 'empty'} onChange={onStart} />
         </FormField>
       )}
-      {inherited && (
-        <FormField label={t('newDeck.settings')}>
-          <Notice>
-            {t(parentId ? 'newDeck.inheritsParent' : 'newDeck.inheritsReview', {
-              preset: inherited.preset ?? t('deck.noPreset'),
-              newPerDay: format.number(inherited.newPerDay),
-              retention: format.percent(inherited.retention),
-            })}
-          </Notice>
-        </FormField>
-      )}
+      <InheritedSettings parent={parentId ? parent : null} />
       <ModalFooter note={t('newDeck.later')} onCancel={onClose}>
         <Button type="submit" disabled={!name.trim() || busy}>
           {t(building ? 'newDeck.build' : 'newDeck.create')}

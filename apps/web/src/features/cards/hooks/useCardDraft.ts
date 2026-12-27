@@ -50,6 +50,7 @@ export function useCardDraft(cardId: string) {
   const current = draft?.cardId === cardId ? draft : saved
   const dirty = Boolean(draft && saved && draft.cardId === cardId && !sameDraft(draft, saved))
   useOpenWork(dirty)
+  if (saved && draft?.cardId === cardId && !dirty) setDraft(null)
 
   const save = async (edit: Draft, base: Draft) => {
     const fields = editedFields(edit, base)
@@ -68,9 +69,6 @@ export function useCardDraft(cardId: string) {
   useEffect(() => {
     pending.current = pendingNow
   })
-  useEffect(() => {
-    if (draft && saved && draft.cardId === cardId && sameDraft(draft, saved)) setDraft(null)
-  }, [draft, saved, cardId])
   useEffect(
     () => () => {
       const left = pending.current

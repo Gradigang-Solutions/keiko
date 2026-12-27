@@ -25,9 +25,10 @@ const PressContext = React.createContext<(() => void) | null>(null)
 function ContextMenu({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
   const phone = usePhone()
   const [open, setOpen] = React.useState(false)
+  const press = React.useCallback(() => setOpen(true), [])
   if (phone)
     return (
-      <PressContext value={() => setOpen(true)}>
+      <PressContext value={press}>
         <MenuSheet
           open={open}
           onOpenChange={(next) => {

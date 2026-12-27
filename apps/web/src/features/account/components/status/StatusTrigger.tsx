@@ -29,18 +29,11 @@ export function StatusTrigger({
   shown,
   ...props
 }: { variant: StatusVariant; shown: StatusShown } & ComponentProps<'button'>) {
-  const { name, image, line, label, percent, reason, warn, busy, share, outline } = shown
+  const { name, image, line, reason, warn, busy, outline } = shown
   const meaning = outline && outline.meaning !== line ? outline.meaning : null
   const spoken = [name, line, meaning].filter(Boolean).join(' · ')
   const ring = outline && cn('rounded-full outline-2 outline-offset-2', outlines[outline.tone])
-  const dot =
-    outline?.tone === 'warn' ? null : warn ? (
-      <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface bg-amber" />
-    ) : (
-      busy && (
-        <span className="absolute -end-0.5 -top-0.5 size-2 animate-pulse rounded-full border border-surface bg-brand" />
-      )
-    )
+  const dot = outline?.tone !== 'warn' && <StatusDot warn={warn} busy={busy} />
   if (variant === 'avatar')
     return (
       <button
@@ -77,26 +70,52 @@ export function StatusTrigger({
           {variant === 'rail' && dot}
         </span>
       </span>
-      <span
-        className={cn(
-          'flex min-w-0 flex-1 flex-col leading-tight',
-          variant === 'rail' && 'invisible w-0 flex-none overflow-hidden',
-        )}
-      >
-        <span dir="auto" className="truncate text-ui font-medium">
-          {name}
-        </span>
-        <span className={cn('flex gap-1.5 text-caption', warn ? 'text-amber' : 'text-ink-4')}>
-          <span className="min-w-0 truncate">{variant === 'row' ? line : label}</span>
-          {variant !== 'row' && percent && (
-            <span className="ms-auto shrink-0 tabular-nums">{percent}</span>
-          )}
-        </span>
-        {meaning && <span className="sr-only">{meaning}</span>}
-        {share !== null && (
-          <Meter value={share} fill="bg-brand" height="hairline" round="full" className="mt-1" />
+      <StatusText variant={variant} shown={shown} meaning={meaning} />
+    </button>
+  )
+}
+
+function StatusDot({ warn, busy }: { warn: boolean; busy: boolean }) {
+  if (!warn && !busy) return null
+  return (
+    <span
+      className={cn(
+        'absolute -end-0.5 -top-0.5 size-2 rounded-full border border-surface',
+        warn ? 'bg-amber' : 'animate-pulse bg-brand',
+      )}
+    />
+  )
+}
+
+function StatusText({
+  variant,
+  shown: { name, line, label, percent, warn, share },
+  meaning,
+}: {
+  variant: StatusVariant
+  shown: StatusShown
+  meaning: string | null
+}) {
+  return (
+    <span
+      className={cn(
+        'flex min-w-0 flex-1 flex-col leading-tight',
+        variant === 'rail' && 'invisible w-0 flex-none overflow-hidden',
+      )}
+    >
+      <span dir="auto" className="truncate text-ui font-medium">
+        {name}
+      </span>
+      <span className={cn('flex gap-1.5 text-caption', warn ? 'text-amber' : 'text-ink-4')}>
+        <span className="min-w-0 truncate">{variant === 'row' ? line : label}</span>
+        {variant !== 'row' && percent && (
+          <span className="ms-auto shrink-0 tabular-nums">{percent}</span>
         )}
       </span>
-    </button>
+      {meaning && <span className="sr-only">{meaning}</span>}
+      {share !== null && (
+        <Meter value={share} fill="bg-brand" height="hairline" round="full" className="mt-1" />
+      )}
+    </span>
   )
 }

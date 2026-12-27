@@ -41,7 +41,13 @@ export function useCardPreview(): { state: PreviewState; cut: ReadonlyMap<string
   }, [])
   useEffect(() => {
     if (state.step === 'loading') return
-    void Promise.race([drawn(), after(DRAWN_MS)]).then(() => setCut(cutOff()))
+    let live = true
+    void Promise.race([drawn(), after(DRAWN_MS)]).then(() => {
+      if (live) setCut(cutOff())
+    })
+    return () => {
+      live = false
+    }
   }, [state])
   useEffect(() => {
     if (cut && state.step !== 'loading') document.body.dataset['ready'] = state.step

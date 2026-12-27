@@ -4,7 +4,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { useRunAndClose } from '@/shared/hooks/device/useRun'
@@ -20,12 +20,11 @@ export function PendingChanges() {
   useUiAction('pendingChanges.open', () => setOpen(true))
   const data = usePendingProposals(open)
   // Closes once the last waiting change is dealt with; opened with nothing waiting, it stays.
-  const hadChanges = useRef(false)
-  useEffect(() => {
-    if (!open) hadChanges.current = false
-    else if (data && data.length > 0) hadChanges.current = true
-    else if (data?.length === 0 && hadChanges.current) setOpen(false)
-  }, [open, data])
+  const [hadChanges, setHadChanges] = useState(false)
+  const waiting = open && data ? data.length > 0 : null
+  if (!open && hadChanges) setHadChanges(false)
+  if (waiting && !hadChanges) setHadChanges(true)
+  if (waiting === false && hadChanges) setOpen(false)
   const go = useRunAndClose(() => setOpen(false))
   return (
     <Dialog open={open} onOpenChange={setOpen}>

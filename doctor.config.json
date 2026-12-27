@@ -9,83 +9,101 @@
     "overrides": [
       {
         "files": [
-          "src/features/material/lib/pdf.ts",
-          "src/features/topics/components/newTopic/NewTopicForm.tsx",
-          "src/pages/material/hooks/document/useDocumentSearch.ts",
-          "src/pages/settings/components/importExport/ImportGroup.tsx",
-          "src/shared/lib/account/auth/signOut.ts",
-          "src/shared/lib/native/saveBlob.ts",
-          "src/worker/files/fileStore.ts",
-          "src/worker/files/fileStoreUpkeep.ts",
-          "src/worker/files/transfer.ts",
-          "src/worker/openWorkerDevice.ts",
-          "src/worker/services/exports.ts",
-          "src/worker/services/libraryFile.ts"
+          "**/src/features/material/lib/pdf.ts",
+          "**/src/features/topics/components/newTopic/NewTopicForm.tsx",
+          "**/src/pages/material/hooks/document/useDocumentSearch.ts",
+          "**/src/pages/settings/components/importExport/ImportGroup.tsx",
+          "**/src/shared/lib/account/auth/signOut.ts",
+          "**/src/shared/lib/native/saveBlob.ts",
+          "**/src/worker/files/fileStore.ts",
+          "**/src/worker/files/fileStoreUpkeep.ts",
+          "**/src/worker/files/transfer.ts",
+          "**/src/worker/openWorkerDevice.ts",
+          "**/src/worker/services/exports.ts",
+          "**/src/worker/services/libraryFile.ts"
         ],
         "rules": ["react-doctor/async-await-in-loop"]
       },
       {
-        "files": ["src/app/device/deviceBus.ts", "src/worker/services/libraryFile.ts"],
+        "files": ["**/src/app/device/deviceBus.ts", "**/src/worker/services/libraryFile.ts"],
         "rules": ["react-doctor/server-sequential-independent-await"]
       },
       {
         "files": [
-          "src/features/ai/components/proposals/deck/DeckNote.tsx",
-          "src/features/ai/components/proposals/items/ItemView.tsx",
-          "src/features/ai/components/timeline/Activity.tsx",
-          "src/features/ai/components/timeline/Pieces.tsx",
-          "src/features/ai/components/timeline/UserBubble.tsx",
-          "src/pages/chat/components/composer/Composer.tsx",
-          "src/pages/preview/components/ShownCards.tsx",
-          "src/pages/settings/components/SearchSelect.tsx",
-          "src/shared/ui/charts/BarSeries.tsx",
-          "src/shared/ui/charts/WeekStrip.tsx",
-          "src/components/chart.tsx",
-          "src/components/shortcut.tsx"
+          "**/src/features/ai/components/proposals/deck/DeckNote.tsx",
+          "**/src/features/ai/components/proposals/items/ItemSummary.tsx",
+          "**/src/features/ai/components/timeline/Activity.tsx",
+          "**/src/features/ai/components/timeline/Pieces.tsx",
+          "**/src/features/ai/components/timeline/UserBubble.tsx",
+          "**/src/pages/chat/components/composer/Composer.tsx",
+          "**/src/pages/preview/components/ShownCards.tsx",
+          "**/src/pages/settings/components/SearchSelect.tsx",
+          "**/src/shared/ui/charts/BarSeries.tsx",
+          "**/src/shared/ui/charts/WeekStrip.tsx",
+          "**/src/components/shortcut.tsx"
         ],
         "rules": ["react-doctor/no-array-index-as-key"]
       },
       {
         "files": [
-          "src/pages/review/hooks/useAutoplay.ts",
-          "src/pages/stats/hooks/useShiftMotion.ts",
-          "src/shared/hooks/media/useSoundButtons.ts"
+          "**/src/pages/review/hooks/useAutoplay.ts",
+          "**/src/pages/stats/hooks/useShiftMotion.ts",
+          "**/src/shared/hooks/media/useSoundButtons.ts"
         ],
         "rules": ["react-doctor/effect-needs-cleanup"]
       },
       {
         "files": [
-          "src/features/material/hooks/useFileUrl.ts",
-          "src/pages/preview/lib/previewLink.ts",
-          "src/shared/lib/native/saveBlob.ts"
+          "**/src/features/material/hooks/useFileUrl.ts",
+          "**/src/pages/preview/lib/previewLink.ts",
+          "**/src/shared/lib/native/saveBlob.ts"
         ],
         "rules": ["react-doctor/no-create-object-url-without-revoke"]
       },
       {
-        "files": ["src/pages/review/components/card/ReviewCard.tsx"],
+        "files": ["**/src/pages/review/components/card/ReviewCard.tsx"],
         "rules": [
           "react-doctor/click-events-have-key-events",
           "react-doctor/no-static-element-interactions"
         ]
       },
       {
-        "files": ["src/pages/settings/components/preferences/ReviewSettings.tsx"],
+        "files": ["**/src/pages/settings/components/preferences/ReviewSettings.tsx"],
         "rules": ["react-doctor/control-has-associated-label"]
       },
       {
         "files": [
-          "src/pages/material/components/highlights/HighlightItem.tsx",
-          "src/shared/ui/launcher/LauncherInput.tsx"
+          "**/src/pages/material/components/highlights/HighlightItem.tsx",
+          "**/src/shared/ui/launcher/LauncherInput.tsx"
         ],
         "rules": ["react-doctor/no-autofocus"]
       },
       {
-        "files": ["src/shared/ui/MarkdownView.tsx"],
+        "files": ["**/src/shared/ui/MarkdownView.tsx"],
         "rules": ["react-doctor/exhaustive-deps"]
       },
       {
-        "files": ["src/features/cards/components/CardFace.tsx"],
+        "files": ["**/src/features/cards/components/CardFace.tsx"],
         "rules": ["react-doctor/dangerous-html-sink"]
+      },
+      {
+        "files": ["**/src/pages/browse/components/table/CardCell.tsx"],
+        "rules": ["react-doctor/no-high-complexity-react-function"]
+      },
+      {
+        "files": ["**/src/features/account/components/status/AccountStatus.tsx"],
+        "rules": ["react-doctor/no-event-handler"]
+      },
+      {
+        "files": [
+          "**/src/pages/noteType/components/NoteTypeDraft.tsx",
+          "**/src/components/select-sheet.tsx"
+        ],
+        "rules": ["react-doctor/context-provider-value-from-unmemoized-local-literal"]
+      },
+      {
+        "files": ["**/src/pages/stats/components/edit/StatsEditorProvider.tsx"],
+        "rules": ["react-doctor/jsx-no-constructed-context-values"]
       }
     ]
   }

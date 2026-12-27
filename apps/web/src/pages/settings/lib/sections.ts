@@ -1,22 +1,34 @@
 import { settingsSections, type SettingsSection } from '@keiko/commands'
 import type { MessageKey } from '@keiko/i18n'
 
-export const menuSections: { section: Exclude<SettingsSection, 'aiLog'>; title: MessageKey }[] = [
-  { section: 'general', title: 'settings.general' },
-  { section: 'review', title: 'settings.review' },
-  { section: 'ai', title: 'settings.ai' },
-  { section: 'appearance', title: 'settings.appearance' },
-  { section: 'noteTypes', title: 'settings.noteTypes' },
-  { section: 'shortcuts', title: 'settings.shortcuts' },
-  { section: 'sync', title: 'settings.sync' },
-  { section: 'connectedApps', title: 'settings.connectedApps' },
-  { section: 'data', title: 'settings.data' },
-]
+const titles: Record<SettingsSection, MessageKey> = {
+  general: 'settings.general',
+  review: 'settings.review',
+  ai: 'settings.ai',
+  appearance: 'settings.appearance',
+  noteTypes: 'settings.noteTypes',
+  shortcuts: 'settings.shortcuts',
+  sync: 'settings.sync',
+  connectedApps: 'settings.connectedApps',
+  data: 'settings.data',
+  aiLog: 'settings.aiLog',
+}
 
-export const sectionTitle = (section: SettingsSection): MessageKey =>
-  section === 'aiLog'
-    ? 'settings.aiLog'
-    : menuSections.find((each) => each.section === section)!.title
+const menu = [
+  'general',
+  'review',
+  'ai',
+  'appearance',
+  'noteTypes',
+  'shortcuts',
+  'sync',
+  'connectedApps',
+  'data',
+] as const satisfies readonly SettingsSection[]
+
+export const menuSections = menu.map((section) => ({ section, title: titles[section] }))
+
+export const sectionTitle = (section: SettingsSection): MessageKey => titles[section]
 
 export const sectionBack = (
   section: SettingsSection,

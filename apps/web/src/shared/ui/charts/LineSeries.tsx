@@ -1,7 +1,8 @@
 import { ChartTooltip } from '@keiko/ui-web/components/chart'
 import { Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
-import { axisTick, ChartFrame } from './ChartFrame'
+import { axisTick } from './axisTick'
+import { ChartFrame } from './ChartFrame'
 import { PointTooltip, type ChartPoint } from './PointTooltip'
 
 export function LineSeries({
