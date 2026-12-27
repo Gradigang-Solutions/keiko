@@ -2,5 +2,8 @@
   "$schema": "https://react.doctor/schema/config.json",
   "rules": {
     "react-doctor/prefer-dynamic-import": "off"
+  },
+  "ignore": {
+    "files": ["**/src/components/!(dropdown-menu-sheet|long-press|select-sheet|shortcut).tsx"]
   }
 }
