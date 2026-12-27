@@ -4,9 +4,6 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "includeEntryExports": true,
   "workspaces": {
-    ".": {
-      "entry": [".claude/hooks/react-doctor.mjs"],
-    },
     "apps/android": {
       "ignoreDependencies": ["@capacitor/android", "@capacitor/cli", "@capacitor/core"],
     },

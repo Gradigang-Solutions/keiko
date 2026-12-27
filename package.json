@@ -18,7 +18,7 @@
     "check:changesets": "node --conditions=@keiko/source scripts/check-changesets.ts",
     "check:catalog": "node --conditions=@keiko/source scripts/check-catalog.ts",
     "bench": "node --conditions=@keiko/source --max-old-space-size=12288 scripts/bench.ts",
-    "doctor": "npx react-doctor@latest"
+    "doctor": "react-doctor"
   },
   "prettier": "@keiko/config/prettier",
   "devDependencies": {

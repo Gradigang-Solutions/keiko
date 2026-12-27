@@ -22,25 +22,35 @@ import { LongPress } from './long-press'
 const PressContext = React.createContext<(() => void) | null>(null)
 
 /** On phone a long press opens the menu as a bottom sheet. */
-function ContextMenu({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
+function ContextMenu({
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
   const phone = usePhone()
   const [open, setOpen] = React.useState(false)
   const press = React.useCallback(() => setOpen(true), [])
+  const change = React.useCallback(
+    (next: boolean) => {
+      setOpen(next)
+      onOpenChange?.(next)
+    },
+    [onOpenChange],
+  )
   if (phone)
     return (
       <PressContext value={press}>
-        <MenuSheet
-          open={open}
-          onOpenChange={(next) => {
-            setOpen(next)
-            props.onOpenChange?.(next)
-          }}
-        >
+        <MenuSheet open={open} onOpenChange={change}>
           {props.children}
         </MenuSheet>
       </PressContext>
     )
-  return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
+  return (
+    <ContextMenuPrimitive.Root
+      data-slot="context-menu"
+      {...(onOpenChange && { onOpenChange })}
+      {...props}
+    />
+  )
 }
 
 function ContextMenuTrigger({

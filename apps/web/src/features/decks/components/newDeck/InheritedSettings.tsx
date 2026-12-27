@@ -17,7 +17,7 @@ export function InheritedSettings({
   const presets = useQuery('preset.list', undefined)
   const setting = useSettingValue('review.retention')
   const retention = parent?.effective.desiredRetention ?? setting
-  if (retention === undefined) return null
+  if (parent === undefined || retention === undefined) return null
   const preset = parent && presets?.find((each) => each.id === parent.presetId)?.name
   return (
     <FormField label={t('newDeck.settings')}>

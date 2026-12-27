@@ -34,22 +34,33 @@ export function useAccountStatus(signIn: () => void): {
   const notice = versionNotice(view, useSyncExternalStore(onVersionSeen, seenVersion))
   const messageOf = useVersionMessage()
   const version = notice && messageOf(notice)
-  const { signedIn } = useAccount()
-  const shown = useShown(view, notice, version)
+  const account = useAccount()
+  const { signedIn } = account
+  const shown = useShown({ view, notice, version, account })
   const primary = usePrimaryAction(view, signedIn, signIn)
   const network = useNetworkMessage(signedIn && view.state === 'offline' ? view.localNetwork : null)
   const update = notice?.kind === 'update' ? notice.version : null
   return { shown, version, network, update, primary, signedIn }
 }
 
-function useShown(view: SyncView, notice: Notice, version: MenuMessage | null): StatusShown {
+function useShown({
+  view,
+  notice,
+  version,
+  account: { account, signedIn },
+}: {
+  view: SyncView
+  notice: Notice
+  version: MenuMessage | null
+  account: ReturnType<typeof useAccount>
+}): StatusShown {
   const t = useT()
   const format = useFormat()
-  const { account, signedIn } = useAccount()
   const refused = notice !== null && notice.kind !== 'update'
   const library = useOpenLibrary()
   const current = shownView(view)
-  const lines = useStatusLines(current)
+  const local = Boolean(account?.offline) && library.accountId === null
+  const lines = useStatusLines(current, signedIn, local)
   const share = signedIn ? syncShare(current) : null
   const warn = view.state === 'blocked' || view.state === 'failed' || view.phase === 'conflicts'
   return {
@@ -68,15 +79,16 @@ function useShown(view: SyncView, notice: Notice, version: MenuMessage | null): 
 const shownView = (view: SyncView): SyncView =>
   view.state === 'signedOut' && !view.expired ? { ...view, state: 'idle' } : view
 
-function useStatusLines(view: SyncView): Pick<StatusShown, 'line' | 'label'> {
+function useStatusLines(
+  view: SyncView,
+  signedIn: boolean,
+  local: boolean,
+): Pick<StatusShown, 'line' | 'label'> {
   const t = useT()
   const format = useFormat()
   const since = useSince(view.lastSyncedAt)
-  const { account, signedIn } = useAccount()
-  const library = useOpenLibrary()
   if (signedIn)
     return { line: statusLine(view, since, t, format.number), label: statusLabel(view, since, t) }
-  const local = account?.offline && library.accountId === null
   const line = t(local ? 'sync.thisDeviceOnly' : 'sync.signedOut')
   return { line, label: line }
 }

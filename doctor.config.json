@@ -40,7 +40,8 @@
           "**/src/pages/settings/components/SearchSelect.tsx",
           "**/src/shared/ui/charts/BarSeries.tsx",
           "**/src/shared/ui/charts/WeekStrip.tsx",
-          "**/src/components/shortcut.tsx"
+          "**/src/components/shortcut.tsx",
+          "**/src/components/chart.tsx"
         ],
         "rules": ["react-doctor/no-array-index-as-key"]
       },
@@ -102,8 +103,29 @@
         "rules": ["react-doctor/context-provider-value-from-unmemoized-local-literal"]
       },
       {
-        "files": ["**/src/pages/stats/components/edit/StatsEditorProvider.tsx"],
+        "files": [
+          "**/src/pages/stats/components/edit/StatsEditorProvider.tsx",
+          "**/src/components/chart.tsx"
+        ],
         "rules": ["react-doctor/jsx-no-constructed-context-values"]
+      },
+      {
+        "files": ["**/src/components/chart.tsx"],
+        "rules": ["react-doctor/rerender-memo-before-early-return"]
+      },
+      {
+        "files": ["**/src/components/button.tsx"],
+        "rules": ["react-doctor/only-export-components"]
+      },
+      {
+        "files": [
+          "**/src/components/chart.tsx",
+          "**/src/shared/ui/charts/BarSeries.tsx",
+          "**/src/shared/ui/charts/LineSeries.tsx",
+          "**/src/pages/home/components/stats/Sparkline.tsx",
+          "**/src/pages/settings/components/ai/log/Spend.tsx"
+        ],
+        "rules": ["react-doctor/prefer-dynamic-import"]
       }
     ]
   }

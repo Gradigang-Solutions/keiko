@@ -12,6 +12,7 @@ import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
+import { composing } from '@/shared/lib/composing'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { usePhone } from '@/shared/hooks/usePhone'
 
@@ -45,7 +46,7 @@ export function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean
         onChange={(event) => setTitle(event.target.value)}
         onBlur={save}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
+          if (composing(event)) return
           if (event.key === 'Enter') save()
           if (event.key === 'Escape') {
             setTitle(chat.title)

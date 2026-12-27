@@ -1,4 +1,5 @@
 import { Input } from '@keiko/ui-web/components/input'
+import { composing } from '@/shared/lib/composing'
 import { useState } from 'react'
 
 export function ParsedInput({
@@ -37,7 +38,7 @@ export function ParsedInput({
         onChange={(event) => setText(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing) return
+          if (composing(event)) return
           if (event.key === 'Enter') commit()
           if (event.key === 'Escape') setText(value)
         }}

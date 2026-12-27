@@ -3,6 +3,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@keiko/ui-web/components
 import { cn } from '@keiko/ui-web/lib/utils'
 import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
+import { composing } from '@/shared/lib/composing'
 import { optionId } from '@/shared/lib/launcherKeys'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
@@ -90,7 +91,7 @@ export function TopicsInput({
                 setOpen(true)
               }}
               onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing) return
+                if (composing(event)) return
                 if (event.key === 'ArrowDown' && suggestions.length > 0) {
                   event.preventDefault()
                   setActive((i) => Math.min(suggestions.length - 1, i + 1))
