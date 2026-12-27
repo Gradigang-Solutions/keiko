@@ -60,7 +60,12 @@ describe('mcp', () => {
     await phone.bus.execute('deck.create', { name: 'Spanish', color: 'blue' })
     await phone.bus.execute('sync.run')
     const endpoint = createMcpEndpoint({
-      libraries: createMcpLibraries({ dir: null, server, now: phone.clock.now }),
+      libraries: createMcpLibraries({
+        dir: null,
+        server,
+        now: phone.clock.now,
+        version: '1.3.0',
+      }),
       identify: async () => ({
         account: { userId: 'user-test', name: 'Ada', email: 'ada@example.com', image: null },
         client: 'Claude',
@@ -76,6 +81,9 @@ describe('mcp', () => {
     expect(textOf(await client.callTool({ name: 'deck_list', arguments: {} }))).toContain('Spanish')
     expect(textOf(await client.callTool({ name: 'account_get', arguments: {} }))).toContain(
       'ada@example.com',
+    )
+    expect(textOf(await client.callTool({ name: 'app_version_get', arguments: {} }))).toContain(
+      '1.3.0',
     )
 
     const deck = textOf(

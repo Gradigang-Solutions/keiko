@@ -150,6 +150,7 @@ Notes:
 | `search.results.get` | Global search | ai: run |
 | `command.list` | Commands | ai: run |
 | `settings.get` | Settings | ai: run |
+| `app.version.get` | The versions of Keiko running | ai: run |
 | `app.history.list` | Undo history: the steps Undo and Redo reach, with when each was made and what it changed | ai: never |
 | `device.list` | Devices | ai: never |
 | `device.pushKey.get` | Notification key | ai: never |

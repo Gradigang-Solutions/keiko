@@ -29,6 +29,7 @@ export interface Services {
   anki?: AnkiService
   libraryFiles?: LibraryFileService
   languages?: () => readonly string[]
+  versions?: () => { app: string | null; server: string | null }
 }
 
 export interface BlobService {

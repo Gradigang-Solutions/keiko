@@ -411,6 +411,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       ai: ai.service,
       chats,
       answers,
+      versions: () => ({ app: '1.2.0', server: '1.3.0' }),
       ...(options.anki ? { anki: options.anki } : {}),
     },
     ...(options.lastHlc ? { lastHlc: options.lastHlc } : {}),

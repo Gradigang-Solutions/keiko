@@ -74,6 +74,7 @@ export function createServer(config: ServerConfig) {
   // MCP pushes come from no session, so every device hears of them.
   const mcpLibraries = createMcpLibraries({
     dir: join(config.dataDir, 'mcp'),
+    ...(config.release ? { version: config.release.version } : {}),
     server: createSyncService(libraries.storage, {
       onChanged(userId, head, from) {
         live.changed(userId, head, from)
