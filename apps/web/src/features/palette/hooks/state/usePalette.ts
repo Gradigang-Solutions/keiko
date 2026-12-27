@@ -1,7 +1,7 @@
 import type { CommandListItem, SettingsSection } from '@keiko/commands'
 import type { JsonValue } from '@keiko/core'
 import { themes, type ThemeId } from '@keiko/tokens'
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useUiAction } from '@/shared/hooks/device/useUiAction'
 import { useAskAi } from '@/features/ai'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
@@ -47,15 +47,21 @@ export function usePalette() {
   const input = useRef<HTMLInputElement>(null)
 
   const commandTitle = useCommandTitle()
-  const titleOf = (item: CommandListItem, picker?: Picker) =>
-    picker?.title ? t(picker.title) : commandTitle(item.id, item.title)
-  const locationOf = (item: CommandListItem) => {
-    const section = item.setting?.section
-    if (!section) return null
-    return settingsPages.has(section)
-      ? `${t('screen.settings')} › ${t(`settings.${section as SettingsSection}`)}`
-      : t('screen.settings')
-  }
+  const titleOf = useCallback(
+    (item: CommandListItem, picker?: Picker) =>
+      picker?.title ? t(picker.title) : commandTitle(item.id, item.title),
+    [t, commandTitle],
+  )
+  const locationOf = useCallback(
+    (item: CommandListItem) => {
+      const section = item.setting?.section
+      if (!section) return null
+      return settingsPages.has(section)
+        ? `${t('screen.settings')} › ${t(`settings.${section as SettingsSection}`)}`
+        : t('screen.settings')
+    },
+    [t],
+  )
   const close = () => {
     setPreview(null)
     setRecording(null)

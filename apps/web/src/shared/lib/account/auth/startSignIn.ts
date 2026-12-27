@@ -58,8 +58,10 @@ export async function sessionMade(sessions: DeviceSession[]): Promise<DeviceSess
   const noted = sessionStorage.getItem(underway)
   if (noted === null) return null
   const before = JSON.parse(noted) as HeldSessions
-  if (before !== 'unknown')
-    return sessions.find((session) => !before.includes(session.token)) ?? null
+  if (before !== 'unknown') {
+    const held = new Set(before)
+    return sessions.find((session) => !held.has(session.token)) ?? null
+  }
   const active = await currentAccount().catch(() => null)
   return sessions.find((session) => session.account.userId === active?.userId) ?? null
 }

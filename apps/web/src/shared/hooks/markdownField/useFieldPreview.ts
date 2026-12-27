@@ -14,7 +14,7 @@ export function useFieldPreview(
   colors: NoteTypeColors | undefined,
 ) {
   const t = useT()
-  const { resolve: media, version } = useMedia()
+  const { resolve: media } = useMedia()
   const playLabel = t('card.playSound')
   const html = useMemo(
     () =>
@@ -23,8 +23,7 @@ export function useFieldPreview(
         : format === 'html'
           ? renderHtml(value, { media, playLabel, ...(colors ? { colors } : {}) })
           : renderMarkdown(value, { media, playLabel, ...(colors ? { colors } : {}) }),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `media` reads what `version` counts
-    [mode, format, value, version, playLabel, colors],
+    [mode, format, value, media, playLabel, colors],
   )
   const [element, setElement] = useState<HTMLDivElement | null>(null)
   useSoundButtons(element)

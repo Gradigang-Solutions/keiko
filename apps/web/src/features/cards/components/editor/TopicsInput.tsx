@@ -28,14 +28,15 @@ export function TopicsInput({
   const input = useRef<HTMLInputElement>(null)
 
   const needle = text.trim().toLowerCase()
+  const chosen = new Set(value)
   const suggestions = needle
     ? (topics ?? [])
-        .filter((topic) => topic.path.includes(needle) && !value.includes(topic.path))
+        .filter((topic) => topic.path.includes(needle) && !chosen.has(topic.path))
         .slice(0, 8)
     : []
   const add = (path: string) => {
     const normal = normalizeTopicPath(path)
-    if (normal && !value.includes(normal)) onChange([...value, normal])
+    if (normal && !chosen.has(normal)) onChange([...value, normal])
     setText('')
     setActive(0)
   }

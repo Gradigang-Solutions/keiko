@@ -1,5 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useRun } from '@/shared/hooks/device/useRun'
+import { CommandLink } from '../nav/CommandLink'
 import type { CommandCall } from '../rows/LinkRow'
 
 export interface MenuEntry {
@@ -22,23 +23,21 @@ export function SectionMenu({
   return (
     <nav aria-label={label} className="flex flex-col gap-0.5">
       {entries.map(({ key, label: title, path, command }) => (
-        <a
+        <CommandLink
           key={key}
           href={path}
-          aria-current={key === current ? 'page' : undefined}
+          current={key === current}
+          run={() => {
+            const [id, params] = command
+            run(id, params)
+          }}
           className={cn(
             'flex h-9 items-center rounded-nav px-3 text-body text-ink-2 hover:bg-pane',
             key === current && 'bg-surface font-medium text-ink-1 shadow-selected hover:bg-surface',
           )}
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
-            event.preventDefault()
-            const [id, params] = command
-            run(id, params)
-          }}
         >
           {title}
-        </a>
+        </CommandLink>
       ))}
     </nav>
   )

@@ -11,13 +11,14 @@ export function FiguresField({
   onChange: (value: StatsFigure[]) => void
 }) {
   const t = useT()
+  const chosen = new Set(value)
   return (
     <FormField label={t('stats.field.figures')} gap="2">
       <div className="grid grid-cols-2 gap-2">
         {statsFigures.map((figure) => (
           <label key={figure} className="flex items-center gap-2 text-body text-ink-2">
             <Checkbox
-              checked={value.includes(figure)}
+              checked={chosen.has(figure)}
               onCheckedChange={(on) =>
                 onChange(
                   on === true ? [...value, figure] : value.filter((other) => other !== figure),

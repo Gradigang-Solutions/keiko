@@ -74,7 +74,7 @@ function usePreviewFaces(
 ) {
   const t = useT()
   const face = useLastAnswer(useQuery('card.face.get', cardId ? { cardId } : null))
-  const { resolve, version } = useMedia()
+  const { resolve } = useMedia()
   const playLabel = t('card.playSound')
   const [sound] = useState(sampleSound)
   return useMemo(() => {
@@ -102,6 +102,5 @@ function usePreviewFaces(
       // A template that doesn't parse yet (typing `{{#Fie`): the preview waits for it.
       return null
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `resolve` reads what `version` counts
-  }, [face, sample, noteType, templateId, playLabel, version, sound])
+  }, [face, sample, noteType, templateId, playLabel, resolve, sound, t])
 }

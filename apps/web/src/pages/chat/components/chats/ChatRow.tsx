@@ -9,6 +9,7 @@ import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Confirm } from '@/shared/ui/dialogs/Confirm'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
+import { CommandLink } from '@/shared/ui/nav/CommandLink'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { reportFailure, useRun } from '@/shared/hooks/device/useRun'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
@@ -64,18 +65,14 @@ export function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean
         phone && 'border-b border-line-soft rounded-none py-1',
       )}
     >
-      <a
+      <CommandLink
         href={`/ai/${encodeURIComponent(chat.id)}`}
-        aria-current={current ? 'page' : undefined}
+        current={current}
+        run={() => run('nav.ai.open', { chatId: chat.id })}
         className={cn(
           'flex min-w-0 flex-1 items-center gap-2 px-2.5 py-1.5 text-ui text-ink-1',
           phone && 'text-lead',
         )}
-        onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
-          event.preventDefault()
-          run('nav.ai.open', { chatId: chat.id })
-        }}
       >
         <span dir="auto" className="min-w-0 flex-1 truncate">
           {chat.title}
@@ -85,7 +82,7 @@ export function ChatRow({ chat, current }: { chat: ChatSummary; current: boolean
             {format.date(chat.updatedAt, { hour: 'numeric', minute: '2-digit' })}
           </span>
         )}
-      </a>
+      </CommandLink>
       <ChatMenu chat={chat} onRename={() => setRenaming(true)} />
     </div>
   )

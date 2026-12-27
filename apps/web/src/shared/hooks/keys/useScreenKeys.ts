@@ -24,7 +24,8 @@ export function useScreenKeys(
   const handlerOf = useEffectEvent(
     (id: CommandId | undefined, keys: string) => (id && handlers[id]) ?? extra[keys],
   )
-  const ids = Object.keys(handlers).filter((id) => [...globals.values()].includes(id))
+  const globalIds = new Set(globals.values())
+  const ids = Object.keys(handlers).filter((id) => globalIds.has(id))
   const claims = ids.join(' ')
   useEffect(() => {
     const own = claims ? claims.split(' ') : []

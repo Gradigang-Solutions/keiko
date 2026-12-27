@@ -28,9 +28,10 @@ export function CardTable() {
   const [focused, setFocused] = useState(false)
   const active = editorOpen || focused ? shown : null
   const { frame, width } = useWidth()
+  const picked = new Set(columns)
   // The docked editor leaves no room for these.
   const chosen = browseColumns.filter(
-    (c) => columns.includes(c) && !(editorOpen && (c === 'deck' || c === 'interval')),
+    (c) => picked.has(c) && !(editorOpen && (c === 'deck' || c === 'interval')),
   )
   const shownColumns = width === null ? chosen : fitting(chosen, width)
   const { scroller, rows, items } = useVirtualRows({

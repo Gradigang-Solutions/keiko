@@ -73,10 +73,11 @@ export async function settleSignOut(): Promise<void> {
   } catch {
     return
   }
+  const tokens = new Set(sessions.map((s) => s.token))
+  const tokenOf = new Map(sessions.toReversed().map((s) => [s.account.userId, s.token]))
   for (const entry of entries) {
-    const token =
-      entry.token ?? sessions.find((s) => s.account.userId === entry.userId)?.token ?? null
-    const held = token !== null && sessions.some((s) => s.token === token)
+    const token = entry.token ?? tokenOf.get(entry.userId) ?? null
+    const held = token !== null && tokens.has(token)
     const ended = !held || (await revoke(token))
     settled(entry)
     if (!ended) owe({ userId: entry.userId, token })

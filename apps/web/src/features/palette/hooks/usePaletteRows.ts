@@ -47,6 +47,5 @@ export function usePaletteRows(
         ? t('settings.shortcuts')
         : (locationOf(row.item) ?? t(groupTitles[paletteOf(row.item).group])),
     }))
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `titleOf` follows the language
-  }, [commands, text, recent, signedIn, admin, systemColors])
+  }, [commands, text, recent, signedIn, admin, systemColors, t, titleOf, locationOf])
 }

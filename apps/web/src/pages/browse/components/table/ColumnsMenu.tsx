@@ -14,6 +14,7 @@ import { IconButton } from '@/shared/ui/buttons/IconButton'
 export function ColumnsMenu() {
   const t = useT()
   const columns = useView('browse.columns')
+  const shown = new Set(columns)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -25,14 +26,14 @@ export function ColumnsMenu() {
         {browseColumns.map((column) => (
           <DropdownMenuCheckboxItem
             key={column}
-            checked={columns.includes(column)}
+            checked={shown.has(column)}
             disabled={column === 'front'}
             onSelect={(event) => event.preventDefault()}
             onCheckedChange={(on) =>
               saveView(
                 'browse.columns',
                 on
-                  ? browseColumns.filter((c) => c === column || columns.includes(c))
+                  ? browseColumns.filter((c) => c === column || shown.has(c))
                   : columns.filter((c) => c !== column),
               )
             }
