@@ -14,6 +14,7 @@ export function useFileUrl(hash: string | null): string | null | undefined {
       .then(async (blob) => {
         const typed = blob && (await typedBlob(blob))
         if (!live) return
+        // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke -- the effect's cleanup revokes it
         made = typed ? URL.createObjectURL(typed) : null
         setUrl({ hash, url: made })
       })

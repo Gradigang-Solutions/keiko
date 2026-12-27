@@ -1,17 +1,12 @@
-import { Button } from '@keiko/ui-web/components/button'
-import { Checkbox } from '@keiko/ui-web/components/checkbox'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { Input } from '@keiko/ui-web/components/input'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { LoaderCircle, TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { WithWord, WORD_MARK } from '@/shared/ui/dialogs/WithWord'
 import { useDevice } from '@/shared/hooks/device/useDevice'
 import { messageOf } from '@/shared/lib/errors'
@@ -22,6 +17,7 @@ import { reloadLibrary } from '../../lib/openLibrary'
 import { reloadIntoSplash } from '@/shared/lib/screen/splash'
 import { useSync } from '@/shared/hooks/sync/useSync'
 import { useFreshSignIn } from '../../hooks/useFreshSignIn'
+import { DeleteAccountForm } from './DeleteAccountForm'
 
 const word = 'delete'
 
@@ -30,16 +26,9 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   const device = useDevice()
   const sync = useSync()
   const fresh = useFreshSignIn()
-  const [typed, setTyped] = useState('')
-  const [keep, setKeep] = useState(true)
   const [busy, during] = useBusy()
   const { exporting, exportLibrary } = useExportLibrary()
-  useEffect(() => {
-    if (!open) return
-    setTyped('')
-    setKeep(true)
-  }, [open])
-  const remove = () =>
+  const remove = (keep: boolean) =>
     during(
       async () => {
         const done = await fresh.run(async () => {
@@ -75,53 +64,14 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
               />
             </DialogDescription>
           </DialogHeader>
-          <label className="flex items-start gap-2.5 text-body">
-            <Checkbox
-              className="mt-0.5"
-              checked={keep}
-              onCheckedChange={(state) => setKeep(state === true)}
-            />
-            <span className="flex flex-col gap-0.5">
-              {t('settings.deleteAccountKeep')}
-              <span className="text-ui text-ink-3">{t('settings.deleteAccountKeepBody')}</span>
-            </span>
-          </label>
-          {!keep && (
-            <div className="flex flex-col items-start gap-2.5 rounded-lg border border-red/30 bg-red/5 px-3.5 py-3 text-ui text-ink-2">
-              <span className="flex gap-2">
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-red" />
-                {t('settings.deleteAccountWarning')}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={exporting}
-                onClick={() => void exportLibrary()}
-              >
-                {exporting && <LoaderCircle className="animate-spin" />}
-                {t(exporting ? 'settings.exporting' : 'settings.deleteAccountExport')}
-              </Button>
-            </div>
-          )}
-          <Input
-            dir="ltr"
-            placeholder={word}
-            aria-label={word}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
+          <DeleteAccountForm
+            word={word}
+            busy={busy}
+            exporting={exporting}
+            onExport={() => void exportLibrary()}
+            onCancel={onClose}
+            onRemove={(keep) => void remove(keep)}
           />
-          <DialogFooter>
-            <Button variant="ghost" onClick={onClose}>
-              {t('dialog.cancel')}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={typed.trim() !== word || busy || exporting}
-              onClick={() => void remove()}
-            >
-              {t('settings.deleteAccount')}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
       {fresh.dialog}

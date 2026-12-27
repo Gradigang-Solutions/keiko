@@ -34,6 +34,7 @@ export function Activity({ pieces, working }: { pieces: readonly Piece[]; workin
         <div className="mt-2 flex flex-col gap-2 border-s-2 border-line ps-3">
           {pieces.map((piece, i) =>
             piece.kind === 'thinking' || piece.kind === 'search' || piece.kind === 'tool' ? (
+              // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- an answer's pieces never reorder
               <ActivityRow key={piece.kind === 'tool' ? piece.tool.id : i} piece={piece} />
             ) : null,
           )}

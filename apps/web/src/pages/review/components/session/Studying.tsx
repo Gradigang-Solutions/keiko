@@ -1,5 +1,5 @@
 import { createUuidV7Ids, type ReviewRating } from '@keiko/core'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
@@ -97,9 +97,9 @@ export function Studying({ current }: { current: Current }) {
 function useShowing(showing: string): Showing {
   const [shown, setShown] = useState({ showing, reviewId: reviewIds.next(), at: Date.now() })
   const revealedAt = useRef<number | null>(null)
-  if (shown.showing !== showing) {
-    setShown({ showing, reviewId: reviewIds.next(), at: Date.now() })
+  if (shown.showing !== showing) setShown({ showing, reviewId: reviewIds.next(), at: Date.now() })
+  useEffect(() => {
     revealedAt.current = null
-  }
+  }, [showing])
   return { reviewId: shown.reviewId, at: shown.at, revealedAt }
 }

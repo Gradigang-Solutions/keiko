@@ -21,7 +21,8 @@ import { CommandKeys } from '@/shared/ui/controls/CommandKeys'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { CardInfo, DueDateDialog } from '@/features/cards'
 import { ReviewUndo, useReviewStep } from '../../hooks/useReviewStep'
-import { FlagItems, keepKeysOnCard } from './FlagItems'
+import { keepKeysOnCard } from '../../lib/keepKeysOnCard'
+import { FlagItems } from './FlagItems'
 
 const item = (label: string, onSelect: () => void) => (
   <DropdownMenuItem onSelect={onSelect}>{label}</DropdownMenuItem>

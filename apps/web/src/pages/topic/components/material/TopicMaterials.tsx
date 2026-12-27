@@ -10,7 +10,7 @@ import { useAddMaterial } from '@/features/material'
 import { DocumentCards } from './DocumentCards'
 import { ImageFigure } from './ImageFigure'
 import { LinkRows } from './LinkRows'
-import { useMaterial, type MaterialItem } from '@/features/material'
+import { useMaterial } from '@/features/material'
 
 export function TopicMaterials({ topicId }: { topicId: string }) {
   const t = useT()
@@ -18,10 +18,9 @@ export function TopicMaterials({ topicId }: { topicId: string }) {
   const add = useAddMaterial()
   const [adding, setAdding] = useState(false)
   if (!items) return null
-  const of = (...kinds: MaterialItem['kind'][]) => items.filter((m) => kinds.includes(m.kind))
-  const documents = of('document', 'note')
-  const links = of('link')
-  const images = of('image')
+  const documents = items.filter((item) => item.kind === 'document' || item.kind === 'note')
+  const links = items.filter((item) => item.kind === 'link')
+  const images = items.filter((item) => item.kind === 'image')
   const addFiles = (files: File[]) => void add.addFiles(topicId, files)
   return (
     <>

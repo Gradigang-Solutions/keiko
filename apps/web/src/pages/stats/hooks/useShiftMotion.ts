@@ -27,6 +27,7 @@ export function useShiftMotion(
     }
   }, [])
 
+  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- the effect above disconnects the observer
   useLayoutEffect(() => {
     track.current = () => {
       const grid = container.current

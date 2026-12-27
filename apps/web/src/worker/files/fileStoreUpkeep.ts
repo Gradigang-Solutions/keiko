@@ -59,7 +59,9 @@ export function fileStoreUpkeep(db: SqliteDriver, dir: FileSystemDirectoryHandle
         throw error
       }
       // Unlisted first: a file whose removal fails is only space, never a row without its file.
-      for (const file of gone) if (file.large) await dir.removeEntry(file.id).catch(() => {})
+      await Promise.all(
+        gone.filter((file) => file.large).map((file) => dir.removeEntry(file.id).catch(() => {})),
+      )
       count += gone.length
     }
     return count

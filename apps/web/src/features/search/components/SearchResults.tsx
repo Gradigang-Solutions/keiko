@@ -3,11 +3,12 @@ import { cn } from '@keiko/ui-web/lib/utils'
 import { CornerDownLeft } from 'lucide-react'
 import type { RefObject } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { optionId } from '@/shared/lib/launcherKeys'
 import { IconTile } from '@/shared/ui/controls/IconTile'
 import { EmptyNote } from '@/shared/ui/feedback/EmptyNote'
 import { LauncherHeading } from '@/shared/ui/launcher/LauncherHeading'
 import { LauncherOption } from '@/shared/ui/launcher/LauncherOption'
-import { groupTitles, type Row } from '../lib/row'
+import { groupTitles, SEARCH_LIST, type Row } from '../lib/row'
 
 export function SearchResults({
   rows,
@@ -30,6 +31,7 @@ export function SearchResults({
   return (
     <div
       ref={list}
+      id={SEARCH_LIST}
       role="listbox"
       aria-label={t('search.title')}
       className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
@@ -39,7 +41,12 @@ export function SearchResults({
         return (
           <div key={row.key}>
             {heading && <LauncherHeading>{t(groupTitles[row.group])}</LauncherHeading>}
-            <LauncherOption active={i === active} onHover={() => onActive(i)} onClick={row.open}>
+            <LauncherOption
+              id={optionId(SEARCH_LIST, i)}
+              active={i === active}
+              onHover={() => onActive(i)}
+              onClick={row.open}
+            >
               <IconTile icon={row.icon} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span

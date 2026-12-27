@@ -25,6 +25,7 @@ export function StatsEditorProvider({ children }: { children: ReactNode }) {
   const short = phone && !editing && layout?.custom === false
   return (
     <StatsEditorContext.Provider
+      // react-doctor-disable-next-line react-doctor/jsx-no-constructed-context-values -- it changes at every render of this provider
       value={{
         cards: short ? phoneStatsCards : layout?.cards,
         custom: layout?.custom ?? false,

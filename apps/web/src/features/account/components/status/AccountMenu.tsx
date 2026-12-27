@@ -43,6 +43,7 @@ export function AccountMenu({
   const t = useT()
   const device = useDevice()
   const run = useRun()
+  const versionWarns = shown.outline?.tone === 'warn'
   return (
     <DropdownMenuContent
       side={variant === 'sidebar' || variant === 'rail' ? 'top' : 'bottom'}
@@ -59,7 +60,7 @@ export function AccountMenu({
         </DropdownMenuLabel>
       )}
       {network && <MenuNotice message={network} warn />}
-      {version && <MenuNotice message={version} warn={shown.outline?.tone === 'warn'} />}
+      {version && <MenuNotice message={version} warn={versionWarns} />}
       <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={primary.run}>
         <MenuIcon icon={primary.icon} />

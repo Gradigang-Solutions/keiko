@@ -17,6 +17,7 @@ import type { WebExports } from './exports'
 
 const KEPT_VERSIONS = 3
 const VERSIONS = 'deviceBackups'
+const BATCH_BYTES = 8 * 1024 * 1024
 
 // A string entry is a version kept before reasons were.
 async function listed(store: SqliteStore): Promise<LibraryVersion[]> {
@@ -34,6 +35,28 @@ async function rowsOf(path: string): Promise<SyncRow[]> {
     return rows
   } finally {
     db.close()
+  }
+}
+
+function blobParts() {
+  const blobs: Blob[] = []
+  let chunks: BlobPart[] = []
+  let size = 0
+  const toBlob = () => {
+    blobs.push(new Blob(chunks))
+    chunks = []
+    size = 0
+  }
+  return {
+    add(chunk: Uint8Array) {
+      chunks.push(chunk as Uint8Array<ArrayBuffer>)
+      size += chunk.length
+      if (size >= BATCH_BYTES) toBlob()
+    },
+    whole() {
+      toBlob()
+      return new Blob(blobs)
+    },
   }
 }
 
@@ -94,20 +117,21 @@ export function libraryFileService(
         }
         const database = pool.read(path)
         const ids = media ? await filesOfLibrary(store, Date.now()) : []
-        const parts: Uint8Array[] = []
+        const parts = blobParts()
         await writeLibraryFile(
           database,
           (async function* () {
             // Only the files this device holds: what the export holds doesn't depend on a connection.
             for (const id of ids) {
+              // react-doctor-disable-next-line react-doctor/async-await-in-loop -- the zip takes one file at a time
               if (!(await files.blobs.has(id))) continue
               const file = await files.get(id)
               if (file) yield { id, data: new Uint8Array(await file.arrayBuffer()) }
             }
           })(),
-          (chunk) => parts.push(chunk),
+          parts.add,
         )
-        return exports.keep(new Blob(parts as BlobPart[]), name, 'application/zip')
+        return exports.keep(parts.whole(), name, 'application/zip')
       } finally {
         pool.remove(path)
       }
@@ -119,6 +143,7 @@ export function libraryFileService(
       if (!file)
         throw new LibraryFileError('The library file isn’t on this device anymore: pick it again')
       const opened = await openLibraryFile(blobSource(file))
+      // react-doctor-disable-next-line react-doctor/server-sequential-independent-await -- a file that isn’t a library fails first
       const pool = await opfsFiles()
       const path = `/library-import-${crypto.randomUUID()}.sqlite`
       await pool.reserve(2)
@@ -136,13 +161,26 @@ export function libraryFileService(
       return {
         rows,
         async keepFiles() {
-          // Stored by its hash, which must be its name: a damaged one stops it (the files kept before it
-          // are whole, and nothing refers to them).
-          for (const id of opened.files) {
-            if ((await files.putBytes((await opened.file(id)) as Uint8Array<ArrayBuffer>)) !== id) {
+          let batch: { id: string; bytes: Uint8Array<ArrayBuffer> }[] = []
+          let size = 0
+          // Stored by its hash, which must be its name: a damaged one stops it (nothing refers to the
+          // files kept by then).
+          const keepBatch = async () => {
+            const hashes = await files.putMany(batch.map(({ bytes }) => bytes))
+            if (batch.some(({ id }, i) => hashes[i] !== id)) {
               throw new LibraryFileError('A file in this library is damaged')
             }
+            batch = []
+            size = 0
           }
+          for (const id of opened.files) {
+            // react-doctor-disable-next-line react-doctor/async-await-in-loop -- only one batch is in memory
+            const bytes = (await opened.file(id)) as Uint8Array<ArrayBuffer>
+            batch.push({ id, bytes })
+            size += bytes.length
+            if (size >= BATCH_BYTES) await keepBatch()
+          }
+          await keepBatch()
         },
       }
     },

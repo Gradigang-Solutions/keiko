@@ -1,7 +1,9 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 export function useLastAnswer<T>(value: T | undefined): T | undefined {
   const last = useRef(value)
-  if (value !== undefined) last.current = value
-  return value ?? last.current
+  useEffect(() => {
+    if (value !== undefined) last.current = value
+  }, [value])
+  return value === undefined ? last.current : value
 }

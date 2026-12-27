@@ -11,7 +11,8 @@ import { useQuery } from '@/shared/hooks/read/useQuery'
 import { flagDots } from '@/features/review'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { useReviewStep } from '../../hooks/useReviewStep'
-import { FlagItems, keepKeysOnCard } from './FlagItems'
+import { keepKeysOnCard } from '../../lib/keepKeysOnCard'
+import { FlagItems } from './FlagItems'
 
 export function FlagMenu({ cardId }: { cardId: string }) {
   const t = useT()

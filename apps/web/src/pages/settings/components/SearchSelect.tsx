@@ -13,6 +13,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@keiko/ui-web/components/popover'
 
 export type SearchSelectGroup = {
+  id: string
   label?: string | undefined
   divided?: boolean
   items: readonly { value: string; keywords?: string[]; content: ReactNode }[]
@@ -84,8 +85,8 @@ export function SearchSelect({
             }}
           >
             <CommandEmpty>{empty}</CommandEmpty>
-            {groups.map((group, i) => (
-              <Fragment key={i}>
+            {groups.map((group) => (
+              <Fragment key={group.id}>
                 {group.divided && <CommandSeparator />}
                 <CommandGroup heading={group.label}>
                   {group.items.map((item) => (

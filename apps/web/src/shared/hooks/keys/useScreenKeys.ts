@@ -1,5 +1,5 @@
 import type { CommandId } from '@keiko/commands'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useEffectEvent, type RefObject } from 'react'
 import { pressedKeys } from '@/shared/lib/keyNames'
 import { useShortcuts } from './useShortcuts'
 
@@ -21,8 +21,9 @@ export function useScreenKeys(
 ) {
   const bindings = useShortcuts(scope)
   const globals = useShortcuts()
-  const latest = useRef({ handlers, extra })
-  latest.current = { handlers, extra }
+  const handlerOf = useEffectEvent(
+    (id: CommandId | undefined, keys: string) => (id && handlers[id]) ?? extra[keys],
+  )
   const ids = Object.keys(handlers).filter((id) => [...globals.values()].includes(id))
   const claims = ids.join(' ')
   useEffect(() => {
@@ -50,7 +51,7 @@ export function useScreenKeys(
       if ((keys === 'Space' || keys === 'Enter') && target?.closest('button, a, [role="menuitem"]'))
         return
       const id = (bindings.get(keys) ?? globals.get(keys)) as CommandId | undefined
-      const run = (id && latest.current.handlers[id]) ?? latest.current.extra[keys]
+      const run = handlerOf(id, keys)
       if (!run || event.repeat) return
       event.preventDefault()
       run()

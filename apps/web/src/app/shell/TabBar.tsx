@@ -1,5 +1,6 @@
 import { cn } from '@keiko/ui-web/lib/utils'
 import { useLocation } from '@tanstack/react-router'
+import { CommandLink } from '@/shared/ui/nav/CommandLink'
 import { CountBadge } from '@/shared/ui/nav/CountBadge'
 import { useFormat } from '@/shared/hooks/i18n/useFormat'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -30,23 +31,20 @@ export function TabBar() {
         const current = isCurrentTab(pathname, path)
         const badge = badges[path]
         return (
-          <a
+          <CommandLink
             key={path}
             href={path}
-            aria-current={current ? 'page' : undefined}
+            current={current}
+            run={() => run(command)}
             className={cn(
               'relative flex min-w-16 flex-col items-center gap-0.5 px-2 text-micro [&_svg]:size-[22px]',
               current ? 'text-brand-text' : 'text-ink-4',
             )}
-            onClick={(event) => {
-              event.preventDefault()
-              run(command)
-            }}
           >
             <Icon />
             {t(label)}
             {badge ? <CountBadge count={format.number(badge)} place="tab" /> : null}
-          </a>
+          </CommandLink>
         )
       })}
     </nav>

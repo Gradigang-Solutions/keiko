@@ -5,6 +5,7 @@ import { DeckSelect } from '@/features/decks'
 import { FormField } from '@/shared/ui/forms/FormField'
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { composing } from '@/shared/lib/composing'
 import type { DeckSection } from '../../../lib/types'
 
 export function DeckFields({
@@ -44,6 +45,7 @@ export function DeckFields({
           onChange={(event) => setName(event.target.value)}
           onBlur={rename}
           onKeyDown={(event) => {
+            if (composing(event)) return
             if (event.key === 'Enter') event.currentTarget.blur()
           }}
         />

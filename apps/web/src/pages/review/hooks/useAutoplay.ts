@@ -1,7 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
-
-/** Anki's pause between two sounds of one side. */
-const PAUSE_MS = 600
+import { playSounds } from '../lib/playSounds'
 
 /**
  * A sound already played on this showing isn't played again (a back repeating its front, a redraw
@@ -23,9 +21,9 @@ export function useAutoplay({
   html: string
 }) {
   const played = useRef({ showing, sources: new Set<string>() })
-  if (played.current.showing !== showing) played.current = { showing, sources: new Set() }
 
   useEffect(() => {
+    if (played.current.showing !== showing) played.current = { showing, sources: new Set() }
     if (!enabled) return
     // On reveal the question's sounds come first: one refused before a tap plays now.
     const roots = revealed ? [question.current, answer.current] : [question.current]
@@ -33,37 +31,11 @@ export function useAutoplay({
       .flatMap((root) => (root ? [...root.querySelectorAll('audio')] : []))
       .filter((sound) => sound.src && !played.current.sources.has(sound.src))
     if (sounds.length === 0) return
-    let stopped = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const playFrom = (i: number) => {
-      const sound = sounds[i]
-      if (stopped || !sound) return
-      const next = () => {
-        timer = setTimeout(() => playFrom(i + 1), PAUSE_MS)
-      }
-      sound.addEventListener('ended', next, { once: true })
-      sound.currentTime = 0
-      sound
-        .play()
-        .then(() => played.current.sources.add(sound.src))
-        .catch((error: unknown) => {
-          sound.removeEventListener('ended', next)
-          const name = error instanceof DOMException ? error.name : ''
-          if (name === 'NotAllowedError') {
-            stopped = true
-            return
-          }
-          // Stopped while starting: not played, still due.
-          if (name === 'AbortError') return
-          // Unplayable (missing file, unsupported format): skipped, now and on reveal.
-          played.current.sources.add(sound.src)
-          playFrom(i + 1)
-        })
-    }
-    playFrom(0)
+    const stop = new AbortController()
+    const { sources } = played.current
+    void playSounds(sounds, stop.signal, (sound) => sources.add(sound.src))
     return () => {
-      stopped = true
-      clearTimeout(timer)
+      stop.abort()
       for (const sound of sounds) sound.pause()
     }
   }, [enabled, showing, revealed, html, question, answer])

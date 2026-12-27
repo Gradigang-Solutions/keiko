@@ -14,17 +14,14 @@ export function useFirstScreen(
   const { account, signedIn, known } = useAccount()
   const choosing = known && device.library.accountId === null && !signedIn && !account?.offline
   const onboarding = useNeedsOnboarding(sync, resumed, account?.userId ?? null)
-  const screen: FirstScreen =
-    !known || (!choosing && onboarding === undefined)
-      ? 'opening'
-      : choosing
-        ? 'signIn'
-        : onboarding === 'wait'
-          ? 'downloading'
-          : onboarding
-            ? 'onboarding'
-            : 'app'
+  const screen = !known ? 'opening' : choosing ? 'signIn' : screenAfterSignIn(onboarding)
   const splash =
     account !== undefined && (choosing || (onboarding !== undefined && onboarding !== 'wait'))
   return { screen, splash }
+}
+
+function screenAfterSignIn(onboarding: ReturnType<typeof useNeedsOnboarding>): FirstScreen {
+  if (onboarding === undefined) return 'opening'
+  if (onboarding === 'wait') return 'downloading'
+  return onboarding ? 'onboarding' : 'app'
 }

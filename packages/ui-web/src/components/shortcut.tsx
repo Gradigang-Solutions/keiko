@@ -38,7 +38,7 @@ export function Shortcut({
   tone?: KbdTone
   className?: string
 }) {
-  const parts = physicalKeys(keys, useDirection() ?? 'ltr').split('+')
+  const parts = physicalKeys(keys, useDirection() ?? 'ltr').split(/\+(?=.)/)
   return (
     // Key combinations read left to right in every language, as phone numbers do.
     <Kbd
@@ -47,8 +47,8 @@ export function Shortcut({
       {...(tone ? { tone } : {})}
       className={cn(className)}
     >
-      {parts.map((part, i) => (
-        <Part key={i} part={part} />
+      {parts.map((part) => (
+        <Part key={part} part={part} />
       ))}
     </Kbd>
   )

@@ -4,6 +4,7 @@ export interface ChartPoint {
   label: string
   value: number | null
   tooltip: string
+  fill?: string
 }
 
 export function PointTooltip({

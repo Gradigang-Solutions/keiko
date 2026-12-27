@@ -51,6 +51,7 @@ export function NewTopicForm({
         ...(summary.trim() ? { summary } : {}),
       })
       await material.addFiles(topicId, files)
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- the links keep the order they were typed in
       for (const link of links) await material.addLink(topicId, link)
       onClose()
       await bus.execute('nav.topic.open', { topicId })

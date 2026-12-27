@@ -42,19 +42,26 @@ export function MenuSheet({
   const [levels, setLevels] = React.useState<Level[]>([])
   const [slot, setSlot] = React.useState<HTMLElement | null>(null)
   const open = controlled ?? inner
-  const setOpen = (next: boolean) => {
-    if (controlled === undefined) setInner(next)
-    if (!next) setLevels([])
-    onOpenChange?.(next)
-  }
-  const sheet: Sheet = {
-    close: () => setOpen(false),
-    levels,
-    open: (level) => setLevels((all) => [...all, level]),
-    back: () => setLevels((all) => all.slice(0, -1)),
-    slot,
-    setSlot,
-  }
+  const isControlled = controlled !== undefined
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      if (!isControlled) setInner(next)
+      if (!next) setLevels((all) => (all.length === 0 ? all : []))
+      onOpenChange?.(next)
+    },
+    [isControlled, onOpenChange],
+  )
+  const sheet = React.useMemo<Sheet>(
+    () => ({
+      close: () => setOpen(false),
+      levels,
+      open: (level) => setLevels((all) => [...all, level]),
+      back: () => setLevels((all) => all.slice(0, -1)),
+      slot,
+      setSlot,
+    }),
+    [levels, setOpen, slot],
+  )
   return (
     <SheetContext value={sheet}>
       <Drawer open={open} onOpenChange={setOpen}>
@@ -207,7 +214,8 @@ export function MenuSheetRadioGroup({
   onValueChange?: ((value: string) => void) | undefined
   children?: React.ReactNode
 }) {
-  return <RadioContext value={{ value, onValueChange }}>{children}</RadioContext>
+  const group = React.useMemo(() => ({ value, onValueChange }), [value, onValueChange])
+  return <RadioContext value={group}>{children}</RadioContext>
 }
 
 export function MenuSheetRadioItem({ value, ...props }: ItemProps & { value: string }) {
@@ -243,5 +251,5 @@ export function MenuSheetLabel({ className, ...props }: React.ComponentProps<'di
 }
 
 export function MenuSheetSeparator() {
-  return <div role="separator" className="my-1 h-px bg-line-soft" />
+  return <hr className="my-1 border-line-soft" />
 }

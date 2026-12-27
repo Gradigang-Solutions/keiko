@@ -81,11 +81,15 @@ export function fieldText(value: string, format: 'markdown' | 'html'): string {
   return plainText(fieldToTextHtml(value, format))
 }
 
-export function renderHtml(html: string, options: RenderOptions = {}): string {
-  return String(finishing(options).processSync(html))
+declare const sanitized: unique symbol
+
+export type SafeHtml = string & { readonly [sanitized]: true }
+
+export function renderHtml(html: string, options: RenderOptions = {}): SafeHtml {
+  return String(finishing(options).processSync(html)) as SafeHtml
 }
 
-export function renderMarkdown(source: string, options: RenderOptions = {}): string {
+export function renderMarkdown(source: string, options: RenderOptions = {}): SafeHtml {
   return renderHtml(markdownToHtml(source), options)
 }
 

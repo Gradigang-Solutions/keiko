@@ -13,6 +13,7 @@ export function ShownCards() {
   if (state.step !== 'cards')
     return <p className="text-lead text-ink-2">{t(`preview.${state.step}`)}</p>
   return state.cards.map((card, i) => (
+    // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- the cards are read once
     <CardBlock key={`${i}/${card.card}`} shown={card} scope={`preview-${i}`} cut={cut} />
   ))
 }

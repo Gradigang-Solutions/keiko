@@ -12,6 +12,8 @@ export function useSoundButtons(element: HTMLElement | null) {
   useEffect(() => {
     if (!element) return
     let frame = 0
+    const stop = new AbortController()
+    const { signal } = stop
     const onClick = (event: MouseEvent) => {
       const button = (event.target as Element).closest('.keiko-sound-play')
       const audio = button?.parentElement?.querySelector('audio')
@@ -40,12 +42,11 @@ export function useSoundButtons(element: HTMLElement | null) {
       frame = requestAnimationFrame(follow)
     }
     const media = ['playing', 'pause', 'ended', 'emptied'] as const
-    element.addEventListener('click', onClick)
-    for (const type of media) element.addEventListener(type, onMedia, true)
+    element.addEventListener('click', onClick, { signal })
+    for (const type of media) element.addEventListener(type, onMedia, { capture: true, signal })
     return () => {
+      stop.abort()
       cancelAnimationFrame(frame)
-      element.removeEventListener('click', onClick)
-      for (const type of media) element.removeEventListener(type, onMedia, true)
     }
   }, [element])
 }

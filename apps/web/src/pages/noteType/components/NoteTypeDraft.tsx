@@ -2,7 +2,7 @@ import type { QueryMap } from '@keiko/commands'
 import {
   createContext,
   useContext,
-  useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -52,28 +52,32 @@ export function NoteTypeDraft({
   noteTypeId: string
   children: ReactNode
 }) {
-  const { bus } = useDevice()
   const type = useQuery('noteType.get', { noteTypeId })
-  const [draft, setDraft] = useState<Draft | null>(null)
+  if (!type?.templates[0]) return null
+  return (
+    <LoadedDraft type={type} first={type.templates[0]}>
+      {children}
+    </LoadedDraft>
+  )
+}
+
+function LoadedDraft({
+  type,
+  first,
+  children,
+}: {
+  type: NoteTypeDetail
+  first: DraftState['active']
+  children: ReactNode
+}) {
+  const { bus } = useDevice()
+  const { draft, setDraft, edited, dirty } = useDraft(type)
   const [templateId, setTemplateId] = useState<string | null>(null)
   const [side, setSide] = useState<Side>('front')
   const [previewSide, setPreviewSide] = useState<'front' | 'back'>('front')
   const [saving, during] = useBusy()
   const code = useRef<TemplateCodeHandle>(null)
-
-  // Taken in as the draft when nothing is edited (a change from elsewhere).
-  const saved = type ? draftOf(type) : null
-  const edited = draft ?? saved
-  const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved))
-  useOpenWork(dirty)
-  useEffect(() => {
-    if (draft && saved && JSON.stringify(draft) === JSON.stringify(saved)) setDraft(null)
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- by value
-  }, [JSON.stringify(saved)])
-  const active =
-    type?.templates.find((template) => template.id === templateId) ?? type?.templates[0] ?? null
-
-  if (!type || !edited || !active) return null
+  const active = type.templates.find((template) => template.id === templateId) ?? first
   const changes = draft ? changesOf(type, draft) : null
   const state: DraftState = {
     type,
@@ -101,7 +105,18 @@ export function NoteTypeDraft({
     saving,
     code,
   }
+  // react-doctor-disable-next-line react-doctor/context-provider-value-from-unmemoized-local-literal -- it changes at every render of this provider
   return <DraftContext.Provider value={state}>{children}</DraftContext.Provider>
+}
+
+function useDraft(type: NoteTypeDetail) {
+  const [draft, setDraft] = useState<Draft | null>(null)
+  // Taken in as the draft when nothing is edited (a change from elsewhere).
+  const saved = useMemo(() => draftOf(type), [type])
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved)
+  useOpenWork(dirty)
+  if (draft && !dirty) setDraft(null)
+  return { draft, setDraft, edited: draft ?? saved, dirty }
 }
 
 export function useNoteTypeDraft(): DraftState {

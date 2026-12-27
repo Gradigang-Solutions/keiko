@@ -2,7 +2,10 @@ import type { ExportedFile, ExportService } from '@keiko/commands'
 import { writeAnkiPackage } from '@keiko/anki'
 import { sqliteWasmCreator } from '@keiko/anki/browser'
 import { loadSqliteWasm } from '@keiko/store-sqlite/web'
+import { inParallel } from '@/shared/lib/inParallel'
 import type { DeviceFiles } from '../files/deviceFiles'
+
+const PARALLEL_READS = 4
 
 const createSqlite = sqliteWasmCreator(loadSqliteWasm)
 
@@ -28,13 +31,12 @@ export function exportService(files: DeviceFiles): WebExports {
     )
   return {
     async ankiPackage(data, media, name) {
-      const found = []
-      for (const { name: fileName, blobId } of media) {
+      const found = await inParallel(media, PARALLEL_READS, async ({ name: fileName, blobId }) => {
         const file = await files.get(blobId)
         // A file this device can't get (offline, never synced) is left out, not the export.
-        if (file) found.push({ name: fileName, data: new Uint8Array(await file.arrayBuffer()) })
-      }
-      const bytes = await writeAnkiPackage({ ...data, media: found }, createSqlite)
+        return file ? [{ name: fileName, data: new Uint8Array(await file.arrayBuffer()) }] : []
+      })
+      const bytes = await writeAnkiPackage({ ...data, media: found.flat() }, createSqlite)
       return keep(bytes, name, 'application/octet-stream')
     },
     async text(content, name, type) {

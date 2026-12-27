@@ -1,5 +1,5 @@
 import { Button } from '@keiko/ui-web/components/button'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FormError } from '@/shared/ui/forms/FormError'
 import { LabeledDivider } from '@/shared/ui/page/LabeledDivider'
 import { hasPasskeys } from '@/shared/lib/account/auth/startSignIn'
@@ -9,12 +9,11 @@ import { SignInButtons } from './SignInButtons'
 import type { Provider } from '@/shared/lib/account/auth/authClient'
 import { useSignUps } from '../../hooks/useSignUps'
 
-export interface SignInState {
-  view: 'main' | 'recover'
-  busy: boolean
-}
+export type SignInView = 'main' | 'recover'
 
 export interface SignInActions {
+  view: SignInView
+  show: (view: SignInView) => void
   busy: boolean
   error: string | null
   clearError: () => void
@@ -26,20 +25,16 @@ export interface SignInActions {
 
 export function SignInForm({
   signIn,
-  onState,
   creation = true,
   recovery = true,
 }: {
   signIn: SignInActions
-  onState?: ((state: SignInState) => void) | undefined
   creation?: boolean
   recovery?: boolean
 }) {
   const t = useT()
-  const [view, setView] = useState<SignInState['view']>('main')
   const [recoveryKey, setRecoveryKey] = useState('')
-  const { busy, error } = signIn
-  useEffect(() => onState?.({ view, busy }), [view, busy, onState])
+  const { view, show, busy, error } = signIn
   const passkeys = hasPasskeys()
   const signUps = useSignUps()
 
@@ -51,7 +46,7 @@ export function SignInForm({
         recoveryKey={recoveryKey}
         onChange={setRecoveryKey}
         onRecover={signIn.recover}
-        onBack={() => setView('main')}
+        onBack={() => show('main')}
       />
     )
 
@@ -80,7 +75,7 @@ export function SignInForm({
           disabled={busy}
           onClick={() => {
             signIn.clearError()
-            setView('recover')
+            show('recover')
           }}
         >
           {t('signIn.lost')}

@@ -5,10 +5,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@keiko/ui-web/components/dialog'
-import { useCallback, useState } from 'react'
 import { openNewLibrary } from '@/shared/lib/account/switchAccount'
-import type { SignInState } from './SignInForm'
 import { SignInPanel } from './SignInPanel'
+import { useSignIn } from '../../hooks/useSignIn'
 import { TextLink } from '@/shared/ui/buttons/TextLink'
 import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useDevice } from '@/shared/hooks/device/useDevice'
@@ -24,15 +23,18 @@ export function SignInDialog({
 }) {
   const t = useT()
   const device = useDevice()
-  const [state, setState] = useState<SignInState>({ view: 'main', busy: false })
-  const ceremony = state.busy
-  const onSignInState = useCallback((next: SignInState) => setState(next), [])
+  const signIn = useSignIn(close)
+  const ceremony = signIn.busy
+  function close() {
+    signIn.reset()
+    onClose()
+  }
   const offline = async () => {
     const local = (await device.registry.list()).filter((library) => library.accountId === null)
     await openNewLibrary(device, t('library.numbered', { n: local.length + 1 }))
   }
   return (
-    <Dialog open={mode !== null} onOpenChange={(open) => !ceremony && !open && onClose()}>
+    <Dialog open={mode !== null} onOpenChange={(open) => !ceremony && !open && close()}>
       <DialogContent showCloseButton={!ceremony}>
         <DialogHeader>
           <DialogTitle>{t(mode === 'add' ? 'switcher.addTitle' : 'signIn.title')}</DialogTitle>
@@ -40,10 +42,8 @@ export function SignInDialog({
             {t(mode === 'add' ? 'switcher.addBody' : 'signIn.body')}
           </DialogDescription>
         </DialogHeader>
-        {mode !== null && (
-          <SignInPanel onDone={onClose} onState={onSignInState} recovery={mode !== 'add'} />
-        )}
-        {mode === 'add' && state.view === 'main' && !ceremony && (
+        {mode !== null && <SignInPanel signIn={signIn} recovery={mode !== 'add'} />}
+        {mode === 'add' && signIn.view === 'main' && !ceremony && (
           <TextLink
             tone="muted"
             className="justify-self-center"

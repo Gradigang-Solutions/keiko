@@ -45,7 +45,8 @@ export function TemplateDialog({
         }}
       />
     )
-  const template = type.templates.find((each) => each.id === dialog.templateId)!
+  const template = type.templates.find((each) => each.id === dialog.templateId)
+  if (!template) return null
   if (dialog.kind === 'renameCard')
     return (
       <NameDialog
@@ -78,7 +79,8 @@ export function TemplateDialog({
             { noteTypeId, template: template.name },
             { confirmed: true },
           )
-          selectTemplate(type.templates.find((each) => each.id !== template.id)!.id)
+          const next = type.templates.find((each) => each.id !== template.id)
+          if (next) selectTemplate(next.id)
           onClose()
         } catch (error) {
           reportFailure(t, error)

@@ -36,6 +36,7 @@ export function ReviewCard({
     html: faces ? `${faces.front}${revealed ? faces.back : ''}` : '',
   })
   return (
+    // react-doctor-disable-next-line react-doctor/click-events-have-key-events, react-doctor/no-static-element-interactions -- the reveal button does the same
     <div
       className={cn(
         'flex-1 overflow-y-auto',
@@ -70,10 +71,16 @@ export function ReviewCard({
           <div className="mt-auto flex gap-2 pt-6">
             <FlagMenu cardId={cardId} />
           </div>
+        ) : phone ? (
+          <button
+            type="button"
+            className="mt-auto pt-6 text-center text-ui text-ink-4"
+            onClick={onReveal}
+          >
+            {t('review.tapToReveal')}
+          </button>
         ) : (
-          <p className="mt-auto pt-6 text-center text-ui text-ink-4">
-            {t(phone ? 'review.tapToReveal' : 'review.hint')}
-          </p>
+          <p className="mt-auto pt-6 text-center text-ui text-ink-4">{t('review.hint')}</p>
         )}
       </CardPaper>
     </div>
@@ -98,11 +105,13 @@ function Meta({
   const live = useQueries(
     async (ask) => {
       // A card deleted elsewhere has no state; other failures are failures.
-      const card = await ask('card.get', { cardId }).catch((error: unknown) => {
-        if (error instanceof CommandError && error.code === 'notFound') return null
-        throw error
-      })
-      const reviews = await ask('card.history.get', { cardId })
+      const [card, reviews] = await Promise.all([
+        ask('card.get', { cardId }).catch((error: unknown) => {
+          if (error instanceof CommandError && error.code === 'notFound') return null
+          throw error
+        }),
+        ask('card.history.get', { cardId }),
+      ])
       let last: number | null = null
       for (const review of reviews) if (last === null || review.at > last) last = review.at
       return { state: card?.state ?? null, last }

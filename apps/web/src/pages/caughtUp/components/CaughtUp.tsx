@@ -36,13 +36,13 @@ export function CaughtUp({ nextDueAt }: { nextDueAt: number | null }) {
             values
             minHeight={2}
             color="var(--muted)"
-            colors={days.map((_day, i) => (i === 0 ? 'var(--color-brand)' : 'var(--muted)'))}
             points={days.map((day, i) => {
               const label =
                 i === 0 ? t('review.tomorrowShort') : format.day(day.date, { weekday: 'short' })
               return {
                 label,
                 value: day.count,
+                fill: i === 0 ? 'var(--color-brand)' : 'var(--muted)',
                 tooltip: `${label}: ${t('stats.reviewsCount', { count: day.count })}`,
               }
             })}

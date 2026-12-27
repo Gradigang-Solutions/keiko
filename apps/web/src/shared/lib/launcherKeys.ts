@@ -1,4 +1,7 @@
 import type { KeyboardEvent } from 'react'
+import { composing } from './composing'
+
+export const optionId = (list: string, index: number | 'ask') => `${list}-${index}`
 
 interface LauncherKeys {
   count: number
@@ -8,6 +11,7 @@ interface LauncherKeys {
 }
 
 export function launcherKey(event: KeyboardEvent, { count, setActive, open, ask }: LauncherKeys) {
+  if (composing(event)) return true
   const enter = event.key === 'Enter'
   const act =
     event.key === 'ArrowDown'

@@ -39,6 +39,7 @@ export function useCardPreview(): { state: PreviewState; cut: ReadonlyMap<string
     window.addEventListener('hashchange', reload)
     return () => window.removeEventListener('hashchange', reload)
   }, [])
+  // react-doctor-disable-next-line react-doctor/no-set-state-after-await-in-effect -- the page is mounted until it closes
   useEffect(() => {
     if (state.step === 'loading') return
     void Promise.race([drawn(), after(DRAWN_MS)]).then(() => setCut(cutOff()))

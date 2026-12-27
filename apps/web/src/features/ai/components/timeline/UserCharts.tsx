@@ -55,13 +55,13 @@ function SessionChart({ sessionId }: { sessionId: string }) {
       <BarSeries
         height={72}
         color={QUIET}
-        colors={blocks.map((n) => (n > average ? 'var(--color-amber)' : QUIET))}
         points={blocks.map((n, i) => {
           const from = i * 20 + 1
           const to = Math.min(session.events.length, from + 19)
           return {
             label: String(from),
             value: n,
+            fill: n > average ? 'var(--color-amber)' : QUIET,
             tooltip: t('ask.chart.block', { from, to, count: n }),
           }
         })}

@@ -3,6 +3,8 @@ import { Popover, PopoverAnchor, PopoverContent } from '@keiko/ui-web/components
 import { cn } from '@keiko/ui-web/lib/utils'
 import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
+import { composing } from '@/shared/lib/composing'
+import { optionId } from '@/shared/lib/launcherKeys'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { FormField } from '@/shared/ui/forms/FormField'
@@ -76,6 +78,9 @@ export function TopicsInput({
               role="combobox"
               aria-expanded={open && suggestions.length > 0}
               aria-controls={listId}
+              aria-activedescendant={
+                open && suggestions[active] ? optionId(listId, active) : undefined
+              }
               aria-invalid={typed === null && needle !== ''}
               value={text}
               placeholder={value.length === 0 ? t('topics.placeholder') : undefined}
@@ -86,6 +91,7 @@ export function TopicsInput({
                 setOpen(true)
               }}
               onKeyDown={(event) => {
+                if (composing(event)) return
                 if (event.key === 'ArrowDown' && suggestions.length > 0) {
                   event.preventDefault()
                   setActive((i) => Math.min(suggestions.length - 1, i + 1))
@@ -112,6 +118,7 @@ export function TopicsInput({
             {suggestions.map((topic, i) => (
               <li
                 key={topic.id}
+                id={optionId(listId, i)}
                 role="option"
                 aria-selected={i === active}
                 dir="auto"

@@ -26,8 +26,8 @@ export function ThemePicker() {
       ? run('ui.settingPreview.set', { key: 'appearance.theme', value: id })
       : run('ui.settingPreview.clear')
   useEffect(() => () => run('ui.settingPreview.clear'), [run])
-  const lightGroup = { label: t('settings.theme.light'), ids: lightThemeIds }
-  const darkGroup = { label: t('settings.theme.dark'), ids: darkThemeIds }
+  const lightGroup = { id: 'light', label: t('settings.theme.light'), ids: lightThemeIds }
+  const darkGroup = { id: 'dark', label: t('settings.theme.dark'), ids: darkThemeIds }
   return (
     <>
       {hasSystemColors && (
@@ -74,7 +74,7 @@ export function ThemePicker() {
             <ThemeSelect
               id="setting-light-theme"
               value={light}
-              groups={[{ ids: lightThemeIds }]}
+              groups={[{ id: 'light', ids: lightThemeIds }]}
               onChange={setLight}
               onPreview={preview}
             />
@@ -83,7 +83,7 @@ export function ThemePicker() {
             <ThemeSelect
               id="setting-dark-theme"
               value={dark}
-              groups={[{ ids: darkThemeIds }]}
+              groups={[{ id: 'dark', ids: darkThemeIds }]}
               onChange={setDark}
               onPreview={preview}
             />
@@ -104,9 +104,20 @@ export function ThemePicker() {
   )
 }
 
-const split = ({ label, ids }: { label?: string; ids: readonly ThemeId[] }) => [
-  { label, divided: false, ids: ids.filter(isKeikoTheme) },
-  { label: undefined, divided: true, ids: ids.filter((id) => !isKeikoTheme(id)) },
+interface ThemeGroup {
+  id: string
+  label?: string
+  ids: readonly ThemeId[]
+}
+
+const split = ({ id: group, label, ids }: ThemeGroup) => [
+  { id: `${group}-keiko`, label, divided: false, ids: ids.filter(isKeikoTheme) },
+  {
+    id: `${group}-others`,
+    label: undefined,
+    divided: true,
+    ids: ids.filter((id) => !isKeikoTheme(id)),
+  },
 ]
 
 function Swatch({ id, className }: { id: ThemeId; className?: string }) {
@@ -133,7 +144,7 @@ function ThemeSelect({
 }: {
   id?: string
   value: ThemeId | undefined
-  groups: readonly { label?: string; ids: readonly ThemeId[] }[]
+  groups: readonly ThemeGroup[]
   onChange: (id: ThemeId) => void
   onPreview: (id: ThemeId | null) => void
 }) {
@@ -160,6 +171,7 @@ function ThemeSelect({
         </>
       }
       groups={groups.flatMap(split).map((group) => ({
+        id: group.id,
         label: group.label,
         divided: group.divided,
         items: group.ids.map((themeId) => ({

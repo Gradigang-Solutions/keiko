@@ -110,6 +110,7 @@ function RetentionSlider() {
         max={retentionSchema.maxValue ?? undefined}
         step={0.01}
         value={value}
+        aria-label={t('settings.retention')}
         aria-valuetext={format.percent(value)}
         className="w-40 accent-brand"
         onChange={(event) => setShown(Number(event.target.value))}
@@ -117,12 +118,12 @@ function RetentionSlider() {
         onKeyUp={commit}
         onBlur={commit}
       />
-      <span
-        aria-label={t('settings.retention')}
+      <output
+        htmlFor="setting-retention"
         className="w-14 rounded-md border border-line px-2 py-1 text-center font-mono text-ui"
       >
         {format.percent(value)}
-      </span>
+      </output>
     </>
   )
 }

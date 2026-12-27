@@ -38,6 +38,7 @@ export function TimeZoneRow() {
         }
         groups={[
           {
+            id: 'zones',
             items: [here, ...all.filter((zone) => zone !== here)].map((zone) => ({
               value: zone,
               content: (

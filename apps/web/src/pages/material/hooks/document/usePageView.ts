@@ -13,12 +13,9 @@ export function usePageView(
 ) {
   const phone = usePhone()
   const zoom = useView('doc.zoom')
-  const [page, setPage] = useState(1)
+  const [turnedTo, setTurnedTo] = useState(1)
+  const page = pages > 0 ? Math.min(turnedTo, pages) : turnedTo
   const [surfaceWidth, setSurfaceWidth] = useState(0)
-
-  useEffect(() => {
-    if (pages > 0 && page > pages) setPage(pages)
-  }, [pages, page])
 
   useEffect(() => {
     const element = surface.current
@@ -31,7 +28,7 @@ export function usePageView(
 
   const go = (to: number) => {
     if (pages === 0) return
-    setPage(Math.min(pages, Math.max(1, to)))
+    setTurnedTo(Math.min(pages, Math.max(1, to)))
     onTurn()
   }
   const zoomBy = (step: 1 | -1) => {

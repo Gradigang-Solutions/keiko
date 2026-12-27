@@ -9,7 +9,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { BackLink } from '@/shared/ui/page/BackLink'
 import { HeaderBar } from '@/shared/ui/page/HeaderBar'
@@ -139,25 +139,24 @@ function PageField({
   onGo: (page: number) => void
 }) {
   const t = useT()
-  const [text, setText] = useState(String(page))
-  useEffect(() => setText(String(page)), [page])
+  const [typed, setTyped] = useState<string | null>(null)
   return (
     <form
       className="flex items-center gap-1.5 text-ui text-ink-3"
       onSubmit={(event) => {
         event.preventDefault()
-        const n = Number(text)
+        const n = Number(typed ?? page)
         if (Number.isInteger(n)) onGo(n)
-        else setText(String(page))
+        setTyped(null)
       }}
     >
       <input
         inputMode="numeric"
         aria-label={t('doc.page')}
-        value={text}
+        value={typed ?? page}
         className="h-8 w-11 rounded-md border border-line bg-surface text-center font-mono text-ui outline-none focus:border-brand/60"
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => setText(String(page))}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => setTyped(null)}
       />
       <span className="font-mono text-ui">/ {pages || '–'}</span>
     </form>

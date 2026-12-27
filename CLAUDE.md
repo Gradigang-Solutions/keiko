@@ -38,6 +38,7 @@ Commands (Node ≥ 24, pnpm 12; use `pnpm run <script>`, pnpm 12 has no `-s`):
 - `pnpm lint` - oxlint + prettier check + knip (unused exports, files and dependencies); `pnpm format` to fix formatting.
 - `pnpm build` - tsdown builds each package to `dist/`.
 - `nix build .#server .#web` - the packages the server runs (`flake.nix`), which CI builds too. The flake pins the hash of the pnpm dependencies: a change to `pnpm-lock.yaml` needs the new one, which `nix build --rebuild .#server.pnpmDeps` prints as `got:` (without `--rebuild`, a download with the old hash already in the store passes).
+- `pnpm run doctor` - React Doctor's scan of the React code (`pnpm doctor` is pnpm's own command). It's advice: follow a finding only when the code gets better for it, otherwise ignore that line with the reason (`// react-doctor-disable-next-line <rule> -- <reason>`).
 - `pnpm check:catalog` - fails if a registered command or query id is missing from `docs/commands/`.
 - `pnpm --filter @keiko/web dev` - the web app on `http://localhost:5173`, with `/api` sent to a local server on port 3000 (`docker compose --profile server up`). In development, `keiko` in the browser's console is the running device (`keiko.bus.execute(…)`).
 
@@ -145,6 +146,7 @@ Pages:
 Features:
 
 - A component draws; its data reading and derived figures go in a hook. A piece reads its own data and runs its commands with `useRun`, so whoever places it passes no data in.
+- State that follows a prop or a query is derived from it. When it can't be, the component is mounted again (a `key`, or a form that exists only while its dialog is open); comparing with the previous value while rendering is for when neither fits. An effect never resets state.
 - `index.ts` at the feature's root exports what pages and other features use; nothing else in it is reached from outside. Features import each other only through `@/features/<name>`, in one direction, with no cycles.
 - Inside a feature or a page folder imports are relative; `node scripts/check-direction.ts` fails one that leaves it.
 

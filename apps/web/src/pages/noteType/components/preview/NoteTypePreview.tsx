@@ -1,7 +1,7 @@
 import type { NoteType } from '@keiko/core'
 import type { ThemeMode } from '@keiko/tokens'
 import { cn } from '@keiko/ui-web/lib/utils'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useLastAnswer } from '@/shared/hooks/read/useLastAnswer'
 import { useQuery } from '@/shared/hooks/read/useQuery'
@@ -108,9 +108,7 @@ function useShownCard(noteType: NoteType, templateId: string, notes: number) {
     useQuery('noteType.card.list', notes > 0 ? { ...base, offset: at, limit: 1 } : null),
   )
   const current = shown?.cards[0]
-  useEffect(() => {
-    if (shown && !current && at > 0) setAt(0)
-  }, [shown, current, at])
+  if (shown && !current && at > 0) setAt(0)
   const sample = notes === 0 || (shown !== undefined && !current && at === 0)
   return { base, current, at, setAt, sample }
 }

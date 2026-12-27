@@ -1,11 +1,11 @@
 import { colorsOf, renderCard, type CardRow, type NoteRow, type NoteType } from '@keiko/core'
-import { fieldToHtml, renderHtml } from '@keiko/markdown'
+import { fieldToHtml, renderHtml, type SafeHtml } from '@keiko/markdown'
 import { scopedCss } from './scopedCss'
 
 export interface CardFaces {
-  front: string
+  front: SafeHtml
   /** What follows the answer line (`<hr id=answer>`), or the whole back with `whole` set. */
-  back: string
+  back: SafeHtml
   whole: boolean
   css: string
   autoplay: boolean

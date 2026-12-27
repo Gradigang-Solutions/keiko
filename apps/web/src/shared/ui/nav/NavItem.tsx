@@ -1,7 +1,8 @@
 import { useDirection } from '@keiko/ui-web/components/direction'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@keiko/ui-web/components/tooltip'
 import { cn } from '@keiko/ui-web/lib/utils'
-import type { MouseEvent, ReactElement, ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { CommandLink } from './CommandLink'
 import { CountBadge } from './CountBadge'
 
 function RailTip({
@@ -23,9 +24,6 @@ function RailTip({
     </Tooltip>
   )
 }
-
-const plainClick = (event: MouseEvent) =>
-  !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0
 
 export function NavItem(props: {
   href?: string
@@ -68,18 +66,9 @@ export function NavItem(props: {
           {content}
         </button>
       ) : (
-        <a
-          href={props.href}
-          aria-current={props.active ? 'page' : undefined}
-          {...shared}
-          onClick={(event) => {
-            if (!plainClick(event)) return
-            event.preventDefault()
-            props.run()
-          }}
-        >
+        <CommandLink href={props.href} current={props.active ?? false} run={props.run} {...shared}>
           {content}
-        </a>
+        </CommandLink>
       )}
     </RailTip>
   )

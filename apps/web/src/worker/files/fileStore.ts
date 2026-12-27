@@ -119,6 +119,7 @@ export async function openFileStore(directory: string, db: SqliteDriver): Promis
           }
         }
         for (const { hash, bytes } of fresh)
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- each file is written before the next is opened
           if (bytes.length > SMALL_FILE) await putLarge(hash, bytes)
       }),
     keepOnly: (keep) =>

@@ -6,6 +6,8 @@ import type { CardSummary } from '@/features/cards'
 import { CardCell } from './CardCell'
 
 export function CardTableRow({
+  id,
+  index,
   card,
   columns,
   template,
@@ -16,6 +18,8 @@ export function CardTableRow({
   onToggle,
   onActivate,
 }: {
+  id: string
+  index: number
   card: CardSummary
   columns: readonly BrowseColumn[]
   template: string
@@ -29,7 +33,10 @@ export function CardTableRow({
   const t = useT()
   return (
     <div
+      id={id}
       role="row"
+      aria-rowindex={index + 2}
+      aria-current={active || undefined}
       aria-selected={selected}
       className={cn(
         'absolute inset-x-0 grid cursor-pointer items-center gap-3 border-b border-line-soft px-4 text-body',
@@ -39,14 +46,16 @@ export function CardTableRow({
       style={{ gridTemplateColumns: template, height, top }}
       onClick={onActivate}
     >
-      <Checkbox
-        aria-label={t('browse.selectCard')}
-        checked={selected}
-        onClick={(event) => event.stopPropagation()}
-        onCheckedChange={onToggle}
-      />
+      <div role="gridcell" className="flex">
+        <Checkbox
+          aria-label={t('browse.selectCard')}
+          checked={selected}
+          onClick={(event) => event.stopPropagation()}
+          onCheckedChange={onToggle}
+        />
+      </div>
       {columns.map((column) => (
-        <div key={column} className="flex min-w-0 items-center">
+        <div key={column} role="gridcell" className="flex min-w-0 items-center">
           <CardCell card={card} column={column} active={active} />
         </div>
       ))}

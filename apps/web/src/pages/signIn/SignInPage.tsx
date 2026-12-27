@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { AuthFrame, ServerForm, SignInPanel, type SignInState } from '@/features/account'
+import { AuthFrame, ServerForm, SignInPanel, useSignIn } from '@/features/account'
 import { OfflineLink } from './components/OfflineLink'
 import { ServerLine } from './components/ServerLine'
 import { useServerMissing } from './hooks/useServerMissing'
@@ -9,7 +8,7 @@ import { useT } from '@/shared/hooks/i18n/useT'
 export function SignInPage() {
   const t = useT()
   const serverMissing = useServerMissing()
-  const [state, setState] = useState<SignInState>({ view: 'main', busy: false })
+  const signIn = useSignIn()
   if (serverMissing === undefined) return null
   if (serverMissing) {
     return (
@@ -23,8 +22,8 @@ export function SignInPage() {
       title={t('signIn.headline')}
       lead={t('signIn.promise')}
       below={
-        state.view === 'main' &&
-        !state.busy && (
+        signIn.view === 'main' &&
+        !signIn.busy && (
           <>
             <OfflineLink />
             <ServerLine />
@@ -32,7 +31,7 @@ export function SignInPage() {
         )
       }
     >
-      <SignInPanel onState={setState} />
+      <SignInPanel signIn={signIn} />
     </AuthFrame>
   )
 }

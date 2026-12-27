@@ -224,8 +224,7 @@ export function createHttpFiles(options: HttpSyncServerOptions) {
     options.fetch ??
     ((input, init) => (globalThis as unknown as { fetch: Fetch }).fetch(input, init))
   return {
-    async upload(bytes: Uint8Array): Promise<string> {
-      const hash = hex(sha256(bytes))
+    async upload(bytes: Uint8Array, hash = hex(sha256(bytes))): Promise<string> {
       const grant = await request<
         { exists: true } | { exists: false; url: string; headers: Record<string, string> }
       >('POST', '/files', { hash, size: bytes.length })

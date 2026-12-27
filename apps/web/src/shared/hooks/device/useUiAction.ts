@@ -1,5 +1,5 @@
 import type { UiAction, UiService } from '@keiko/commands'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
 type Type = UiAction['type']
 type ActionOf<T extends Type> = Extract<UiAction, { type: T }>
@@ -12,10 +12,9 @@ export const act: UiService['act'] = (action) => {
 }
 
 export function useUiAction<T extends Type>(type: T, handle: (action: ActionOf<T>) => void) {
-  const latest = useRef(handle)
-  latest.current = handle
+  const run = useEffectEvent(handle)
   useEffect(() => {
-    const listener = (action: UiAction) => latest.current(action as ActionOf<T>)
+    const listener = (action: UiAction) => run(action as ActionOf<T>)
     const set = listeners.get(type) ?? new Set()
     set.add(listener)
     listeners.set(type, set)

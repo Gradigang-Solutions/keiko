@@ -35,6 +35,7 @@ export { createAnswers, type AnswerEnd, type AnswerEvent, type LiveAnswer } from
 export {
   attachmentTypes,
   CONTEXT_CARDS_MAX,
+  contextKey,
   fixReasons,
   type ChatIntent,
   type ChatEntry,

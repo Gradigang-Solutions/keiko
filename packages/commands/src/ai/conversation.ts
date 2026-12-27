@@ -37,9 +37,9 @@ export const contextItem = z.discriminatedUnion('kind', [
 ])
 export type ContextItem = z.infer<typeof contextItem>
 
-export const sameItem = (a: ContextItem, b: ContextItem) => keyOf(a) === keyOf(b)
+export const sameItem = (a: ContextItem, b: ContextItem) => contextKey(a) === contextKey(b)
 
-function keyOf(item: ContextItem): string {
+export function contextKey(item: ContextItem): string {
   switch (item.kind) {
     case 'cards':
       return `cards:${item.ids.toSorted().join(',')}`

@@ -36,8 +36,10 @@ export function deviceBus(call: CallWorker, events: WorkerEvents): Bus {
         onProgress?: (p: Progress) => void
       }
       const long = signal || onProgress ? { signal, progress: onProgress } : undefined
-      const result = await call(['bus', 'execute'], [id, params, plain], long as never)
-      const declared = await effectsOf(id)
+      const [result, declared] = await Promise.all([
+        call(['bus', 'execute'], [id, params, plain], long as never),
+        effectsOf(id),
+      ])
       if (declared.includes('undo') || declared.includes('redo')) {
         const { status, commandId, at } = result as {
           status: string

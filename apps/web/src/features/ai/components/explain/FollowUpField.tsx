@@ -1,5 +1,6 @@
 import { useRun } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
+import { composing } from '@/shared/lib/composing'
 import { useChatDraft } from '../../hooks/useChatDraft'
 import { SendButton } from '../SendButton'
 
@@ -36,6 +37,7 @@ export function FollowUpField({
           className="field-sizing-content max-h-32 min-h-8 flex-1 resize-none bg-transparent px-1.5 py-1 text-body outline-none placeholder:text-ink-4"
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
+            if (composing(event)) return
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault()
               send()

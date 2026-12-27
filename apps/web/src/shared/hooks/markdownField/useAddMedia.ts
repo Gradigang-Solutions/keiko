@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view'
 import { FILE_MAX_SIZE, mediaNameOf, type FieldFormat } from '@keiko/core'
 import { toast } from '@keiko/ui-web/components/sonner'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { holdWork } from '@/shared/lib/screen/openWork'
 import { useDevice } from '../device/useDevice'
 import { useFormat } from '../i18n/useFormat'
@@ -28,14 +28,6 @@ export function useAddMedia(format: FieldFormat) {
   const add = useRef<(editor: EditorView, list: File[], at: number) => Promise<void>>(
     async () => {},
   )
-  add.current = async (...given) => {
-    const release = holdWork()
-    try {
-      await insert(...given)
-    } finally {
-      release()
-    }
-  }
   const insert = async (editor: EditorView, list: File[], at: number) => {
     const references: string[] = []
     for (const file of list) {
@@ -62,5 +54,15 @@ export function useAddMedia(format: FieldFormat) {
     })
     editor.focus()
   }
+  useEffect(() => {
+    add.current = async (...given) => {
+      const release = holdWork()
+      try {
+        await insert(...given)
+      } finally {
+        release()
+      }
+    }
+  })
   return add
 }

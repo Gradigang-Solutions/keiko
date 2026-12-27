@@ -1,5 +1,3 @@
-import { RECALCULATE_ASK } from '@keiko/commands'
-import { effectivePresetSettings } from '@keiko/core'
 import { Confirm } from '@/shared/ui/dialogs/Confirm'
 import { Button } from '@keiko/ui-web/components/button'
 import {
@@ -12,15 +10,11 @@ import {
 } from '@keiko/ui-web/components/dialog'
 import { Kbd } from '@keiko/ui-web/components/kbd'
 import { TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useDevice } from '@/shared/hooks/device/useDevice'
-import { reportFailure } from '@/shared/hooks/device/useRun'
+import { useState } from 'react'
 import { useT } from '@/shared/hooks/i18n/useT'
-import { useQuery } from '@/shared/hooks/read/useQuery'
 import { isBack } from '@/shared/lib/native/back'
-import { useLongChanges } from '@/shared/hooks/useLongChanges'
 import { StudySettings } from './StudySettings'
-import { editedSettings, type Own } from '../../lib/settingsDraft'
+import { usePresetDraft } from '../../hooks/usePresetDraft'
 
 export function PresetDialog({
   presetId,
@@ -32,45 +26,12 @@ export function PresetDialog({
   onClose: () => void
 }) {
   const t = useT()
-  const { bus } = useDevice()
-  const long = useLongChanges()
-  const preset = useQuery('preset.get', open ? { presetId } : null)
-  const [draft, setDraft] = useState<Own>({})
+  const { preset, own, effective, edited, reach, saving, set, save } = usePresetDraft({
+    presetId,
+    open,
+    onClose,
+  })
   const [discarding, setDiscarding] = useState(false)
-  const [saving, setSaving] = useState(false)
-  useEffect(() => {
-    if (open) setDraft({})
-  }, [open, presetId])
-  const own = preset ? ({ ...(preset.settings as Own), ...draft } as Own) : null
-  const edits = preset ? editedSettings(draft, preset.settings as Own) : {}
-  const edited = Object.keys(edits).length > 0
-  const reach = useQuery(
-    'review.reschedule.count',
-    edited ? { commandId: 'preset.update', params: { presetId, ...edits } } : null,
-  )
-  const warn = reach !== undefined && reach.cards >= RECALCULATE_ASK
-  const effective =
-    preset && own
-      ? edited
-        ? effectivePresetSettings(own, preset.defaults)
-        : preset.effective
-      : null
-  const save = () => {
-    if (!edited) {
-      onClose()
-      return
-    }
-    const params = { presetId, ...edits }
-    setSaving(true)
-    // Closed first: a long save shows its progress in its own dialog.
-    onClose()
-    ;(warn && reach
-      ? long.runShown('preset.update', params, reach)
-      : bus.execute('preset.update', params)
-    )
-      .catch((error: unknown) => reportFailure(t, error))
-      .finally(() => setSaving(false))
-  }
   return (
     <>
       <Dialog
@@ -100,13 +61,9 @@ export function PresetDialog({
             </DialogDescription>
           </DialogHeader>
           {preset && effective && own && (
-            <StudySettings
-              effective={effective}
-              own={own}
-              onSet={(key, value) => setDraft((now) => ({ ...now, [key]: value }))}
-            />
+            <StudySettings effective={effective} own={own} onSet={set} />
           )}
-          {warn && (
+          {reach && (
             <p
               role="status"
               className="flex items-start gap-2 rounded-lg bg-amber/10 px-3 py-2 text-ui text-ink-2"

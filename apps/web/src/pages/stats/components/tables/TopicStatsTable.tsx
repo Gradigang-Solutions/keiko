@@ -15,7 +15,8 @@ import { useSorting } from '@/shared/hooks/useSorting'
 import { useStatsFilter } from '@/features/stats'
 import { useStatsCard } from '../../hooks/useStatsCard'
 import { StatsPanel } from '../panels/StatsPanel'
-import { RetentionCell, topicSorts, startingSort } from './columns'
+import { topicSorts, startingSort } from './columns'
+import { RetentionCell } from './RetentionCell'
 
 export function TopicStatsTable() {
   const t = useT()

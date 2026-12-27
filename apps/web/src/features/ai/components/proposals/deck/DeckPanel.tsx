@@ -1,6 +1,5 @@
 import type { ProposalRow } from '@keiko/core'
 import { X } from 'lucide-react'
-import { createContext } from 'react'
 import { IconButton } from '@/shared/ui/buttons/IconButton'
 import { HeaderBar } from '@/shared/ui/page/HeaderBar'
 import { useT } from '@/shared/hooks/i18n/useT'
@@ -9,9 +8,6 @@ import type { Impact } from '../../../lib/types'
 import { useDeckSummary } from '../../../hooks/useProposal'
 import { ProposalActions } from '../ProposalActions'
 import { DeckProposal } from './DeckProposal'
-
-/** Opens a proposed deck in the panel; null where there's no panel (phone, Pending changes). */
-export const DeckPanelContext = createContext<((proposalId: string) => void) | null>(null)
 
 export function DeckPanel({
   proposal,

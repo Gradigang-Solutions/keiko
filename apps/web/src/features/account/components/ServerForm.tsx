@@ -88,7 +88,7 @@ function useServerChoice(open: boolean, confirms: boolean, onClose: (() => void)
   const [busy, during] = useBusy()
   const [refusal, setRefusal] = useState<ServerRefusal | null>(null)
   const [found, setFound] = useState<Found | null>(null)
-  const closing = useRef(new AbortController())
+  const closing = useRef<AbortController | null>(null)
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
@@ -107,16 +107,16 @@ function useServerChoice(open: boolean, confirms: boolean, onClose: (() => void)
   const use = (url: string) => void during(async () => shell()?.useServer({ url }), failed)
   const check = (url: string) => {
     reset()
-    const { signal } = closing.current
+    const signal = closing.current?.signal
     void during(
       async () => {
         const server = await shell()?.checkServer({ url })
-        if (!server || signal.aborted) return
+        if (!server || signal?.aborted) return
         if (server.url === info?.server) return onClose?.()
         if (confirms || compatibility(server, APP_RELEASE) !== 'compatible') return setFound(server)
         await shell()?.useServer({ url: server.url })
       },
-      (error) => !signal.aborted && failed(error),
+      (error) => !signal?.aborted && failed(error),
     )
   }
   return { busy, refusal, found, check, use, reset }

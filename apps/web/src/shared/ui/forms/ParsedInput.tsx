@@ -1,5 +1,6 @@
 import { Input } from '@keiko/ui-web/components/input'
-import { useEffect, useState } from 'react'
+import { composing } from '@/shared/lib/composing'
+import { useState } from 'react'
 
 export function ParsedInput({
   value,
@@ -17,7 +18,11 @@ export function ParsedInput({
   placeholder?: string
 }) {
   const [text, setText] = useState(value)
-  useEffect(() => setText(value), [value])
+  const [shownValue, setShownValue] = useState(value)
+  if (shownValue !== value) {
+    setShownValue(value)
+    setText(value)
+  }
   const parsed = parse(text)
   const commit = () => {
     if (text !== value && parsed !== null) onCommit(parsed)
@@ -33,6 +38,7 @@ export function ParsedInput({
         onChange={(event) => setText(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
+          if (composing(event)) return
           if (event.key === 'Enter') commit()
           if (event.key === 'Escape') setText(value)
         }}

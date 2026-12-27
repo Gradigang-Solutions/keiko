@@ -53,6 +53,7 @@ function DeckChip({ deckId }: { deckId: string }) {
 function SortMenu() {
   const t = useT()
   const sort = useView('topics.sort')
+  const orders = menuOrders.includes(sort.by) ? menuOrders : [...menuOrders, sort.by]
   return (
     <Select value={sort.by} onValueChange={(by) => sortTopics(firstSort(by as TopicOrder))}>
       <SelectTrigger size="sm" className="gap-1.5" aria-label={t('topics.sortLabel')}>
@@ -60,7 +61,7 @@ function SortMenu() {
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="end">
-        {(menuOrders.includes(sort.by) ? menuOrders : [...menuOrders, sort.by]).map((by) => (
+        {orders.map((by) => (
           <SelectItem key={by} value={by}>
             {t(`topics.sort.${by}`)}
           </SelectItem>

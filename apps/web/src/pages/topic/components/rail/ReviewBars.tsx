@@ -25,12 +25,12 @@ export function ReviewBars({ topicId }: { topicId: string }) {
         ticks="none"
         minHeight={2}
         color="var(--color-line)"
-        colors={days.map((_day, i) => (i >= 23 ? 'var(--color-brand)' : 'var(--color-line)'))}
-        points={days.map((day) => {
+        points={days.map((day, i) => {
           const label = format.day(day.key, { day: 'numeric', month: 'short' })
           return {
             label,
             value: day.count,
+            fill: i >= 23 ? 'var(--color-brand)' : 'var(--color-line)',
             tooltip: `${label}: ${t('stats.reviewsCount', { count: day.count })}`,
           }
         })}

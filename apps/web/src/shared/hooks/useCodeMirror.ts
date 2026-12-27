@@ -1,6 +1,6 @@
 import { Annotation, EditorState, type Extension, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 
 const fromOutside = Annotation.define<boolean>()
 
@@ -19,8 +19,7 @@ export function useCodeMirror({
 }) {
   const parent = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
-  const latest = useRef(onChange)
-  latest.current = onChange
+  const changed = useEffectEvent(onChange)
 
   useEffect(() => {
     if (!parent.current) return
@@ -34,7 +33,7 @@ export function useCodeMirror({
             const typed = update.transactions.some(
               (transaction) => transaction.docChanged && !transaction.annotation(fromOutside),
             )
-            if (typed) latest.current(update.state.doc.toString())
+            if (typed) changed(update.state.doc.toString())
           }),
         ],
       }),

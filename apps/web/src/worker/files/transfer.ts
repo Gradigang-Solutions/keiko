@@ -7,10 +7,12 @@ import {
   type ReadTables,
 } from '@keiko/core'
 import type { createHttpFiles } from '@keiko/data'
+import { inParallel } from '@/shared/lib/inParallel'
 import { hashOf, type FileStore } from './fileStore'
 
 const PARALLEL_UPLOADS = 4
 const PARALLEL_DOWNLOADS = 4
+const PARALLEL_LARGE_DOWNLOADS = 2
 
 type Progress = (progress: { done: number; total: number }) => void
 type Wanted = { hash: string; size: number }
@@ -99,10 +101,11 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
       }
       const lanes = await Promise.allSettled(Array.from({ length: PARALLEL_DOWNLOADS }, lane))
       for (const result of lanes) if (result.status === 'rejected') throw result.reason
-      for (const file of stopped ? [] : rest.filter(({ size }) => size > SMALL_FILE)) {
+      const large = stopped ? [] : rest.filter(({ size }) => size > SMALL_FILE)
+      await inParallel(large, PARALLEL_LARGE_DOWNLOADS, async (file) => {
         await fetchFile(file.hash)
         finished([file])
-      }
+      })
     } while (askedAgain)
   }
 
@@ -143,6 +146,7 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
         })
       }
       for (const hash of hashes) {
+        // react-doctor-disable-next-line react-doctor/async-await-in-loop -- the uploads run in parallel, the reads wait for them
         const bytes = await store.bytes(hash)
         if (!bytes) {
           finished(1)
@@ -150,7 +154,7 @@ export function fileTransfer(store: FileStore, server: ReturnType<typeof createH
         }
         if (bytes.length > SMALL_FILE) {
           await start(async () => {
-            await server.upload(bytes)
+            await server.upload(bytes, hash)
             finished(1)
           })
           continue

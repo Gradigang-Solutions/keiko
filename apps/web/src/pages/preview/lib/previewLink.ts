@@ -27,6 +27,7 @@ async function fetched(name: string, url: string): Promise<[string, string] | nu
   try {
     const answer = await fetch(url, { signal: AbortSignal.timeout(FILE_MS) })
     if (!answer.ok) return null
+    // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke -- the page shows them until it closes
     return [name, URL.createObjectURL(await typedBlob(await answer.blob(), name))]
   } catch {
     return null
