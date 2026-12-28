@@ -1,5 +1,21 @@
 # @keiko/app
 
+## 0.8.2
+
+### 🌟 Enhancements
+
+- Deck settings show where each value comes from (the preset, the parent deck or the default), what this deck changes and how many subdecks an edit reaches, and ask before you leave with unsaved changes by @sleiphir in #276
+- A deck's daily limits now cover its subdecks too: together they give no more than the deck's own limit, so nested decks can give fewer cards a day than before. New cards follow the order of the deck list within each top-level deck by @sleiphir in #276
+- Deck names stay readable on a phone however deep the subdecks: today's counts sit under the name, and nesting takes little width by @sleiphir in #276
+
+### 🐛 Fixes
+
+- Cards whose note type makes all their text very large show it at a size that suits the card's width, and the card text size setting applies to note types that set their own text size by @sleiphir in #276
+- The Android app no longer restarts when the phone's dark mode or wallpaper colours change by @sleiphir in #275
+- On Android, the scrollbar no longer takes width from cards and other screens, and on narrow cards a deck's own side margins give way, so large characters have more room to sit side by side by @sleiphir in #276
+
+**Full Changelog**: https://github.com/Gradigang-Solutions/keiko/compare/v0.8.1...v0.8.2
+
 ## 0.8.1
 
 ### 🔒 Security

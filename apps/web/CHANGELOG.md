@@ -1,5 +1,14 @@
 # @keiko/web
 
+## 0.5.2
+
+### Patch Changes
+
+- The activity handles `assetsPaths` changes itself, so a new system palette doesn't recreate it: the shell sends the colours in a `systemColors` event and the page makes its system themes again
+- A phone row for the deck list, study settings with their source, a save bar and a prompt on leaving
+- A note type's `.card` side padding gives way on cards under 400px wide, unless the rule sets a background that is kept
+- A font size set by a note type's `.card` rule follows the card text size setting, and past 28px it is fitted to the card's width
+
 ## 0.5.1
 
 ### Patch Changes

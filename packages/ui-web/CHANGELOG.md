@@ -1,5 +1,11 @@
 # @keiko/ui-web
 
+## 0.1.8
+
+### Patch Changes
+
+- The `::-webkit-scrollbar` fallback applies only with a fine pointer: Android's web view has no `scrollbar-color`, so it took the fallback and lost 10px to it
+
 ## 0.1.7
 
 ### Patch Changes

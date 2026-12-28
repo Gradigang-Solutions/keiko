@@ -1,5 +1,11 @@
 # @keiko/i18n
 
+## 0.5.1
+
+### Patch Changes
+
+- A phone row for the deck list, study settings with their source, a save bar and a prompt on leaving
+
 ## 0.5.0
 
 ### Minor Changes
