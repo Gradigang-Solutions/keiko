@@ -44,6 +44,7 @@ export interface Shell {
   localNetworkAccess(): Promise<LocalNetworkAccess>
   askLocalNetwork(): Promise<void>
   addListener(event: 'signInLink' | 'back', listener: () => void): unknown
+  addListener(event: 'systemColors', listener: (colors: Record<string, string>) => void): unknown
   addListener(event: 'reminder', listener: (tapped: { library: string }) => void): unknown
 }
 

@@ -7,10 +7,15 @@ import {
   type ThemeId,
   type ThemeMode,
 } from '@keiko/tokens'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { usePreview } from '@/shared/hooks/screen/usePreview'
 import { shell } from '@/shared/lib/native/shell'
-import { hasSystemColors, shownTheme } from '@/shared/lib/native/systemThemes'
+import {
+  hasSystemColors,
+  onSystemThemes,
+  shownTheme,
+  systemThemes,
+} from '@/shared/lib/native/systemThemes'
 import { tabIcon, withBuildLogo } from '@/shared/lib/screen/logo'
 import { rememberedTheme, rememberSplash } from '@/shared/lib/screen/splash'
 import { useSettingValue } from '@/shared/hooks/read/useSettingValue'
@@ -83,6 +88,8 @@ export function useSystemColors(): boolean {
 export function useShownThemes(): Record<'theme' | ThemeMode, ShownId> | undefined {
   const chosen = useChosenThemes()
   const systemColors = useSystemColors()
+  // Drawn again when the wallpaper's colours change: the ids stay the same.
+  useSyncExternalStore(onSystemThemes, systemThemes)
   if (!chosen || !systemColors) return chosen
   const theme = themeOf(chosen.theme).mode === 'dark' ? 'systemDark' : 'systemLight'
   return { theme, light: 'systemLight', dark: 'systemDark' }
@@ -91,10 +98,11 @@ export function useShownThemes(): Record<'theme' | ThemeMode, ShownId> | undefin
 export function useThemeFromSettings(): ThemeMode {
   const chosen = useShownThemes()
   const id = chosen?.theme
+  const shown = shownTheme(id ?? rememberedTheme() ?? '')
   useEffect(() => {
     if (id === undefined) return
     applyTheme(id)
-    const theme = withBuildLogo(shownTheme(id))
+    const theme = withBuildLogo(shown)
     const logo = Object.entries(cssVariables(theme)).filter(([name]) => name.startsWith('--logo-'))
     rememberSplash({
       paper: theme.colors.paper,
@@ -103,8 +111,8 @@ export function useThemeFromSettings(): ThemeMode {
       theme: id,
       logo: Object.fromEntries(logo),
     })
-  }, [id])
-  return shownTheme(id ?? rememberedTheme() ?? '').mode
+  }, [id, shown])
+  return shown.mode
 }
 
 export const ThemeContext = createContext<ThemeMode>('light')
