@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.os.Build;
 import android.webkit.WebView;
+import androidx.webkit.ScriptHandler;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.JSObject;
@@ -15,13 +16,30 @@ final class SystemColors {
     private static final String[] RANGES = { "accent1", "accent2", "accent3", "neutral1", "neutral2" };
     private static final int[] SHADES = { 0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000 };
 
-    private SystemColors() {}
+    private final WebView page;
+    private final String origin;
+    private ScriptHandler script;
+    private String given;
 
-    static void giveTo(WebView page, String origin) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
-        String script = "globalThis.KeikoSystemColors = " + read(page.getContext());
-        WebViewCompat.addDocumentStartJavaScript(page, script, Collections.singleton(origin));
+    SystemColors(WebView page, String origin) {
+        this.page = page;
+        this.origin = origin;
+    }
+
+    JSObject giveChanged() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null;
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return null;
+        JSObject colors = read(page.getContext());
+        String next = colors.toString();
+        if (next.equals(given)) return null;
+        if (script != null) script.remove();
+        script = WebViewCompat.addDocumentStartJavaScript(
+            page,
+            "globalThis.KeikoSystemColors = " + next,
+            Collections.singleton(origin)
+        );
+        given = next;
+        return colors;
     }
 
     private static JSObject read(Context context) {

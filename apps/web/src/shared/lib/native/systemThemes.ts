@@ -5,15 +5,34 @@ import {
   type SystemColors,
   type Theme,
 } from '@keiko/tokens'
+import { shell } from './shell'
 
-function systemColors(): SystemColors | null {
-  const { KeikoSystemColors: found } = globalThis as { KeikoSystemColors?: Partial<SystemColors> }
-  return found && systemColorNames.every((name) => found[name]) ? (found as SystemColors) : null
-}
+type Found = Partial<Record<string, string>> | undefined
 
-const colors = systemColors()
-const made: Record<string, Theme> = colors ? systemThemesFrom(colors) : {}
+const themesFrom = (found: Found): Record<string, Theme> | null =>
+  found && systemColorNames.every((name) => found[name])
+    ? systemThemesFrom(found as SystemColors)
+    : null
 
-export const hasSystemColors = colors !== null
+const first = themesFrom((globalThis as { KeikoSystemColors?: Found }).KeikoSystemColors)
+let made: Record<string, Theme> = first ?? {}
+const listeners = new Set<() => void>()
+
+export const hasSystemColors = first !== null
 
 export const shownTheme = (id: string): Theme => made[id] ?? themeOf(id)
+
+export const systemThemes = () => made
+
+export function onSystemThemes(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+// Android takes new colours from the wallpaper while Keiko is open.
+if (hasSystemColors) {
+  shell()?.addListener('systemColors', (colors) => {
+    made = themesFrom(colors) ?? made
+    for (const listener of listeners) listener()
+  })
+}

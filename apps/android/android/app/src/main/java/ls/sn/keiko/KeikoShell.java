@@ -3,6 +3,7 @@ package ls.sn.keiko;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -35,6 +36,7 @@ public class KeikoShell extends Plugin {
     private static final int ANDROID_17 = 37;
 
     private final AtomicReference<String> signInLink = new AtomicReference<>();
+    private SystemColors systemColors;
 
     @PluginMethod
     public void info(PluginCall call) {
@@ -242,7 +244,8 @@ public class KeikoShell extends Plugin {
 
     @Override
     public void load() {
-        SystemColors.giveTo(getBridge().getWebView(), Server.origin(getContext()));
+        systemColors = new SystemColors(getBridge().getWebView(), Server.origin(getContext()));
+        systemColors.giveChanged();
         new Thread(() -> {
             try {
                 Reminders.start(getContext().getApplicationContext());
@@ -262,6 +265,12 @@ public class KeikoShell extends Plugin {
                     }
                 }
             );
+    }
+
+    @Override
+    protected void handleOnConfigurationChanged(Configuration changed) {
+        JSObject colors = systemColors.giveChanged();
+        if (colors != null) notifyListeners("systemColors", colors, true);
     }
 
     @Override
