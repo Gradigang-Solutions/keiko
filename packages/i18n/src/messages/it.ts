@@ -452,8 +452,20 @@ export const it: Catalog = {
     'Le statistiche non contano più queste schede, e importare di nuovo il mazzo lo fa ripartire da zero. Libera lo spazio occupato.',
   'decks.cantUndo': 'Non si può annullare.',
   'decks.purging': 'Eliminazione del mazzo e della cronologia…',
-  'settings.inherited': 'ereditato',
-  'settings.useInherited': 'Usa ereditato',
+  'settings.sameAs':
+    '{from, select, preset {Come il preset} parent {Come il mazzo superiore} other {Valore predefinito}}',
+  'settings.resetTo':
+    '{from, select, preset {Torna al preset:} parent {Torna al mazzo superiore:} other {Torna al valore predefinito:}} {value}',
+  'settings.reset':
+    '{from, select, preset {Torna al preset} parent {Torna al mazzo superiore} other {Torna al valore predefinito}}',
+  'settings.heldTo': 'Limitato a {limit} da {deck}',
+  'settings.dailyLimits': 'Limiti giornalieri',
+  'decks.scope':
+    '{count, plural, =0 {Questo mazzo} one {Questo mazzo + # sottomazzo} other {Questo mazzo + # sottomazzi}}',
+  'decks.unsaved': '{count, plural, one {# modifica non salvata} other {# modifiche non salvate}}',
+  'decks.nothingToday': 'Niente oggi',
+  'decks.leaveTitle': 'Salvare le modifiche?',
+  'decks.leaveBody': 'Le impostazioni di studio di questo mazzo hanno modifiche non salvate.',
   'settings.newPerDay': 'Schede nuove / giorno',
   'settings.maxReviewsPerDay': 'Ripassi max / giorno',
   'settings.scheduler': 'Pianificatore',

@@ -48,3 +48,34 @@ export function withoutDeckCycles<D extends { id: string; parentId: string | nul
   if (cut.size === 0) return [...decks]
   return decks.map((deck) => (cut.has(deck.id) ? { ...deck, parentId: null } : deck))
 }
+
+type DeckInTree = { id: string; name: string; parentId: string | null }
+
+export const byDeckName = (a: DeckInTree, b: DeckInTree): number =>
+  a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+export function inDeckListOrder<D extends DeckInTree>(decks: readonly D[]): D[] {
+  const ids = new Set(decks.map((deck) => deck.id))
+  const below = new Map<string | null, D[]>()
+  for (const deck of decks) {
+    const parentId = deck.parentId !== null && ids.has(deck.parentId) ? deck.parentId : null
+    const siblings = below.get(parentId)
+    if (siblings) siblings.push(deck)
+    else below.set(parentId, [deck])
+  }
+  const visit = (parentId: string | null): D[] =>
+    (below.get(parentId) ?? []).toSorted(byDeckName).flatMap((deck) => [deck, ...visit(deck.id)])
+  return visit(null)
+}
+
+export function deckLineage<D extends DeckInTree>(
+  decks: ReadonlyMap<string, D>,
+  deckId: string,
+): D[] {
+  const lineage: D[] = []
+  for (let deck = decks.get(deckId); deck;) {
+    lineage.push(deck)
+    deck = deck.parentId === null ? undefined : decks.get(deck.parentId)
+  }
+  return lineage
+}

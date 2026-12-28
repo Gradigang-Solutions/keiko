@@ -4,7 +4,6 @@ import { flatDecks } from '@/features/decks'
 export type DeckRowItem = { deck: DeckNode; depth: number }
 
 export const COLUMNS = 'minmax(0,1fr) 52px 52px 52px 110px 40px'
-export const PHONE_COLUMNS = 'minmax(0,1fr) 36px 36px 36px 16px'
 
 export function deckRows(
   decks: readonly DeckNode[],

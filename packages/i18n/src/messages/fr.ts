@@ -457,8 +457,21 @@ export const fr: Catalog = {
     'Les statistiques ne comptent plus ces cartes, et réimporter le deck le fait repartir de zéro. Libère la place qu’il occupe.',
   'decks.cantUndo': 'C’est définitif.',
   'decks.purging': 'Suppression du deck et de son historique…',
-  'settings.inherited': 'hérité',
-  'settings.useInherited': 'Utiliser l’hérité',
+  'settings.sameAs':
+    '{from, select, preset {Comme le préréglage} parent {Comme le deck parent} other {Valeur par défaut}}',
+  'settings.resetTo':
+    '{from, select, preset {Revenir au préréglage :} parent {Revenir au deck parent :} other {Revenir à la valeur par défaut :}} {value}',
+  'settings.reset':
+    '{from, select, preset {Revenir au préréglage} parent {Revenir au deck parent} other {Revenir à la valeur par défaut}}',
+  'settings.heldTo': 'Limité à {limit} par {deck}',
+  'settings.dailyLimits': 'Limites quotidiennes',
+  'decks.scope':
+    '{count, plural, =0 {Ce deck} one {Ce deck + # sous-deck} other {Ce deck + # sous-decks}}',
+  'decks.unsaved':
+    '{count, plural, one {# modification non enregistrée} other {# modifications non enregistrées}}',
+  'decks.nothingToday': 'Rien aujourd’hui',
+  'decks.leaveTitle': 'Enregistrer vos modifications ?',
+  'decks.leaveBody': 'Des réglages d’étude de ce deck n’ont pas été enregistrés.',
   'settings.newPerDay': 'Nouvelles cartes / jour',
   'settings.maxReviewsPerDay': 'Révisions max / jour',
   'settings.scheduler': 'Planificateur',

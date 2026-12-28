@@ -29,7 +29,7 @@ export function CardFace({
   return (
     <>
       {css && <style>{css}</style>}
-      <div className={cn(scope, 'contain-paint', fill && 'flex flex-1 flex-col')}>
+      <div className={cn(scope, '@container contain-paint', fill && 'flex flex-1 flex-col')}>
         <div
           ref={setFace}
           dir="auto"

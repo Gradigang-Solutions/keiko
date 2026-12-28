@@ -418,8 +418,20 @@ export const en = {
     'Stats stop counting these cards, and importing the deck again starts it fresh. Frees the space it takes.',
   'decks.cantUndo': 'This can’t be undone.',
   'decks.purging': 'Deleting the deck and its history…',
-  'settings.inherited': 'inherited',
-  'settings.useInherited': 'Use inherited',
+  'settings.sameAs':
+    '{from, select, preset {Same as the preset} parent {Same as the parent deck} other {Same as the default}}',
+  'settings.resetTo':
+    '{from, select, preset {Reset to the preset’s} parent {Reset to the parent deck’s} other {Reset to the default}} {value}',
+  'settings.reset':
+    '{from, select, preset {Reset to the preset} parent {Reset to the parent deck} other {Reset to the default}}',
+  'settings.heldTo': 'Held to {limit} by {deck}',
+  'settings.dailyLimits': 'Daily limits',
+  'decks.scope':
+    '{count, plural, =0 {This deck} one {This deck + # subdeck} other {This deck + # subdecks}}',
+  'decks.unsaved': '{count, plural, one {# unsaved change} other {# unsaved changes}}',
+  'decks.nothingToday': 'Nothing today',
+  'decks.leaveTitle': 'Save your changes?',
+  'decks.leaveBody': 'This deck’s study settings have changes you haven’t saved.',
   'settings.newPerDay': 'New cards / day',
   'settings.maxReviewsPerDay': 'Max reviews / day',
   'settings.scheduler': 'Scheduler',

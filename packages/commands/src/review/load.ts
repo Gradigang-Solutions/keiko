@@ -1,6 +1,8 @@
 import {
   createStudyView,
+  dailyAllowance,
   effectiveDeckSettings,
+  inDeckListOrder,
   nextStudyDayStart,
   studyDay,
   studyDayStart,
@@ -116,7 +118,8 @@ export async function loadStudyView(
     }
     const deckMap = new Map(decks.map((deck) => [deck.id, deck]))
     const presetMap = new Map(presets.map((preset) => [preset.id, preset]))
-    const inScope = scopeDecks(decks, window.scope ?? { kind: 'all' })
+    const scoped = new Set(scopeDecks(decks, window.scope ?? { kind: 'all' }))
+    const inScope = inDeckListOrder(decks).flatMap((deck) => (scoped.has(deck.id) ? [deck.id] : []))
     // A card deleted since still counts against today's limits, as in Anki's counters.
     const reviewedToday = [...reviews.values()].filter(
       (review) => studyDay(review.at, timeZone, defaults.dayStart) === today,
@@ -138,7 +141,7 @@ export async function loadStudyView(
       notes.add(card.noteId)
       return true
     }
-    // Learning cards, then reviews, then new cards, each up to the deck's remaining limit: the
+    // Learning cards, then reviews, then new cards, each up to what the limits leave: the
     // queue's order, so reviews claim their notes first.
     for (const deckId of inScope) {
       const learning = await synced.range('schedules', 'deckLearning', {
@@ -147,11 +150,14 @@ export async function loadStudyView(
       })
       for (const row of learning) schedules.set(row.id, row)
     }
+    const allowance = dailyAllowance({
+      decks: deckMap,
+      settingsOf: (deckId) => effectiveDeckSettings(deckMap, deckId, defaults, presetMap),
+      studied: counted,
+    })
     for (const kind of ['review', 'new'] as const) {
       for (const deckId of inScope) {
-        const limits = effectiveDeckSettings(deckMap, deckId, defaults, presetMap)
-        const limit = kind === 'review' ? limits.maxReviewsPerDay : limits.newPerDay
-        const left = limit - (counted[kind].get(deckId) ?? 0)
+        const left = allowance.left(kind, deckId)
         const reading = { cards: read, readCards, usable, into: schedules }
         if (kind === 'review') await readUpTo(synced, reading, 'deckReview', deckId, left, dayEnd)
         else await readUpTo(synced, reading, 'deckNew', deckId, left, undefined)
