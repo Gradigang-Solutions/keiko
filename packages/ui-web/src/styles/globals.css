@@ -218,18 +218,20 @@
   }
   /* Browsers without `scrollbar-color` (Safari): the same look through WebKit's own parts. */
   @supports not (scrollbar-color: auto) {
-    ::-webkit-scrollbar {
-      width: 10px;
-      height: 10px;
-    }
-    ::-webkit-scrollbar-track,
-    ::-webkit-scrollbar-corner {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      border: 2px solid transparent;
-      border-radius: 9999px;
-      background: color-mix(in oklab, var(--ink-4) 45%, transparent) padding-box;
+    @media (pointer: fine) {
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-track,
+      ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 9999px;
+        background: color-mix(in oklab, var(--ink-4) 45%, transparent) padding-box;
+      }
     }
   }
   /* Where the phone's bottom bar shows through: the tab bar's colour. */
