@@ -451,8 +451,20 @@ export const es: Catalog = {
     'Las estadísticas dejan de contar estas tarjetas, y volver a importar el mazo lo empieza de cero. Libera el espacio que ocupa.',
   'decks.cantUndo': 'No se puede deshacer.',
   'decks.purging': 'Eliminando el mazo y su historial…',
-  'settings.inherited': 'heredado',
-  'settings.useInherited': 'Usar el heredado',
+  'settings.sameAs':
+    '{from, select, preset {Igual que el preajuste} parent {Igual que el mazo superior} other {Valor predeterminado}}',
+  'settings.resetTo':
+    '{from, select, preset {Volver al preajuste:} parent {Volver al mazo superior:} other {Volver al valor predeterminado:}} {value}',
+  'settings.reset':
+    '{from, select, preset {Volver al preajuste} parent {Volver al mazo superior} other {Volver al valor predeterminado}}',
+  'settings.heldTo': 'Limitado a {limit} por {deck}',
+  'settings.dailyLimits': 'Límites diarios',
+  'decks.scope':
+    '{count, plural, =0 {Este mazo} one {Este mazo + # submazo} other {Este mazo + # submazos}}',
+  'decks.unsaved': '{count, plural, one {# cambio sin guardar} other {# cambios sin guardar}}',
+  'decks.nothingToday': 'Nada hoy',
+  'decks.leaveTitle': '¿Guardar los cambios?',
+  'decks.leaveBody': 'Hay cambios sin guardar en los ajustes de estudio de este mazo.',
   'settings.newPerDay': 'Tarjetas nuevas / día',
   'settings.maxReviewsPerDay': 'Repasos máx. / día',
   'settings.scheduler': 'Planificador',

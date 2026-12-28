@@ -431,8 +431,19 @@ export const ko: Catalog = {
     '통계에서 이 카드들이 빠지고, 덱을 다시 가져오면 처음부터 시작합니다. 차지하던 공간을 비웁니다.',
   'decks.cantUndo': '되돌릴 수 없습니다.',
   'decks.purging': '덱과 기록을 삭제하는 중…',
-  'settings.inherited': '상속됨',
-  'settings.useInherited': '상속값 사용',
+  'settings.sameAs':
+    '{from, select, preset {프리셋과 같음} parent {상위 덱과 같음} other {기본값}}',
+  'settings.resetTo':
+    '{from, select, preset {프리셋 값으로 되돌리기:} parent {상위 덱 값으로 되돌리기:} other {기본값으로 되돌리기:}} {value}',
+  'settings.reset':
+    '{from, select, preset {프리셋으로 되돌리기} parent {상위 덱으로 되돌리기} other {기본값으로 되돌리기}}',
+  'settings.heldTo': '{deck} 덱에 의해 {limit}장으로 제한됨',
+  'settings.dailyLimits': '하루 한도',
+  'decks.scope': '{count, plural, =0 {이 덱} other {이 덱 + 하위 덱 #개}}',
+  'decks.unsaved': '저장하지 않은 변경 {count}개',
+  'decks.nothingToday': '오늘 없음',
+  'decks.leaveTitle': '변경 사항을 저장할까요?',
+  'decks.leaveBody': '이 덱의 학습 설정에 저장하지 않은 변경 사항이 있어요.',
   'settings.newPerDay': '하루 새 카드',
   'settings.maxReviewsPerDay': '하루 최대 복습',
   'settings.scheduler': '스케줄러',

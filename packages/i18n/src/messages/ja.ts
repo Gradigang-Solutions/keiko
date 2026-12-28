@@ -434,8 +434,19 @@ export const ja: Catalog = {
     '統計にこれらのカードが含まれなくなり、デッキを再度インポートすると最初からになります。使っている容量を空けます。',
   'decks.cantUndo': '元に戻せません。',
   'decks.purging': 'デッキと履歴を削除しています…',
-  'settings.inherited': '継承',
-  'settings.useInherited': '継承値を使う',
+  'settings.sameAs':
+    '{from, select, preset {プリセットと同じ} parent {親デッキと同じ} other {デフォルト値}}',
+  'settings.resetTo':
+    '{from, select, preset {プリセットの値に戻す：} parent {親デッキの値に戻す：} other {デフォルト値に戻す：}}{value}',
+  'settings.reset':
+    '{from, select, preset {プリセットに戻す} parent {親デッキに戻す} other {デフォルト値に戻す}}',
+  'settings.heldTo': '「{deck}」により{limit}まで',
+  'settings.dailyLimits': '1日の上限',
+  'decks.scope': '{count, plural, =0 {このデッキ} other {このデッキ＋サブデッキ#個}}',
+  'decks.unsaved': '未保存の変更 {count}件',
+  'decks.nothingToday': '今日はなし',
+  'decks.leaveTitle': '変更を保存しますか？',
+  'decks.leaveBody': 'このデッキの学習設定に未保存の変更があります。',
   'settings.newPerDay': '1日の新規カード',
   'settings.maxReviewsPerDay': '1日の最大復習数',
   'settings.scheduler': 'スケジューラ',

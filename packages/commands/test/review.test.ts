@@ -68,6 +68,53 @@ describe('review', () => {
     })
   })
 
+  test('a deck’s limits hold it and its subdecks together, new cards in deck list order', async () => {
+    const app = createTestApp()
+    const deck = async (name: string, newPerDay: number, parentId?: string) => {
+      const { deckId } = await app.bus.execute('deck.create', {
+        name,
+        ...(parentId ? { parentId } : {}),
+      })
+      await app.bus.execute('deck.settings.update', { deckId, newPerDay })
+      return deckId
+    }
+    const main = await deck('Main', 4)
+    const second = await deck('2 Second', 30, main)
+    const first = await deck('1 First', 3, main)
+    const cards = new Map<string, string>()
+    for (const deckId of [second, first]) {
+      for (let i = 0; i < 6; i++) {
+        const { cardIds } = await app.bus.execute('note.create', {
+          deckId,
+          noteTypeId: 'basic',
+          fields: { Front: `${deckId} ${i}`, Back: 'A' },
+          tags: [],
+        })
+        cards.set(cardIds[0]!, deckId)
+      }
+    }
+    const fresh = async (deckId?: string) =>
+      (await app.bus.query('review.queue.get', { scope: { deckId } })).new
+
+    expect([await fresh(), await fresh(main), await fresh(first), await fresh(second)]).toEqual([
+      4, 4, 3, 4,
+    ])
+    expect(await app.bus.query('deck.get', { deckId: second })).toMatchObject({
+      parentLimits: { newPerDay: { deckId: main, limit: 4 } },
+    })
+
+    await app.bus.execute('review.start', { scope: { kind: 'deck', deckId: main } })
+    const studied: (string | undefined)[] = []
+    for (let i = 0; i < 4; i++) {
+      studied.push(cards.get((await app.bus.query('review.current.get'))!.cardId!))
+      await grade(app, 'easy')
+    }
+    await endSession(app)
+
+    expect(studied).toEqual([first, first, first, second])
+    expect(await fresh(second)).toBe(0)
+  })
+
   test('a learning step ending on a later study day is due, and shown, from that day’s start', async () => {
     const app = createTestApp()
     const { deckId } = await app.bus.execute('deck.create', { name: 'Deck', color: 'blue' })

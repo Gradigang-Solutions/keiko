@@ -460,8 +460,21 @@ export const ru: Catalog = {
     'Статистика перестанет учитывать эти карточки, а повторный импорт колоды начнёт её заново. Освобождает занятое место.',
   'decks.cantUndo': 'Это нельзя отменить.',
   'decks.purging': 'Удаление колоды и её истории…',
-  'settings.inherited': 'унаследовано',
-  'settings.useInherited': 'Использовать унаследованное',
+  'settings.sameAs':
+    '{from, select, preset {Как в пресете} parent {Как в родительской колоде} other {Значение по умолчанию}}',
+  'settings.resetTo':
+    '{from, select, preset {Вернуть из пресета:} parent {Вернуть из родительской колоды:} other {Вернуть значение по умолчанию:}} {value}',
+  'settings.reset':
+    '{from, select, preset {Вернуть из пресета} parent {Вернуть из родительской колоды} other {Вернуть значение по умолчанию}}',
+  'settings.heldTo': 'Ограничено до {limit} колодой {deck}',
+  'settings.dailyLimits': 'Дневные лимиты',
+  'decks.scope':
+    '{count, plural, =0 {Эта колода} one {Эта колода + # вложенная} few {Эта колода + # вложенные} many {Эта колода + # вложенных} other {Эта колода + # вложенных}}',
+  'decks.unsaved':
+    '{count, plural, one {# несохранённое изменение} few {# несохранённых изменения} many {# несохранённых изменений} other {# несохранённых изменений}}',
+  'decks.nothingToday': 'Сегодня ничего',
+  'decks.leaveTitle': 'Сохранить изменения?',
+  'decks.leaveBody': 'В настройках изучения этой колоды есть несохранённые изменения.',
   'settings.newPerDay': 'Новых карточек в день',
   'settings.maxReviewsPerDay': 'Макс. повторений в день',
   'settings.scheduler': 'Планировщик',

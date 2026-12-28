@@ -1,25 +1,21 @@
 import {
+  byDeckName,
+  dailyLimit,
+  deckLineage,
   isBuried,
   isStatusTag,
   nextStudyDayStart,
   topicPathsOf,
   type DeckRow,
   type DeckSettings,
+  type LimitedKind,
+  type StudyView,
 } from '@keiko/core'
 import { z } from 'zod'
 import { defineQuery, type QueryContext } from '../define.ts'
 import { deckSorts, type DeckSort } from '../ui/types.ts'
 import { CommandError } from '../errors.ts'
-import {
-  asksPage,
-  asPage,
-  compareIds,
-  compareText,
-  isPage,
-  pageOf,
-  pageParams,
-  type Page,
-} from '../paging.ts'
+import { asksPage, asPage, isPage, pageOf, pageParams, type Page } from '../paging.ts'
 import { studyView, todayQueues, type TodayQueue } from '../review/queries.ts'
 import { deckPath, deckSubtree, entityId, liveDecks, noteTypeOf } from './lookup.ts'
 
@@ -56,7 +52,22 @@ async function livePresetIds(ctx: QueryContext): Promise<Set<string>> {
   )
 }
 
-const byDeckName = (a: DeckRow, b: DeckRow) => compareText(a.name, b.name) || compareIds(a.id, b.id)
+function lowestParentLimit(view: StudyView, deckId: string, kind: LimitedKind) {
+  const parents = deckLineage(view.decks, deckId).slice(1)
+  const limits = parents.map(({ id, name }) => ({
+    deckId: id,
+    name,
+    limit: dailyLimit(view.settingsOf(id), kind),
+  }))
+  return limits.toSorted((a, b) => a.limit - b.limit)[0] ?? null
+}
+
+function inheritingDecks(view: StudyView, deckId: string): number {
+  const children = [...view.decks.values()].filter(
+    (deck) => deck.parentId === deckId && view.inheritsFromParent(deck.id),
+  )
+  return children.reduce((sum, child) => sum + 1 + inheritingDecks(view, child.id), 0)
+}
 
 const deckList = defineQuery({
   id: 'deck.list',
@@ -111,7 +122,7 @@ const deckList = defineQuery({
       const children = await Promise.all(
         decks
           .filter((d) => d.parentId === deck.id)
-          .toSorted((a, b) => a.name.localeCompare(b.name))
+          .toSorted(byDeckName)
           .map(node),
       )
       const own = await ctx.store.get('deckCounts', deck.id)
@@ -239,6 +250,13 @@ const deckGet = defineQuery({
       settings: deck.settings satisfies DeckSettings,
       /** Its overrides, then its preset or parent (when inheriting), then the Review settings. */
       effective: view.settingsOf(deck.id),
+      inherited: view.inheritedOf(deck.id),
+      parentLimits: {
+        newPerDay: lowestParentLimit(view, deck.id, 'new'),
+        maxReviewsPerDay: lowestParentLimit(view, deck.id, 'review'),
+      },
+      subdecks: inTree.length - 1,
+      inheritingSubdecks: inheritingDecks(view, deck.id),
       createdAt: deck.createdAt,
       total: cards.length,
       notes: noteTypes.reduce((n, type) => n + (type?.notes ?? 0), 0),

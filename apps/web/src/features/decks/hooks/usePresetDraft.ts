@@ -6,7 +6,13 @@ import { reportFailure } from '@/shared/hooks/device/useRun'
 import { useT } from '@/shared/hooks/i18n/useT'
 import { useQuery } from '@/shared/hooks/read/useQuery'
 import { useLongChanges } from '@/shared/hooks/useLongChanges'
-import { editedSettings, type Own, type SetStudySetting } from '../lib/settingsDraft'
+import {
+  editedSettings,
+  type Inherited,
+  type Own,
+  type SetStudySetting,
+  withEdit,
+} from '../lib/settingsDraft'
 
 export function usePresetDraft({
   presetId,
@@ -30,6 +36,9 @@ export function usePresetDraft({
     if (opened) setDraft({})
   }
   const own = preset ? ({ ...(preset.settings as Own), ...draft } as Own) : null
+  const inherited: Inherited | null = preset
+    ? { from: 'review', values: effectivePresetSettings({}, preset.defaults) }
+    : null
   const edits = preset ? editedSettings(draft, preset.settings as Own) : {}
   const edited = Object.keys(edits).length > 0
   const reach = useQuery(
@@ -59,6 +68,9 @@ export function usePresetDraft({
       .catch((error: unknown) => reportFailure(t, error))
       .finally(() => setSaving(false))
   }
-  const set: SetStudySetting = (key, value) => setDraft((now) => ({ ...now, [key]: value }))
-  return { preset, own, effective, edited, reach: longReach, saving, set, save }
+  const set: SetStudySetting = (key, value) => {
+    if (preset && inherited)
+      setDraft((now) => withEdit(now, preset.settings as Own, inherited, key, value))
+  }
+  return { preset, own, effective, inherited, edits, edited, reach: longReach, saving, set, save }
 }

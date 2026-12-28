@@ -451,8 +451,19 @@ export const ar: Catalog = {
     'تتوقف الإحصاءات عن احتساب هذه البطاقات، وإعادة استيراد الرزمة تبدأها من جديد. يحرّر المساحة التي تشغلها.',
   'decks.cantUndo': 'لا يمكن التراجع عن ذلك.',
   'decks.purging': 'جارٍ حذف الرزمة وسجلّها…',
-  'settings.inherited': 'موروث',
-  'settings.useInherited': 'استخدم الموروث',
+  'settings.sameAs':
+    '{from, select, preset {مثل الإعداد المسبق} parent {مثل الرزمة الأم} other {القيمة الافتراضية}}',
+  'settings.resetTo':
+    '{from, select, preset {العودة إلى الإعداد المسبق:} parent {العودة إلى الرزمة الأم:} other {العودة إلى القيمة الافتراضية:}} {value}',
+  'settings.reset':
+    '{from, select, preset {العودة إلى الإعداد المسبق} parent {العودة إلى الرزمة الأم} other {العودة إلى القيمة الافتراضية}}',
+  'settings.heldTo': 'محدود بـ {limit} من {deck}',
+  'settings.dailyLimits': 'الحدود اليومية',
+  'decks.scope': '{count, plural, =0 {هذه الرزمة} other {هذه الرزمة + الرزم الفرعية: #}}',
+  'decks.unsaved': '{count, plural, other {تغييرات غير محفوظة: #}}',
+  'decks.nothingToday': 'لا شيء اليوم',
+  'decks.leaveTitle': 'حفظ التغييرات؟',
+  'decks.leaveBody': 'في إعدادات الدراسة لهذه الرزمة تغييرات لم تُحفظ.',
   'settings.newPerDay': 'البطاقات الجديدة / يوم',
   'settings.maxReviewsPerDay': 'أقصى مراجعات / يوم',
   'settings.scheduler': 'المُجدوِل',

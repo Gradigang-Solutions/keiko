@@ -15,9 +15,8 @@ import { MetricStrip } from '@/shared/ui/figures/MetricStrip'
 import { Page } from '@/shared/ui/page/Page'
 import { Panel } from '@/shared/ui/panel/Panel'
 import { Section } from '@/shared/ui/panel/Section'
-import { DeckStudySettings } from '../DeckStudySettings'
-import { PresetPicker } from '../PresetPicker'
-import type { Own } from '@/features/decks'
+import { DeckStudySettings } from '../settings/DeckStudySettings'
+import { PresetPicker } from '../settings/PresetPicker'
 import { useDeckToday } from '../../hooks/useDeckToday'
 import { DeckHeader } from './DeckHeader'
 import { DeckNoteTypes } from './DeckNoteTypes'
@@ -92,14 +91,7 @@ export function DeckDetail({ deckId, phone }: { deckId: string; phone: boolean }
       <Section title={t('decks.preset')} heading="label">
         <PresetPicker deckId={deckId} presetId={deck.presetId} />
       </Section>
-      <Section title={t('decks.settings')} heading="label">
-        <DeckStudySettings
-          key={deckId}
-          deckId={deckId}
-          settings={deck.settings as Own}
-          effective={deck.effective}
-        />
-      </Section>
+      <DeckStudySettings key={deckId} deck={deck} phone={phone} />
     </>
   )
   return phone ? (

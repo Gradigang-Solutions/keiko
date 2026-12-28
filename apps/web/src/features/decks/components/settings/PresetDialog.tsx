@@ -26,11 +26,12 @@ export function PresetDialog({
   onClose: () => void
 }) {
   const t = useT()
-  const { preset, own, effective, edited, reach, saving, set, save } = usePresetDraft({
-    presetId,
-    open,
-    onClose,
-  })
+  const { preset, own, effective, inherited, edits, edited, reach, saving, set, save } =
+    usePresetDraft({
+      presetId,
+      open,
+      onClose,
+    })
   const [discarding, setDiscarding] = useState(false)
   return (
     <>
@@ -60,8 +61,14 @@ export function PresetDialog({
               {t('decks.presetBody', { count: preset?.deckIds.length ?? 0 })}
             </DialogDescription>
           </DialogHeader>
-          {preset && effective && own && (
-            <StudySettings effective={effective} own={own} onSet={set} />
+          {effective && own && inherited && (
+            <StudySettings
+              effective={effective}
+              own={own}
+              inherited={inherited}
+              edits={edits}
+              onSet={set}
+            />
           )}
           {reach && (
             <p

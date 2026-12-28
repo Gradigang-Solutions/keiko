@@ -1,6 +1,7 @@
 import type { DeckSettings } from '../schemas/content.ts'
 import type { CardRow, DeckRow, PresetRow, ReviewRow, ScheduleRow } from '../tables.ts'
-import { byNewOrder } from '../domain/positions.ts'
+import { deckLineage, inDeckListOrder } from '../domain/decks.ts'
+import { byNewOrder, newCardOrder } from '../domain/positions.ts'
 import { addDays, nextStudyDayStart, studyDay, studyDayStart } from '../domain/time.ts'
 import {
   reviewKind,
@@ -81,6 +82,8 @@ export const DEFAULT_NEW_PER_DAY = 20
 const DEFAULT_MAX_REVIEWS_PER_DAY = 200
 export const DEFAULT_ORDER: StudyOrder = 'reviewsFirst'
 
+export type StudySettingsSource = 'preset' | 'parent' | 'review'
+
 type Settings = { [K in keyof EffectiveDeckSettings]?: EffectiveDeckSettings[K] | null }
 
 function globalSettings(defaults: SchedulerDefaults): EffectiveDeckSettings {
@@ -132,6 +135,30 @@ export function effectiveDeckSettings(
     ...resolved,
     relearningSteps: relearningOverride(decks, presets, deck) ?? resolved.learningSteps.slice(-1),
   }
+}
+
+function inheritedDeckSettings(
+  decks: ReadonlyMap<string, DeckRow>,
+  deckId: string,
+  defaults: SchedulerDefaults,
+  presets: ReadonlyMap<string, PresetRow>,
+): { from: StudySettingsSource; values: EffectiveDeckSettings } {
+  const deck = decks.get(deckId)
+  const preset = presetOf(presets, deck)
+  const parentId = preset ? null : inheritedFrom(decks, deck)
+  if (preset) return { from: 'preset', values: effectivePresetSettings(preset.settings, defaults) }
+  if (parentId)
+    return { from: 'parent', values: effectiveDeckSettings(decks, parentId, defaults, presets) }
+  return { from: 'review', values: effectivePresetSettings({}, defaults) }
+}
+
+const deckInheritsFromParent = (
+  decks: ReadonlyMap<string, DeckRow>,
+  deckId: string,
+  presets: ReadonlyMap<string, PresetRow>,
+): boolean => {
+  const deck = decks.get(deckId)
+  return !presetOf(presets, deck) && inheritedFrom(decks, deck) !== null
 }
 
 export function effectivePresetOf(
@@ -216,6 +243,8 @@ export interface StudyView {
   kindOf(review: ReviewRow): ReviewKind
   states: ReadonlyMap<string, SchedulingState | null>
   settingsOf(deckId: string): EffectiveDeckSettings
+  inheritedOf(deckId: string): ReturnType<typeof inheritedDeckSettings>
+  inheritsFromParent(deckId: string): boolean
   presetOf(deckId: string): PresetRow | undefined
   schedulerOf(deckId: string): Scheduler
   stateFor(card: CardRow): SchedulingState | null
@@ -295,6 +324,8 @@ export function createStudyView(input: {
     kindOf: (review) => reviewKind(review, input.kinds),
     states,
     settingsOf,
+    inheritedOf: (deckId) => inheritedDeckSettings(decks, deckId, defaults, presets),
+    inheritsFromParent: (deckId) => deckInheritsFromParent(decks, deckId, presets),
     presetOf: (deckId: string) => effectivePresetOf(decks, presets, deckId),
     schedulerOf,
     stateFor,
@@ -432,13 +463,66 @@ export function studiedToday(
   return studied
 }
 
+export type LimitedKind = 'new' | 'review'
+
+export const dailyLimit = (
+  settings: Pick<EffectiveDeckSettings, 'newPerDay' | 'maxReviewsPerDay'>,
+  kind: LimitedKind,
+): number => (kind === 'new' ? settings.newPerDay : settings.maxReviewsPerDay)
+
+export function dailyAllowance({
+  decks,
+  settingsOf,
+  studied,
+}: Pick<StudyView, 'decks' | 'settingsOf' | 'studied'>) {
+  const used = { new: new Map<string, number>(), review: new Map<string, number>() }
+  const lineages = new Map<string, string[]>()
+  const lineageOf = (deckId: string) => {
+    let lineage = lineages.get(deckId)
+    if (!lineage)
+      lineages.set(deckId, (lineage = deckLineage(decks, deckId).map((deck) => deck.id)))
+    return lineage
+  }
+  const use = (kind: LimitedKind, deckId: string, count = 1) => {
+    for (const id of lineageOf(deckId)) used[kind].set(id, (used[kind].get(id) ?? 0) + count)
+  }
+  for (const kind of ['new', 'review'] as const)
+    for (const [deckId, count] of studied[kind]) use(kind, deckId, count)
+  return {
+    left: (kind: LimitedKind, deckId: string): number =>
+      Math.min(
+        ...lineageOf(deckId).map(
+          (id) => dailyLimit(settingsOf(id), kind) - (used[kind].get(id) ?? 0),
+        ),
+      ),
+    use,
+  }
+}
+
+function inNewOrder(decks: ReadonlyMap<string, DeckRow>, cards: readonly CardRow[]): CardRow[] {
+  const place = new Map(inDeckListOrder([...decks.values()]).map((deck, i) => [deck.id, i]))
+  const placeOf = (card: CardRow) => place.get(card.deckId) ?? -1
+  const reached = new Map<string, string>()
+  return cards
+    .toSorted((a, b) => placeOf(a) - placeOf(b) || byNewOrder(a, b))
+    .map((card) => {
+      const top = deckLineage(decks, card.deckId).at(-1)?.id ?? card.deckId
+      const order = newCardOrder(card)
+      const before = reached.get(top) ?? ''
+      const turn = order > before ? order : before
+      reached.set(top, turn)
+      return { card, turn }
+    })
+    .toSorted((a, b) => (a.turn < b.turn ? -1 : a.turn > b.turn ? 1 : 0))
+    .map(({ card }) => card)
+}
+
 export function buildDailyQueue(
   view: StudyView,
   cards: readonly CardRow[],
   order: StudyOrder,
 ): DailyQueue {
-  const { studied } = view
-
+  const allowance = dailyAllowance(view)
   const reviews: CardRow[] = []
   const fresh: CardRow[] = []
   let learning = 0
@@ -450,28 +534,21 @@ export function buildDailyQueue(
   }
   const due = (card: CardRow) => view.states.get(card.id)?.due ?? 0
   const byDue = reviews.toSorted((a, b) => due(a) - due(b) || (a.id < b.id ? -1 : 1))
-  const byCreation = fresh.toSorted(byNewOrder)
 
   // Siblings of a card answered today were buried as it was graded; one unburied by hand comes back.
   const usedNotes = new Set<string>()
-  const taken = { new: new Map<string, number>(), review: new Map<string, number>() }
-  const pick = (list: CardRow[], kind: 'new' | 'review') =>
+  const pick = (list: CardRow[], kind: LimitedKind) =>
     list.filter((card) => {
-      const limit =
-        kind === 'new'
-          ? view.settingsOf(card.deckId).newPerDay
-          : view.settingsOf(card.deckId).maxReviewsPerDay
-      const used = (studied[kind].get(card.deckId) ?? 0) + (taken[kind].get(card.deckId) ?? 0)
-      if (used >= limit) return false
+      if (allowance.left(kind, card.deckId) <= 0) return false
       if (view.defaults.buryRelated) {
         if (usedNotes.has(card.noteId)) return false
         usedNotes.add(card.noteId)
       }
-      taken[kind].set(card.deckId, (taken[kind].get(card.deckId) ?? 0) + 1)
+      allowance.use(kind, card.deckId)
       return true
     })
   const pickedReviews = pick(byDue, 'review')
-  const pickedNew = pick(byCreation, 'new')
+  const pickedNew = pick(inNewOrder(view.decks, fresh), 'new')
   const queue =
     order === 'newFirst'
       ? [...pickedNew, ...pickedReviews]

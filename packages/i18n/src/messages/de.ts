@@ -455,8 +455,21 @@ export const de: Catalog = {
     'Die Statistik zählt diese Karten nicht mehr, und ein erneuter Import beginnt den Stapel von vorn. Gibt den belegten Speicher frei.',
   'decks.cantUndo': 'Das lässt sich nicht rückgängig machen.',
   'decks.purging': 'Stapel und Verlauf werden gelöscht…',
-  'settings.inherited': 'geerbt',
-  'settings.useInherited': 'Geerbten Wert nutzen',
+  'settings.sameAs':
+    '{from, select, preset {Wie in der Vorlage} parent {Wie im übergeordneten Stapel} other {Standardwert}}',
+  'settings.resetTo':
+    '{from, select, preset {Zurück zur Vorlage:} parent {Zurück zum übergeordneten Stapel:} other {Zurück zum Standardwert:}} {value}',
+  'settings.reset':
+    '{from, select, preset {Zurück zur Vorlage} parent {Zurück zum übergeordneten Stapel} other {Zurück zum Standardwert}}',
+  'settings.heldTo': 'Auf {limit} begrenzt durch {deck}',
+  'settings.dailyLimits': 'Tageslimits',
+  'decks.scope':
+    '{count, plural, =0 {Dieser Stapel} one {Dieser Stapel + # Unterstapel} other {Dieser Stapel + # Unterstapel}}',
+  'decks.unsaved':
+    '{count, plural, one {# ungespeicherte Änderung} other {# ungespeicherte Änderungen}}',
+  'decks.nothingToday': 'Heute nichts',
+  'decks.leaveTitle': 'Änderungen speichern?',
+  'decks.leaveBody': 'Die Lerneinstellungen dieses Stapels haben ungespeicherte Änderungen.',
   'settings.newPerDay': 'Neue Karten / Tag',
   'settings.maxReviewsPerDay': 'Max. Wiederholungen / Tag',
   'settings.scheduler': 'Planer',
