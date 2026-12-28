@@ -2,4 +2,4 @@
 '@keiko/app': patch
 ---
 
-fix: On phones, the scrollbar no longer narrows a card, and a deck's own side margins no longer squeeze it, so characters meant to sit side by side stay that way.
+fix: On Android, the scrollbar no longer takes width from cards and other screens, and on narrow cards a deck's own side margins give way, so large characters have more room to sit side by side

@@ -2,4 +2,4 @@
 '@keiko/app': patch
 ---
 
-fix: Very large text in imported cards fits the screen, and the card text size setting applies to it
+fix: Cards whose note type makes all their text very large show it at a size that suits the card's width, and the card text size setting applies to note types that set their own text size
